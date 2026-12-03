@@ -71,7 +71,7 @@ Es obligatorio no confundir los tres niveles:
 | Nivel | Definición | Estado del proyecto |
 |---|---|---|
 | **Demo** | Presentación controlada con datos sintéticos para validar comprensión y flujo. | Sí: preview funcional disponible. |
-| **Piloto** | Uso controlado bajo condiciones, responsabilidades, soporte y límites definidos. | Propuesto; no activado como operación real. |
+| **Piloto** | Uso controlado bajo condiciones, responsabilidades, soporte y límites definidos. | Decidido el 03-12-2026 con datos reales: Farmacia Cáceres desde el 14-12-2026, Reuma Badajoz y Mérida desde el 11-01-2027 (`docs/DECISIONES.md`). |
 | **Producción** | Operación institucional con datos reales, seguridad, gobierno, soporte, auditoría, continuidad, DPO/STIC y aprobación formal. | **No alcanzado.** |
 
 **El estado actual del proyecto no es producción.** Cualquier referencia a "implementado" en este documento describe capacidad técnica de demo/preview, no autorización productiva.

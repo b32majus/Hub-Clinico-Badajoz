@@ -5,6 +5,8 @@
 **Base de decisión:** `recovery/farmacia-pr-replay-20260727` @ `ea8b03a0e6895495dff1ec0b9abb2e368c259443` al iniciar la WO
 **Datos reales:** no autorizados
 **Piloto / producción:** no acreditados
+
+> **Actualización 03-12-2026:** Sil decidió el piloto con datos reales (Farmacia Cáceres desde el 14-12-2026; Reuma Badajoz y Mérida desde el 11-01-2027), con permiso gestionado por cada hospital. Ver `docs/DECISIONES.md` (03-12). El resto de este documento se conserva como estaba el 24-09.
 **Cambio de autoridad Git:** **NO ejecutado por este freeze**.
 
 > **Principio rector:** desde este momento PROMueve se diseña para producción. Eso no significa declarar que PROMueve esté en producción.
