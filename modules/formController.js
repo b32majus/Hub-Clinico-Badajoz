@@ -1599,43 +1599,50 @@ function recopilarDatosFormulario() {
         }
     };
 
+    const bloqueSelector = (bloque) => `[data-nx-bloque="${bloque}"] `;
+    // Casilla oculta por patología (style display:none) = no se ofreció: undefined (ausente ≠ NO, #1062).
+    const chipBloque = (bloque, valor) => {
+        const btn = document.querySelector(`${bloqueSelector(bloque)}.toggle-btn[data-value="${valor}"]`);
+        if (!btn || btn.style.display === 'none') return undefined;
+        return btn.classList.contains('active') ? 'SI' : 'NO';
+    };
     const afectacionPsoriasis = {
-        'cuero-cabelludo': document.querySelector('.toggle-btn[data-value="cuero-cabelludo"].active') ? 'SI' : 'NO',
-        'ungueal': document.querySelector('.toggle-btn[data-value="ungueal"].active') ? 'SI' : 'NO',
-        'extensora': document.querySelector('.toggle-btn[data-value="extensora"].active') ? 'SI' : 'NO',
-        'pliegues': document.querySelector('.toggle-btn[data-value="pliegues"].active') ? 'SI' : 'NO',
-        'palmoplantar': document.querySelector('.toggle-btn[data-value="palmoplantar"].active') ? 'SI' : 'NO'
+        'cuero-cabelludo': chipBloque('afectacionPsoriasis', 'cuero-cabelludo'),
+        'ungueal': chipBloque('afectacionPsoriasis', 'ungueal'),
+        'extensora': chipBloque('afectacionPsoriasis', 'extensora'),
+        'pliegues': chipBloque('afectacionPsoriasis', 'pliegues'),
+        'palmoplantar': chipBloque('afectacionPsoriasis', 'palmoplantar')
     };
 
     const extraArticular = {
-        'digestiva': document.querySelector('.toggle-btn[data-value="digestiva"].active') ? 'SI' : 'NO',
-        'uveitis': document.querySelector('.toggle-btn[data-value="uveitis"].active') ? 'SI' : 'NO',
-        'psoriasis': document.querySelector('.toggle-btn[data-value="psoriasis"].active') ? 'SI' : 'NO'
+        'digestiva': chipBloque('extraArticular', 'digestiva'),
+        'uveitis': chipBloque('extraArticular', 'uveitis'),
+        'psoriasis': chipBloque('extraArticular', 'psoriasis')
     };
 
     const comorbilidad = {
-        'hta': document.querySelector('.toggle-btn[data-value="hta"].active') ? 'SI' : 'NO',
-        'dm': document.querySelector('.toggle-btn[data-value="dm"].active') ? 'SI' : 'NO',
-        'dlp': document.querySelector('.toggle-btn[data-value="dlp"].active') ? 'SI' : 'NO',
-        'ecv': document.querySelector('.toggle-btn[data-value="ecv"].active') ? 'SI' : 'NO',
-        'gastritis': document.querySelector('.toggle-btn[data-value="gastritis"].active') ? 'SI' : 'NO',
-        'obesidad': document.querySelector('.toggle-btn[data-value="obesidad"].active') ? 'SI' : 'NO',
-        'osteoporosis': document.querySelector('.toggle-btn[data-value="osteoporosis"].active') ? 'SI' : 'NO',
-        'gota': document.querySelector('.toggle-btn[data-value="gota"].active') ? 'SI' : 'NO'
+        'hta': chipBloque('comorbilidad', 'hta'),
+        'dm': chipBloque('comorbilidad', 'dm'),
+        'dlp': chipBloque('comorbilidad', 'dlp'),
+        'ecv': chipBloque('comorbilidad', 'ecv'),
+        'gastritis': chipBloque('comorbilidad', 'gastritis'),
+        'obesidad': chipBloque('comorbilidad', 'obesidad'),
+        'osteoporosis': chipBloque('comorbilidad', 'osteoporosis'),
+        'gota': chipBloque('comorbilidad', 'gota')
     };
 
     const antecedentesFamiliares = {
-        'psoriasis': document.querySelector('.toggle-btn[data-value="psoriasis"].active') ? 'SI' : 'NO',
-        'artritis': document.querySelector('.toggle-btn[data-value="artritis"].active') ? 'SI' : 'NO',
-        'eii': document.querySelector('.toggle-btn[data-value="eii"].active') ? 'SI' : 'NO',
-        'uveitis': document.querySelector('.toggle-btn[data-value="uveitis"].active') ? 'SI' : 'NO'
+        'psoriasis': chipBloque('antecedentesFamiliares', 'psoriasis'),
+        'artritis': chipBloque('antecedentesFamiliares', 'artritis'),
+        'eii': chipBloque('antecedentesFamiliares', 'eii'),
+        'uveitis': chipBloque('antecedentesFamiliares', 'uveitis')
     };
 
-    const tabacoCheckbox = document.querySelector('input[name="toxico"][value="tabaco"]');
+    const tabacoCheckbox = document.querySelector(bloqueSelector('toxicos') + 'input[name="toxico"][value="tabaco"]');
     const tabacoDesc = document.getElementById('tabacoDesc')?.value || '';
-    const alcoholCheckbox = document.querySelector('input[name="toxico"][value="alcohol"]');
+    const alcoholCheckbox = document.querySelector(bloqueSelector('toxicos') + 'input[name="toxico"][value="alcohol"]');
     const alcoholDesc = document.getElementById('alcoholDesc')?.value || '';
-    const drogasCheckbox = document.querySelector('input[name="toxico"][value="drogas"]');
+    const drogasCheckbox = document.querySelector(bloqueSelector('toxicos') + 'input[name="toxico"][value="drogas"]');
     const drogasDesc = document.getElementById('drogasDesc')?.value || '';
 
     const toxicos = {
@@ -1653,9 +1660,21 @@ function recopilarDatosFormulario() {
     ];
     const entesitis = {};
     entesitisOptions.forEach(opcion => {
-        entesitis[opcion] = document.querySelector(`input[name="entesitis"][value="${opcion}"]`)?.checked ? 'SI' : 'NO';
+        entesitis[opcion] = document.querySelector(`${bloqueSelector('entesitis')}input[name="entesitis"][value="${opcion}"]`)?.checked ? 'SI' : 'NO';
     });
     const otrasEntesitis = document.getElementById('otrasEntesitis')?.value || '';
+
+    // Bloques «Ninguna»/«Sin hallazgos» (#1062 tramo 2)
+    const ninguna = {
+        afectacionPsoriasis: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('afectacionPsoriasis') : '',
+        extraArticular: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('extraArticular') : '',
+        comorbilidad: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('comorbilidad') : '',
+        antecedentesFamiliares: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('antecedentesFamiliares') : '',
+        toxicos: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('toxicos') : '',
+        entesitis: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('entesitis') : '',
+        lei: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('lei') : '',
+        extraArticularAR: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('extraArticularAR') : ''
+    };
 
     // --- AR-specific data ---
     const anaBtn = document.querySelector('.ana-btn.active');
@@ -1685,7 +1704,7 @@ function recopilarDatosFormulario() {
 
     // Manifestaciones extraarticulares AR
     const extraArticularAR = {};
-    document.querySelectorAll('.extraarticular-ar').forEach(cb => {
+    document.querySelectorAll('[data-nx-bloque="extraArticularAR"] .extraarticular-ar').forEach(cb => {
         extraArticularAR[cb.dataset.tipo] = cb.checked ? 'SI' : 'NO';
     });
 
@@ -1872,7 +1891,7 @@ function recopilarDatosFormulario() {
         mdhaqData, rapid3Total, rapid3Categoria,
         schober, rotacionCervical, distanciaOP, distanciaTP, expansionToracica, distanciaIntermaleolar,
         decisionTerapeutica, tratamientoData,
-        afectacionPsoriasis, extraArticular, comorbilidad, antecedentesFamiliares, toxicos, entesitis, otrasEntesitis,
+        afectacionPsoriasis, extraArticular, comorbilidad, antecedentesFamiliares, toxicos, entesitis, otrasEntesitis, ninguna,
         pasiScore, bsaPercentage, psoriasisDescripcion,
         haqVestirse, haqLevantarse, haqComer, haqCaminar, haqHigiene, haqAlcanzar, haqAgarrar, haqActividades, haqTotal,
         leiEpicondiloLatIzq, leiEpicondiloLatDer, leiEpicondiloMedIzq, leiEpicondiloMedDer, leiAquilesIzq, leiAquilesDer, leiScore,
@@ -2016,7 +2035,7 @@ function prefillSeguimientoForm(visitData) {
     // 4. COMORBILIDADES (toggle buttons)
     if (visitData.comorbilidades && Array.isArray(visitData.comorbilidades)) {
         visitData.comorbilidades.forEach(comorbilidad => {
-            const btn = document.querySelector(`.toggle-btn[data-value="${comorbilidad}"]`);
+            const btn = document.querySelector(`[data-nx-bloque="comorbilidad"] .toggle-btn[data-value="${comorbilidad}"]`);
             if (btn) btn.classList.add('active');
         });
     }
@@ -2024,7 +2043,7 @@ function prefillSeguimientoForm(visitData) {
     // 5. MANIFESTACIONES EXTRA-ARTICULARES (toggle buttons)
     if (visitData.manifestacionesExtra && Array.isArray(visitData.manifestacionesExtra)) {
         visitData.manifestacionesExtra.forEach(manifestacion => {
-            const btn = document.querySelector(`.toggle-btn[data-value="${manifestacion}"]`);
+            const btn = document.querySelector(`[data-nx-bloque="extraArticular"] .toggle-btn[data-value="${manifestacion}"]`);
             if (btn) btn.classList.add('active');
         });
     }
@@ -2156,7 +2175,7 @@ function recopilarDatosFormularioSeguimiento() {
     const haqTotal = document.getElementById('haqTotal')?.textContent || '';
 
     const leiBySite = {};
-    document.querySelectorAll('.lei-point').forEach(cb => {
+    document.querySelectorAll('[data-nx-bloque="lei"] .lei-point').forEach(cb => {
         const key = cb.dataset.site || cb.value || '';
         if (key) leiBySite[key] = cb.checked ? 'SI' : 'NO';
     });
@@ -2195,8 +2214,23 @@ function recopilarDatosFormularioSeguimiento() {
     const sequedadOcular = isChecked('sequedadOcularSeg') ? 'SI' : 'NO';
     const sequedadOral = isChecked('sequedadOralSeg') ? 'SI' : 'NO';
 
+    const comorbilidad = {};
+    ['hta', 'dm', 'dlp', 'ecv', 'gastritis', 'obesidad', 'osteoporosis', 'gota'].forEach(clave => {
+        const btn = document.querySelector(`[data-nx-bloque="comorbilidad"] .toggle-btn[data-value="${clave}"]`);
+        if (btn) comorbilidad[clave] = btn.classList.contains('active') ? 'SI' : 'NO'; // sin botón = no se ofrece: ausente
+    });
+    const extraArticular = {};
+    ['digestiva', 'uveitis', 'psoriasis'].forEach(clave => {
+        const btn = document.querySelector(`[data-nx-bloque="extraArticular"] .toggle-btn[data-value="${clave}"]`);
+        if (btn) extraArticular[clave] = btn.classList.contains('active') ? 'SI' : 'NO'; // sin botón = no se ofrece: ausente
+    });
+    const entesitis = {};
+    document.querySelectorAll('[data-nx-bloque="entesitis"] input[name="entesitis"]').forEach(cb => {
+        entesitis[cb.value] = cb.checked ? 'SI' : 'NO';
+    });
+
     const extraArticularAR = {};
-    document.querySelectorAll('.extraarticular-ar-seg').forEach(cb => {
+    document.querySelectorAll('[data-nx-bloque="extraArticularAR"] .extraarticular-ar-seg').forEach(cb => {
         extraArticularAR[cb.dataset.tipo] = cb.checked ? 'SI' : 'NO';
     });
 
@@ -2304,6 +2338,18 @@ function recopilarDatosFormularioSeguimiento() {
     const sjogrenTraceabilityFields = collectSjogrenTraceabilityFields();
     const prebiologicFields = collectPrebiologicFields();
 
+    // Bloques «Ninguna»/«Sin hallazgos» (#1062 tramo 2)
+    const ninguna = {
+        afectacionPsoriasis: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('afectacionPsoriasis') : '',
+        extraArticular: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('extraArticular') : '',
+        comorbilidad: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('comorbilidad') : '',
+        antecedentesFamiliares: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('antecedentesFamiliares') : '',
+        toxicos: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('toxicos') : '',
+        entesitis: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('entesitis') : '',
+        lei: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('lei') : '',
+        extraArticularAR: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('extraArticularAR') : ''
+    };
+
     const tratamientoData = {
         continuar: {
             adherencia: getValue('adherencia'),
@@ -2342,6 +2388,7 @@ function recopilarDatosFormularioSeguimiento() {
         rigidezMatutinaAR, nodulosReumatoideos, nodulosLocalizacionTexto,
         erosionesRadiologicas, erosionesDescripcionTexto,
         sequedadOcular, sequedadOral, extraArticularAR,
+        comorbilidad, extraArticular, entesitis, ninguna,
         mdhaqData, rapid3Total, rapid3Categoria,
         sistemicoSelect, sistemicoDose, fameSelect, fameDose, biologicoSelect, biologicoDose,
         cambioSistemicosEntries, cambioFamesEntries, cambioBiologicosEntries,

@@ -1150,4 +1150,41 @@
       grid-column: 2;
     }
   }
+  /* Bloque de casillas con «Ninguna» (#1062 tramo 2). Pulsar «Ninguna» marca el bloque como
+     respondido: sus casillas sin marcar salen NO en el Excel. Marcar una casilla lo deshace. */
+  .nx-bloque__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nx-espacio-2) var(--nx-espacio-3);
+    margin-block-end: var(--nx-espacio-3);
+  }
+
+  .nx-bloque__cabecera > :first-child {
+    margin-block-end: 0;
+  }
+
+  .nx-bloque__ninguna {
+    margin-inline-start: auto;
+  }
+
+  .nx-bloque__ninguna[aria-pressed="true"] {
+    background: var(--nx-color-principal-suave);
+    border-color: var(--nx-color-principal);
+  }
+
+  .nx-bloque__deshacer {
+    color: var(--nx-color-texto-suave);
+    font-weight: var(--nx-peso-normal);
+  }
+
+  .nx-bloque__ninguna[aria-pressed="false"] .nx-bloque__marca,
+  .nx-bloque__ninguna[aria-pressed="false"] .nx-bloque__deshacer {
+    display: none;
+  }
+
+  .nx-bloque[data-ninguna="si"] > :not(.nx-bloque__cabecera, .nx-bloque__aparte) {
+    opacity: 0.55;
+  }
 }
