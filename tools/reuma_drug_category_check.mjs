@@ -40,7 +40,7 @@ const require = createRequire(import.meta.url);
 const XLSX = require(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
 
 const MODULE_FILE = path.join(ROOT, 'modules', 'drugCatalog.js');
-const CATALOG_FILE = path.join(ROOT, 'data', 'catalogos', 'farmacia', 'hub_catalogo_farmacologico_dual_HOSPITALARIO_2hojas_20260606.xlsx');
+const CATALOG_FILE = path.join(ROOT, 'data', 'catalogos', 'farmacia', 'hub_catalogo_farmacologico_cima.xlsx');
 const CATEGORIES_FILE = path.join(ROOT, 'data', 'catalogos', 'reuma', 'reuma_medication_categories.v1.json');
 const PV_FILE = path.join(ROOT, 'primera_visita.html');
 const SEG_FILE = path.join(ROOT, 'seguimiento.html');

@@ -15,7 +15,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const XLSX = require(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
 
-export const CATALOG_PATH = 'data/catalogos/farmacia/hub_catalogo_farmacologico_dual_HOSPITALARIO_2hojas_20260606.xlsx';
+export const CATALOG_PATH = 'data/catalogos/farmacia/hub_catalogo_farmacologico_cima.xlsx';
 export const LOCALES_PATH = 'data/catalogos/farmacia/catalogo_locales.json';
 const HOJA = 'CATALOGO_LOCAL_ESPECIAL';
 

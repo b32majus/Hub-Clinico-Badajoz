@@ -29,7 +29,7 @@ const require = createRequire(import.meta.url);
 const XLSX = require(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
 const SCRIPT = path.join(ROOT, 'tools', 'update_cima_catalog.mjs');
 const WORKFLOW = path.join(ROOT, '.github', 'workflows', 'update-cima-catalog.yml');
-const CATALOG_REL = 'data/catalogos/farmacia/hub_catalogo_farmacologico_dual_HOSPITALARIO_2hojas_20260606.xlsx';
+const CATALOG_REL = 'data/catalogos/farmacia/hub_catalogo_farmacologico_cima.xlsx';
 const CATALOG_FILE = path.join(ROOT, CATALOG_REL);
 
 let passed = 0;

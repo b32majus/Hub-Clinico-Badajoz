@@ -66,7 +66,7 @@ async function test(name, fn) {
 // ---- AEMPS simulada: 'ok' responde, 'caida' corta la conexión ----
 let aemps = 'caida';
 const FILAS = { adalimumab: [{ nregistro: '99001', nombre: 'HUMIRA 40 MG SINTETICO' }], experimental: [] };
-const EXCEL = /hub_catalogo_farmacologico[^/]*\.xlsx/;
+const EXCEL = /hub_catalogo_farmacologico[^/]*\.(xlsx|json)/; // #1031: Farmacia lee el JSON; se cuentan los dos
 let pedidasExcel = [];
 
 const browser = await chromium.launch({ executablePath: chromiumExecutable(), headless: true });
@@ -127,6 +127,8 @@ async function buscarFarmacia(texto) {
     await input.type(texto, { delay: 15 });
     const lista = page.locator('#fhPvAutocompleteDropdown');
     await lista.locator('.autocomplete-item').first().waitFor({ state: 'visible', timeout: 20000 });
+    // #1031: la lista del catálogo sale al instante; se espera a que conteste (o falle) la AEMPS.
+    await page.waitForTimeout(1200);
     return (await lista.locator('.autocomplete-item .autocomplete-item-name').allTextContents()).map((t) => t.trim());
 }
 const estadoCatalogo = () => page.evaluate(() => ((document.querySelector('[data-catalog-status]') || {}).textContent || '').trim());
@@ -172,7 +174,7 @@ try {
         assert.equal(await estadoSesion(), 'respaldo');
     });
 
-    await test('Farmacia: con CIMA en directo salen los fármacos propios del hospital sin leer el Excel', async () => {
+    await test('Farmacia: con CIMA en directo, al entrar en el campo se lee el Excel una sola vez (#1031) y salen los fármacos propios', async () => {
         aemps = 'ok';
         await page.goto(base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
         await page.evaluate(() => sessionStorage.removeItem('nexusCimaEstado'));
@@ -182,18 +184,18 @@ try {
         assert.equal(await estadoCatalogo(), 'CIMA en directo');
         const nombres = await buscarFarmacia('experimental');
         assert.ok(nombres.some((n) => /Comprimido experimental X \(DEMO\)/.test(n)), JSON.stringify(nombres));
-        assert.equal(pedidasExcel.length, 0, 'leyó el Excel con CIMA en directo');
+        assert.equal(pedidasExcel.length, 1, 'el Excel se lee una vez al entrar en el campo: ' + pedidasExcel.length);
         assert.equal(await estadoSesion(), 'directo');
-        assert.match(await page.evaluate(() => (document.getElementById('catalogSidebarNote') || {}).textContent || ''), /2 fármacos propios del hospital/);
+        assert.match(await page.evaluate(() => (document.getElementById('catalogSidebarNote') || {}).textContent || ''), /Catálogo guardado: \d+ fármacos/);
     });
 
-    await test('Farmacia: si CIMA no responde usa el respaldo, lo lee una vez y el aviso lo dice', async () => {
+    await test('Farmacia: si CIMA no responde usa el catálogo ya leído (sin volver a pedir el Excel) y el aviso lo dice', async () => {
         aemps = 'caida';
         pedidasExcel = [];
         const nombres = await buscarFarmacia('metotrexato');
         assert.ok(nombres.length > 0, 'el respaldo no dio resultados');
         await buscarFarmacia('leflunomida');
-        assert.equal(pedidasExcel.length, 1, 'Excel pedido ' + pedidasExcel.length + ' veces');
+        assert.equal(pedidasExcel.length, 0, 'Excel pedido otra vez: ' + pedidasExcel.length);
         assert.equal(await estadoCatalogo(), 'CIMA no responde: respaldo en uso');
         assert.match(await page.evaluate(() => (document.getElementById('catalogSidebarNote') || {}).textContent || ''), /Catálogo guardado: \d+ fármacos/);
         assert.equal(await estadoSesion(), 'respaldo');

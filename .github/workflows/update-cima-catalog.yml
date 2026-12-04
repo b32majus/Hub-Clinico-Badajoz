@@ -51,7 +51,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/catalogos/farmacia/hub_catalogo_farmacologico_dual_HOSPITALARIO_2hojas_20260606.xlsx
+          git add data/catalogos/farmacia/hub_catalogo_farmacologico_cima.xlsx data/catalogos/farmacia/hub_catalogo_farmacologico_cima.json
           if git diff --cached --quiet; then echo "Catálogo sin cambios"; exit 0; fi
           git commit -m "chore(catalogo): actualizar CATALOGO_CIMA desde la AEMPS"
           git push origin HEAD:promueve/nexus-v4

@@ -3,12 +3,13 @@
 /* Widget común de búsqueda de fármaco (catálogo) para los formularios de
    Farmacia. Tramo 2a: Seguimiento (primer fármaco y otros fármacos);
    Validación y Primera visita lo adoptan desde el 2b con el mismo widget.
-   Tramo 3 (decisión de Sil 12-11): si el buscador común de la AEMPS está
-   disponible (`HubTools.cimaSearch.searchPresentations`), el widget busca en
-   directo en la AEMPS (a la AEMPS solo va el texto buscado); debajo de los
-   resultados de la AEMPS salen los fármacos dados de alta a mano (LOCAL) del
-   catálogo de Farmacia, y si la AEMPS no responde el respaldo es el catálogo
-   de Farmacia entero con un aviso en pantalla. Sin el módulo común (p. ej.
+   Tramo 3 (decisión de Sil 12-11) y #1031 (Sil 04-12): si el buscador común
+   de la AEMPS está disponible (`HubTools.cimaSearch.searchPresentations`), al
+   escribir sale AL INSTANTE el catálogo de Farmacia (CIMA + locales) y debajo
+   se añaden las filas de la AEMPS que el catálogo no tiene (a la AEMPS solo va
+   el texto buscado); si la AEMPS no responde, la lista del catálogo se
+   mantiene y se avisa. Al entrar en el campo (focus) se empieza a leer el
+   catálogo completo, nunca al cargar la página. Sin el módulo común (p. ej.
    checks de Node con DOM de mentira), el comportamiento síncrono de catálogo
    no cambia.
    Publica `window.FarmaciaDrugAutocomplete = { attach, hasWrittenData,
@@ -37,6 +38,8 @@
        búsqueda en directo en la AEMPS. */
     var AEMPS_FALLBACK_NOTICE = 'Sin respuesta de la AEMPS: resultados del catálogo de Farmacia.';
     var CIMA_DEBOUNCE_MS = 250;
+    /* #1031: cuántas filas del catálogo salen antes de las de la AEMPS. */
+    var MAX_CATALOGO_PRIMERO = 10;
 
     function replacementDecision(state) {
         state = state || {};
@@ -192,6 +195,9 @@
             }
             requestSeq += 1;
             emptyNode(dropdown);
+            paintedKeys = [];
+            paintedNoticeNode = null;
+            paintedNoticeText = null;
             dropdown.classList.add('hidden');
             activeIndex = -1;
         }
@@ -204,39 +210,107 @@
             }
         }
 
+        /* Ítems ya pintados (por identidad) y aviso pintado: permiten
+           actualizar la lista sin recrear nodos cuando lo nuevo amplía lo
+           anterior. */
+        var paintedKeys = [];
+        var paintedNoticeText = null;
+        var paintedNoticeNode = null;
+
+        function drugKey(drug) {
+            if (!drug) return '';
+            return (drug.source_type || '') + '|' + (drug.drug_id || '') + '|'
+                + (drug.display_name || drug.nombre_comercial || '');
+        }
+
+        function buildItem(drug) {
+            var item = paintDrugItem(drug);
+            item.addEventListener('click', function () {
+                clear();
+                if (onSelect) onSelect(drug);
+            });
+            return item;
+        }
+
+        function updateNotice(notice, hasNotice) {
+            if (!hasNotice) {
+                if (paintedNoticeNode && paintedNoticeNode.parentNode === dropdown) {
+                    dropdown.removeChild(paintedNoticeNode);
+                }
+                paintedNoticeNode = null;
+                paintedNoticeText = null;
+                return;
+            }
+            if (!paintedNoticeNode) {
+                paintedNoticeNode = document.createElement('div');
+                paintedNoticeNode.className = 'autocomplete-notice';
+                dropdown.insertBefore(paintedNoticeNode, dropdown.firstChild);
+            }
+            paintedNoticeNode.textContent = notice;
+            paintedNoticeText = notice;
+        }
+
         /* `notice`: aviso no seleccionable (`autocomplete-notice`, nunca
            `autocomplete-item`), primer hijo del desplegable; la navegación
            con teclado sigue usando solo los ítems. Con aviso y 0 resultados
            el desplegable se muestra solo con el aviso; sin aviso y 0
-           resultados, oculto. */
+           resultados, oculto. Si lo nuevo conserva el prefijo ya pintado
+           (misma lista, o la misma con filas nuevas debajo), los ítems ya
+           pintados NO se recrean: un clic en curso no se pierde cuando la
+           AEMPS contesta mientras se pulsa. */
         function paint(results, notice) {
+            var hasNotice = typeof notice === 'string' && notice.length > 0;
+            var lista = results ? results.slice(0, maxResults) : [];
+            var keys = [];
+            for (var k = 0; k < lista.length; k++) keys.push(drugKey(lista[k]));
+            var prefix = paintedKeys.length <= keys.length;
+            if (prefix) {
+                for (var c = 0; c < paintedKeys.length; c++) {
+                    if (paintedKeys[c] !== keys[c]) { prefix = false; break; }
+                }
+            }
+            if (prefix) {
+                if (keys.length === paintedKeys.length
+                        && hasNotice === (paintedNoticeText !== null)
+                        && (!hasNotice || notice === paintedNoticeText)) {
+                    return;
+                }
+                updateNotice(notice, hasNotice);
+                for (var n = paintedKeys.length; n < lista.length; n++) {
+                    dropdown.appendChild(buildItem(lista[n]));
+                }
+                paintedKeys = keys;
+                if (!lista.length && !hasNotice) {
+                    dropdown.classList.add('hidden');
+                } else {
+                    dropdown.classList.remove('hidden');
+                }
+                return;
+            }
             emptyNode(dropdown);
             activeIndex = -1;
-            var hasNotice = typeof notice === 'string' && notice.length > 0;
+            paintedKeys = [];
+            paintedNoticeNode = null;
+            paintedNoticeText = null;
             if (hasNotice) {
                 var noticeNode = document.createElement('div');
                 noticeNode.className = 'autocomplete-notice';
                 noticeNode.textContent = notice;
                 dropdown.appendChild(noticeNode);
+                paintedNoticeNode = noticeNode;
+                paintedNoticeText = notice;
             }
-            if (!results || !results.length) {
+            for (var i = 0; i < lista.length; i++) {
+                dropdown.appendChild(buildItem(lista[i]));
+            }
+            paintedKeys = keys;
+            if (!lista.length) {
                 if (hasNotice) {
                     dropdown.classList.remove('hidden');
                 } else {
                     dropdown.classList.add('hidden');
                 }
                 return;
-            }
-            var max = Math.min(results.length, maxResults);
-            for (var i = 0; i < max; i++) {
-                var item = paintDrugItem(results[i]);
-                (function (drug) {
-                    item.addEventListener('click', function () {
-                        clear();
-                        if (onSelect) onSelect(drug);
-                    });
-                })(results[i]);
-                dropdown.appendChild(item);
             }
             dropdown.classList.remove('hidden');
         }
@@ -245,6 +319,51 @@
         function catalogResults(catalog, query) {
             var results = catalog && typeof catalog.search === 'function' ? catalog.search(query) : [];
             return results || [];
+        }
+
+        /* #1031: la ronda viva del buscador común. Guarda el texto, el token
+           de petición, lo que ya llegó de la AEMPS y si el catálogo completo
+           se está leyendo, para que una respuesta o una carga vieja nunca
+           pinten. */
+        var rondaActual = null;
+
+        function claveFarmacia(drug) {
+            return drug && drug.nregistro != null ? String(drug.nregistro).trim() : '';
+        }
+
+        function nombreFarmacia(drug) {
+            return drug ? (drug.display_name || drug.nombre_comercial || '') : '';
+        }
+
+        /* Primero el catálogo de Farmacia (como mucho MAX_CATALOGO_PRIMERO) y
+           debajo solo las filas de la AEMPS cuya clave de identidad y nombre
+           no estén ya en la lista (máximo maxResults en total). */
+        function combinarFarmacia(catalog, query, aemps) {
+            var catalogo = catalogResults(catalog, query);
+            var cima = window.HubTools && window.HubTools.cimaSearch;
+            if (cima && typeof cima.combinarCatalogoPrimero === 'function') {
+                return cima.combinarCatalogoPrimero(catalogo, aemps || [], {
+                    clave: claveFarmacia,
+                    nombre: nombreFarmacia,
+                    maxCatalogo: MAX_CATALOGO_PRIMERO,
+                    max: maxResults
+                });
+            }
+            return catalogo.slice(0, Math.min(MAX_CATALOGO_PRIMERO, maxResults)).concat(aemps || []);
+        }
+
+        function aempsDrugs(outcome) {
+            var rows = outcome && Array.isArray(outcome.results) ? outcome.results : [];
+            var drugs = [];
+            for (var i = 0; i < rows.length; i++) {
+                var drug = fromAempsRow(rows[i]);
+                if (drug) drugs.push(drug);
+            }
+            return drugs;
+        }
+
+        function catalogSlice(catalog, query) {
+            return catalogResults(catalog, query).slice(0, Math.min(MAX_CATALOGO_PRIMERO, maxResults));
         }
 
         /* Respaldo cuando la AEMPS no responde: catálogo de Farmacia entero
@@ -267,51 +386,81 @@
             });
         }
 
+        /* #1031 (d): la lista del catálogo se mantiene y se añade el aviso de
+           siempre; la carga del respaldo y su repintado los lleva
+           `whenFullCatalogLoads`. */
         function paintCatalogFallback(catalog, query) {
-            if (catalog && typeof catalog.cargarRespaldo === 'function') {
-                pintarConRespaldo(catalog, query, AEMPS_FALLBACK_NOTICE);
-                return;
-            }
             paint(catalogResults(catalog, query), AEMPS_FALLBACK_NOTICE);
         }
 
-        /* Tramo 3: con respuesta de la AEMPS, primero sus filas convertidas y
-           debajo solo los fármacos dados de alta a mano (LOCAL) del catálogo;
-           el resto del catálogo (CIMA) no sale. Los locales nunca se recortan
-           por la AEMPS. Sin respuesta ('none'), respaldo con aviso. */
+        /* Tramo 3 / #1031 (c): con respuesta de la AEMPS, primero el catálogo
+           de Farmacia y debajo solo sus filas nuevas; sin respuesta ('none'),
+           la lista del catálogo se mantiene y se avisa. */
         function paintCommonResults(catalog, query, outcome) {
             var source = outcome && outcome.source ? outcome.source : 'none';
-            var rows = outcome && Array.isArray(outcome.results) ? outcome.results : [];
             if (source !== 'aemps') {
                 paintCatalogFallback(catalog, query);
                 return;
             }
-            var aemps = [];
-            for (var i = 0; i < rows.length; i++) {
-                var drug = fromAempsRow(rows[i]);
-                if (drug) aemps.push(drug);
-            }
-            var all = catalogResults(catalog, query);
-            var locales = [];
-            for (var j = 0; j < all.length; j++) {
-                if (all[j] && all[j].source_type === 'LOCAL') locales.push(all[j]);
-            }
-            paint(aemps.slice(0, Math.max(0, maxResults - locales.length)).concat(locales).slice(0, maxResults), '');
+            paint(combinarFarmacia(catalog, query, aempsDrugs(outcome)), '');
         }
 
-        /* Búsqueda común (tramo 3), igual que `modules/drugAutocomplete.js`:
-           vaciado inmediato, debounce y nº de petición — una respuesta vieja,
-           o con el texto del campo ya distinto, se ignora. La petición nunca
-           rechaza y `paintCommonResults` no inventa opciones. */
+        /* Repinta la ronda viva si sigue siendo la misma (mismo token y mismo
+           texto): catálogo solo, catálogo + AEMPS o catálogo + aviso. */
+        function repaintRound(round) {
+            if (!round || round !== rondaActual) return;
+            if (round.token !== requestSeq) return;
+            if (String(input.value == null ? '' : input.value).trim() !== round.query) return;
+            if (round.outcome) {
+                paintCommonResults(round.catalog, round.query, round.outcome);
+                return;
+            }
+            paint(catalogSlice(round.catalog, round.query), '');
+        }
+
+        /* #1031 (e): si el catálogo completo termina de cargar mientras hay
+           una consulta viva (mismo texto y misma ronda), se repinta con el
+           catálogo nuevo y lo que ya haya llegado de la AEMPS.
+           `cargarRespaldo()` está protegida contra repeticiones: pedirla aquí
+           no vuelve a leer el Excel. */
+        function whenFullCatalogLoads(round) {
+            if (!round || round.catalogLoadedRequested) return;
+            var catalog = round.catalog;
+            if (!catalog || typeof catalog.cargarRespaldo !== 'function') return;
+            if (catalog.nivel === 'completo') return;
+            round.catalogLoadedRequested = true;
+            catalog.cargarRespaldo().then(function () {
+                repaintRound(round);
+            });
+        }
+
+        /* Búsqueda común (tramo 3 / #1031): al escribir se pinta AL INSTANTE
+           el catálogo de Farmacia (sin debounce ni aviso) y la AEMPS se pide
+           con el debounce de siempre; una respuesta vieja, o con el texto del
+           campo ya distinto, se ignora. La petición nunca rechaza y las
+           opciones salen de `paintDrugItem`/`fromAempsRow`: no se inventa
+           nada. */
         function searchCommon(catalog, query) {
             clear();
+            var round = {
+                token: ++requestSeq,
+                query: query,
+                catalog: catalog,
+                outcome: null,
+                catalogLoadedRequested: false
+            };
+            rondaActual = round;
+            paint(catalogSlice(catalog, query), '');
+            whenFullCatalogLoads(round);
             debounceTimer = window.setTimeout(function () {
                 debounceTimer = null;
-                var token = ++requestSeq;
+                if (round.token !== requestSeq) return;
                 window.HubTools.cimaSearch.searchPresentations(query).then(function (outcome) {
-                    if (token !== requestSeq) return;
+                    if (round.token !== requestSeq) return;
                     if (String(input.value == null ? '' : input.value).trim() !== query) return;
+                    round.outcome = outcome;
                     paintCommonResults(catalog, query, outcome);
+                    if (!outcome || outcome.source !== 'aemps') whenFullCatalogLoads(round);
                 });
             }, CIMA_DEBOUNCE_MS);
         }
@@ -322,6 +471,16 @@
         if (typeof dropdown.addEventListener === 'function') {
             dropdown.addEventListener('mousedown', function (event) { event.preventDefault(); });
         }
+
+        /* #1031: al entrar en el campo se empieza a leer el catálogo
+           completo (una sola vez: `cargarRespaldo` está protegida contra
+           repeticiones), nunca al cargar la página. */
+        input.addEventListener('focus', function () {
+            var catalog = getCatalog ? getCatalog() : null;
+            if (!catalog || !commonSearchAvailable()) return;
+            if (typeof catalog.cargarRespaldo !== 'function' || catalog.nivel === 'completo') return;
+            catalog.cargarRespaldo();
+        });
 
         input.addEventListener('input', function () {
             var catalog = getCatalog ? getCatalog() : null;
