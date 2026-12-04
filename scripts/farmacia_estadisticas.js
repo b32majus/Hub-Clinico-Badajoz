@@ -718,6 +718,11 @@
             }).catch(setErrorState);
             return;
         }
+        /* #1032: con el modo demo apagado la página espera el Excel de Inicio. */
+        if (window.FARMACIA_MODO && window.FARMACIA_MODO.pacientesDemo === false) {
+            setWaitingState();
+            return;
+        }
         loadDemo();
     }
 

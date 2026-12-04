@@ -52,7 +52,7 @@
 </nx-shell>
 <script type="module" async src="modules/nexus/piezas/nx-shell.js"></script>
                 <main class="nx-marco__contenido farmacia-paciente farmacia-paciente--validacion">
-        <nx-aviso tipo="aviso" role="note" titulo="Demo Farmacia v0.2 — Datos sintéticos.">Prototipo funcional sin datos reales, sin integración JARA/SES/Farmatool y sin seguridad productiva.</nx-aviso>
+        <nx-aviso tipo="aviso" role="note" data-solo-demo titulo="Demo Farmacia v0.2 — Datos sintéticos.">Prototipo funcional sin datos reales, sin integración JARA/SES/Farmatool y sin seguridad productiva.</nx-aviso>
 <header class="nx-cabecera">
     <div>
         <p class="nx-cabecera__ruta">Farmacia Hospitalaria · Validación</p>
@@ -581,7 +581,7 @@
         <h3 class="nx-tarjeta__titulo">Copia manual para sistemas externos</h3>
         <div class="nx-acciones"><button type="button" class="nx-boton nx-boton--secundario" id="fhValExportTxt" title="Copiar texto JARA" disabled><i class="fas fa-file-alt"></i> Copiar texto para JARA</button><button type="button" class="nx-boton nx-boton--secundario hidden" id="fhValExportCsv" disabled><i class="fas fa-file-csv"></i> Exportar CSV</button><button type="button" class="nx-boton nx-boton--secundario" id="fhValExcelExportBtn" disabled><i class="fas fa-table"></i> Copiar fila Excel FH</button></div>
         <div class="nx-acciones" data-export-version="v2"><button type="button" class="nx-boton nx-boton--secundario" id="fhValExportV2Btn" disabled><i class="fas fa-copy"></i> Copiar datos estructurados (demo)</button></div>
-        <p class="search-card__hint">Prepara una copia de los datos para demostrar futuras integraciones. Esta acción no envía información a otros sistemas ni la guarda automáticamente. Uso exclusivo con datos sintéticos.</p>
+        <p data-solo-demo class="search-card__hint">Prepara una copia de los datos para demostrar futuras integraciones. Esta acción no envía información a otros sistemas ni la guarda automáticamente. Uso exclusivo con datos sintéticos.</p>
         <p id="fhValExportV2Status" role="status" aria-live="polite"></p>
     </section>
 </section>
@@ -591,6 +591,7 @@
             <script type="module" src="scripts/farmacia_pautas_catalog.js?v=20261125-xl"></script>
             <script type="module" src="scripts/farmacia_current_patient_session.js?v=20261125-cip"></script>
             <script type="module" src="scripts/farmacia_patient_flow_runtime.js?v=20261125-cip"></script>
+            <script defer src="scripts/farmacia_modo.js"></script>
             <script type="module" src="scripts/farmacia_common.js?v=20261125-cip"></script>
             <script type="module" src="scripts/farmacia_patient_read_contract_v2.js?v=20260806-patient-read-facade-r1"></script>
             <script type="module" src="scripts/farmacia_patient_read_facade_v2.js?v=20260806-patient-read-facade-r1"></script>
