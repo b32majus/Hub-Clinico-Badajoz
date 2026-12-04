@@ -225,6 +225,11 @@
         }
     };
 
+    /* #1032: en la publicación del piloto no se cargan pacientes de ejemplo. */
+    if (window.FARMACIA_MODO && window.FARMACIA_MODO.pacientesDemo === false) {
+        Object.keys(patients).forEach(function (key) { delete patients[key]; });
+    }
+
     const profesionales = [
         { id: 'PRO-FH-01', nombre: 'Profesional FH-01', rol: 'Farmacéutico/a Hospitalario/a', especialidad: 'Dermatología; Reumatología', estado: 'Activo' },
         { id: 'PRO-FH-02', nombre: 'Profesional FH-02', rol: 'Farmacéutico/a Hospitalario/a', especialidad: 'Digestivo; Oncología', estado: 'Activo' },
@@ -2022,9 +2027,42 @@
         qsa('[data-context="patologia"]').forEach(el => { el.textContent = context.patologia || 'Patología no indicada'; });
     }
 
+    /* #1032: con el modo demo apagado el indicador no anuncia el dataset de ejemplo. */
+    function neutralizeDemoStatusIfOff() {
+        if (!window.FARMACIA_MODO || window.FARMACIA_MODO.pacientesDemo !== false) return;
+        const indicator = document.getElementById('dbStatusIndicator');
+        if (!indicator) return;
+        const labelEl = document.getElementById('dbStatusLabel');
+        if (labelEl) labelEl.textContent = 'Sin datos cargados';
+        const timeEl = indicator.querySelector('.db-status-indicator__time');
+        if (timeEl) timeEl.textContent = 'Carga un Excel desde Inicio';
+        indicator.setAttribute('title', 'Datos de Farmacia');
+    }
+
+    /* #1032: con el modo demo apagado se quitan los avisos de «datos sintéticos» (marcados con data-solo-demo). */
+    function removeDemoNoticesIfOff() {
+        if (!window.FARMACIA_MODO || window.FARMACIA_MODO.pacientesDemo !== false) return;
+        qsa('[data-solo-demo]').forEach((el) => { if (el.parentNode) el.parentNode.removeChild(el); });
+    }
+
+    /* #1032: con el modo demo apagado Inicio no ofrece atajos a pacientes de ejemplo. */
+    function removeDemoCipHintsIfOff() {
+        if (!window.FARMACIA_MODO || window.FARMACIA_MODO.pacientesDemo !== false) return;
+        qsa('#fhLegacySearchPanel .nx-campo__ayuda').forEach((el) => {
+            if (el.textContent && el.textContent.indexOf('CIP-DEMO-FH') !== -1 && el.parentNode) {
+                el.parentNode.removeChild(el);
+            }
+        });
+        const demoCard = document.getElementById('demoCaseFh004');
+        if (demoCard && demoCard.parentNode) demoCard.parentNode.removeChild(demoCard);
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         initSidebarSearch();
         initContextSummary();
+        neutralizeDemoStatusIfOff();
+        removeDemoCipHintsIfOff();
+        removeDemoNoticesIfOff();
     });
 
     window.FarmaciaCatalog = (function () {
@@ -3358,6 +3396,9 @@
     var LONGITUDINAL_DEMO_DATASET_URL = 'data/demo/farmacia/farmacia_longitudinal_demo_v0_3.json';
 
     function loadLongitudinalDemoDataset() {
+        if (window.FARMACIA_MODO && window.FARMACIA_MODO.pacientesDemo === false) {
+            return Promise.reject(new Error('DEMO_DATASET_UNAVAILABLE'));
+        }
         return fetch(LONGITUDINAL_DEMO_DATASET_URL).then(function (response) {
             if (!response.ok) throw new Error('DEMO_DATASET_UNAVAILABLE');
             return response.json();

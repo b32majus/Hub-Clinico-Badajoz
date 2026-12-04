@@ -52,7 +52,7 @@
 </nx-shell>
 <script type="module" async src="modules/nexus/piezas/nx-shell.js"></script>
         <main class="nx-marco__contenido farmacia-paciente farmacia-paciente--estadisticas">
-            <nx-aviso tipo="aviso" role="note" titulo="Demo Farmacia v0.3 — Datos sintéticos.">Prototipo funcional sin datos reales, sin integración JARA/SES/Farmatool y sin seguridad productiva.</nx-aviso>
+            <nx-aviso data-solo-demo tipo="aviso" role="note" titulo="Demo Farmacia v0.3 — Datos sintéticos.">Prototipo funcional sin datos reales, sin integración JARA/SES/Farmatool y sin seguridad productiva.</nx-aviso>
 
             <!-- 1. Header de página con resumen ejecutivo -->
             <div class="stats-note stats-population-only" id="statsImportNotice" role="note"><i class="fas fa-info-circle" aria-hidden="true"></i> Demo sintética versionada. Datos inventados para evaluación; no usar en decisiones clínicas.</div>
@@ -132,7 +132,7 @@
                         <button type="button" class="nx-boton nx-boton--principal" id="informes-view-report" disabled>Ver reporte</button>
                     </div>
                 </div>
-                <p class="informes-notice" id="informes-synthetic-notice" role="note"><i class="fas fa-flask" aria-hidden="true"></i> Datos sintéticos específicos del informe</p>
+                <p class="informes-notice" id="informes-synthetic-notice" data-solo-demo role="note"><i class="fas fa-flask" aria-hidden="true"></i> Datos sintéticos específicos del informe</p>
                 <!-- Informe trimestral Cosentyx (#576): panel tras confirmar.
                      T3 #596 composición ejecutiva: seis categorías desde el
                      modelo + único enfatizado con nota explicativa, línea de
@@ -357,7 +357,7 @@
             </section>
 
             <!-- 8. Aviso demo/sintético -->
-            <section class="stats-demo-footer">
+            <section class="stats-demo-footer" data-solo-demo>
                 <div class="stats-demo-footer-content">
                     <i class="fas fa-info-circle" aria-hidden="true"></i>
                     <span>Datos demo/sintéticos — no usar para decisiones clínicas.</span>
@@ -367,6 +367,7 @@
     </div>
     <script src="modules/paletaGraficos.js?v=20261125-pal" defer></script>
     <script type="module" src="scripts/farmacia_pautas_catalog.js?v=20261125-xl"></script>
+    <script src="scripts/farmacia_modo.js"></script>
     <script type="module" src="scripts/farmacia_common.js?v=20261125-cip"></script>
     <script type="module" src="scripts/farmacia_statistics_cohort.js?v=20260806-raw-statistics-r1"></script>
     <script type="module" src="scripts/farmacia_statistics_handoff.js?v=20260806-raw-statistics-r1"></script>
