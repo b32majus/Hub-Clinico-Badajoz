@@ -777,7 +777,7 @@ function extractTreatmentHistory(visits) {
             treatments.push({
                 startDate: visit.Fecha_Inicio_Tratamiento || '',
                 name: currentTreatment,
-                reason: visit.Motivo_Cambio || visit.motivoCambio || '',
+                reason: visit.Cambio_Motivo || visit.Motivo_Cambio || visit.motivoCambio || '',
                 status: 'registrado'
             });
         }
