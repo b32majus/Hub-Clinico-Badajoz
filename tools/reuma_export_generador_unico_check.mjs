@@ -215,7 +215,9 @@ try {
 } catch (e) {
   baseSrc = null;
 }
-record('7.versión base disponible', baseSrc !== null, `git show ${BASE_COMMIT} falló`);
+// El CI de GitHub clona sin historial: allí no hay versión base y esta sección se salta (en local es obligatoria).
+if (baseSrc === null && process.env.CI) console.log('SALTADO 7 (CI sin historial git)');
+else record('7.versión base disponible', baseSrc !== null, `git show ${BASE_COMMIT} falló`);
 if (baseSrc) {
   const { sandbox: baseBox } = createLegacySandbox();
   // Sandbox nuevo con hubTools + exportManager de la versión base.
