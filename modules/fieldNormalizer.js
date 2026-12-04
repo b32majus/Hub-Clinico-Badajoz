@@ -7,7 +7,7 @@ const FIELD_ALIASES = {
     fechaNacimiento: ['Fecha_Nacimiento', 'fechaNacimiento'],
     fechaVisita: ['Fecha_Visita', 'fechaVisita'],
     tipoVisita: ['Tipo_Visita', 'tipoVisita'],
-    diagnosticoPrimario: ['Diagnostico_Principal', 'diagnosticoPrimario', 'pathology'],
+    diagnosticoPrimario: ['Diagnostico_Principal', 'Diagnostico_Primario', 'diagnosticoPrimario', 'pathology'],
     diagnosticoSecundario: ['Diagnostico_Secundario', 'diagnosticoSecundario'],
     tratamientoActual: ['Tratamiento_Actual', 'tratamientoActual', 'Biologico', 'FAME', 'Sistemico', 'Sistémico', 'biologicoSelect', 'fameSelect', 'sistemicoSelect'],
     fechaInicioTratamiento: ['Fecha_Inicio_Tratamiento', 'fechaInicioTratamiento'],
@@ -30,7 +30,7 @@ const FIELD_ALIASES = {
     cdaiResult: ['CDAI_Result', 'CDAI', 'cdaiResult', 'cdai'],
     sdaiResult: ['SDAI_Result', 'SDAI', 'sdaiResult', 'sdai'],
     rapid3Result: ['RAPID3_Score', 'RAPID3', 'rapid3Result', 'rapid3Total', 'rapid3'],
-    motivoCambio: ['motivoCambio', 'Motivo_Cambio'],
+    motivoCambio: ['motivoCambio', 'Motivo_Cambio', 'Cambio_Motivo'],
     comentariosAdicionales: ['comentariosAdicionales', 'Comentarios_Adicionales'],
     // ── Aliases v2 multipatología ─────────────────────────────────────
     sledai2kResult: ['SLEDAI_2K_Result', 'sledai2kResult', 'SLEDAI_2K', 'SLEDAI_Result', 'sledaiResult', 'SLEDAI'],
