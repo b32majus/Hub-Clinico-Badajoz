@@ -303,7 +303,7 @@ function buildLegacyExtensionColumns(datos, pathology) {
         'pulmonar-niu', 'pulmonar-nine', 'nodulos-pulmonares', 'derrame-pleural',
         'epiescleritis', 'escleritis', 'queratitis', 'vasculitis', 'anemia', 'felty',
         'neuropatia', 'mielopatia-cervical', 'compresion-medular', 'pericarditis', 'amiloidosis'
-    ]);
+    ], (datos.ninguna || {}).extraArticularAR);
 
     const asasCaspar = [
         datos.maniobrasSacroiliacas || '',
@@ -736,12 +736,13 @@ function setLegacyColumn(row, columnIndex, value) {
     row[columnIndex - 1] = value === undefined || value === null ? '' : value;
 }
 
-function exportarBloqueChips(obj, claves) {
+function exportarBloqueChips(obj, claves, ninguna) {
     const source = obj || {};
-    const respondido = claves.some((clave) => normalizarEstadoExport(source[clave], '') === 'SI');
+    const respondido = ninguna === 'SI' || claves.some((clave) => normalizarEstadoExport(source[clave], '') === 'SI');
     const salida = {};
     claves.forEach((clave) => {
         const valor = source[clave];
+        // Clave ausente = casilla que no se ofreció (p. ej. Gota fuera de APs): queda vacía (ausente ≠ NO).
         if (!respondido || valor === undefined || valor === null || valor === '') {
             salida[clave] = '';
             return;
@@ -761,13 +762,14 @@ function generarFilaCSV_Base(datos, tipoVisita, pathology) {
     const tox = datos.toxicos || {};
     const ent = datos.entesitis || {};
 
-    const psoriasis = exportarBloqueChips(datos.afectacionPsoriasis, ['cuero-cabelludo', 'ungueal', 'extensora', 'pliegues', 'palmoplantar']);
-    const extraArticular = exportarBloqueChips(extraArt, ['digestiva', 'uveitis', 'psoriasis']);
-    const comorbilidad = exportarBloqueChips(comorb, ['hta', 'dm', 'dlp', 'ecv', 'gastritis', 'obesidad', 'osteoporosis', 'gota']);
-    const antecedentes = exportarBloqueChips(af, ['psoriasis', 'artritis', 'eii', 'uveitis']);
-    const toxicos = exportarBloqueChips(tox, ['tabaco', 'alcohol', 'drogas']);
-    const entesitis = exportarBloqueChips(ent, ['aquiles-der', 'fascia-der', 'epicondilo-lat-der', 'epicondilo-med-der', 'trocanter-der', 'aquiles-izq', 'fascia-izq', 'epicondilo-lat-izq', 'epicondilo-med-izq', 'trocanter-izq']);
-    const lei = exportarBloqueChips(datos, ['leiEpicondiloLatIzq', 'leiEpicondiloLatDer', 'leiEpicondiloMedIzq', 'leiEpicondiloMedDer', 'leiAquilesIzq', 'leiAquilesDer']);
+    const ninguna = datos.ninguna || {};
+    const psoriasis = exportarBloqueChips(datos.afectacionPsoriasis, ['cuero-cabelludo', 'ungueal', 'extensora', 'pliegues', 'palmoplantar'], ninguna.afectacionPsoriasis);
+    const extraArticular = exportarBloqueChips(extraArt, ['digestiva', 'uveitis', 'psoriasis'], ninguna.extraArticular);
+    const comorbilidad = exportarBloqueChips(comorb, ['hta', 'dm', 'dlp', 'ecv', 'gastritis', 'obesidad', 'osteoporosis', 'gota'], ninguna.comorbilidad);
+    const antecedentes = exportarBloqueChips(af, ['psoriasis', 'artritis', 'eii', 'uveitis'], ninguna.antecedentesFamiliares);
+    const toxicos = exportarBloqueChips(tox, ['tabaco', 'alcohol', 'drogas'], ninguna.toxicos);
+    const entesitis = exportarBloqueChips(ent, ['aquiles-der', 'fascia-der', 'epicondilo-lat-der', 'epicondilo-med-der', 'trocanter-der', 'aquiles-izq', 'fascia-izq', 'epicondilo-lat-izq', 'epicondilo-med-izq', 'trocanter-izq'], ninguna.entesitis);
+    const lei = exportarBloqueChips(datos, ['leiEpicondiloLatIzq', 'leiEpicondiloLatDer', 'leiEpicondiloMedIzq', 'leiEpicondiloMedDer', 'leiAquilesIzq', 'leiAquilesDer'], ninguna.lei);
 
     setLegacyColumn(row, 1, datos.idPaciente || '');
     setLegacyColumn(row, 2, datos.nombrePaciente || '');

@@ -12,7 +12,7 @@
     <style>@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo; @import url("vendor/fontawesome/css/all.min.css?v=6.0.0-beta3") layer(nx.vendor);</style>
     <link rel="stylesheet" href="css/nexus_tokens.css?v=20261125-ayuda">
     <link rel="stylesheet" href="css/nexus_base.css?v=20261122-t7f">
-    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261125-ayuda">
+    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261204-ning">
     <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js">
     <link rel="modulepreload" href="modules/nexus/menus.js">
     <link rel="modulepreload" href="modules/nexus/version.js">
@@ -234,20 +234,26 @@
                             </div>
                         </div>
                         <div class="manifestaciones-comorbilidades-container">
-                            <div class="form-group-toggle-buttons half-width">
-                                <label class="group-label">Manifestaciones Extrarticulares:</label>
+                            <div class="form-group-toggle-buttons half-width nx-bloque" data-nx-bloque="extraArticular">
+                                <div class="nx-bloque__cabecera">
+                                    <label class="group-label">Manifestaciones Extrarticulares:</label>
+                                    <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno nx-bloque__ninguna" aria-pressed="false"><i class="fas fa-check nx-bloque__marca" aria-hidden="true"></i> Ninguna<span class="nx-bloque__deshacer"> · deshacer</span></button>
+                                </div>
                                 <div class="toggle-button-group">
                                     <button type="button" class="toggle-btn" data-value="uveitis">Uveítis</button>
                                     <button type="button" class="toggle-btn" data-value="psoriasis">Psoriasis</button>
                                     <button type="button" class="toggle-btn" data-value="digestiva">EII</button>
                                 </div>
-                                <div class="form-group-checkbox--top-spaced">
+                                <div class="form-group-checkbox--top-spaced nx-bloque__aparte">
                                     <label class="nx-casilla"><input type="checkbox" id="sinCambiosManifestaciones"> Sin cambios</label>
                                 </div>
                             </div>
 
-                            <div class="form-group-toggle-buttons half-width">
-                                <label class="group-label">Comorbilidades:</label>
+                            <div class="form-group-toggle-buttons half-width nx-bloque" data-nx-bloque="comorbilidad">
+                                <div class="nx-bloque__cabecera">
+                                    <label class="group-label">Comorbilidades:</label>
+                                    <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno nx-bloque__ninguna" aria-pressed="false"><i class="fas fa-check nx-bloque__marca" aria-hidden="true"></i> Ninguna<span class="nx-bloque__deshacer"> · deshacer</span></button>
+                                </div>
                                 <div class="toggle-button-group" id="comorbilidadesGroup">
                                     <button type="button" class="toggle-btn" data-value="hta">HTA</button>
                                     <button type="button" class="toggle-btn" data-value="dm">Diabetes</button>
@@ -260,7 +266,7 @@
                                     <button type="button" class="toggle-btn"
                                         data-value="osteoporosis">Osteoporosis</button>
                                 </div>
-                                <div class="form-group-checkbox--top-spaced">
+                                <div class="form-group-checkbox--top-spaced nx-bloque__aparte">
                                     <label class="nx-casilla"><input type="checkbox" id="sinCambiosComorbilidades"> Sin cambios</label>
                                 </div>
                             </div>
@@ -677,7 +683,10 @@
                         <div class="post-homunculus-stack">
                             <h3 class="entesitis-title espa-only" id="entesitisTitle" style="display: none;">Entesitis
                             </h3>
-                            <div class="entesitis-section espa-only" id="entesitisSection" style="display: none;">
+                            <div class="entesitis-section espa-only nx-bloque" id="entesitisSection" data-nx-bloque="entesitis" style="display: none;">
+                                <div class="nx-bloque__cabecera">
+                                    <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno nx-bloque__ninguna" aria-pressed="false"><i class="fas fa-check nx-bloque__marca" aria-hidden="true"></i> Sin hallazgos<span class="nx-bloque__deshacer"> · deshacer</span></button>
+                                </div>
                                 <div class="entesitis-grid">
                                     <div>
                                         <label class="nx-casilla"><input type="checkbox" name="entesitis" value="aquiles-der"> Aquiles
@@ -728,8 +737,11 @@
                             </div>
 
                             <!-- LEI (Leeds Enthesitis Index) - SOLO APs -->
-                            <div class="lei-section aps-only" id="leiSection" style="display: none;">
-                                <h4><i class="fas fa-hand-point-right"></i> Leeds Enthesitis Index (LEI)</h4>
+                            <div class="lei-section aps-only nx-bloque" id="leiSection" data-nx-bloque="lei" style="display: none;">
+                                <div class="nx-bloque__cabecera">
+                                    <h4><i class="fas fa-hand-point-right"></i> Leeds Enthesitis Index (LEI)</h4>
+                                    <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno nx-bloque__ninguna" aria-pressed="false"><i class="fas fa-check nx-bloque__marca" aria-hidden="true"></i> Sin hallazgos<span class="nx-bloque__deshacer"> · deshacer</span></button>
+                                </div>
                                 <p class="info-note"><i class="fas fa-info-circle"></i> Marcar cada sitio con
                                     sensibilidad a la palpación. Score 0-6.</p>
 
@@ -899,8 +911,11 @@
                         </div>
 
                         <!-- Manifestaciones Extraarticulares -->
-                        <div class="pruebas-apartado">
-                            <h5><i class="fas fa-lungs"></i> Manifestaciones Extraarticulares</h5>
+                        <div class="pruebas-apartado nx-bloque" data-nx-bloque="extraArticularAR">
+                            <div class="nx-bloque__cabecera">
+                                <h5><i class="fas fa-lungs"></i> Manifestaciones Extraarticulares</h5>
+                                <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno nx-bloque__ninguna" aria-pressed="false"><i class="fas fa-check nx-bloque__marca" aria-hidden="true"></i> Ninguna<span class="nx-bloque__deshacer"> · deshacer</span></button>
+                            </div>
                             <div class="two-col-grid">
                                 <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="pulmonar-niu"> Enf. Pulmonar Intersticial (NIU)</label></div>
                                 <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="pulmonar-nine"> Enf. Pulmonar (NINE)</label></div>
@@ -2318,12 +2333,12 @@
     <script src="modules/scoreCalculators.js?v=20261122-t7l" defer></script>
     <script src="modules/homunculus.js?v=20260306l" defer></script>
     <script src="modules/dataManager.js?v=20261125-xl" defer></script>
-    <script src="modules/exportManager.js?v=20261114c" defer></script>
+    <script src="modules/exportManager.js?v=20261204-ning" defer></script>
     <script src="modules/reuma_export_boundary.js?v=20260928a" defer></script>
     <script src="modules/reuma_act_contract.js?v=20260929a" defer></script>
     <script src="modules/reuma_legacy_export_adapter.js?v=20260929a" defer></script>
     <script src="scripts/farmacia_pautas_catalog.js?v=20261125-xl" defer></script>
-    <script src="modules/formController.js?v=20261125-pcr" defer></script>
+    <script src="modules/formController.js?v=20261204-ning" defer></script>
     <script src="modules/drugCatalog.js?v=20261125-xl" defer></script>
     <script src="modules/cimaSearch.js?v=20261125-bif" defer></script>
     <script src="modules/drugAutocomplete.js?v=20261124-des" defer></script>
@@ -2334,6 +2349,7 @@
     <script src="script.js?v=20261124-par" defer></script>
     <script src="scripts/reuma_patient_read_port.js?v=20260926a" defer></script>
     <script src="scripts/script_seguimiento.js?v=20261114a" defer></script>
+    <script src="modules/bloqueNinguna.js?v=20261204-ning" defer></script>
 <script type="module" src="modules/nexus/piezas/nx-ayuda.js"></script>
 </body>
 
