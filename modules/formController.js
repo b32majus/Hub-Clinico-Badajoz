@@ -1503,6 +1503,8 @@ function recopilarDatosFormulario() {
     const previoBiologicosEntries = collectTreatmentEntries('previoBiologicoSelect', 'previoBiologicoDose', 'biologicosExtras');
 
     const psoriasisSistemicosEntries = collectTreatmentEntries('psoriasisSistemicoSelect', 'psoriasisSistemicoDose', null);
+    const psoriasisTopicosEntries = collectTreatmentEntries('psoriasisTopicoSelect', 'psoriasisTopicoDose', 'psoriasisTopicosExtras');
+    const psoriasisFototerapiasEntries = collectTreatmentEntries('psoriasisFototerapiaSelect', 'psoriasisFototerapiaDose', 'psoriasisFototerapiasExtras');
 
     const sistemicoSlot1 = getTreatmentSlot(planSistemicosEntries, 0);
     const fameSlot1 = getTreatmentSlot(planFamesEntries, 0);
@@ -1628,7 +1630,9 @@ function recopilarDatosFormulario() {
         'gastritis': chipBloque('comorbilidad', 'gastritis'),
         'obesidad': chipBloque('comorbilidad', 'obesidad'),
         'osteoporosis': chipBloque('comorbilidad', 'osteoporosis'),
-        'gota': chipBloque('comorbilidad', 'gota')
+        'gota': chipBloque('comorbilidad', 'gota'),
+        'hidradenitis': chipBloque('comorbilidad', 'hidradenitis'),
+        'esteatosis': chipBloque('comorbilidad', 'esteatosis')
     };
 
     const antecedentesFamiliares = {
@@ -1865,6 +1869,22 @@ function recopilarDatosFormulario() {
     const sjogrenTraceabilityFields = collectSjogrenTraceabilityFields();
     const prebiologicFields = collectPrebiologicFields();
 
+    // #1062 (tramo 2c): criterios sueltos, ayudas HAQ y controles que no llegaban al Excel.
+    const criteriosASAS = [...document.querySelectorAll('.criterio-asas')]
+        .filter((cb) => cb.checked)
+        .map((cb) => cb.value);
+    const criteriosCASPAR = [...document.querySelectorAll('.criterio-caspar')]
+        .map((cb, indice) => (cb.checked ? indice + 1 : null))
+        .filter((posicion) => posicion !== null);
+    const haqAyudas = [...document.querySelectorAll('.haq-aid')]
+        .filter((cb) => cb.checked)
+        .map((cb) => cb.dataset.category || '');
+    const flexionCervical = document.getElementById('flexionCervical')?.value || '';
+    const apofisalgia = document.querySelector('input[name="apofisalgia"]')?.checked ? 'SI' : '';
+    const hallazgosPielOjos = document.getElementById('hallazgosPielOjos')?.value || '';
+    const otrasExploraciones = document.getElementById('otrasExploraciones')?.value || '';
+    const descripcionDolorPeriferico = document.getElementById('descripcionDolorPeriferico')?.value || '';
+
     const acrResultadoTexto = document.getElementById('resultadoACREULAR')?.textContent || '';
 
     const datosCompletos = {
@@ -1905,6 +1925,10 @@ function recopilarDatosFormulario() {
         maniobrasSacroiliacas, comentariosSacroiliacas,
         asasLumbalgia3Meses, asasCriteriosCumplidos, asasResultado,
         casparPuntuacion, casparResultado,
+        // #1062 (tramo 2c)
+        criteriosASAS, criteriosCASPAR, haqAyudas,
+        psoriasisTopicosEntries, psoriasisFototerapiasEntries,
+        flexionCervical, apofisalgia, hallazgosPielOjos, otrasExploraciones, descripcionDolorPeriferico,
         // LES
         sledaiResult, sledai2kResult, sliccAcrSdi, dosisPrednisona, broteActual, tipoBrote,
         actividadGlobalMedico, actividadGlobalPaciente,
@@ -2227,7 +2251,7 @@ function recopilarDatosFormularioSeguimiento() {
     const sequedadOral = isChecked('sequedadOralSeg') ? 'SI' : 'NO';
 
     const comorbilidad = {};
-    ['hta', 'dm', 'dlp', 'ecv', 'gastritis', 'obesidad', 'osteoporosis', 'gota'].forEach(clave => {
+    ['hta', 'dm', 'dlp', 'ecv', 'gastritis', 'obesidad', 'osteoporosis', 'gota', 'hidradenitis', 'esteatosis'].forEach(clave => {
         const btn = document.querySelector(`[data-nx-bloque="comorbilidad"] .toggle-btn[data-value="${clave}"]`);
         if (btn) comorbilidad[clave] = btn.classList.contains('active') ? 'SI' : 'NO'; // sin botón = no se ofrece: ausente
     });
@@ -2373,6 +2397,15 @@ function recopilarDatosFormularioSeguimiento() {
     const sjogrenTraceabilityFields = collectSjogrenTraceabilityFields();
     const prebiologicFields = collectPrebiologicFields();
 
+    // #1062 (tramo 2c): ayudas HAQ, flexión, dolor y «Sin cambios» (el prebiológico ya llega por collectPrebiologicFields).
+    const haqAyudas = [...document.querySelectorAll('.haq-aid')]
+        .filter((cb) => cb.checked)
+        .map((cb) => cb.dataset.category || '');
+    const flexionCervical = getValue('flexionCervical');
+    const descripcionDolorPeriferico = getValue('descripcionDolorPeriferico');
+    const sinCambiosManifestaciones = isChecked('sinCambiosManifestaciones') ? 'SI' : '';
+    const sinCambiosComorbilidades = isChecked('sinCambiosComorbilidades') ? 'SI' : '';
+
     // Bloques «Ninguna»/«Sin hallazgos» (#1062 tramo 2)
     const ninguna = {
         afectacionPsoriasis: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('afectacionPsoriasis') : '',
@@ -2453,6 +2486,9 @@ function recopilarDatosFormularioSeguimiento() {
         pcrSjogren, vsgSjogren, otrosHallazgosAnaliticaSjogren,
         tratSintomaticoSequedad, tratSintomaticoSequedadDosis,
         tratInmunomodulador, tratInmunomoduladorDosis,
+        // #1062 (tramo 2c)
+        haqAyudas, flexionCervical, descripcionDolorPeriferico,
+        sinCambiosManifestaciones, sinCambiosComorbilidades,
         ...lesTraceabilityFields,
         ...sjogrenTraceabilityFields,
         ...prebiologicFields,

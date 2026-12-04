@@ -7,7 +7,7 @@
  *  - Las 5 patologías (AR, EspA, APs, LES, Sjögren) en Primera visita y
  *    Seguimiento salen del MISMO generador por número de columna; ninguna
  *    lista posicional escrita a mano y ningún relleno/splice que tape
- *    desplazamientos. Siguen siendo 534 columnas.
+ *    desplazamientos. Son 579 columnas (534 + 45 de la captura 2c).
  *  - Lo que el payload trae llega a su columna en todas las patologías
  *    (EspA/APs en Primera visita ya no dejan en blanco PROs, PCR, BASDAI,
  *    ASDAS, metrología, HAQ…).
@@ -78,7 +78,7 @@ record('1.finalizeExportRow sin splice de compatibilidad 219', !/row\.length\s*=
 record('1.finalizeExportRow sin relleno de filas cortas', !/while\s*\(\s*row\.length\s*<\s*LEGACY_BASE_COLUMN_COUNT/.test(src), 'sigue el relleno con vacíos');
 for (const p of PATHS) for (const v of VISITS) {
   const r = row(p, v, baseId(p));
-  record(`1.${p}/${v} 534 columnas`, r.length === 534, String(r.length));
+  record(`1.${p}/${v} 579 columnas`, r.length === 579, String(r.length));
 }
 
 // ---------- 2. Todo lo que trae el payload llega (EspA/APs incluidas) ----------
@@ -224,13 +224,14 @@ if (baseSrc) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules/hubTools.js'), 'utf8'), fresh, { filename: 'hubTools.js' });
   vm.runInContext(baseSrc, fresh, { filename: 'exportManager.base.js' });
   const BASE = fresh.HubTools.export;
-  const PERMITIDAS = new Set([106, ...range(107, 127), 127, 129, 131, ...range(133, 143), ...range(179, 185), 204, ...range(288, 302), ...range(315, 322)]);
+  const PERMITIDAS = new Set([106, ...range(107, 127), 127, 129, 131, ...range(133, 143), ...range(179, 185), 204, ...range(288, 302), ...range(315, 322), 366]); // 366: #1062 2c, SLEDAI antiguo vacío por decisión de Sil
   for (const j of CORPUS.journeys.filter((x) => ['ar', 'les', 'sjogren'].includes(x.pathology))) {
     const a = gen(BASE, j.pathology, j.tipoVisita, j.datos);
     const b = gen(EX, j.pathology, j.tipoVisita, j.datos);
     const dif = [];
     for (let i = 0; i < 534; i++) if (a[i] !== b[i] && !PERMITIDAS.has(i + 1)) dif.push(`${i + 1}:${JSON.stringify(a[i])}→${JSON.stringify(b[i])}`);
     record(`7.${j.pathology}/${j.tipoVisita} igual a ${BASE_COMMIT} salvo columnas decididas`, dif.length === 0, dif.slice(0, 6).join(' '));
+    record(`7.${j.pathology}/${j.tipoVisita} fila nueva mide 579 columnas`, b.length === 579, String(b.length));
   }
 }
 

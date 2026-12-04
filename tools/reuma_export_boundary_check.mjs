@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * Deterministic compatibility-boundary check for the legacy Reuma 534-column
+ * Deterministic compatibility-boundary check for the legacy Reuma 579-column
  * export writer (F5.3, #457).
  *
  * The boundary under test is `modules/reuma_export_boundary.js`
@@ -13,7 +13,7 @@
  * Cases:
  *   C1  all 10 supported journeys cross the boundary byte/field-equivalent to
  *       the direct legacy generator call (same sandbox, same payload).
- *   C2  incompatible shapes fail closed with a typed error: 533 / 535 field
+ *   C2  incompatible shapes fail closed with a typed error: 578 / 580 field
  *       rows, non-string rows (array/object/number/null/undefined) and a
  *       throwing generator. No truncation, no padding, no silent coercion;
  *       no `row` is ever exposed on a non-ok result.
@@ -96,7 +96,7 @@ async function main() {
     if (journeys.length !== 10) throw new Error(`Expected 10 corpus journeys, found ${journeys.length}`);
 
     // =====================================================================
-    // C1 — 534-valid rows cross identically for all 10 supported journeys.
+    // C1 — 579-valid rows cross identically for all 10 supported journeys.
     // =====================================================================
     {
         const { sandbox } = createLegacySandbox();
@@ -109,11 +109,11 @@ async function main() {
             const ok =
                 result && result.ok === true &&
                 result.row === direct &&
-                result.fields.length === 534 &&
+                result.fields.length === 579 &&
                 result.meta.pathology === journey.pathology &&
                 result.meta.tipoVisita === journey.tipoVisita &&
                 result.meta.sheet === EXPECTED_SHEET[journey.pathology] &&
-                result.meta.columnCount === 534;
+                result.meta.columnCount === 579;
             if (!ok) details.push(`${journey.pathology}/${journey.tipoVisita}: ok=${result && result.ok} rowEqual=${result && result.row === direct} fields=${result && result.fields ? result.fields.length : 'n/a'}`);
         }
         record('C1 all 10 supported journeys cross the boundary byte/field-equivalent to the legacy generator',
@@ -148,14 +148,14 @@ async function main() {
             loadBoundaryModule(sandbox);
             return sandbox.HubTools.export.generarFilaCSV_AR_PrimeraVisita(structuredClone(base.datos), 'primera');
         })();
-        if (goldenRow.split('\t').length !== 534) throw new Error('Precondition failed: golden AR primera row is not 534 fields');
+        if (goldenRow.split('\t').length !== 579) throw new Error('Precondition failed: golden AR primera row is not 579 fields');
 
         const doubles = [
-            { name: 'row with 533 fields', make: () => goldenRow.split('\t').slice(0, 533).join('\t'), code: 'ROW_LENGTH_INVALID' },
-            { name: 'row with 535 fields', make: () => goldenRow.split('\t').concat('SYN-EXTRA').join('\t'), code: 'ROW_LENGTH_INVALID' },
-            { name: 'non-string array of 534 fields', make: () => goldenRow.split('\t'), code: 'ROW_NOT_STRING' },
+            { name: 'row with 578 fields', make: () => goldenRow.split('\t').slice(0, 578).join('\t'), code: 'ROW_LENGTH_INVALID' },
+            { name: 'row with 580 fields', make: () => goldenRow.split('\t').concat('SYN-EXTRA').join('\t'), code: 'ROW_LENGTH_INVALID' },
+            { name: 'non-string array of 579 fields', make: () => goldenRow.split('\t'), code: 'ROW_NOT_STRING' },
             { name: 'non-string object shape', make: () => ({ fields: goldenRow.split('\t') }), code: 'ROW_NOT_STRING' },
-            { name: 'non-string number', make: () => 534, code: 'ROW_NOT_STRING' },
+            { name: 'non-string number', make: () => 579, code: 'ROW_NOT_STRING' },
             { name: 'null row', make: () => null, code: 'ROW_NOT_STRING' },
             { name: 'undefined row', make: () => undefined, code: 'ROW_NOT_STRING' },
             { name: 'empty string row', make: () => '', code: 'ROW_LENGTH_INVALID' },
@@ -186,10 +186,10 @@ async function main() {
         {
             const { sandbox } = createLegacySandbox();
             const boundary = loadBoundaryModule(sandbox);
-            sandbox.HubTools.export.generarFilaCSV_AR_PrimeraVisita = () => goldenRow.split('\t').slice(0, 533).join('\t');
+            sandbox.HubTools.export.generarFilaCSV_AR_PrimeraVisita = () => goldenRow.split('\t').slice(0, 578).join('\t');
             const result = boundary.generateLegacyRow497({ datos: structuredClone(base.datos), pathology: 'ar', tipoVisita: 'primera' });
             record('C2 length-drift error carries expected and received counts (no truncation, no padding, no inference)',
-                result && result.error && result.error.message.includes('534') && result.error.message.includes('533'),
+                result && result.error && result.error.message.includes('579') && result.error.message.includes('578'),
                 `message=${result && result.error ? result.error.message : 'n/a'}`);
         }
     }
@@ -281,7 +281,7 @@ async function main() {
             const arPrimera = journeys.find((j) => j.pathology === 'ar' && j.tipoVisita === 'primera');
             const datos = structuredClone(arPrimera.datos);
             const markerRow = (() => {
-                const fields = Array(534).fill('');
+                const fields = Array(579).fill('');
                 fields[0] = 'SYN-BOUNDARY-MARKER';
                 return fields.join('\t');
             })();
@@ -292,7 +292,7 @@ async function main() {
             sandbox.HubTools.reumaExportBoundary = Object.freeze({
                 generateLegacyRow497: (request) => Object.freeze({
                     ok: true, row: markerRow, fields: Object.freeze(markerRow.split('\t')),
-                    meta: Object.freeze({ pathology: request.pathology, tipoVisita: request.tipoVisita, sheet: 'AR', columnCount: 534 })
+                    meta: Object.freeze({ pathology: request.pathology, tipoVisita: request.tipoVisita, sheet: 'AR', columnCount: 579 })
                 })
             });
             sandbox.markTxtExportDone(datos, { tipoVisita: 'primera', diagnostico: 'ar' });
@@ -337,8 +337,8 @@ async function main() {
 
     // Harness regression on the same run: the legacy surface must be untouched.
     const harness = await runReumaExportHarness({ corpusFile: CORPUS });
-    record('legacy writer surface unchanged: harness still generates all 10 rows with 534 fields',
-        harness.journeys.length === 10 && harness.journeys.every((j) => j.fields.length === 534),
+    record('legacy writer surface unchanged: harness still generates all 10 rows with 579 fields',
+        harness.journeys.length === 10 && harness.journeys.every((j) => j.fields.length === 579),
         harness.journeys.map((j) => j.fields.length).join(','));
 
     const failed = results.filter((r) => !r.pass).length;
