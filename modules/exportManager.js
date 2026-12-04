@@ -296,49 +296,16 @@ function buildLegacyExtensionColumns(datos, pathology) {
         extra.push(item.farmaco || '', item.dosis || '');
     });
 
-    const isAR = pathology === 'ar';
     const extraArticularAR = datos.extraArticularAR || {};
     const mdhaq = datos.mdhaqData || {};
 
-    const arValues = isAR ? [
-        normalizarEstadoExport(datos.ana),
-        datos.das28NAD || '',
-        datos.das28NAT || '',
-        datos.das28CrpResult || '',
-        datos.das28EsrResult || '',
-        datos.cdaiResult || '',
-        datos.sdaiResult || '',
-        datos.evaMedico || '',
-        datos.acrArticulaciones || '',
-        datos.acrSerologia || '',
-        datos.acrReactantes || '',
-        datos.acrDuracion || '',
-        datos.acrTotalResult || '',
-        datos.acrResultadoTexto || '',
-        datos.rigidezMatutinaAR || '',
-        normalizarEstadoExport(datos.nodulosReumatoideos, 'ND'),
-        datos.nodulosLocalizacionTexto || '',
-        normalizarEstadoExport(datos.erosionesRadiologicas, 'ND'),
-        datos.erosionesDescripcionTexto || '',
-        normalizarEstadoExport(extraArticularAR['pulmonar-niu'], 'NO'),
-        normalizarEstadoExport(extraArticularAR['pulmonar-nine'], 'NO'),
-        normalizarEstadoExport(extraArticularAR['nodulos-pulmonares'], 'NO'),
-        normalizarEstadoExport(extraArticularAR['derrame-pleural'], 'NO'),
-        normalizarEstadoExport(extraArticularAR['epiescleritis'], 'NO'),
-        normalizarEstadoExport(extraArticularAR['escleritis'], 'NO'),
-        normalizarEstadoExport(extraArticularAR['queratitis'], 'NO'),
-        normalizarEstadoExport(extraArticularAR['vasculitis'], 'NO'),
-        normalizarEstadoExport(extraArticularAR['anemia'], 'NO'),
-        normalizarEstadoExport(extraArticularAR['felty'], 'NO'),
-        normalizarEstadoExport(extraArticularAR['neuropatia'], 'NO'),
-        normalizarEstadoExport(extraArticularAR['compresion-medular'], 'NO'),
-        normalizarEstadoExport(extraArticularAR['pericarditis'], 'NO'),
-        normalizarEstadoExport(extraArticularAR['amiloidosis'], 'NO'),
-        normalizarEstadoExport(datos.sequedadOcular, 'ND'),
-        normalizarEstadoExport(datos.sequedadOral, 'ND'),
-        mdhaq.mdhaqA || '', mdhaq.mdhaqB || '', mdhaq.mdhaqC || '', mdhaq.mdhaqD || '', mdhaq.mdhaqE || '',
-        mdhaq.mdhaqF || '', mdhaq.mdhaqG || '', mdhaq.mdhaqH || '', mdhaq.mdhaqI || '', mdhaq.mdhaqJ || '',
-        datos.rapid3Categoria || '',
+    const extraAR = exportarBloqueChips(extraArticularAR, [
+        'pulmonar-niu', 'pulmonar-nine', 'nodulos-pulmonares', 'derrame-pleural',
+        'epiescleritis', 'escleritis', 'queratitis', 'vasculitis', 'anemia', 'felty',
+        'neuropatia', 'mielopatia-cervical', 'compresion-medular', 'pericarditis', 'amiloidosis'
+    ]);
+
+    const asasCaspar = [
         datos.maniobrasSacroiliacas || '',
         datos.comentariosSacroiliacas || '',
         normalizarEstadoExport(datos.asasLumbalgia3Meses, 'ND'),
@@ -346,7 +313,58 @@ function buildLegacyExtensionColumns(datos, pathology) {
         datos.asasResultado || '',
         datos.casparPuntuacion || '',
         datos.casparResultado || ''
-    ] : Array(53).fill('NA');
+    ];
+
+    let arValues;
+    if (pathology === 'ar') {
+        arValues = [
+            normalizarEstadoExport(datos.ana),
+            datos.das28NAD || '',
+            datos.das28NAT || '',
+            datos.das28CrpResult || '',
+            datos.das28EsrResult || '',
+            datos.cdaiResult || '',
+            datos.sdaiResult || '',
+            datos.evaMedico || '',
+            datos.acrArticulaciones || '',
+            datos.acrSerologia || '',
+            datos.acrReactantes || '',
+            datos.acrDuracion || '',
+            datos.acrTotalResult || '',
+            datos.acrResultadoTexto || '',
+            datos.rigidezMatutinaAR || '',
+            normalizarEstadoExport(datos.nodulosReumatoideos, 'ND'),
+            datos.nodulosLocalizacionTexto || '',
+            normalizarEstadoExport(datos.erosionesRadiologicas, 'ND'),
+            datos.erosionesDescripcionTexto || '',
+            extraAR['pulmonar-niu'],
+            extraAR['pulmonar-nine'],
+            extraAR['nodulos-pulmonares'],
+            extraAR['derrame-pleural'],
+            extraAR['epiescleritis'],
+            extraAR['escleritis'],
+            extraAR['queratitis'],
+            extraAR['vasculitis'],
+            extraAR['anemia'],
+            extraAR['felty'],
+            extraAR['neuropatia'],
+            extraAR['mielopatia-cervical'] !== '' ? extraAR['mielopatia-cervical'] : extraAR['compresion-medular'],
+            extraAR['pericarditis'],
+            extraAR['amiloidosis'],
+            normalizarEstadoExport(datos.sequedadOcular, 'ND'),
+            normalizarEstadoExport(datos.sequedadOral, 'ND'),
+            mdhaq.mdhaqA || '', mdhaq.mdhaqB || '', mdhaq.mdhaqC || '', mdhaq.mdhaqD || '', mdhaq.mdhaqE || '',
+            mdhaq.mdhaqF || '', mdhaq.mdhaqG || '', mdhaq.mdhaqH || '', mdhaq.mdhaqI || '', mdhaq.mdhaqJ || '',
+            datos.rapid3Categoria || '',
+            ...asasCaspar
+        ];
+    } else if (pathology === 'espa' || pathology === 'aps') {
+        // ASAS/CASPAR (315-321) tambien aplican a las espondiloartritis; el
+        // resto del bloque historico AR (269-314) sigue siendo 'NA'.
+        arValues = [...Array(46).fill('NA'), ...asasCaspar];
+    } else {
+        arValues = Array(53).fill('NA');
+    }
 
     extra.push(...arValues);
     return extra;
@@ -707,15 +725,6 @@ function validateExportRowLength(row, pathology, tipoVisita) {
 function finalizeExportRow(valores, datos, tipoVisita, pathology) {
     const row = Array.isArray(valores) ? valores.slice() : [];
 
-    // Compatibilidad: filas antiguas tienen 219 columnas y faltaba Decision_Terapeutica_SEG (columna 212)
-    if (row.length === 219) {
-        row.splice(211, 0, '');
-    }
-
-    while (row.length < LEGACY_BASE_COLUMN_COUNT) {
-        row.push('');
-    }
-
     const extended = buildExtendedColumns(datos || {}, pathology);
     row.push(...extended);
     validateExportRowLength(row, pathology, tipoVisita);
@@ -727,14 +736,38 @@ function setLegacyColumn(row, columnIndex, value) {
     row[columnIndex - 1] = value === undefined || value === null ? '' : value;
 }
 
-function generarFilaCSV_AR_Base(datos, tipoVisita) {
-    const row = Array(220).fill('');
+function exportarBloqueChips(obj, claves) {
+    const source = obj || {};
+    const respondido = claves.some((clave) => normalizarEstadoExport(source[clave], '') === 'SI');
+    const salida = {};
+    claves.forEach((clave) => {
+        const valor = source[clave];
+        if (!respondido || valor === undefined || valor === null || valor === '') {
+            salida[clave] = '';
+            return;
+        }
+        salida[clave] = normalizarEstadoExport(valor, '');
+    });
+    return salida;
+}
 
-    const extraArt = datos.extraArticular || {};
+function generarFilaCSV_Base(datos, tipoVisita, pathology) {
+    const row = Array(LEGACY_BASE_COLUMN_COUNT).fill('');
+    const patologia = pathology || 'ar';
+
+    const extraArt = datos.extraArticular || datos.manifestacionesExtraarticulares || {};
     const comorb = datos.comorbilidad || {};
     const af = datos.antecedentesFamiliares || {};
     const tox = datos.toxicos || {};
     const ent = datos.entesitis || {};
+
+    const psoriasis = exportarBloqueChips(datos.afectacionPsoriasis, ['cuero-cabelludo', 'ungueal', 'extensora', 'pliegues', 'palmoplantar']);
+    const extraArticular = exportarBloqueChips(extraArt, ['digestiva', 'uveitis', 'psoriasis']);
+    const comorbilidad = exportarBloqueChips(comorb, ['hta', 'dm', 'dlp', 'ecv', 'gastritis', 'obesidad', 'osteoporosis', 'gota']);
+    const antecedentes = exportarBloqueChips(af, ['psoriasis', 'artritis', 'eii', 'uveitis']);
+    const toxicos = exportarBloqueChips(tox, ['tabaco', 'alcohol', 'drogas']);
+    const entesitis = exportarBloqueChips(ent, ['aquiles-der', 'fascia-der', 'epicondilo-lat-der', 'epicondilo-med-der', 'trocanter-der', 'aquiles-izq', 'fascia-izq', 'epicondilo-lat-izq', 'epicondilo-med-izq', 'trocanter-izq']);
+    const lei = exportarBloqueChips(datos, ['leiEpicondiloLatIzq', 'leiEpicondiloLatDer', 'leiEpicondiloMedIzq', 'leiEpicondiloMedDer', 'leiAquilesIzq', 'leiAquilesDer']);
 
     setLegacyColumn(row, 1, datos.idPaciente || '');
     setLegacyColumn(row, 2, datos.nombrePaciente || '');
@@ -742,7 +775,7 @@ function generarFilaCSV_AR_Base(datos, tipoVisita) {
     setLegacyColumn(row, 4, datos.fechaVisita || '');
     setLegacyColumn(row, 5, tipoVisita === 'primera' ? 'Primera Visita' : 'Seguimiento');
     setLegacyColumn(row, 6, datos.profesional || '');
-    setLegacyColumn(row, 7, datos.diagnosticoPrimario || 'ar');
+    setLegacyColumn(row, 7, datos.diagnosticoPrimario || patologia);
     setLegacyColumn(row, 8, datos.diagnosticoSecundario || '');
     setLegacyColumn(row, 9, normalizarEstadoExport(datos.hlaB27));
     setLegacyColumn(row, 10, normalizarEstadoExport(datos.fr));
@@ -776,49 +809,49 @@ function generarFilaCSV_AR_Base(datos, tipoVisita) {
     setLegacyColumn(row, 103, datos.evaDolor || '');
     setLegacyColumn(row, 104, datos.evaFatiga || '');
     setLegacyColumn(row, 105, datos.rigidezMatutinaMin || '');
-    setLegacyColumn(row, 106, normalizarEstadoExport(datos.dolorNocturno, 'NO'));
+    setLegacyColumn(row, 106, normalizarEstadoExport(datos.dolorNocturno, '') === 'SI' ? 'SI' : '');
 
-    setLegacyColumn(row, 107, normalizarEstadoExport(datos.afectacionPsoriasis?.['cuero-cabelludo'], 'NA'));
-    setLegacyColumn(row, 108, normalizarEstadoExport(datos.afectacionPsoriasis?.['ungueal'], 'NA'));
-    setLegacyColumn(row, 109, normalizarEstadoExport(datos.afectacionPsoriasis?.['extensora'], 'NA'));
-    setLegacyColumn(row, 110, normalizarEstadoExport(datos.afectacionPsoriasis?.['pliegues'], 'NA'));
-    setLegacyColumn(row, 111, normalizarEstadoExport(datos.afectacionPsoriasis?.['palmoplantar'], 'NA'));
+    setLegacyColumn(row, 107, psoriasis['cuero-cabelludo']);
+    setLegacyColumn(row, 108, psoriasis['ungueal']);
+    setLegacyColumn(row, 109, psoriasis['extensora']);
+    setLegacyColumn(row, 110, psoriasis['pliegues']);
+    setLegacyColumn(row, 111, psoriasis['palmoplantar']);
 
-    setLegacyColumn(row, 112, normalizarEstadoExport(extraArt['digestiva'], 'ND'));
-    setLegacyColumn(row, 113, normalizarEstadoExport(extraArt['uveitis'], 'ND'));
-    setLegacyColumn(row, 114, normalizarEstadoExport(extraArt['psoriasis'], 'ND'));
+    setLegacyColumn(row, 112, extraArticular['digestiva']);
+    setLegacyColumn(row, 113, extraArticular['uveitis']);
+    setLegacyColumn(row, 114, extraArticular['psoriasis']);
 
-    setLegacyColumn(row, 115, normalizarEstadoExport(comorb['hta'], 'ND'));
-    setLegacyColumn(row, 116, normalizarEstadoExport(comorb['dm'], 'ND'));
-    setLegacyColumn(row, 117, normalizarEstadoExport(comorb['dlp'], 'ND'));
-    setLegacyColumn(row, 118, normalizarEstadoExport(comorb['ecv'], 'ND'));
-    setLegacyColumn(row, 119, normalizarEstadoExport(comorb['gastritis'], 'ND'));
-    setLegacyColumn(row, 120, normalizarEstadoExport(comorb['obesidad'], 'ND'));
-    setLegacyColumn(row, 121, normalizarEstadoExport(comorb['osteoporosis'], 'ND'));
-    setLegacyColumn(row, 122, normalizarEstadoExport(comorb['gota'], 'ND'));
+    setLegacyColumn(row, 115, comorbilidad['hta']);
+    setLegacyColumn(row, 116, comorbilidad['dm']);
+    setLegacyColumn(row, 117, comorbilidad['dlp']);
+    setLegacyColumn(row, 118, comorbilidad['ecv']);
+    setLegacyColumn(row, 119, comorbilidad['gastritis']);
+    setLegacyColumn(row, 120, comorbilidad['obesidad']);
+    setLegacyColumn(row, 121, comorbilidad['osteoporosis']);
+    setLegacyColumn(row, 122, comorbilidad['gota']);
 
-    setLegacyColumn(row, 123, normalizarEstadoExport(af['psoriasis'], 'ND'));
-    setLegacyColumn(row, 124, normalizarEstadoExport(af['artritis'], 'ND'));
-    setLegacyColumn(row, 125, normalizarEstadoExport(af['eii'], 'ND'));
-    setLegacyColumn(row, 126, normalizarEstadoExport(af['uveitis'], 'ND'));
+    setLegacyColumn(row, 123, antecedentes['psoriasis']);
+    setLegacyColumn(row, 124, antecedentes['artritis']);
+    setLegacyColumn(row, 125, antecedentes['eii']);
+    setLegacyColumn(row, 126, antecedentes['uveitis']);
 
-    setLegacyColumn(row, 127, normalizarEstadoExport(tox['tabaco'], 'ND'));
+    setLegacyColumn(row, 127, toxicos['tabaco']);
     setLegacyColumn(row, 128, tox['tabaco_desc'] || '');
-    setLegacyColumn(row, 129, normalizarEstadoExport(tox['alcohol'], 'ND'));
+    setLegacyColumn(row, 129, toxicos['alcohol']);
     setLegacyColumn(row, 130, tox['alcohol_desc'] || '');
-    setLegacyColumn(row, 131, normalizarEstadoExport(tox['drogas'], 'ND'));
+    setLegacyColumn(row, 131, toxicos['drogas']);
     setLegacyColumn(row, 132, tox['drogas_desc'] || '');
 
-    setLegacyColumn(row, 133, normalizarEstadoExport(ent['aquiles-der'], 'ND'));
-    setLegacyColumn(row, 134, normalizarEstadoExport(ent['fascia-der'], 'ND'));
-    setLegacyColumn(row, 135, normalizarEstadoExport(ent['epicondilo-lat-der'], 'ND'));
-    setLegacyColumn(row, 136, normalizarEstadoExport(ent['epicondilo-med-der'], 'ND'));
-    setLegacyColumn(row, 137, normalizarEstadoExport(ent['trocanter-der'], 'ND'));
-    setLegacyColumn(row, 138, normalizarEstadoExport(ent['aquiles-izq'], 'ND'));
-    setLegacyColumn(row, 139, normalizarEstadoExport(ent['fascia-izq'], 'ND'));
-    setLegacyColumn(row, 140, normalizarEstadoExport(ent['epicondilo-lat-izq'], 'ND'));
-    setLegacyColumn(row, 141, normalizarEstadoExport(ent['epicondilo-med-izq'], 'ND'));
-    setLegacyColumn(row, 142, normalizarEstadoExport(ent['trocanter-izq'], 'ND'));
+    setLegacyColumn(row, 133, entesitis['aquiles-der']);
+    setLegacyColumn(row, 134, entesitis['fascia-der']);
+    setLegacyColumn(row, 135, entesitis['epicondilo-lat-der']);
+    setLegacyColumn(row, 136, entesitis['epicondilo-med-der']);
+    setLegacyColumn(row, 137, entesitis['trocanter-der']);
+    setLegacyColumn(row, 138, entesitis['aquiles-izq']);
+    setLegacyColumn(row, 139, entesitis['fascia-izq']);
+    setLegacyColumn(row, 140, entesitis['epicondilo-lat-izq']);
+    setLegacyColumn(row, 141, entesitis['epicondilo-med-izq']);
+    setLegacyColumn(row, 142, entesitis['trocanter-izq']);
     setLegacyColumn(row, 143, datos.otrasEntesitis || '');
 
     setLegacyColumn(row, 144, datos.pcr || '');
@@ -835,12 +868,14 @@ function generarFilaCSV_AR_Base(datos, tipoVisita) {
     setLegacyColumn(row, 154, datos.basdaiP6 || '');
     setLegacyColumn(row, 155, datos.basdaiResult || '');
 
-    const isAR = (datos.diagnosticoPrimario || '').toLowerCase() === 'ar';
-    setLegacyColumn(row, 156, isAR ? 'NA' : (datos.asdasDolorEspalda || ''));
-    setLegacyColumn(row, 157, isAR ? 'NA' : (datos.asdasDuracionRigidez || ''));
-    setLegacyColumn(row, 158, isAR ? 'NA' : (datos.asdasEvaGlobal || ''));
-    setLegacyColumn(row, 159, isAR ? 'NA' : (datos.asdasCrpResult || ''));
-    setLegacyColumn(row, 160, isAR ? 'NA' : (datos.asdasEsrResult || ''));
+    // #518: ASDAS solo es de EspA; 'NA' en AR y vacío en APs, LES y Sjögren.
+    const esAR = patologia === 'ar';
+    const asdas = (v) => (esAR ? 'NA' : patologia === 'espa' ? (v || '') : '');
+    setLegacyColumn(row, 156, asdas(datos.asdasDolorEspalda));
+    setLegacyColumn(row, 157, asdas(datos.asdasDuracionRigidez));
+    setLegacyColumn(row, 158, asdas(datos.asdasEvaGlobal));
+    setLegacyColumn(row, 159, asdas(datos.asdasCrpResult));
+    setLegacyColumn(row, 160, asdas(datos.asdasEsrResult));
 
     setLegacyColumn(row, 161, datos.schober || '');
     setLegacyColumn(row, 162, datos.rotacionCervical || '');
@@ -863,12 +898,12 @@ function generarFilaCSV_AR_Base(datos, tipoVisita) {
     setLegacyColumn(row, 177, datos.haqActividades || '');
     setLegacyColumn(row, 178, datos.haqTotal || '');
 
-    setLegacyColumn(row, 179, datos.leiEpicondiloLatIzq || '');
-    setLegacyColumn(row, 180, datos.leiEpicondiloLatDer || '');
-    setLegacyColumn(row, 181, datos.leiEpicondiloMedIzq || '');
-    setLegacyColumn(row, 182, datos.leiEpicondiloMedDer || '');
-    setLegacyColumn(row, 183, datos.leiAquilesIzq || '');
-    setLegacyColumn(row, 184, datos.leiAquilesDer || '');
+    setLegacyColumn(row, 179, lei.leiEpicondiloLatIzq);
+    setLegacyColumn(row, 180, lei.leiEpicondiloLatDer);
+    setLegacyColumn(row, 181, lei.leiEpicondiloMedIzq);
+    setLegacyColumn(row, 182, lei.leiEpicondiloMedDer);
+    setLegacyColumn(row, 183, lei.leiAquilesIzq);
+    setLegacyColumn(row, 184, lei.leiAquilesDer);
     setLegacyColumn(row, 185, datos.leiScore || '');
 
     setLegacyColumn(row, 186, datos.mdaNAT || '');
@@ -879,7 +914,7 @@ function generarFilaCSV_AR_Base(datos, tipoVisita) {
     setLegacyColumn(row, 191, datos.mdaHAQ || '');
     setLegacyColumn(row, 192, datos.mdaEntesitis || '');
     // #942: MDA solo aplica a APs; vacío (no consta), nunca 'NO'.
-    setLegacyColumn(row, 193, '');
+    setLegacyColumn(row, 193, patologia === 'aps' ? getMdaCumpleExport(datos) : '');
 
     setLegacyColumn(row, 194, datos.rapid3Funcion || '');
     setLegacyColumn(row, 195, datos.rapid3Dolor || '');
@@ -902,7 +937,7 @@ function generarFilaCSV_AR_Base(datos, tipoVisita) {
     setLegacyColumn(row, 201, continuar.adherencia || '');
     setLegacyColumn(row, 202, continuar.ajusteTerapeutico || '');
     setLegacyColumn(row, 203, cambio.motivoCambio || '');
-    setLegacyColumn(row, 204, cambio.efectosAdversos ? 'SI' : 'NO');
+    setLegacyColumn(row, 204, datos.decisionTerapeutica === 'cambiar' ? (cambio.efectosAdversos ? 'SI' : 'NO') : '');
     setLegacyColumn(row, 205, cambio.descripcionEfectos || '');
     setLegacyColumn(row, 206, cambioS.farmaco || '');
     setLegacyColumn(row, 207, cambioS.dosis || '');
@@ -924,546 +959,53 @@ function generarFilaCSV_AR_Base(datos, tipoVisita) {
 }
 
 function generarFilaCSV_AR_PrimeraVisita(datos) {
-    const valores = generarFilaCSV_AR_Base(datos, 'primera');
-    return finalizeExportRow(valores, datos, 'primera', 'ar');
+    const d = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'ar' };
+    return finalizeExportRow(generarFilaCSV_Base(d, 'primera', 'ar'), d, 'primera', 'ar');
 }
 
 function generarFilaCSV_AR_Seguimiento(datos) {
-    const valores = generarFilaCSV_AR_Base(datos, 'seguimiento');
-    return finalizeExportRow(valores, datos, 'seguimiento', 'ar');
+    const d = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'ar' };
+    return finalizeExportRow(generarFilaCSV_Base(d, 'seguimiento', 'ar'), d, 'seguimiento', 'ar');
 }
 
 function generarFilaCSV_LES_PrimeraVisita(datos) {
-    const datosLES = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'les' };
-    const valores = generarFilaCSV_AR_Base(datosLES, 'primera');
-    return finalizeExportRow(valores, datosLES, 'primera', 'les');
+    const d = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'les' };
+    return finalizeExportRow(generarFilaCSV_Base(d, 'primera', 'les'), d, 'primera', 'les');
 }
 
 function generarFilaCSV_LES_Seguimiento(datos) {
-    const datosLES = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'les' };
-    const valores = generarFilaCSV_AR_Base(datosLES, 'seguimiento');
-    return finalizeExportRow(valores, datosLES, 'seguimiento', 'les');
+    const d = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'les' };
+    return finalizeExportRow(generarFilaCSV_Base(d, 'seguimiento', 'les'), d, 'seguimiento', 'les');
 }
 
 function generarFilaCSV_SJOGREN_PrimeraVisita(datos) {
-    const datosSjogren = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'sjogren' };
-    const valores = generarFilaCSV_AR_Base(datosSjogren, 'primera');
-    return finalizeExportRow(valores, datosSjogren, 'primera', 'sjogren');
+    const d = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'sjogren' };
+    return finalizeExportRow(generarFilaCSV_Base(d, 'primera', 'sjogren'), d, 'primera', 'sjogren');
 }
 
 function generarFilaCSV_SJOGREN_Seguimiento(datos) {
-    const datosSjogren = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'sjogren' };
-    const valores = generarFilaCSV_AR_Base(datosSjogren, 'seguimiento');
-    return finalizeExportRow(valores, datosSjogren, 'seguimiento', 'sjogren');
+    const d = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'sjogren' };
+    return finalizeExportRow(generarFilaCSV_Base(d, 'seguimiento', 'sjogren'), d, 'seguimiento', 'sjogren');
 }
 
 function generarFilaCSV_EspA_PrimeraVisita(datos) {
-    // Contrato de Datos Definitivo - Cada opción múltiple en su propia columna
-    const valores = [
-        datos.idPaciente || '',
-        datos.nombrePaciente || '',
-        datos.sexoPaciente || '',
-        datos.fechaVisita || '',
-        'Primera Visita', // Tipo_Visita
-        datos.profesional || '',
-        datos.diagnosticoPrimario || '',
-        datos.diagnosticoSecundario || '',
-        datos.hlaB27 || '',
-        '', // FR vacío para EspA
-        '', // aPCC vacío para EspA
-        datos.inicioSintomas || '',
-        '', // inicioPsoriasis vacío para EspA
-        datos.dolorAxial || '',
-        datos.rigidezMatutina || '',
-        datos.duracionRigidez || '',
-        datos.irradiacionNalgas || '',
-        '', // clinicaAxialPresente vacío para EspA
-        // Articulaciones NAD expandidas (30)
-        ...expandirArticulaciones(datos.nad),
-        // Articulaciones NAT expandidas (30)
-        ...expandirArticulaciones(datos.nat),
-        // Dactilitis expandida (20)
-        ...expandirDactilitis(datos.dactilitis),
-        // Totales
-        datos.nad?.length || 0,
-        datos.nat?.length || 0,
-        datos.dactilitis?.length || 0,
-        datos.peso || '',
-        datos.talla || '',
-        datos.imc || '',
-        datos.ta || '',
-        // PROs (5 campos vacíos para primera visita)
-        '', '', '', '', '',
-        // Afectación de Psoriasis (expandido) - todos NO para EspA
-        'NO', 'NO', 'NO', 'NO', 'NO',
-        // Clínica Extra-articular (expandido)
-        datos.extraArticular ? datos.extraArticular['digestiva'] || 'NO' : 'NO',
-        datos.extraArticular ? datos.extraArticular['uveitis'] || 'NO' : 'NO',
-        'NO', // psoriasis siempre NO para EspA
-        // Comorbilidades (expandido)
-        datos.comorbilidad ? datos.comorbilidad['hta'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['dm'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['dlp'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['ecv'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['gastritis'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['obesidad'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['osteoporosis'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['gota'] || 'NO' : 'NO',
-        // Antecedentes Familiares (expandido)
-        datos.antecedentesFamiliares ? datos.antecedentesFamiliares['psoriasis'] || 'NO' : 'NO',
-        datos.antecedentesFamiliares ? datos.antecedentesFamiliares['artritis'] || 'NO' : 'NO',
-        datos.antecedentesFamiliares ? datos.antecedentesFamiliares['eii'] || 'NO' : 'NO',
-        datos.antecedentesFamiliares ? datos.antecedentesFamiliares['uveitis'] || 'NO' : 'NO',
-        // Tóxicos (expandido)
-        datos.toxicos ? datos.toxicos['tabaco'] || 'NO' : 'NO',
-        datos.toxicos ? datos.toxicos['tabaco_desc'] || '' : '',
-        datos.toxicos ? datos.toxicos['alcohol'] || 'NO' : 'NO',
-        datos.toxicos ? datos.toxicos['alcohol_desc'] || '' : '',
-        datos.toxicos ? datos.toxicos['drogas'] || 'NO' : 'NO',
-        datos.toxicos ? datos.toxicos['drogas_desc'] || '' : '',
-        // Entesitis (expandido)
-        datos.entesitis ? datos.entesitis['aquiles-der'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['fascia-der'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['epicondilo-lat-der'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['epicondilo-med-der'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['trocanter-der'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['aquiles-izq'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['fascia-izq'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['epicondilo-lat-izq'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['epicondilo-med-izq'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['trocanter-izq'] || 'NO' : 'NO',
-        datos.otrasEntesitis || '',
-        // Pruebas complementarias (5 campos vacíos)
-        '', '', '', '', '',
-        // BASDAI (7 campos vacíos)
-        '', '', '', '', '', '', '',
-        // ASDAS (5 campos vacíos)
-        '', '', '', '', '',
-        // Metrología (6 campos vacíos)
-        '', '', '', '', '', '',
-        // Evaluación Psoriasis (3 campos vacíos)
-        '', '', '',
-        // HAQ-DI (9 campos vacíos)
-        '', '', '', '', '', '', '', '', '',
-        // LEI (7 campos vacíos)
-        '', '', '', '', '', '', '',
-        // MDA (8 campos vacíos)
-        '', '', '', '', '', '', '', '',
-        // RAPID3 (4 campos vacíos)
-        '', '', '', '',
-        // Tratamiento Actual (3 campos)
-        'Primera Visita', // Tratamiento_Actual como tipo visita para referencia
-        '', // Fecha_Inicio_Tratamiento (vacío)
-        '', // Decision_Terapeutica (vacío)
-        // Continuar Tratamiento (2 campos vacíos)
-        '', '',
-        // Cambio Tratamiento (9 campos vacíos - se usan 9 de 12 en el conteo original)
-        '', '', '', '', '', '', '', '', '',
-        // Tratamientos iniciales
-        datos.sistemicoSelect || '',
-        datos.sistemicoDose || '',
-        datos.fameSelect || '',
-        datos.fameDose || '',
-        datos.biologicoSelect || '',
-        datos.biologicoDose || '',
-        datos.fechaProximaRevision || '',
-        datos.comentariosAdicionales || ''
-    ];
-
-    return finalizeExportRow(valores, datos, 'primera', 'espa');
+    const d = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'espa' };
+    return finalizeExportRow(generarFilaCSV_Base(d, 'primera', 'espa'), d, 'primera', 'espa');
 }
 
-/**
- * Función especializada para generar fila CSV de primera visita para APs
- */
-function generarFilaCSV_APs_PrimeraVisita(datos) {
-    // Contrato de Datos Definitivo - Cada opción múltiple en su propia columna
-    const valores = [
-        datos.idPaciente || '',
-        datos.nombrePaciente || '',
-        datos.sexoPaciente || '',
-        datos.fechaVisita || '',
-        'Primera Visita', // Tipo_Visita
-        datos.profesional || '',
-        datos.diagnosticoPrimario || '',
-        datos.diagnosticoSecundario || '',
-        datos.hlaB27 || '',
-        datos.fr || '',
-        datos.apcc || '',
-        datos.inicioSintomas || '',
-        datos.inicioPsoriasis || '',
-        datos.dolorAxial || '',
-        datos.rigidezMatutina || '',
-        datos.duracionRigidez || '',
-        datos.irradiacionNalgas || '',
-        datos.clinicaAxialPresente || '',
-        // Articulaciones NAD expandidas (30)
-        ...expandirArticulaciones(datos.nad),
-        // Articulaciones NAT expandidas (30)
-        ...expandirArticulaciones(datos.nat),
-        // Dactilitis expandida (20)
-        ...expandirDactilitis(datos.dactilitis),
-        // Totales
-        datos.nad?.length || 0,
-        datos.nat?.length || 0,
-        datos.dactilitis?.length || 0,
-        datos.peso || '',
-        datos.talla || '',
-        datos.imc || '',
-        datos.ta || '',
-        // PROs (5 campos vacíos para primera visita)
-        '', '', '', '', '',
-        // Afectación de Psoriasis (expandido)
-        datos.afectacionPsoriasis ? datos.afectacionPsoriasis['cuero-cabelludo'] || 'NO' : 'NO',
-        datos.afectacionPsoriasis ? datos.afectacionPsoriasis['ungueal'] || 'NO' : 'NO',
-        datos.afectacionPsoriasis ? datos.afectacionPsoriasis['extensora'] || 'NO' : 'NO',
-        datos.afectacionPsoriasis ? datos.afectacionPsoriasis['pliegues'] || 'NO' : 'NO',
-        datos.afectacionPsoriasis ? datos.afectacionPsoriasis['palmoplantar'] || 'NO' : 'NO',
-        // Clínica Extra-articular (expandido)
-        datos.extraArticular ? datos.extraArticular['digestiva'] || 'NO' : 'NO',
-        datos.extraArticular ? datos.extraArticular['uveitis'] || 'NO' : 'NO',
-        datos.extraArticular ? datos.extraArticular['psoriasis'] || 'NO' : 'NO',
-        // Comorbilidades (expandido)
-        datos.comorbilidad ? datos.comorbilidad['hta'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['dm'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['dlp'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['ecv'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['gastritis'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['obesidad'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['osteoporosis'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['gota'] || 'NO' : 'NO',
-        // Antecedentes Familiares (expandido)
-        datos.antecedentesFamiliares ? datos.antecedentesFamiliares['psoriasis'] || 'NO' : 'NO',
-        datos.antecedentesFamiliares ? datos.antecedentesFamiliares['artritis'] || 'NO' : 'NO',
-        datos.antecedentesFamiliares ? datos.antecedentesFamiliares['eii'] || 'NO' : 'NO',
-        datos.antecedentesFamiliares ? datos.antecedentesFamiliares['uveitis'] || 'NO' : 'NO',
-        // Tóxicos (expandido)
-        datos.toxicos ? datos.toxicos['tabaco'] || 'NO' : 'NO',
-        datos.toxicos ? datos.toxicos['tabaco_desc'] || '' : '',
-        datos.toxicos ? datos.toxicos['alcohol'] || 'NO' : 'NO',
-        datos.toxicos ? datos.toxicos['alcohol_desc'] || '' : '',
-        datos.toxicos ? datos.toxicos['drogas'] || 'NO' : 'NO',
-        datos.toxicos ? datos.toxicos['drogas_desc'] || '' : '',
-        // Entesitis (expandido)
-        datos.entesitis ? datos.entesitis['aquiles-der'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['fascia-der'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['epicondilo-lat-der'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['epicondilo-med-der'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['trocanter-der'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['aquiles-izq'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['fascia-izq'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['epicondilo-lat-izq'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['epicondilo-med-izq'] || 'NO' : 'NO',
-        datos.entesitis ? datos.entesitis['trocanter-izq'] || 'NO' : 'NO',
-        datos.otrasEntesitis || '',
-        // Pruebas complementarias (5 campos vacíos)
-        '', '', '', '', '',
-        // BASDAI (7 campos vacíos)
-        '', '', '', '', '', '', '',
-        // ASDAS (5 campos vacíos)
-        '', '', '', '', '',
-        // Metrología (6 campos vacíos)
-        '', '', '', '', '', '',
-        // Evaluación Psoriasis (3 campos vacíos)
-        '', '', '',
-        // HAQ-DI (9 campos vacíos)
-        '', '', '', '', '', '', '', '', '',
-        // LEI (7 campos vacíos)
-        '', '', '', '', '', '', '',
-        // MDA (8 campos, #942: dato basal)
-        datos.mdaNAT || '',
-        datos.mdaNAD || '',
-        datos.mdaPASI || '',
-        datos.mdaDolor || '',
-        datos.mdaGlobal || '',
-        datos.mdaHAQ || '',
-        datos.mdaEntesitis || '',
-        getMdaCumpleExport(datos),
-        // RAPID3 (4 campos vacíos)
-        '', '', '', '',
-        // Tratamiento Actual (3 campos)
-        'Primera Visita', // Tratamiento_Actual como tipo visita para referencia
-        '', // Fecha_Inicio_Tratamiento (vacío)
-        '', // Decision_Terapeutica (vacío)
-        // Continuar Tratamiento (2 campos vacíos)
-        '', '',
-        // Cambio Tratamiento (9 campos vacíos)
-        '', '', '', '', '', '', '', '', '',
-        // Tratamientos iniciales
-        datos.sistemicoSelect || '',
-        datos.sistemicoDose || '',
-        datos.fameSelect || '',
-        datos.fameDose || '',
-        datos.biologicoSelect || '',
-        datos.biologicoDose || '',
-        datos.fechaProximaRevision || '',
-        datos.comentariosAdicionales || ''
-    ];
-
-    return finalizeExportRow(valores, datos, 'primera', 'aps');
-}
-
-/**
- * Función especializada para generar fila CSV de seguimiento para EspA
- */
 function generarFilaCSV_EspA_Seguimiento(datos) {
-    // Contrato de Datos Definitivo - Cada opción múltiple en su propia columna
-    const valores = [
-        datos.idPaciente || '',
-        datos.nombrePaciente || '',
-        datos.sexoPaciente || '',
-        datos.fechaVisita || '',
-        'Seguimiento', // Tipo_Visita
-        datos.profesional || '',
-        datos.diagnosticoPrimario || '',
-        datos.diagnosticoSecundario || '',
-        '', // HLA_B27 vacío para seguimiento
-        '', // FR vacío para EspA
-        '', // aPCC vacío para EspA
-        // Anamnesis inicial (7 campos vacíos para seguimiento)
-        '', '', '', '', '', '', '',
-        // Articulaciones NAD expandidas (30)
-        ...expandirArticulaciones(datos.nad),
-        // Articulaciones NAT expandidas (30)
-        ...expandirArticulaciones(datos.nat),
-        // Dactilitis expandida (20)
-        ...expandirDactilitis(datos.dactilitis),
-        // Totales
-        datos.nad?.length || 0,
-        datos.nat?.length || 0,
-        datos.dactilitis?.length || 0,
-        datos.peso || '',
-        datos.talla || '',
-        datos.imc || '',
-        datos.ta || '',
-        // PROs - Patient Reported Outcomes (5 campos)
-        datos.evaGlobal || '',
-        datos.evaDolor || '',
-        datos.evaFatiga || '',
-        datos.rigidezMatutinaMin || '',
-        datos.dolorNocturno ? 'SI' : 'NO',
-        // Afectación de Psoriasis (5 campos vacíos para seguimiento EspA)
-        '', '', '', '', '',
-        // Manifestaciones Extraarticulares (expandido)
-        datos.manifestacionesExtraarticulares ? datos.manifestacionesExtraarticulares['digestiva'] || 'NO' : 'NO',
-        datos.manifestacionesExtraarticulares ? datos.manifestacionesExtraarticulares['uveitis'] || 'NO' : 'NO',
-        'NO', // psoriasis siempre NO para EspA
-        // Comorbilidades (expandido)
-        datos.comorbilidad ? datos.comorbilidad['hta'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['dm'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['dlp'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['ecv'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['gastritis'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['obesidad'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['osteoporosis'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['gota'] || 'NO' : 'NO',
-        // Antecedentes Familiares (4 campos vacíos para seguimiento)
-        '', '', '', '',
-        // Tóxicos (6 campos vacíos para seguimiento)
-        '', '', '', '', '', '',
-        // Entesitis (11 campos vacíos para seguimiento)
-        '', '', '', '', '', '', '', '', '', '', '',
-        // Pruebas complementarias
-        datos.pcr || '',
-        datos.vsg || '',
-        datos.otrosHallazgosAnalitica || '',
-        datos.hallazgosRadiografia || '',
-        datos.hallazgosRMN || '',
-        // BASDAI
-        datos.basdaiP1 || '',
-        datos.basdaiP2 || '',
-        datos.basdaiP3 || '',
-        datos.basdaiP4 || '',
-        datos.basdaiP5 || '',
-        datos.basdaiP6 || '',
-        datos.basdaiResult || '',
-        // ASDAS
-        datos.asdasDolorEspalda || '',
-        datos.asdasDuracionRigidez || '',
-        datos.asdasEvaGlobal || '',
-        datos.asdasCrpResult || '',
-        datos.asdasEsrResult || '',
-        // Metrología
-        datos.schober || '',
-        datos.rotacionCervical || '',
-        datos.distanciaOP || '',
-        datos.distanciaTP || '',
-        datos.expansionToracica || '',
-        datos.distanciaIntermaleolar || '',
-        // Evaluación Psoriasis (3 campos vacíos)
-        '', '', '',
-        // HAQ-DI (9 campos vacíos)
-        '', '', '', '', '', '', '', '', '',
-        // LEI (7 campos vacíos)
-        '', '', '', '', '', '', '',
-        // MDA (8 campos vacíos)
-        '', '', '', '', '', '', '', '',
-        // RAPID3 (4 campos vacíos)
-        '', '', '', '',
-        // Tratamiento Actual (3 campos)
-        datos.tratamientoActual || '',
-        datos.fechaInicioTratamiento || '',
-        datos.decisionTerapeutica || '',
-        // Tratamiento (continuar)
-        datos.decisionTerapeutica === 'continuar' ? (datos.tratamientoData?.continuar?.adherencia || '') : '',
-        datos.decisionTerapeutica === 'continuar' ? (datos.tratamientoData?.continuar?.ajusteTerapeutico || '') : '',
-        // Tratamiento (cambio)
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.motivoCambio || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.efectosAdversos ? 'SI' : 'NO') : 'NO',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.descripcionEfectos || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.sistemicos?.farmaco || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.sistemicos?.dosis || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.fames?.farmaco || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.fames?.dosis || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.biologicos?.farmaco || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.biologicos?.dosis || '') : '',
-        // Tratamientos iniciales (6 campos vacíos para seguimiento)
-        '', '', '', '', '', '',
-        // Fechas y comentarios
-        datos.fechaProximaRevision || '',
-        datos.comentariosAdicionales || ''
-    ];
-
-    return finalizeExportRow(valores, datos, 'seguimiento', 'espa');
+    const d = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'espa' };
+    return finalizeExportRow(generarFilaCSV_Base(d, 'seguimiento', 'espa'), d, 'seguimiento', 'espa');
 }
 
-/**
- * Función especializada para generar fila CSV de seguimiento para APs
- */
-function generarFilaCSV_APs_Seguimiento(datos) {
-    // Contrato de Datos Definitivo - Cada opción múltiple en su propia columna
-    const valores = [
-        datos.idPaciente || '',
-        datos.nombrePaciente || '',
-        datos.sexoPaciente || '',
-        datos.fechaVisita || '',
-        'Seguimiento', // Tipo_Visita
-        datos.profesional || '',
-        datos.diagnosticoPrimario || '',
-        datos.diagnosticoSecundario || '',
-        '', // HLA_B27 vacío para seguimiento
-        datos.fr || '',
-        datos.apcc || '',
-        // Anamnesis inicial (7 campos vacíos para seguimiento)
-        '', '', '', '', '', '', '',
-        // Articulaciones NAD expandidas (30)
-        ...expandirArticulaciones(datos.nad),
-        // Articulaciones NAT expandidas (30)
-        ...expandirArticulaciones(datos.nat),
-        // Dactilitis expandida (20)
-        ...expandirDactilitis(datos.dactilitis),
-        // Totales
-        datos.nad?.length || 0,
-        datos.nat?.length || 0,
-        datos.dactilitis?.length || 0,
-        datos.peso || '',
-        datos.talla || '',
-        datos.imc || '',
-        datos.ta || '',
-        // PROs - Patient Reported Outcomes (5 campos)
-        datos.evaGlobal || '',
-        datos.evaDolor || '',
-        datos.evaFatiga || '',
-        datos.rigidezMatutinaMin || '',
-        datos.dolorNocturno ? 'SI' : 'NO',
-        // Afectación de Psoriasis (5 campos vacíos para seguimiento APs)
-        '', '', '', '', '',
-        // Manifestaciones Extraarticulares (expandido)
-        datos.manifestacionesExtraarticulares ? datos.manifestacionesExtraarticulares['digestiva'] || 'NO' : 'NO',
-        datos.manifestacionesExtraarticulares ? datos.manifestacionesExtraarticulares['uveitis'] || 'NO' : 'NO',
-        datos.manifestacionesExtraarticulares ? datos.manifestacionesExtraarticulares['psoriasis'] || 'NO' : 'NO',
-        // Comorbilidades (expandido)
-        datos.comorbilidad ? datos.comorbilidad['hta'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['dm'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['dlp'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['ecv'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['gastritis'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['obesidad'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['osteoporosis'] || 'NO' : 'NO',
-        datos.comorbilidad ? datos.comorbilidad['gota'] || 'NO' : 'NO',
-        // Antecedentes Familiares (4 campos vacíos para seguimiento)
-        '', '', '', '',
-        // Tóxicos (6 campos vacíos para seguimiento)
-        '', '', '', '', '', '',
-        // Entesitis (11 campos vacíos para seguimiento)
-        '', '', '', '', '', '', '', '', '', '', '',
-        // Pruebas complementarias
-        datos.pcr || '',
-        datos.vsg || '',
-        datos.otrosHallazgosAnalitica || '',
-        datos.hallazgosRadiografia || '',
-        datos.hallazgosRMN || '',
-        // BASDAI (7 campos vacíos para APs)
-        '', '', '', '', '', '', '',
-        // ASDAS
-        datos.asdasDolorEspalda || '',
-        datos.asdasDuracionRigidez || '',
-        datos.asdasEvaGlobal || '',
-        datos.asdasCrpResult || '',
-        datos.asdasEsrResult || '',
-        // Metrología (6 campos vacíos para APs)
-        '', '', '', '', '', '',
-        // Evaluación Psoriasis (3 campos)
-        datos.pasiScore || '',
-        datos.bsaPercentage || '',
-        datos.psoriasisDescripcion || '',
-        // HAQ-DI (9 campos)
-        datos.haqVestirse || '',
-        datos.haqLevantarse || '',
-        datos.haqComer || '',
-        datos.haqCaminar || '',
-        datos.haqHigiene || '',
-        datos.haqAlcanzar || '',
-        datos.haqAgarrar || '',
-        datos.haqActividades || '',
-        datos.haqTotal || '',
-        // LEI (7 campos)
-        datos.leiEpicondiloLatIzq || '',
-        datos.leiEpicondiloLatDer || '',
-        datos.leiEpicondiloMedIzq || '',
-        datos.leiEpicondiloMedDer || '',
-        datos.leiAquilesIzq || '',
-        datos.leiAquilesDer || '',
-        datos.leiScore || '',
-        // MDA (8 campos)
-        datos.mdaNAT || '',
-        datos.mdaNAD || '',
-        datos.mdaPASI || '',
-        datos.mdaDolor || '',
-        datos.mdaGlobal || '',
-        datos.mdaHAQ || '',
-        datos.mdaEntesitis || '',
-        getMdaCumpleExport(datos),
-        // RAPID3 (4 campos)
-        datos.rapid3Funcion || '',
-        datos.rapid3Dolor || '',
-        datos.rapid3Global || '',
-        datos.rapid3Score || '',
-        // Tratamiento Actual (3 campos)
-        datos.tratamientoActual || '',
-        datos.fechaInicioTratamiento || '',
-        datos.decisionTerapeutica || '',
-        // Tratamiento (continuar)
-        datos.decisionTerapeutica === 'continuar' ? (datos.tratamientoData?.continuar?.adherencia || '') : '',
-        datos.decisionTerapeutica === 'continuar' ? (datos.tratamientoData?.continuar?.ajusteTerapeutico || '') : '',
-        // Tratamiento (cambio)
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.motivoCambio || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.efectosAdversos ? 'SI' : 'NO') : 'NO',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.descripcionEfectos || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.sistemicos?.farmaco || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.sistemicos?.dosis || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.fames?.farmaco || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.fames?.dosis || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.biologicos?.farmaco || '') : '',
-        datos.decisionTerapeutica === 'cambiar' ? (datos.tratamientoData?.cambio?.biologicos?.dosis || '') : '',
-        // Tratamientos iniciales (6 campos vacíos para seguimiento)
-        '', '', '', '', '', '',
-        // Fechas y comentarios
-        datos.fechaProximaRevision || '',
-        datos.comentariosAdicionales || ''
-    ];
+function generarFilaCSV_APs_PrimeraVisita(datos) {
+    const d = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'aps' };
+    return finalizeExportRow(generarFilaCSV_Base(d, 'primera', 'aps'), d, 'primera', 'aps');
+}
 
-    return finalizeExportRow(valores, datos, 'seguimiento', 'aps');
+function generarFilaCSV_APs_Seguimiento(datos) {
+    const d = { ...(datos || {}), diagnosticoPrimario: datos?.diagnosticoPrimario || 'aps' };
+    return finalizeExportRow(generarFilaCSV_Base(d, 'seguimiento', 'aps'), d, 'seguimiento', 'aps');
 }
 
 function inferVisitTypeFromContext() {

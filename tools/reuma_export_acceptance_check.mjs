@@ -233,9 +233,9 @@ const SENTINELS = [
   // A3 explicit 'NA' preserved verbatim (normalizarEstadoExport keeps 'NA').
   { journey: 'ar|primera', pos: (a) => a.extensionPos('ANA'), label: 'ANA', expect: 'NA', reason: 'explicit NA verbatim' },
   { journey: 'ar|primera', pos: (a) => a.commonPos('Decision_Clinica_Manual'), label: 'Decision_Clinica_Manual', expect: 'NA', reason: 'explicit NA verbatim' },
-  { journey: 'espa|primera', pos: (a) => a.legacy(115, "comorbilidad.hta: setLegacyColumn(row, 115, normalizarEstadoExport(comorb['hta'], 'ND')) in generarFilaCSV_AR_Base"), label: 'Comorbilidad_HTA (legacy col 115)', expect: 'NA', reason: 'explicit NA verbatim' },
+  { journey: 'espa|primera', pos: (a) => a.legacy(115, "comorbilidad.hta: setLegacyColumn(row, 115, normalizarEstadoExport(comorb['hta'], 'ND')) in generarFilaCSV_AR_Base"), label: 'Comorbilidad_HTA (legacy col 115)', expect: '', reason: "#1062: bloque de chips sin ningún 'SI' = no respondido = vacío (ausente ≠ NO)" },
   // A3 explicit 'ND' preserved verbatim.
-  { journey: 'ar|primera', pos: (a) => a.extensionPos('ExtraAR_Anemia'), label: 'ExtraAR_Anemia', expect: 'ND', reason: 'explicit ND verbatim' },
+  { journey: 'ar|primera', pos: (a) => a.extensionPos('ExtraAR_Anemia'), label: 'ExtraAR_Anemia', expect: '', reason: "#1062: extraarticulares AR sin ningún 'SI' = vacío" },
   { journey: 'ar|primera', pos: (a) => a.commonPos('Estado_Prebiologico_Final'), label: 'Estado_Prebiologico_Final', expect: 'ND', reason: 'explicit ND verbatim' },
   // A3 '' preserved where the corpus sets it and the fallback is ''.
   { journey: 'ar|primera', pos: (a) => a.commonPos('Hemograma_Observaciones'), label: 'Hemograma_Observaciones', expect: '', reason: 'empty string preserved' },
@@ -244,8 +244,8 @@ const SENTINELS = [
   // authority-derived positions across journeys.
   { journey: 'espa|primera', pos: (a) => a.commonPos('Decision_Clinica_Manual'), label: 'Decision_Clinica_Manual', expect: 'NO', reason: "false -> 'NO' (corpus sets false)" },
   { journey: 'ar|seguimiento', pos: (a) => a.commonPos('Decision_Clinica_Manual'), label: 'Decision_Clinica_Manual', expect: 'ND', reason: "missing -> fallback 'ND'" },
-  { journey: 'ar|primera', pos: (a) => a.legacy(115, "comorbilidad.hta: setLegacyColumn(row, 115, normalizarEstadoExport(comorb['hta'], 'ND')) in generarFilaCSV_AR_Base"), label: 'Comorbilidad_HTA (legacy col 115)', expect: 'NO', reason: "false -> 'NO' (corpus sets false)" },
-  { journey: 'ar|seguimiento', pos: (a) => a.legacy(115, "comorbilidad.hta: setLegacyColumn(row, 115, normalizarEstadoExport(comorb['hta'], 'ND')) in generarFilaCSV_AR_Base"), label: 'Comorbilidad_HTA (legacy col 115)', expect: 'ND', reason: "missing -> fallback 'ND'" },
+  { journey: 'ar|primera', pos: (a) => a.legacy(115, "comorbilidad.hta: setLegacyColumn(row, 115, normalizarEstadoExport(comorb['hta'], 'ND')) in generarFilaCSV_AR_Base"), label: 'Comorbilidad_HTA (legacy col 115)', expect: '', reason: "#1062: false sin ningún 'SI' en el bloque = no respondido = vacío" },
+  { journey: 'ar|seguimiento', pos: (a) => a.legacy(115, "comorbilidad.hta: setLegacyColumn(row, 115, normalizarEstadoExport(comorb['hta'], 'ND')) in generarFilaCSV_AR_Base"), label: 'Comorbilidad_HTA (legacy col 115)', expect: '', reason: "#1062: bloque ausente = vacío" },
 ];
 
 // ---------------------------------------------------------------------------

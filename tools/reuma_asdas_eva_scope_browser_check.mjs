@@ -282,13 +282,9 @@ async function runPage(browser, pagePath) {
     const espaRead = await page.evaluate(LEGACY(builderFor('EspA'), collector));
     record(`(4) ${pagePath} EspA: recopilado asdasEvaGlobal '4' y ${espaRead.len} columnas`,
       espaRead.collected === '4' && espaRead.len === 534, JSON.stringify(espaRead));
-    if (isSeg) {
-      record(`(4) ${pagePath} EspA: slot legacy ASDAS EVA (col 158) = '4'`,
-        espaRead.block[2] === '4', JSON.stringify(espaRead.block));
-    } else {
-      record(`(4) ${pagePath} Primera Visita: slots ASDAS legacy vacíos en el layout publicado`,
-        espaRead.block.every((v) => v === ''), JSON.stringify(espaRead.block));
-    }
+    // #1062 (Sil 04-12): EspA exporta el ASDAS también en Primera Visita.
+    record(`(4) ${pagePath} EspA: slot legacy ASDAS EVA (col 158) = '4'`,
+      espaRead.block[2] === '4', JSON.stringify(espaRead.block));
 
     // --- EspA -> APs: no residual state ----------------------------------
     await page.selectOption('#diagnosticoPrimario', 'aps');

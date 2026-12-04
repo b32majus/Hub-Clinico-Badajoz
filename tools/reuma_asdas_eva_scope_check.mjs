@@ -413,13 +413,9 @@ for (const page of PAGES) {
     record(`B3 ${page} fila EspA con ${EXPORT_COLUMN_COUNT} columnas`,
       row.length === EXPORT_COLUMN_COUNT, `len=${row.length}`);
     const slot = row[LEGACY_ASDAS_EVA_COL - 1];
-    if (IS_SEGUIMIENTO(page)) {
-      record(`B3 ${page} legacy col ${LEGACY_ASDAS_EVA_COL} (EVA ASDAS) '4' en EspA`,
-        slot === '4', `valor='${slot}'`);
-    } else {
-      record(`B3 ${page} fila Primera Visita: slots ASDAS legacy ${LEGACY_ASDAS_BLOCK.join('/')} vacíos`,
-        rowSlice(row).every((v) => v === ''), JSON.stringify(rowSlice(row)));
-    }
+    // #1062 (Sil 04-12): Primera Visita de EspA también exporta el ASDAS.
+    record(`B3 ${page} legacy col ${LEGACY_ASDAS_EVA_COL} (EVA ASDAS) '4' en EspA`,
+      slot === '4', `valor='${slot}'`);
 
     record(`B10 ${page} sin console.error (B3)`, consoleErrors.length === 0, JSON.stringify(consoleErrors.slice(0, 3)));
   }
@@ -519,15 +515,16 @@ for (const page of PAGES) {
       const block = rowSlice(row);
       const lenOk = row.length === EXPORT_COLUMN_COUNT;
       let expected;
-      if (!IS_SEGUIMIENTO(page) && (pathology === 'aps' || pathology === 'espa')) {
-        // Primera Visita de EspA/APs: the published layout hardcodes the five
-        // ASDAS cells empty, so sentinels must never surface there.
-        expected = ['', '', '', '', ''];
-      } else if (pathology === 'ar') {
+      if (pathology === 'ar') {
         // Published AR rule: the whole ASDAS block is encoded as 'NA'.
         expected = ['NA', 'NA', 'NA', 'NA', 'NA'];
-      } else {
+      } else if (pathology === 'espa') {
+        // #1062: EspA exporta el ASDAS en Primera Visita y en Seguimiento.
         expected = ['S_A1', 'S_A2', 'S_A3', 'S_A4', 'S_A5'];
+      } else {
+        // #518/#1062: la sección ASDAS solo se ve en EspA; fuera de EspA un
+        // valor residual nunca llega al export.
+        expected = ['', '', '', '', ''];
       }
       record(`B9 ${page} ${pathology}: bloque ASDAS fijo en columnas ${LEGACY_ASDAS_BLOCK.join('/')} (${EXPORT_COLUMN_COUNT} columnas)`,
         lenOk && JSON.stringify(block) === JSON.stringify(expected),
