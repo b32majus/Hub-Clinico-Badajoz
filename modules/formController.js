@@ -1695,7 +1695,10 @@ function recopilarDatosFormulario() {
     const acrSerologia = document.getElementById('acrSerologia')?.value || '';
     const acrReactantes = document.getElementById('acrReactantes')?.value || '';
     const acrDuracion = document.getElementById('acrDuracion')?.value || '';
-    const acrTotalResult = document.getElementById('acrTotalResult')?.value || '';
+    // Sin ningún criterio elegido (los cuatro en 0) el «0/10» del HTML no es dato: total y texto salen vacíos.
+    const acrElegido = [acrArticulaciones, acrSerologia, acrReactantes, acrDuracion].some((v) => v !== '' && v !== '0');
+    const acrTotalResult = acrElegido ? (document.getElementById('puntuacionACREULAR')?.textContent || '').trim() : '';
+    const acrResultadoTexto = acrElegido ? (document.getElementById('resultadoACREULAR')?.textContent || '').trim() : '';
 
     // AR clinical sections
     const rigidezMatutinaAR = document.getElementById('rigidezMatutinaAR')?.value || '';
@@ -1717,6 +1720,9 @@ function recopilarDatosFormulario() {
     ['mdhaqA', 'mdhaqB', 'mdhaqC', 'mdhaqD', 'mdhaqE', 'mdhaqF', 'mdhaqG', 'mdhaqH', 'mdhaqI', 'mdhaqJ'].forEach(id => {
         mdhaqData[id] = document.getElementById(id)?.value || '';
     });
+    const rapid3Funcion = textoRapid3('rapid3Funcion');
+    const rapid3Dolor = textoRapid3('rapid3Dolor');
+    const rapid3Global = textoRapid3('rapid3Global');
     const rapid3Total = document.getElementById('rapid3Total')?.textContent || '';
     const rapid3Categoria = document.getElementById('rapid3Categoria')?.textContent || '';
 
@@ -1885,8 +1891,6 @@ function recopilarDatosFormulario() {
     const otrasExploraciones = document.getElementById('otrasExploraciones')?.value || '';
     const descripcionDolorPeriferico = document.getElementById('descripcionDolorPeriferico')?.value || '';
 
-    const acrResultadoTexto = document.getElementById('resultadoACREULAR')?.textContent || '';
-
     const datosCompletos = {
         idPaciente, nombrePaciente, fechaVisita, sexoPaciente, tipoVisita, profesional,
         diagnosticoPrimario, diagnosticoSecundario,
@@ -1908,7 +1912,7 @@ function recopilarDatosFormulario() {
         rigidezMatutinaAR, nodulosReumatoideos, nodulosLocalizacionTexto,
         erosionesRadiologicas, erosionesDescripcionTexto,
         sequedadOcular, sequedadOral, extraArticularAR,
-        mdhaqData, rapid3Total, rapid3Categoria,
+        mdhaqData, rapid3Funcion, rapid3Dolor, rapid3Global, rapid3Total, rapid3Categoria,
         schober, rotacionCervical, distanciaOP, distanciaTP, expansionToracica, distanciaIntermaleolar,
         decisionTerapeutica, tratamientoData,
         afectacionPsoriasis, extraArticular, comorbilidad, antecedentesFamiliares, toxicos, entesitis, otrasEntesitis, ninguna,
@@ -2110,6 +2114,27 @@ function prefillSeguimientoForm(visitData) {
     debugLog('? Formulario de seguimiento pre-llenado correctamente');
 }
 
+// RAPID3: ausente ≠ 0.0. Si el bloque está oculto o el span conserva el
+// relleno «0.0» del HTML, no se inventa un valor.
+function textoRapid3(id) {
+    const elemento = document.getElementById(id);
+    const texto = String(elemento?.textContent || '').trim();
+    if (!texto || texto === '0.0') return '';
+    const seccion = document.getElementById('rapid3Section');
+    if (!seccion) return '';
+    const oculto = (nodo) => !!nodo && (nodo.classList.contains('hidden')
+        || nodo.classList.contains('conditional-field-hidden')
+        || (typeof getComputedStyle === 'function' && getComputedStyle(nodo).display === 'none'));
+    for (let nodo = elemento; nodo; nodo = nodo.parentElement) {
+        if (oculto(nodo)) return '';
+        if (nodo === seccion) break;
+    }
+    for (let nodo = seccion; nodo; nodo = nodo.parentElement) {
+        if (oculto(nodo)) return '';
+    }
+    return texto;
+}
+
 function recopilarDatosFormularioSeguimiento() {
     const getValue = (id) => document.getElementById(id)?.value || '';
     const isChecked = (id) => !!document.getElementById(id)?.checked;
@@ -2192,6 +2217,7 @@ function recopilarDatosFormularioSeguimiento() {
     const pasiScore = getValue('pasiValue');
     const bsaPercentage = getValue('bsaValue');
     const psoriasisDescripcion = getValue('descripcionPsoriasis');
+    const dolorNocturno = isChecked('dolorNocturno') ? 'SI' : 'NO';
 
     const haqVestirse = document.querySelector('.haq-score[data-category="1"]')?.value || '';
     const haqLevantarse = document.querySelector('.haq-score[data-category="2"]')?.value || '';
@@ -2274,26 +2300,6 @@ function recopilarDatosFormularioSeguimiento() {
     ['mdhaqA', 'mdhaqB', 'mdhaqC', 'mdhaqD', 'mdhaqE', 'mdhaqF', 'mdhaqG', 'mdhaqH', 'mdhaqI', 'mdhaqJ'].forEach(id => {
         mdhaqData[id] = getValue(id) || '';
     });
-    // RAPID3: ausente ≠ 0.0. Si el bloque está oculto o el span conserva el
-    // relleno «0.0» del HTML, no se inventa un valor.
-    const textoRapid3 = (id) => {
-        const elemento = document.getElementById(id);
-        const texto = String(elemento?.textContent || '').trim();
-        if (!texto || texto === '0.0') return '';
-        const seccion = document.getElementById('rapid3Section');
-        if (!seccion) return '';
-        const oculto = (nodo) => !!nodo && (nodo.classList.contains('hidden')
-            || nodo.classList.contains('conditional-field-hidden')
-            || (typeof getComputedStyle === 'function' && getComputedStyle(nodo).display === 'none'));
-        for (let nodo = elemento; nodo; nodo = nodo.parentElement) {
-            if (oculto(nodo)) return '';
-            if (nodo === seccion) break;
-        }
-        for (let nodo = seccion; nodo; nodo = nodo.parentElement) {
-            if (oculto(nodo)) return '';
-        }
-        return texto;
-    };
     const rapid3Funcion = textoRapid3('rapid3Funcion');
     const rapid3Dolor = textoRapid3('rapid3Dolor');
     const rapid3Global = textoRapid3('rapid3Global');
@@ -2442,7 +2448,7 @@ function recopilarDatosFormularioSeguimiento() {
         hlaB27, fr, apcc, ana,
         peso, talla, imc, ta,
         nad, nat, dactilitis,
-        evaGlobal, evaDolor, evaFatiga, rigidezMatutinaMin, pcr, pcrUnit, vsg,
+        evaGlobal, evaDolor, evaFatiga, rigidezMatutinaMin, dolorNocturno, pcr, pcrUnit, vsg,
         otrosHallazgosAnalitica, hallazgosRadiografia, hallazgosRMN,
         basdaiP1, basdaiP2, basdaiP3, basdaiP4, basdaiP5, basdaiP6, basdaiResult,
         asdasDolorEspalda, asdasDuracionRigidez, asdasEvaGlobal, asdasCrpResult, asdasEsrResult,
