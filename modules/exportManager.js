@@ -35,7 +35,8 @@ const LEGACY_BASE_COLUMN_COUNT = 220;
 const HISTORICAL_EXPORT_COLUMN_COUNT = 321;
 // Issue #919 (tramo 2 buscador común): 36 columnas de pauta al final
 // Issue #942: + 1 columna MDA_Criterios_Cumplidos al final (220 + 277 + 36 + 1 = 534).
-const FINAL_V2_EXPORT_COLUMN_COUNT = 534;
+// Issue #1062 (tramo 2c): + 45 columnas de captura al final (220 + 277 + 36 + 1 + 45 = 579).
+const FINAL_V2_EXPORT_COLUMN_COUNT = 579;
 
 const LEGACY_EXTENSION_HEADERS_221_321 = [
     'Trat_Sistemico_2', 'Trat_Sistemico_Dosis_2', 'Trat_Sistemico_3', 'Trat_Sistemico_Dosis_3',
@@ -179,6 +180,25 @@ PAUTA_V2_HEADER_GROUPS.forEach(group => {
 // patología no es APs (como el bloque DAPSA).
 const MDA_RESEARCH_V2_HEADERS = ['MDA_Criterios_Cumplidos'];
 
+// Issue #1062 (tramo 2c, Sil 04-12): lo que los formularios de Primera visita y
+// Seguimiento ya recogen y no llegaba al Excel. Van al final, sin mover las 534.
+const CAPTURA_2C_HEADERS = [
+    'ASAS_Criterio_Inicio_Antes_40', 'ASAS_Criterio_Comienzo_Insidioso', 'ASAS_Criterio_Mejoria_Ejercicio',
+    'ASAS_Criterio_No_Mejoria_Reposo', 'ASAS_Criterio_Dolor_Nocturno',
+    'CASPAR_Psoriasis_Actual', 'CASPAR_Historia_Personal_Psoriasis', 'CASPAR_Historia_Familiar_Psoriasis',
+    'CASPAR_Dactilitis', 'CASPAR_Distrofia_Ungueal', 'CASPAR_FR_Negativo', 'CASPAR_Formacion_Osea_Yuxtaarticular',
+    'HAQ_Ayuda_Vestirse', 'HAQ_Ayuda_Levantarse', 'HAQ_Ayuda_Comer', 'HAQ_Ayuda_Caminar',
+    'HAQ_Ayuda_Higiene', 'HAQ_Ayuda_Alcanzar', 'HAQ_Ayuda_Prension', 'HAQ_Ayuda_Actividades',
+    'Psoriasis_Topico_1', 'Psoriasis_Topico_Dosis_1', 'Psoriasis_Topico_2', 'Psoriasis_Topico_Dosis_2',
+    'Psoriasis_Topico_3', 'Psoriasis_Topico_Dosis_3',
+    'Psoriasis_Fototerapia_1', 'Psoriasis_Fototerapia_Dosis_1', 'Psoriasis_Fototerapia_2', 'Psoriasis_Fototerapia_Dosis_2',
+    'Psoriasis_Fototerapia_3', 'Psoriasis_Fototerapia_Dosis_3',
+    'PCR_Unidad', 'Flexion_Cervical', 'Apofisalgia', 'Hallazgos_Piel_Ojos', 'Otras_Exploraciones',
+    'Dolor_Periferico_Descripcion', 'DAPSA_Categoria', 'Estado_Prebiologico_Analitica',
+    'Estado_Prebiologico_Medicina_Preventiva', 'Comorbilidad_Hidradenitis', 'Comorbilidad_Esteatosis',
+    'Sin_Cambios_Manifestaciones', 'Sin_Cambios_Comorbilidades'
+];
+
 // Cabeceras añadidas a las 220 columnas construidas inline por los generadores legacy.
 const FINAL_V2_EXPORT_HEADERS = [
     ...LEGACY_EXTENSION_HEADERS_221_321,
@@ -187,7 +207,8 @@ const FINAL_V2_EXPORT_HEADERS = [
     ...SJOGREN_V2_HEADERS,
     ...APS_DAPSA_V2_HEADERS,
     ...PAUTA_V2_HEADERS,
-    ...MDA_RESEARCH_V2_HEADERS
+    ...MDA_RESEARCH_V2_HEADERS,
+    ...CAPTURA_2C_HEADERS
 ];
 
 const EXTRA_EXPORT_HEADERS = FINAL_V2_EXPORT_HEADERS;
@@ -460,7 +481,8 @@ function buildLESV2Columns(datos, pathology) {
     }
 
     return [
-        getExportValue(datos, ['sledaiResult', 'SLEDAI'], ''),
+        // #1062 (Sil 04-12): SLEDAI antiguo sin control; el dato real va en SLEDAI_2K.
+        '',
         getExportValue(datos, ['sledai2kResult', 'SLEDAI_2K', 'SLEDAI_2K_Result'], ''),
         getExportValue(datos, ['sliccAcrSdi', 'SLICC_SDI', 'SLICC_ACR_SDI'], ''),
         getExportValue(datos, ['dosisPrednisona', 'Dosis_Prednisona', 'Dosis_Prednisona_Mg_Dia'], ''),
@@ -678,6 +700,60 @@ function buildMdaResearchV2Columns(datos, pathology) {
     return [getMdaCriteriosCumplidosExport(datos)];
 }
 
+// Issue #1062 (tramo 2c): 45 columnas de captura al final. Ausente = '':
+// nunca se inventa NO, ND ni 0. ASAS/CASPAR solo aplican a EspA y APs.
+function buildCaptura2cColumns(datos, pathology) {
+    const texto = (value) => (value === undefined || value === null ? '' : String(value).trim());
+    const criteriosASAS = Array.isArray(datos.criteriosASAS) ? datos.criteriosASAS.map((v) => String(v).trim()) : [];
+    const criteriosCASPAR = Array.isArray(datos.criteriosCASPAR) ? datos.criteriosCASPAR.map((v) => Number(v)) : [];
+    const haqAyudas = Array.isArray(datos.haqAyudas) ? datos.haqAyudas.map((v) => String(v).trim()) : [];
+
+    const aplicaEspaAps = pathology === 'espa' || pathology === 'aps';
+    const criterio = (presente) => (aplicaEspaAps ? (presente ? 'SI' : '') : 'NA');
+
+    const asas = ['1', '2', '3', '4', '5'].map((valor) => criterio(criteriosASAS.indexOf(valor) !== -1));
+    const caspar = [1, 2, 3, 4, 5, 6, 7].map((posicion) => criterio(criteriosCASPAR.indexOf(posicion) !== -1));
+    const haq = ['1', '2', '3', '4', '5', '6', '7', '8'].map((categoria) => (haqAyudas.indexOf(categoria) !== -1 ? 'SI' : ''));
+
+    const slotsTratamiento = (entries) => [0, 1, 2].reduce((acc, slot) => {
+        const item = getTreatmentSlotExport(entries, slot);
+        acc.push(item.farmaco || '', item.dosis || '');
+        return acc;
+    }, []);
+    const psoriasisTopicos = slotsTratamiento(getTreatmentEntriesExport(datos.psoriasisTopicosEntries));
+    const psoriasisFototerapias = slotsTratamiento(getTreatmentEntriesExport(datos.psoriasisFototerapiasEntries));
+    // «Incompleto» es el estado no evaluable que pinta la pantalla, no una
+    // categoría DAPSA: se exporta vacío (ausente ≠ categoría).
+    const categoriaDapsa = texto(datos.dapsaCategoria);
+
+    const comorbilidad = exportarBloqueChips(
+        datos.comorbilidad,
+        ['hta', 'dm', 'dlp', 'ecv', 'gastritis', 'obesidad', 'osteoporosis', 'gota', 'hidradenitis', 'esteatosis'],
+        datos.ninguna && datos.ninguna.comorbilidad
+    );
+
+    return [
+        ...asas,
+        ...caspar,
+        ...haq,
+        ...psoriasisTopicos,
+        ...psoriasisFototerapias,
+        texto(datos.pcrUnit),
+        texto(datos.flexionCervical),
+        texto(datos.apofisalgia),
+        texto(datos.hallazgosPielOjos),
+        texto(datos.otrasExploraciones),
+        texto(datos.descripcionDolorPeriferico),
+        categoriaDapsa === 'Incompleto' ? '' : categoriaDapsa,
+        texto(datos.estadoPrebiologicoAnalitica),
+        texto(datos.estadoPrebiologicoMedicinaPreventiva),
+        comorbilidad['hidradenitis'] || '',
+        comorbilidad['esteatosis'] || '',
+        texto(datos.sinCambiosManifestaciones),
+        texto(datos.sinCambiosComorbilidades)
+    ];
+}
+
 function buildExtendedColumns(datos, pathology) {
     const normalizedPathology = normalizePathologyExport(pathology, datos);
     const legacy = buildLegacyExtensionColumns(datos, normalizedPathology);
@@ -701,6 +777,11 @@ function buildExtendedColumns(datos, pathology) {
         console.warn('Export v2 invalido: bloque MDA investigacion esperaba ' + MDA_RESEARCH_V2_HEADERS.length + ' columnas y genero ' + mdaResearchV2.length);
     }
 
+    const captura2c = buildCaptura2cColumns(datos, normalizedPathology);
+    if (captura2c.length !== CAPTURA_2C_HEADERS.length) {
+        console.warn('Export v2 invalido: bloque captura 2c esperaba ' + CAPTURA_2C_HEADERS.length + ' columnas y genero ' + captura2c.length);
+    }
+
     return [
         ...legacy,
         ...commonV2,
@@ -708,7 +789,8 @@ function buildExtendedColumns(datos, pathology) {
         ...sjogrenV2,
         ...apsDapsaV2,
         ...pautaV2,
-        ...mdaResearchV2
+        ...mdaResearchV2,
+        ...captura2c
     ];
 }
 
@@ -765,7 +847,7 @@ function generarFilaCSV_Base(datos, tipoVisita, pathology) {
     const ninguna = datos.ninguna || {};
     const psoriasis = exportarBloqueChips(datos.afectacionPsoriasis, ['cuero-cabelludo', 'ungueal', 'extensora', 'pliegues', 'palmoplantar'], ninguna.afectacionPsoriasis);
     const extraArticular = exportarBloqueChips(extraArt, ['digestiva', 'uveitis', 'psoriasis'], ninguna.extraArticular);
-    const comorbilidad = exportarBloqueChips(comorb, ['hta', 'dm', 'dlp', 'ecv', 'gastritis', 'obesidad', 'osteoporosis', 'gota'], ninguna.comorbilidad);
+    const comorbilidad = exportarBloqueChips(comorb, ['hta', 'dm', 'dlp', 'ecv', 'gastritis', 'obesidad', 'osteoporosis', 'gota', 'hidradenitis', 'esteatosis'], ninguna.comorbilidad);
     const antecedentes = exportarBloqueChips(af, ['psoriasis', 'artritis', 'eii', 'uveitis'], ninguna.antecedentesFamiliares);
     const toxicos = exportarBloqueChips(tox, ['tabaco', 'alcohol', 'drogas'], ninguna.toxicos);
     const entesitis = exportarBloqueChips(ent, ['aquiles-der', 'fascia-der', 'epicondilo-lat-der', 'epicondilo-med-der', 'trocanter-der', 'aquiles-izq', 'fascia-izq', 'epicondilo-lat-izq', 'epicondilo-med-izq', 'trocanter-izq'], ninguna.entesitis);
@@ -2110,6 +2192,7 @@ if (typeof HubTools !== 'undefined') {
     HubTools.export.APS_DAPSA_V2_HEADERS = APS_DAPSA_V2_HEADERS;
     HubTools.export.PAUTA_V2_HEADERS = PAUTA_V2_HEADERS;
     HubTools.export.MDA_RESEARCH_V2_HEADERS = MDA_RESEARCH_V2_HEADERS;
+    HubTools.export.CAPTURA_2C_HEADERS = CAPTURA_2C_HEADERS;
     HubTools.export.FINAL_V2_EXPORT_HEADERS = FINAL_V2_EXPORT_HEADERS;
     HubTools.export.FINAL_V2_EXPORT_COLUMN_COUNT = FINAL_V2_EXPORT_COLUMN_COUNT;
     HubTools.export.validateExportRowLength = validateExportRowLength;

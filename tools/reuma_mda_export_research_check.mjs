@@ -5,7 +5,7 @@
  * Decisión de Sil (14-11):
  *   - Columna 193 MDA_Cumple: 'SI' alcanzado, 'NO' no alcanzado, '' si pendiente,
  *     sin calcular, veredicto desconocido o la patología no es APs (ausente ≠ NO).
- *   - Nueva columna 534 MDA_Criterios_Cumplidos (última): recuento 0-7 de la pantalla
+ *   - Nueva columna 534 MDA_Criterios_Cumplidos (la última es Sin_Cambios_Comorbilidades desde #1062 2c): recuento 0-7 de la pantalla
  *     cuando el veredicto es definitivo; '' si pendiente o el recuento no es un entero
  *     0-7; 'NA' si la patología no es APs (como el bloque DAPSA).
  *   - Primera visita de APs exporta también 186-193 y 534 (dato basal).
@@ -248,7 +248,7 @@ function buildRow(sandbox, pathology, visit, datos) {
 }
 
 
-const COL_COUNT = 534;
+const COL_COUNT = 579;
 const C193 = 193;
 const C534 = 534;
 const VALUE_COLS = [186, 187, 188, 189, 190, 191, 192];
@@ -277,10 +277,11 @@ console.log('H. Cabeceras');
 {
   const { sandbox } = loadScenario('seguimiento.html');
   const ex = sandbox.HubTools.export;
-  record('H1 FINAL_V2_EXPORT_COLUMN_COUNT === 534', ex.FINAL_V2_EXPORT_COLUMN_COUNT === COL_COUNT, String(ex.FINAL_V2_EXPORT_COLUMN_COUNT));
+  record('H1 FINAL_V2_EXPORT_COLUMN_COUNT === 579', ex.FINAL_V2_EXPORT_COLUMN_COUNT === COL_COUNT, String(ex.FINAL_V2_EXPORT_COLUMN_COUNT));
   const h = ex.FINAL_V2_EXPORT_HEADERS || [];
-  record('H2 FINAL_V2_EXPORT_HEADERS tiene 314 cabeceras (534 - 220) y la última es MDA_Criterios_Cumplidos',
-    h.length === COL_COUNT - 220 && h[h.length - 1] === 'MDA_Criterios_Cumplidos', `len=${h.length}, last=${h[h.length - 1]}`);
+  record('H2 FINAL_V2_EXPORT_HEADERS tiene 359 cabeceras (579 - 220), la columna 534 es MDA_Criterios_Cumplidos y la última es Sin_Cambios_Comorbilidades',
+    h.length === COL_COUNT - 220 && h[C534 - 221] === 'MDA_Criterios_Cumplidos' && h[h.length - 1] === 'Sin_Cambios_Comorbilidades',
+    `len=${h.length}, col534=${h[C534 - 221]}, last=${h[h.length - 1]}`);
   record('H3 la cabecera MDA_Criterios_Cumplidos aparece una sola vez', h.filter((x) => x === 'MDA_Criterios_Cumplidos').length === 1);
   record('H4 las 36 cabeceras de pauta siguen en 498-533', (ex.PAUTA_V2_HEADERS || []).every((x, i) => h[497 - 220 + i] === x), '');
 }
@@ -293,7 +294,7 @@ for (const page of PAGES) {
 
   {
     const { datos, row } = collectRow(page, ctx, 'aps', 'MDA ALCANZADO ✓', '6', SPAN_VALUES);
-    record(`E1 ${tag} alcanzado 6/7: 534 columnas`, row.length === COL_COUNT, `len=${row.length}`);
+    record(`E1 ${tag} alcanzado 6/7: 579 columnas`, row.length === COL_COUNT, `len=${row.length}`);
     record(`E1 ${tag} alcanzado 6/7: col 193 'SI' y col 534 '6'`, col(row, C193) === 'SI' && col(row, C534) === '6',
       JSON.stringify([col(row, C193), col(row, C534)]));
     record(`E1 ${tag} alcanzado: cols 186-192 llevan los 7 valores de pantalla (0 incluido)`,
@@ -320,7 +321,7 @@ for (const page of PAGES) {
     const { row } = collectRow(page, ctx, 'aps', verdict, count, SPAN_VALUES);
     record(`${name} ${tag}: col 193 '' y col 534 '' (nunca 'NO' ni un recuento)`, col(row, C193) === '' && col(row, C534) === '',
       JSON.stringify([col(row, C193), col(row, C534)]));
-    record(`${name} ${tag}: 534 columnas`, row.length === COL_COUNT, `len=${row.length}`);
+    record(`${name} ${tag}: 579 columnas`, row.length === COL_COUNT, `len=${row.length}`);
   }
   for (const bad of ['—', '', 'abc', '8', '-1', '5.5', '6 / 7']) {
     const { row } = collectRow(page, ctx, 'aps', 'MDA ALCANZADO ✓', bad, SPAN_VALUES);
@@ -335,7 +336,7 @@ for (const page of PAGES) {
   console.log(`N. Patologías sin MDA ${page}`);
   for (const pathology of ['espa', 'ar', 'les', 'sjogren']) {
     const { row } = collectRow(page, ctx, pathology, 'MDA ALCANZADO ✓', '6', SPAN_VALUES);
-    record(`N1 ${tag} ${pathology}: 534 columnas, col 193 '' y col 534 'NA'`,
+    record(`N1 ${tag} ${pathology}: 579 columnas, col 193 '' y col 534 'NA'`,
       row.length === COL_COUNT && col(row, C193) === '' && col(row, C534) === 'NA',
       JSON.stringify({ len: row.length, c193: col(row, C193), c534: col(row, C534) }));
   }
@@ -352,7 +353,7 @@ console.log('L. Payload sin veredicto (datos antiguos): ausente ≠ NO');
   record("L2 mdaCumple false sin veredicto -> '' (no se sabe si no se alcanzó)", col(rowFalse, C193) === '', JSON.stringify(col(rowFalse, C193)));
   record("L3 sin nada -> col 193 '' y col 534 ''", col(rowNone, C193) === '' && col(rowNone, C534) === '',
     JSON.stringify([col(rowNone, C193), col(rowNone, C534)]));
-  record('L4 filas de 534 columnas', [rowTrue, rowFalse, rowNone].every((r) => r.length === COL_COUNT), '');
+  record('L4 filas de 579 columnas', [rowTrue, rowFalse, rowNone].every((r) => r.length === COL_COUNT), '');
 }
 
 const failed = results.filter((x) => !x).length;

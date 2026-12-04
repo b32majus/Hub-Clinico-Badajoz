@@ -65,6 +65,7 @@ Cabeceras base históricas de referencia:
 35. Bloque APs/DAPSA en columnas 492-497: `DAPSA_Result`, `DAPSA_NAD68`, `DAPSA_NAT66`, `DAPSA_EVA_Dolor_Paciente`, `DAPSA_EVA_Global_Paciente`, `DAPSA_PCR`. En hojas no APs exporta `NA`.
 36. Pauta de las líneas de tratamiento en columnas 498-533 (#919): por grupo (`Trat_Sistemico`, `Trat_FAME`, `Trat_Biologico`, `Cambio_Sistemico`, `Cambio_FAME`, `Cambio_Biologico`) y hueco 1-3, `<grupo>_Pauta_<n>` (código del catálogo común `scripts/farmacia_pautas_catalog.js`) y `<grupo>_Pauta_Otro_<n>` (texto libre solo si la pauta es `OTRO`). Sin unidad ni vía. Vacío = no consta.
 37. Recuento de criterios MDA en la columna 534 (#942): `MDA_Criterios_Cumplidos`, `0-7` en APs con veredicto definitivo, vacío si pendiente, `NA` en hojas no APs. `MDA_Cumple` (193): `SI`/`NO`/vacío (pendiente o no aplica).
+38. Columnas 535-579 (#1062 tramo 2c): criterios ASAS/CASPAR sueltos, ayudas HAQ, psoriasis tópica y fototerapia, `PCR_Unidad`, `Flexion_Cervical`, `Apofisalgia`, `Hallazgos_Piel_Ojos`, `Otras_Exploraciones`, `Dolor_Periferico_Descripcion`, `DAPSA_Categoria`, estados prebiológicos de analítica y medicina preventiva, `Comorbilidad_Hidradenitis`, `Comorbilidad_Esteatosis` y «Sin cambios» de Seguimiento. Ausente = vacío. Orden exacto en `docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md` §3.7. La columna 366 (SLEDAI antiguo) sale vacía.
 
 > **Nota de compatibilidad**: Las hojas ESPA/APS/AR existentes usan `ID_Paciente` en lugar de `CIP`. El loader normaliza ambos campos mediante `HubTools.normalizer.getPatientCIP()`.
 

@@ -19,8 +19,9 @@ El orden final es:
 5. Columnas `492-497`: APs/DAPSA explicito. En hojas no APs exporta `NA`.
 6. Columnas `498-533`: pauta de las lineas de tratamiento del plan actual y del cambio (#919, 12-11-2026). Vacio = no consta, en todas las patologias.
 7. Columna `534`: `MDA_Criterios_Cumplidos`, recuento de criterios MDA cumplidos (#942, 14-11-2026). En hojas no APs exporta `NA`.
+8. Columnas `535-579`: datos de los formularios que no llegaban al Excel (#1062 tramo 2c, 04-12-2026). Seccion 3.7.
 
-Total final vigente: `534` columnas por hoja clinica.
+Total final vigente: `579` columnas por hoja clinica.
 
 ## 2. Columnas 1-321: bloque historico
 
@@ -285,6 +286,65 @@ Una pareja por hueco (1-3) y grupo: `..._Pauta_N` lleva el codigo del catalogo c
 - No se exporta el estado de cada criterio: se reconstruye con los 7 valores de las columnas 186-192 y los umbrales del MDA.
 - Columna 193 `MDA_Cumple` (#942): `SI` alcanzado, `NO` no alcanzado, vacio si pendiente, sin calcular o la patologia no es APs (antes salia `NO` en esos casos). La primera visita de APs exporta tambien 186-193 (dato basal).
 
+### 3.7 Captura de formularios (#1062 tramo 2c)
+
+| Posicion | Columna |
+|---:|---|
+| 535 | `ASAS_Criterio_Inicio_Antes_40` |
+| 536 | `ASAS_Criterio_Comienzo_Insidioso` |
+| 537 | `ASAS_Criterio_Mejoria_Ejercicio` |
+| 538 | `ASAS_Criterio_No_Mejoria_Reposo` |
+| 539 | `ASAS_Criterio_Dolor_Nocturno` |
+| 540 | `CASPAR_Psoriasis_Actual` |
+| 541 | `CASPAR_Historia_Personal_Psoriasis` |
+| 542 | `CASPAR_Historia_Familiar_Psoriasis` |
+| 543 | `CASPAR_Dactilitis` |
+| 544 | `CASPAR_Distrofia_Ungueal` |
+| 545 | `CASPAR_FR_Negativo` |
+| 546 | `CASPAR_Formacion_Osea_Yuxtaarticular` |
+| 547 | `HAQ_Ayuda_Vestirse` |
+| 548 | `HAQ_Ayuda_Levantarse` |
+| 549 | `HAQ_Ayuda_Comer` |
+| 550 | `HAQ_Ayuda_Caminar` |
+| 551 | `HAQ_Ayuda_Higiene` |
+| 552 | `HAQ_Ayuda_Alcanzar` |
+| 553 | `HAQ_Ayuda_Prension` |
+| 554 | `HAQ_Ayuda_Actividades` |
+| 555 | `Psoriasis_Topico_1` |
+| 556 | `Psoriasis_Topico_Dosis_1` |
+| 557 | `Psoriasis_Topico_2` |
+| 558 | `Psoriasis_Topico_Dosis_2` |
+| 559 | `Psoriasis_Topico_3` |
+| 560 | `Psoriasis_Topico_Dosis_3` |
+| 561 | `Psoriasis_Fototerapia_1` |
+| 562 | `Psoriasis_Fototerapia_Dosis_1` |
+| 563 | `Psoriasis_Fototerapia_2` |
+| 564 | `Psoriasis_Fototerapia_Dosis_2` |
+| 565 | `Psoriasis_Fototerapia_3` |
+| 566 | `Psoriasis_Fototerapia_Dosis_3` |
+| 567 | `PCR_Unidad` |
+| 568 | `Flexion_Cervical` |
+| 569 | `Apofisalgia` |
+| 570 | `Hallazgos_Piel_Ojos` |
+| 571 | `Otras_Exploraciones` |
+| 572 | `Dolor_Periferico_Descripcion` |
+| 573 | `DAPSA_Categoria` |
+| 574 | `Estado_Prebiologico_Analitica` |
+| 575 | `Estado_Prebiologico_Medicina_Preventiva` |
+| 576 | `Comorbilidad_Hidradenitis` |
+| 577 | `Comorbilidad_Esteatosis` |
+| 578 | `Sin_Cambios_Manifestaciones` |
+| 579 | `Sin_Cambios_Comorbilidades` |
+
+- Ausente = vacio: nunca `NO`, `ND` ni `0` inventados.
+- 535-546 (criterios ASAS y CASPAR uno a uno): `SI` marcado, vacio sin marcar; `NA` en hojas que no son EspA ni APs.
+- 547-554 (ayudas HAQ por categoria 1-8): `SI` o vacio.
+- 555-566: psoriasis topica y fototerapia, 3 huecos farmaco + dosis, como `Psoriasis_Sistemico_*`.
+- 576-577 (`Comorbilidad_Hidradenitis`, `Comorbilidad_Esteatosis`): misma regla que las demas comorbilidades (115-122): `SI` marcada; `NO` si el bloque se respondio (otra marcada o «Ninguna»); vacio si no se respondio.
+- `DAPSA_Categoria`: vacio si la pantalla dice «Incompleto».
+- 578-579 («Sin cambios» de Seguimiento): `SI` o vacio.
+- Columna 366 (SLEDAI antiguo): sale siempre vacia (decision de Sil, 04-12-2026); el SLEDAI real va en `SLEDAI_2K`.
+
 ## 4. Aliases de implementacion
 
 Estos aliases no son cabeceras nuevas; sirven para mapear formulario/codigo a cabecera estable:
@@ -371,3 +431,9 @@ La demo v2 no debe generarse hasta que formulario/export/dashboard/FH esten alin
 - Decision de Sil: el export debe servir para investigacion. El contrato pasa de `533` a `534` columnas por hoja clinica; la nueva `MDA_Criterios_Cumplidos` va al final (seccion 3.6).
 - `MDA_Cumple` (193) deja de exportar `NO` cuando el MDA esta pendiente o no aplica (ausente ≠ NO).
 - La primera visita de APs exporta el bloque MDA (186-193 y 534) como dato basal.
+
+## #1062 tramo 2c — datos de los formularios que no llegaban (04-12-2026)
+
+- El contrato pasa de `534` a `579` columnas; las 45 nuevas van al final (seccion 3.7). `MDA_Criterios_Cumplidos` sigue en la 534.
+- Comorbilidades nuevas en Primera visita y Seguimiento: hidradenitis supurativa y esteatosis hepatica (Sil, lista unica A5).
+- La demo `data/Hub_Clinico_Maestro_V2_DEMO.xlsx` incorpora las 45 cabeceras.
