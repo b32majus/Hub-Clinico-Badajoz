@@ -28,6 +28,13 @@
  * entero + aviso en pantalla); una respuesta válida (aunque vacía) es
  * `{ source: 'aemps', results }`.
  *
+ * `combinarCatalogoPrimero(catalogo, aemps, opciones)` (#1031) es pura:
+ * sin DOM ni red. Devuelve primero las filas del catálogo (como mucho
+ * `maxCatalogo`) y después las de la AEMPS cuya clave de identidad (si la
+ * tienen) y nombre normalizado no estén ya en la lista; todo recortado a
+ * `max`. La usa Farmacia para pintar el catálogo al instante y la AEMPS
+ * debajo.
+ *
  * `presentations(nregistro)` (decisión de Sil 25-11, #954) es SOLO para
  * Farmacia: pide a la AEMPS los envases de un nº de registro ya elegido
  * (`/cima/rest/presentaciones?nregistro=`) y devuelve `{ source, results }`
@@ -305,9 +312,68 @@
             });
     }
 
+    /**
+     * Combina el catálogo ya cargado con la respuesta de la AEMPS (#1031):
+     * primero las filas del catálogo en su orden (como mucho `maxCatalogo`),
+     * después las de la AEMPS en su orden cuya clave de identidad (si no es
+     * vacía) y cuyo nombre normalizado (mayúsculas, sin espacios sobrantes)
+     * no estén ya en la lista; todo recortado a `max`. Pura: sin DOM ni red.
+     * `opciones.clave(fila)` y `opciones.nombre(fila)` son opcionales; sin
+     * ellas no se deduplica nada.
+     */
+    function combinarCatalogoPrimero(catalogo, aemps, opciones) {
+        opciones = opciones && typeof opciones === 'object' ? opciones : {};
+        var claveFn = typeof opciones.clave === 'function' ? opciones.clave : null;
+        var nombreFn = typeof opciones.nombre === 'function' ? opciones.nombre : null;
+        var maxCatalogo = typeof opciones.maxCatalogo === 'number' && isFinite(opciones.maxCatalogo)
+            ? Math.max(0, opciones.maxCatalogo) : Infinity;
+        var max = typeof opciones.max === 'number' && isFinite(opciones.max)
+            ? Math.max(0, opciones.max) : Infinity;
+        function claveDe(fila) {
+            if (!claveFn) return '';
+            var raw = claveFn(fila);
+            return raw === undefined || raw === null ? '' : String(raw).trim();
+        }
+        function nombreDe(fila) {
+            if (!nombreFn) return '';
+            var raw = nombreFn(fila);
+            var texto = raw === undefined || raw === null ? '' : String(raw);
+            return texto.trim().replace(/\s+/g, ' ').toUpperCase();
+        }
+        var filasCatalogo = Array.isArray(catalogo) ? catalogo : [];
+        var filasAemps = Array.isArray(aemps) ? aemps : [];
+        var claves = {};
+        var nombres = {};
+        var resultado = [];
+        var i;
+        var fila;
+        var clave;
+        var nombre;
+        for (i = 0; i < filasCatalogo.length && resultado.length < maxCatalogo && resultado.length < max; i++) {
+            fila = filasCatalogo[i];
+            resultado.push(fila);
+            clave = claveDe(fila);
+            if (clave) claves['K:' + clave] = true;
+            nombre = nombreDe(fila);
+            if (nombre) nombres['N:' + nombre] = true;
+        }
+        for (i = 0; i < filasAemps.length && resultado.length < max; i++) {
+            fila = filasAemps[i];
+            clave = claveDe(fila);
+            if (clave && claves['K:' + clave]) continue;
+            nombre = nombreDe(fila);
+            if (nombre && nombres['N:' + nombre]) continue;
+            resultado.push(fila);
+            if (clave) claves['K:' + clave] = true;
+            if (nombre) nombres['N:' + nombre] = true;
+        }
+        return resultado;
+    }
+
     HubTools.cimaSearch = {
         search: search,
         searchPresentations: searchPresentations,
+        combinarCatalogoPrimero: combinarCatalogoPrimero,
         presentations: presentations,
         estado: estado,
         ENDPOINT: ENDPOINT,

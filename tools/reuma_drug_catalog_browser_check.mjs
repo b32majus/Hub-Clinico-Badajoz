@@ -406,7 +406,7 @@ async function runSuite(browser, label, pagePath, cfg) {
 async function runUnavailableSuite(browser) {
     console.log('\n=== catálogo no disponible (primera_visita.html) ===');
     const context = await passSupportedGate(browser);
-    await context.route('**/hub_catalogo_farmacologico_dual_HOSPITALARIO_2hojas_20260606.xlsx', (route) => {
+    await context.route('**/hub_catalogo_farmacologico_cima.xlsx', (route) => {
         route.fulfill({
             status: 200,
             contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

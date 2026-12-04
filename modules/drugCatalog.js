@@ -1,7 +1,7 @@
 /**
  * drugCatalog.js — read-only search seam over the published pharmacological
  * catalogue already versioned in the repository
- * (`data/catalogos/farmacia/hub_catalogo_farmacologico_dual_HOSPITALARIO_2hojas_20260606.xlsx`).
+ * (`data/catalogos/farmacia/hub_catalogo_farmacologico_cima.xlsx`).
  *
  * Scope (TRAIN-NEXUS-CLINICAL-SAFETY-REUMA-06 / tickets #444 + #447):
  *  - the catalogue may only identify/select a medicine name;
@@ -38,7 +38,7 @@
 
     HubTools.catalog = HubTools.catalog || {};
 
-    var CATALOG_PATH = 'data/catalogos/farmacia/hub_catalogo_farmacologico_dual_HOSPITALARIO_2hojas_20260606.xlsx';
+    var CATALOG_PATH = 'data/catalogos/farmacia/hub_catalogo_farmacologico_cima.xlsx';
     var CIMA_SHEET = 'CATALOGO_CIMA';
     var LOCAL_SHEET = 'CATALOGO_LOCAL_ESPECIAL';
     var CATEGORIES_PATH = 'data/catalogos/reuma/reuma_medication_categories.v1.json';

@@ -25,7 +25,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const XLSX = require(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
 
-export const CATALOG_PATH = 'data/catalogos/farmacia/hub_catalogo_farmacologico_dual_HOSPITALARIO_2hojas_20260606.xlsx';
+export const CATALOG_PATH = 'data/catalogos/farmacia/hub_catalogo_farmacologico_cima.xlsx';
+// #1031 tramo 1b (Sil, 04-12-2026): copia ligera del mismo catálogo, solo las
+// columnas que usa Farmacia, para leerla en ~50 ms sin SheetJS.
+export const JSON_PATH = 'data/catalogos/farmacia/hub_catalogo_farmacologico_cima.json';
 export const MIN_COMERCIALIZADOS = 10000;
 
 export const CIMA_COLUMNS = Object.freeze([
@@ -50,6 +53,28 @@ export const CIMA_COLUMNS = Object.freeze([
     'url_prospecto',
     'fecha_extraccion',
     'observaciones_import'
+]);
+
+export const JSON_COLUMNS = Object.freeze([
+    'activo_en_catalogo',
+    'biosimilar',
+    'codigo_nacional',
+    'display_name',
+    'dosis_presentacion',
+    'dosis_texto',
+    'drug_source_id',
+    'es_hospitalario_derivado',
+    'forma_farmaceutica',
+    'local_drug_id',
+    'nombre_comercial',
+    'nombre_comercial_si_existe',
+    'nombre_presentacion',
+    'nregistro',
+    'presentacion_texto',
+    'principio_activo',
+    'principio_activo_o_molecula',
+    'tipo_situacion',
+    'via'
 ]);
 
 const CIMA_BASE_URL = 'https://cima.aemps.es/cima/rest/medicamentos';
@@ -144,6 +169,24 @@ export async function fetchAllMedicamentos(fetchImpl, { pageDelayMs = 150 } = {}
         if (pagina < MAX_FETCH_PAGES && pageDelayMs > 0) await sleep(pageDelayMs);
     }
     throw new Error(`tope de ${MAX_FETCH_PAGES} páginas alcanzado sin agotar la paginación de CIMA`);
+}
+
+// Copia ligera del catálogo: mismas filas, en el mismo orden, sin filtrar, y
+// cada fila conserva solo las columnas de JSON_COLUMNS que tenga (aunque su
+// valor sea ''). Función pura: no toca ficheros ni la red.
+export function buildCatalogJson(cimaRows, localRows) {
+    const project = (rows) => (Array.isArray(rows) ? rows : []).map((row) => {
+        const out = {};
+        for (const col of JSON_COLUMNS) {
+            if (Object.prototype.hasOwnProperty.call(row || {}, col)) out[col] = row[col];
+        }
+        return out;
+    });
+    return { CATALOGO_CIMA: project(cimaRows), CATALOGO_LOCAL_ESPECIAL: project(localRows) };
+}
+
+function writeCatalogJson(cimaRows, localRows, absPath) {
+    fs.writeFileSync(absPath, JSON.stringify(buildCatalogJson(cimaRows, localRows)) + '\n');
 }
 
 export function buildWorkbook(XLSXLib, cimaRows, localSheet) {
@@ -259,6 +302,15 @@ async function main() {
         ? XLSX.utils.sheet_to_json(workbookActual.Sheets.CATALOGO_CIMA, { defval: '' })
         : [];
 
+    // --solo-json: regenera la copia ligera desde el Excel ya publicado, sin
+    // red y sin tocar el Excel (p. ej. para estrenar el JSON).
+    if (process.argv.includes('--solo-json')) {
+        const filasLocal = XLSX.utils.sheet_to_json(hojaLocal, { defval: '' });
+        writeCatalogJson(filasActuales, filasLocal, path.resolve(ROOT, JSON_PATH));
+        console.log(`JSON regenerado: ${filasActuales.length} CIMA + ${filasLocal.length} locales (${JSON_PATH})`);
+        return;
+    }
+
     const medicamentos = await fetchAllMedicamentos(globalThis.fetch);
     const fecha = new Date().toISOString().replace('T', ' ').replace(/\..*$/, '') + ' UTC';
     const filas = buildCimaRows(medicamentos, fecha);
@@ -271,6 +323,7 @@ async function main() {
 
     const wb = buildWorkbook(XLSX, filas, hojaLocal);
     writeWorkbookFile(XLSX, wb, catalogAbs);
+    writeCatalogJson(filas, XLSX.utils.sheet_to_json(hojaLocal, { defval: '' }), path.resolve(ROOT, JSON_PATH));
     console.log(`catálogo actualizado: ${filasActuales.length} -> ${filas.length} comercializados (${CATALOG_PATH})`);
 }
 

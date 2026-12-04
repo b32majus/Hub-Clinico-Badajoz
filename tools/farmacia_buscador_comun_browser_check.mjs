@@ -3,9 +3,9 @@
 // buscador, decisiones de Sil 12-11):
 //  - busca en directo en la AEMPS (API CIMA, `HubTools.cimaSearch`) por nombre y
 //    por principio activo; a la AEMPS solo va el texto buscado;
-//  - debajo de la AEMPS salen los fármacos dados de alta a mano (LOCAL) del
-//    catálogo de Farmacia; el resto del catálogo de Farmacia (CIMA) solo es
-//    respaldo cuando la AEMPS no responde, y entonces se avisa;
+//  - (cambio #1031, Sil 04-12) el catálogo de Farmacia (CIMA + LOCAL) sale primero y al
+//    instante; debajo, las filas de la AEMPS que el catálogo no tiene; sin respuesta de
+//    la AEMPS la lista del catálogo se mantiene y se avisa;
 //  - al elegir un fármaco de la AEMPS: nombre comercial, dosis y vía del
 //    medicamento precompletadas y editables (como hasta ahora en Farmacia);
 //    vía solo si la AEMPS da UNA vía; sin principio activo; origen «CIMA»,
@@ -188,15 +188,16 @@ try {
         }
     });
 
-    await test('Validación: primero la AEMPS (sin duplicados), después los fármacos locales; el catálogo CIMA de Farmacia no sale', async () => {
+    await test('Validación: primero el catálogo (CIMA + locales), debajo la AEMPS sin duplicados', async () => {
         aempsMode = 'ok';
         aempsRequests.length = 0;
         await openManualValidation();
         const dropdown = await typeQuery(page, 'fhManualFarmaco', 'fhManualAutocompleteDropdown', QUERY);
-        assert.deepEqual(await optionNames(dropdown), [AEMPS_A.nombre, AEMPS_B.nombre, 'Sintetico Local Especial (DEMO)']);
+        const catalogFirst = await page.evaluate((q) => window.FarmaciaCatalog.search(q).map((d) => d.display_name || d.nombre_comercial), QUERY);
+        assert.deepEqual(await optionNames(dropdown), [...catalogFirst, AEMPS_A.nombre, AEMPS_B.nombre]);
         assert.equal(await noticeText(dropdown), '', 'con respuesta de la AEMPS no hay aviso');
         const tags = (await dropdown.locator('.autocomplete-item .drug-source-tag').allTextContents()).map((t) => t.trim());
-        assert.deepEqual(tags, ['CIMA', 'CIMA', 'LOCAL']);
+        assert.deepEqual(tags, [...catalogFirst.map((n) => (n.includes('Local') ? 'LOCAL' : 'CIMA')), 'CIMA', 'CIMA']);
     });
 
     await test('a la AEMPS solo va el texto buscado (nombre y principio activo, más el tamaño de página)', async () => {
@@ -252,10 +253,11 @@ try {
         assert.equal(snapshot && snapshot.source_type, 'LOCAL');
     });
 
-    await test('respuesta vacía de la AEMPS: solo los locales, sin respaldo del catálogo y sin aviso', async () => {
+    await test('respuesta vacía de la AEMPS: queda la lista del catálogo y sin aviso', async () => {
         aempsMode = 'empty';
         const dropdown = await typeQuery(page, 'fhManualFarmaco', 'fhManualAutocompleteDropdown', QUERY);
-        assert.deepEqual(await optionNames(dropdown), ['Sintetico Local Especial (DEMO)']);
+        const catalogOnly = await page.evaluate((q) => window.FarmaciaCatalog.search(q).map((d) => d.display_name || d.nombre_comercial), QUERY);
+        assert.deepEqual(await optionNames(dropdown), catalogOnly);
         assert.equal(await noticeText(dropdown), '');
     });
 
@@ -281,13 +283,14 @@ try {
         assert.equal(await page.locator('#fhManualAutocompleteDropdown').isVisible(), false);
     });
 
-    await test('teclado: flecha abajo + Enter elige el primer resultado de la AEMPS', async () => {
+    await test('teclado: flecha abajo + Enter elige el primer resultado (el primero del catálogo, #1031)', async () => {
         const input = page.locator('#fhManualFarmaco');
         await typeQuery(page, 'fhManualFarmaco', 'fhManualAutocompleteDropdown', QUERY);
+        const first = await page.evaluate((q) => { const d = window.FarmaciaCatalog.search(q)[0]; return d.display_name || d.nombre_comercial; }, QUERY);
         await input.press('ArrowDown');
         await input.press('Enter');
         await page.waitForTimeout(300);
-        assert.equal(await page.inputValue('#fhManualFarmaco'), AEMPS_A.nombre);
+        assert.equal(await page.inputValue('#fhManualFarmaco'), first);
     });
 
     await test('Primera visita: el buscador ofrece la AEMPS y precompleta como hasta ahora', async () => {
