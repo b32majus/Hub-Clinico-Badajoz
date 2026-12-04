@@ -1567,7 +1567,7 @@ function recopilarDatosFormulario() {
 
     const continuarBtn = document.getElementById('btnContinuarTratamiento');
     const cambiarBtn = document.getElementById('btnCambiarTratamiento');
-    let decisionTerapeutica = 'continuar';
+    let decisionTerapeutica = (continuarBtn || cambiarBtn) ? 'continuar' : '';
     if (continuarBtn || cambiarBtn) {
         const continuarActivo = continuarBtn?.classList.contains('active');
         const cambiarActivo = cambiarBtn?.classList.contains('active');
@@ -2142,9 +2142,14 @@ function recopilarDatosFormularioSeguimiento() {
 
     const evaGlobal = getValue('evaGlobal');
     const evaDolor = getValue('evaDolor');
+    const evaFatiga = getValue('evaFatiga');
+    const rigidezMatutinaMin = getValue('rigidezMatutinaMin');
     const pcr = getValue('pcrValue');
     const pcrUnit = getValue('pcrUnit');
     const vsg = getValue('vsgValue');
+    const otrosHallazgosAnalitica = getValue('otrosHallazgosAnalitica');
+    const hallazgosRadiografia = getValue('hallazgosRadiografia');
+    const hallazgosRMN = getValue('hallazgosRMN');
 
     const basdaiP1 = getValue('basdaiP1');
     const basdaiP2 = getValue('basdaiP2');
@@ -2162,7 +2167,7 @@ function recopilarDatosFormularioSeguimiento() {
 
     const pasiScore = getValue('pasiValue');
     const bsaPercentage = getValue('bsaValue');
-    const psoriasisDescripcion = getValue('psoriasisDescripcion');
+    const psoriasisDescripcion = getValue('descripcionPsoriasis');
 
     const haqVestirse = document.querySelector('.haq-score[data-category="1"]')?.value || '';
     const haqLevantarse = document.querySelector('.haq-score[data-category="2"]')?.value || '';
@@ -2206,6 +2211,13 @@ function recopilarDatosFormularioSeguimiento() {
     const sdaiResult = getValue('sdaiResult');
     const evaMedico = getValue('evaMedico');
 
+    const schober = getValue('schober');
+    const rotacionCervical = getValue('rotacionCervical');
+    const distanciaOP = getValue('distanciaOP');
+    const distanciaTP = getValue('distanciaTP');
+    const expansionToracica = getValue('expansionToracica');
+    const distanciaIntermaleolar = getValue('distanciaIntermaleolar');
+
     const rigidezMatutinaAR = getValue('rigidezMatutinaARSeg');
     const nodulosReumatoideos = isChecked('nodulosReumatoideosSeg') ? 'SI' : 'NO';
     const nodulosLocalizacionTexto = getValue('nodulosLocalizacionTextoSeg');
@@ -2238,8 +2250,31 @@ function recopilarDatosFormularioSeguimiento() {
     ['mdhaqA', 'mdhaqB', 'mdhaqC', 'mdhaqD', 'mdhaqE', 'mdhaqF', 'mdhaqG', 'mdhaqH', 'mdhaqI', 'mdhaqJ'].forEach(id => {
         mdhaqData[id] = getValue(id) || '';
     });
-    const rapid3Total = document.getElementById('rapid3Total')?.textContent || '';
-    const rapid3Categoria = document.getElementById('rapid3Categoria')?.textContent || '';
+    // RAPID3: ausente ≠ 0.0. Si el bloque está oculto o el span conserva el
+    // relleno «0.0» del HTML, no se inventa un valor.
+    const textoRapid3 = (id) => {
+        const elemento = document.getElementById(id);
+        const texto = String(elemento?.textContent || '').trim();
+        if (!texto || texto === '0.0') return '';
+        const seccion = document.getElementById('rapid3Section');
+        if (!seccion) return '';
+        const oculto = (nodo) => !!nodo && (nodo.classList.contains('hidden')
+            || nodo.classList.contains('conditional-field-hidden')
+            || (typeof getComputedStyle === 'function' && getComputedStyle(nodo).display === 'none'));
+        for (let nodo = elemento; nodo; nodo = nodo.parentElement) {
+            if (oculto(nodo)) return '';
+            if (nodo === seccion) break;
+        }
+        for (let nodo = seccion; nodo; nodo = nodo.parentElement) {
+            if (oculto(nodo)) return '';
+        }
+        return texto;
+    };
+    const rapid3Funcion = textoRapid3('rapid3Funcion');
+    const rapid3Dolor = textoRapid3('rapid3Dolor');
+    const rapid3Global = textoRapid3('rapid3Global');
+    const rapid3Total = textoRapid3('rapid3Total');
+    const rapid3Categoria = textoRapid3('rapid3Categoria');
     const dapsaResult = getValue('dapsaResult');
     const dapsaCategoria = document.getElementById('dapsaCategoria')?.textContent || '';
     const dapsaNAD68 = getValue('dapsaNAD68');
@@ -2374,7 +2409,8 @@ function recopilarDatosFormularioSeguimiento() {
         hlaB27, fr, apcc, ana,
         peso, talla, imc, ta,
         nad, nat, dactilitis,
-        evaGlobal, evaDolor, pcr, pcrUnit, vsg,
+        evaGlobal, evaDolor, evaFatiga, rigidezMatutinaMin, pcr, pcrUnit, vsg,
+        otrosHallazgosAnalitica, hallazgosRadiografia, hallazgosRMN,
         basdaiP1, basdaiP2, basdaiP3, basdaiP4, basdaiP5, basdaiP6, basdaiResult,
         asdasDolorEspalda, asdasDuracionRigidez, asdasEvaGlobal, asdasCrpResult, asdasEsrResult,
         pasiScore, bsaPercentage, psoriasisDescripcion,
@@ -2386,10 +2422,11 @@ function recopilarDatosFormularioSeguimiento() {
         dapsaEvaDolorPaciente, dapsaEvaGlobalPaciente, dapsaPCR,
         das28NAD, das28NAT, das28CrpResult, das28EsrResult, cdaiResult, sdaiResult, evaMedico,
         rigidezMatutinaAR, nodulosReumatoideos, nodulosLocalizacionTexto,
+        schober, rotacionCervical, distanciaOP, distanciaTP, expansionToracica, distanciaIntermaleolar,
         erosionesRadiologicas, erosionesDescripcionTexto,
         sequedadOcular, sequedadOral, extraArticularAR,
         comorbilidad, extraArticular, entesitis, ninguna,
-        mdhaqData, rapid3Total, rapid3Categoria,
+        mdhaqData, rapid3Funcion, rapid3Dolor, rapid3Global, rapid3Total, rapid3Categoria,
         sistemicoSelect, sistemicoDose, fameSelect, fameDose, biologicoSelect, biologicoDose,
         cambioSistemicosEntries, cambioFamesEntries, cambioBiologicosEntries,
         tratamientoData, decisionTerapeutica,
