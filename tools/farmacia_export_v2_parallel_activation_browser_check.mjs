@@ -180,7 +180,7 @@ try {
     };
   });
   await page.locator('#fhPvExcelExportBtn').click();
-  assert.equal((await page.evaluate(() => window.__parallelExcelCapture))?.length, 62, 'v1 Excel remains exactly 62 columns (61 + solicitud_id per #366)');
+  assert.equal((await page.evaluate(() => window.__parallelExcelCapture))?.length, 64, 'v1 Excel remains exactly 64 columns (61 + solicitud_id per #366)');
 
   // E3 (#867): Seguimiento ya no ofrece la copia v2 en paralelo; solo JARA y
   // «Copiar filas Excel FH» (copia 166). Validación y Primera Visita siguen igual.

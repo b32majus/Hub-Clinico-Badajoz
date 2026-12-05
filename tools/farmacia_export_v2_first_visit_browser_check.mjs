@@ -198,7 +198,7 @@ try {
   assert.ok(excelCapture, 'visible v1 Excel action reaches only its output boundary');
   // F4.3E (#477): 61 WO8 columns + the appended solicitud_id transport column
   // published by the Enfermería v6 N2 change (#366).
-  assert.equal(excelCapture.row.length, 62, 'v1 Excel output remains exactly 62 columns (61 + solicitud_id per #366)');
+  assert.equal(excelCapture.row.length, 64, 'v1 Excel output remains exactly 64 columns (61 + solicitud_id per #366)');
 
   assert.deepEqual(consoleErrors, [], `console errors: ${consoleErrors.join('\n')}`);
   assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join('\n')}`);

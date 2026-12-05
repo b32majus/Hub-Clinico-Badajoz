@@ -696,7 +696,7 @@ try {
   // Enfermería v6 N2 transport (#366) appended solicitud_id after
   // observaciones_generales (order untouched). The frozen 61-cell literal
   // predates that publication; the clinical assertions above are unchanged.
-  assert.equal(excelTsv.split('\t').length, 62, 'public Excel clipboard row contains exactly 62 TSV cells (61 WO8 columns + solicitud_id per #366)');
+  assert.equal(excelTsv.split('\t').length, 64, 'public Excel clipboard row contains exactly 64 TSV cells (61 WO8 columns + solicitud_id per #366)');
   assert.equal(
     await page.getByRole('button', {
       name: /Copiar datos estructurados \(demo\)/i

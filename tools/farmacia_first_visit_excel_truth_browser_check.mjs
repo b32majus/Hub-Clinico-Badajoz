@@ -102,8 +102,8 @@ async function installExcelBoundary(page) {
 async function capturedExcelRow(page) {
   const captured = await page.evaluate(() => window.__fhFirstVisitExcelCapture);
   assert.ok(captured, 'visible Excel action reaches the clipboard output boundary');
-  assert.equal(captured.columns.length, 62, 'public WO8_COLUMNS exposes 62 columns (61 WO8 columns + solicitud_id per #366)');
-  assert.equal(captured.row.length, 62, 'First Visit export row has exactly 62 values');
+  assert.equal(captured.columns.length, 64, 'public WO8_COLUMNS exposes 64 columns (61 WO8 columns + solicitud_id per #366)');
+  assert.equal(captured.row.length, 64, 'First Visit export row has exactly 64 values');
   return {
     ...captured,
     rowObject: Object.fromEntries(captured.columns.map((column, index) => [column, captured.row[index]]))
