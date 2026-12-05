@@ -2933,6 +2933,7 @@ function exportCohortToCSV(cohortData) {
  * Muestra checklist de pasos post-exportación tras copiar CSV al portapapeles
  */
 function mostrarChecklistPostExport(hojaExcel) {
+    if (window.NexusBorradorReuma) window.NexusBorradorReuma.borrar();
     var prev = document.getElementById('postExportChecklist');
     if (prev) prev.remove();
     var el = document.createElement('div');

@@ -253,6 +253,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnNuevoPaciente = document.getElementById('btnNuevoPaciente');
     if (btnNuevoPaciente) {
         btnNuevoPaciente.addEventListener('click', () => {
+            // Borrador (#1076): empezar de cero no debe recuperar lo anterior.
+            if (window.NexusBorradorReuma && typeof window.NexusBorradorReuma.borrar === 'function') {
+                window.NexusBorradorReuma.borrar();
+            }
             // Recargar la página para limpiar el formulario y empezar de nuevo
             location.reload();
         });
@@ -293,6 +297,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // Formulario listo (#1076): el borrador se restaura con todo ya montado.
+    document.dispatchEvent(new CustomEvent('nx-formulario-listo'));
 
     console.log('✅ Primera Visita inicializada correctamente');
     } catch (error) {

@@ -22,7 +22,7 @@
     'use strict';
 
     var KEY = 'HubClinico_PacienteActual';
-    var PATIENT_BOUND_KEYS = ['HubClinico_PrebiologicoActual'];
+    var PATIENT_BOUND_KEYS = ['HubClinico_PrebiologicoActual', 'HubClinico_BorradorPrimeraVisita', 'HubClinico_BorradorSeguimiento'];
     var LEGACY_PREFIX = 'HubClinico_Prebiologic_';
     var URL_PATIENT_PARAMS = ['id', 'patologia'];
     // Mismo texto que Farmacia (scripts/farmacia_patient_flow_runtime.js).
