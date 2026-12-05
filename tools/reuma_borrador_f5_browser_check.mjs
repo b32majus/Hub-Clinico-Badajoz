@@ -137,8 +137,11 @@ async function esperarFormulario() {
         && window.NexusBorradorReuma && typeof window.NexusBorradorReuma.borrar === 'function', null, { timeout: 15000 });
     await page.waitForTimeout(1200); // guardado con retardo + restauración tras el prefill
 }
-async function rellenar(conCip) {
-    if (conCip) await page.fill('#idPaciente', CIP);
+// Lo que cambia entre páginas: bloque «Ninguna» y botón de línea de tratamiento.
+const PAGINA = { primera: { ninguna: 'toxicos', linea: 'fame' }, seguimiento: { ninguna: 'entesitis', linea: 'cambio-fame' } };
+async function rellenar(nombre) {
+    const conf = PAGINA[nombre];
+    if (nombre === 'primera') await page.fill('#idPaciente', CIP);
     await page.selectOption('#diagnosticoPrimario', 'espa');
     await abrirSecciones('#vsgValue');
     await page.fill('#vsgValue', '22');
@@ -146,12 +149,17 @@ async function rellenar(conCip) {
     await page.fill('#otrosHallazgosAnalitica', 'hallazgo sintetico');
     await abrirSecciones('[data-nx-bloque="comorbilidad"]');
     await page.click('[data-nx-bloque="comorbilidad"] .toggle-btn[data-value="hta"]');
-    await page.click('[data-nx-bloque="toxicos"] .nx-bloque__ninguna');
+    await abrirSecciones(`[data-nx-bloque="${conf.ninguna}"]`);
+    await page.click(`[data-nx-bloque="${conf.ninguna}"] .nx-bloque__ninguna`);
     await abrirSecciones('#basfiP1');
     for (let i = 1; i <= 10; i++) await page.fill('#basfiP' + i, String(i % 10 + 1));
     await page.evaluate(() => window.HubTools.homunculus.setHomunculusData({ nad: ['mcf2-derecha'], nat: ['muneca-derecha'], dactilitis: [] }));
-    await abrirSecciones('.add-treatment-line-btn[data-type="fame"]');
-    await page.click('.add-treatment-line-btn[data-type="fame"]');
+    if (nombre === 'seguimiento') {
+        await abrirSecciones('#btnCambiarTratamiento');
+        await page.click('#btnCambiarTratamiento');
+    }
+    await abrirSecciones(`.add-treatment-line-btn[data-type="${conf.linea}"]`);
+    await page.click(`.add-treatment-line-btn[data-type="${conf.linea}"]`);
     await page.waitForTimeout(1200);
 }
 
@@ -159,7 +167,7 @@ async function visita(nombre, pagina, rec) {
     await test(`${nombre}: tras F5 el formulario vuelve igual (recolector idéntico) y el borrador solo está en sessionStorage`, async () => {
         await abrir(pagina);
         await esperarFormulario();
-        await rellenar(nombre === 'primera');
+        await rellenar(nombre);
         const antes = await recoger(rec);
         assert.equal(antes.basfiResult, '5.5', 'precondición: BASFI calculado');
         const a = await almacen();
@@ -171,13 +179,15 @@ async function visita(nombre, pagina, rec) {
         await esperarFormulario();
         const despues = await recoger(rec);
         assert.deepEqual(despues, antes);
-        const extra = await page.evaluate(() => ({
-            ninguna: window.NexusBloqueNinguna.estado('toxicos'),
+        const extra = await page.evaluate((n) => ({
+            ninguna: window.NexusBloqueNinguna.estado(n),
+            cambiar: !!(document.getElementById('btnCambiarTratamiento') || { classList: { contains: () => false } }).classList.contains('active'),
             hta: document.querySelector('[data-nx-bloque="comorbilidad"] .toggle-btn[data-value="hta"]').classList.contains('active'),
             basfi: document.getElementById('basfiResult').value,
             hom: window.HubTools.homunculus.getHomunculusData()
-        }));
-        assert.equal(extra.ninguna, 'SI', '«Ninguna» de tóxicos restaurado');
+        }), PAGINA[nombre].ninguna);
+        assert.equal(extra.ninguna, 'SI', '«Ninguna» restaurado');
+        if (nombre === 'seguimiento') assert.equal(extra.cambiar, true, '«Cambiar tratamiento» restaurado (decisión de la visita)');
         assert.equal(extra.hta, true, 'chip HTA restaurado');
         assert.equal(extra.basfi, '5.5', 'BASFI recalculado');
         assert.deepEqual([...extra.hom.nad], ['mcf2-derecha']);
@@ -197,6 +207,7 @@ try {
     await visita('primera', 'primera_visita.html', 'recopilarDatosFormulario');
 
     await test('primera: «Nuevo paciente» borra el borrador', async () => {
+        await abrirSecciones('#vsgValue');
         await page.fill('#vsgValue', '30');
         await page.waitForTimeout(1200);
         assert.ok((await almacen()).sesion.includes(CLAVES.primera));
@@ -211,6 +222,7 @@ try {
     await visita('seguimiento', 'seguimiento.html', 'recopilarDatosFormularioSeguimiento');
 
     await test('seguimiento: cambiar de paciente borra el borrador y uno ajeno no se aplica', async () => {
+        await abrirSecciones('#vsgValue');
         await page.fill('#vsgValue', '31');
         await page.waitForTimeout(1200);
         assert.ok((await almacen()).sesion.includes(CLAVES.seguimiento));
@@ -225,6 +237,7 @@ try {
     });
 
     await test('seguimiento: «empezar de cero» en la pregunta de F5 borra el borrador', async () => {
+        await abrirSecciones('#vsgValue');
         await page.fill('#vsgValue', '32');
         await page.waitForTimeout(1200);
         respuestaF5 = 'dismiss';

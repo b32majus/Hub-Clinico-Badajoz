@@ -818,6 +818,8 @@ function auditCheckpoints(journeyLabel) {
             // #940: la entrada del paciente actual la escribe/borra reumaCurrentPatient.js
             // (navegación y F5), no la puerta TXT→CSV; no cuenta para W28.
             if (diff.key === 'HubClinico_PacienteActual') continue;
+            // #1076 (Sil 05-12): el borrador del formulario vive en sessionStorage; no es la puerta.
+            if (/^HubClinico_Borrador(PrimeraVisita|Seguimiento)$/.test(diff.key)) continue;
             if (SENTINEL_KEYS.includes(diff.key) || diff.key === (auditCheckpoints.matchingKeyInPlay || '')) {
                 sentinelViolations.push({ journey: journeyLabel, label: cps[i].label, ...diff });
             } else {

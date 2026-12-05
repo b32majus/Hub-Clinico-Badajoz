@@ -727,6 +727,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    // Formulario listo (#1076): el borrador se restaura tras el prefill (también sin paciente).
+    document.dispatchEvent(new CustomEvent('nx-formulario-listo'));
+
     console.log('✅ Seguimiento inicializado correctamente');
     } catch (error) {
         console.error('❌ Error durante la inicialización de la página:', error);
