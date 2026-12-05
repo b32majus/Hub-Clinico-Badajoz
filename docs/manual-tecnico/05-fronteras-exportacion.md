@@ -1,0 +1,118 @@
+# 05 — Fronteras de exportación
+
+Responde a: «¿por qué la exportación pasa por un módulo aparte y qué puede
+romper si lo salto?».
+Fuentes: `modules/farmacia_export_boundary.js`,
+`modules/reuma_export_boundary.js`, `modules/exportManager.js`,
+`scripts/farmacia_excel_row_export.js`,
+`docs/architecture/adr/ADR-005-clinical-write-contracts.md`,
+`docs/architecture/adr/ADR-006-persistence-adapters-and-excel.md`,
+`docs/engineering/REUMA_EXPORT_KNOWN_LEGACY.md` y `docs/contracts/`.
+
+## 1. Qué es una frontera
+
+Una frontera es el único punto por el que una pantalla obtiene una fila y la
+entrega. El productor sigue siendo el exportador de siempre; la frontera:
+
+1. resuelve el recorrido soportado (journey);
+2. llama al productor sin mutar el paciente ni las opciones;
+3. valida la forma **antes** de dejar pasar la fila;
+4. falla cerrado con un error tipado: no trunca, no rellena, no infiere.
+
+No es un formateador ni un lugar para arreglar datos. Es una puerta.
+
+## 2. Farmacia
+
+`modules/farmacia_export_boundary.js` expone `window.FarmaciaExportBoundary`:
+
+- `buildRow(request)` con `request = { journey, patient, opts, servicio,
+  prepareContext?, adjustRow? }`.
+- `journeys` soportados: `validacion`, `primera_visita`, `seguimiento`.
+- Devuelve `{ ok: true, fields, row, meta: { journey, sheetName,
+  columnCount } }` o `{ ok: false, error: { code, message } }`.
+- Códigos: `INVALID_REQUEST`, `UNSUPPORTED_JOURNEY`, `EXPORTER_UNAVAILABLE`,
+  `BUILD_ERROR`, `ROW_LENGTH_INVALID`.
+- `deliverManualCopy(result)` solo copia un resultado `ok`; cualquier otro
+  devuelve `NOT_DELIVERABLE` y no toca el portapapeles.
+- `columns()` devuelve las columnas WO8 que declare el exportador.
+
+El productor es `scripts/farmacia_excel_row_export.js`
+(`window.FarmaciaExcelRowExport`), con su array `WO8_COLUMNS`. La frontera
+comprueba que la fila tiene exactamente ese número de campos. Si el exportador
+cambia de forma, la frontera falla; no adapta la fila por su cuenta.
+
+## 3. Reuma
+
+`modules/reuma_export_boundary.js` expone
+`HubTools.reumaExportBoundary.generateLegacyRow497(request)`:
+
+- `request = { datos, pathology, tipoVisita }`.
+- Patologías: `espa`, `aps`, `ar`, `les`, `sjogren`.
+- Tipos de visita: `primera`, `seguimiento`.
+- Devuelve `{ ok: true, row, fields, meta }` o un error tipado:
+  `INVALID_REQUEST`, `UNSUPPORTED_JOURNEY`, `GENERATOR_UNAVAILABLE`,
+  `COLUMN_CONTRACT_UNAVAILABLE`, `GENERATOR_ERROR`, `ROW_NOT_STRING`,
+  `ROW_LENGTH_INVALID`.
+- El número esperado sale de `FINAL_V2_EXPORT_COLUMN_COUNT` en
+  `modules/exportManager.js`. Hoy son **594** columnas; el nombre
+  `generateLegacyRow497` es histórico y no debe leerse como «497 columnas».
+
+El productor son los generadores `generarFilaCSV_*` de
+`modules/exportManager.js`. La frontera no corrige los defectos conocidos del
+escritor legacy: el aviso de longitud que solo escribe en consola, los colapsos
+de `false` frente a ausente o las lecturas del tipo `datos.X || ''`. Eso está
+caracterizado en `docs/engineering/REUMA_EXPORT_KNOWN_LEGACY.md`. La frontera
+solo impide que una forma incompatible cruce la ruta nueva.
+
+## 4. Por qué existen (ADR-005 y ADR-006)
+
+ADR-005 separa intención, acto y entrega. La UI invoca casos de uso concretos;
+no hay un `commit(event)` genérico. Una corrección crea una revisión explícita;
+no sobrescribe en silencio. El vocabulario incluye
+`prepared_for_transfer`, `persisted`, `already_recorded`, `conflict`,
+`rejected` y `outcome_unknown`.
+
+ADR-006 mantiene Excel como adapter soportado, no como dominio. Copiar o
+descargar es `prepared_for_transfer`; hablar de `persisted` exige evidencia y
+condiciones declaradas. Las capacidades (concurrencia, atomicidad, identidad,
+auditoría, persistencia duradera) no se presuponen. `persisted in Bridge` no
+significa «registrado oficialmente en SES».
+
+De ahí las reglas prácticas: la fila se construye una vez, se valida antes de
+entregarla y no se afirma persistencia por copiar al portapapeles.
+
+## 5. Contratos y checks
+
+Contratos relevantes:
+
+- `docs/contracts/FARMACIA_EXPORT_V2_CORE_CONTRACT.md` y los contratos de
+  adaptadores de Validación, Primera visita y Seguimiento.
+- `docs/contracts/FARMACIA_DELIVERY_RESULT_V1_CONTRACT.md`.
+- `docs/contracts/FH_BRIDGE_RAW_EA_0N_C1_FORMAT_CANDIDATE_20261025.md` y su
+  adenda.
+- `docs/contracts/FH_EA_0N_SPEC_V0_5_PRODUCT_BASE_20261018.md`.
+- Para Reuma, `docs/engineering/REUMA_EXPORT_KNOWN_LEGACY.md` y
+  `docs/contracts/` no contiene un contrato equivalente de la frontera: la
+  cabecera del módulo y su check son la referencia.
+
+Checks:
+
+```bash
+node tools/farmacia_export_boundary_check.mjs
+node tools/reuma_export_boundary_check.mjs
+npx --yes --package=playwright node tools/reuma_export_boundary_browser_check.mjs
+```
+
+## 6. Cómo cambiarla sin romperla
+
+- Mantén la forma de entrada y de salida; si cambia, actualiza el contrato y el
+  check en la misma PR.
+- No añadas relleno, truncado ni valores por defecto para «que pase».
+- No crees una segunda ruta de entrega para una pantalla nueva: si necesita
+  otra fila, se amplía la frontera con un journey explícito.
+- Si tocas el productor, vuelve a pasar la frontera: ella valida el shape, pero
+  no adivina la semántica clínica.
+- Recuerda que la frontera no arregla el legacy de Reuma; si el dato sale mal
+  del formulario, el problema está antes.
+
+Siguiente: `06-borrador-y-datos-navegador.md`.

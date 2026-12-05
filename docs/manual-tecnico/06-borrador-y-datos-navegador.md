@@ -1,0 +1,117 @@
+# 06 — Borrador y datos en el navegador
+
+Responde a: «¿qué se guarda mientras uso Nexus y qué queda al cerrar?».
+Fuentes: `modules/reumaBorrador.js`, `modules/reumaCurrentPatient.js`,
+`modules/dataManager.js`, `scripts/farmacia_common.js`,
+`scripts/farmacia_current_patient_session.js`, `modules/prebiologicManager.js`,
+`tools/nexus_datos_navegador_browser_check.mjs` y `docs/DECISIONES.md`
+(filas del 14-11, 05-12 y #1076).
+
+## 1. Regla de oro
+
+Nexus no guarda historia clínica en el navegador. Mientras la pestaña está
+abierta puede conservar el Excel cargado, el paciente actual, un borrador de
+formulario y preferencias de la aplicación. Al cerrar la pestaña,
+`sessionStorage` se pierde. Eso no es persistencia clínica ni sustituye al
+Excel o al sistema del hospital.
+
+La norma para datos de paciente es **sessionStorage, nunca localStorage**.
+`localStorage` se usa solo para preferencias que no son datos de paciente.
+
+## 2. El borrador de Reuma (#1076)
+
+`modules/reumaBorrador.js` guarda el formulario en `sessionStorage`:
+
+- Claves: `HubClinico_BorradorPrimeraVisita` y
+  `HubClinico_BorradorSeguimiento`.
+- Va ligado al CIP del paciente; un borrador de otro paciente no se aplica en
+  Seguimiento.
+- Guarda lo que el formulario ya tiene: campos, chips, biomarcadores,
+  «Ninguna», homúnculo, líneas de tratamiento y la decisión
+  «continuar/cambiar».
+- Los valores calculados y de solo lectura no se guardan: se recalculan al
+  restaurar, disparando los mismos eventos que usaría el profesional.
+- No infiere, no calcula ni decide nada clínico.
+
+Se borra:
+
+- al exportar con éxito;
+- con «Nuevo paciente» en Primera visita;
+- al cambiar de paciente o al pulsar «empezar de cero» (las claves ligadas al
+  paciente están en `PATIENT_BOUND_KEYS`, en `modules/reumaCurrentPatient.js`);
+- al cerrar la pestaña, porque `sessionStorage` es por pestaña.
+
+## 3. Qué más queda en la sesión
+
+| Clave | Dónde | Qué es |
+|---|---|---|
+| `hubClinicoDB`, `hubClinicoDB_loadTime`, `hubClinicoDB_limited` | `modules/dataManager.js` | Copia de trabajo del Excel cargado en `sessionStorage`. |
+| `HubClinico_PacienteActual` | `modules/reumaCurrentPatient.js` | Paciente actual de Reuma; el CIP no va en la URL (decisión 14-11). |
+| `HubClinico_PrebiologicoActual` | `modules/prebiologicManager.js` | Estado prebiológico del paciente actual. |
+| `promueve.fh.currentPatientPointer.v1` | `scripts/farmacia_common.js` | Puntero `{cip, patologia}` de Farmacia. |
+| `promueve.fh.currentPatientSession.v1` | `scripts/farmacia_current_patient_session.js` | Envelope de sesión tras importar el Excel. |
+| `promueve.fh.pendingSearch.v1` | `scripts/farmacia_common.js` | Aviso de búsqueda pendiente de un solo uso. |
+| `nexusCimaEstado` | `modules/cimaSearch.js` / `scripts/farmacia_common.js` | Si CIMA respondió o se usó el respaldo. |
+| `farmacia_drug_snapshot*` | `scripts/farmacia_common.js` | Instantáneas de fármacos de la sesión. |
+
+`modules/dataManager.js` borra las claves antiguas de `localStorage`
+(`hubClinicoDB`, `hubClinicoDB_loadTime`, `hubClinicoDB_limited`) cuando
+intenta cargar la base de datos desde el almacenamiento, para no reutilizar
+datos viejos.
+
+## 4. Qué queda en `localStorage`
+
+Solo preferencias de la aplicación:
+
+- `hubSelectedProfessional`: profesional seleccionado en la barra
+  (`modules/nexus/piezas/nx-shell.js`).
+- `nexus.paletaGraficos.v1`: paleta de gráficos elegida
+  (`modules/paletaGraficos.js`).
+- `hubClinico_debugMode`: modo de depuración (`modules/utils.js`).
+
+No son datos de paciente. Si añades una clave nueva, pregúntate si contiene
+CIP, nombre, NHC, `patient_id` o cualquier dato clínico: si la respuesta es sí,
+no va en `localStorage`.
+
+## 5. IndexedDB y caché
+
+La autoridad de paciente en IndexedDB (G2) quedó abandonada el 26-10 y no se
+fusiona; se conserva solo como referencia (`docs/DECISIONES.md`). No hay una base de datos persistente de pacientes en el navegador.
+
+## 6. El check de datos en el navegador (#1037)
+
+`tools/nexus_datos_navegador_browser_check.mjs` es una auditoría, no un
+arreglo. Con un Excel sintético cargado recorre Reuma y Farmacia y vuelca las
+claves de `localStorage`, `sessionStorage`, IndexedDB y Cache Storage en tres
+momentos:
+
+1. con la pestaña abierta;
+2. tras recargar la misma pestaña;
+3. tras cerrar la pestaña y abrir otra nueva en el mismo contexto.
+
+Falla si, tras (2) o (3), queda en `localStorage`, IndexedDB o Cache Storage
+algún valor con un CIP, nombre, NHC o `patient_id` sintético del Excel. En (2)
+el `sessionStorage` con el Excel y el paciente actual es esperado y solo se
+informa. En (3) una pestaña nueva tampoco debe ver datos de paciente en
+`sessionStorage`.
+
+Se ejecuta con Playwright disponible en el `PATH`:
+
+```bash
+npx --yes --package=playwright node tools/nexus_datos_navegador_browser_check.mjs
+```
+
+## 7. Trampas
+
+- `sessionStorage` es por origen y por pestaña: dos pestañas del mismo sitio no
+  comparten los datos de paciente, pero una navegación en la misma pestaña sí
+  los conserva.
+- Copiar el Excel o el borrador a `localStorage` «para no perderlo al cerrar»
+  rompe la regla de privacidad y el check.
+- Cerrar la pestaña borra el borrador; no es un guardado clínico.
+- Si el check de datos falla, no lo ajustes para que pase: primero averigua qué
+  código escribió el dato y dónde.
+- En este HEAD no hay fila de #1037 en `docs/DECISIONES.md`; la auditoría consta
+  en la cabecera del check. Pendiente de confirmar si hubo conclusión escrita.
+
+Siguiente: `07-decisiones.md`.
