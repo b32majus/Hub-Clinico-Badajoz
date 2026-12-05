@@ -639,12 +639,27 @@
         return model;
     }
 
+    /* Cabecera distinta de la de esta versión (p. ej. un libro anterior a #1097):
+       mensaje claro para quien carga el libro; el rechazo sigue siendo completo. */
+    function headerMismatchMessage(errors, validCounts) {
+        var count = null;
+        var any = false;
+        (errors || []).forEach(function (error) {
+            if (error && error.code === 'BRIDGE_HEADER_COUNT_MISMATCH' && count === null && validCounts.indexOf(error.expected) !== -1) count = error;
+            if (error && (error.code === 'BRIDGE_HEADER_MISMATCH' || error.code === 'BRIDGE_HEADER_COUNT_MISMATCH')) any = true;
+        });
+        if (!any) return '';
+        var detail = count ? ' (el libro tiene ' + count.actual + ' columnas; esta versión espera ' + count.expected + ')' : '';
+        return 'La cabecera del libro no coincide con la plantilla de esta versión de Nexus' + detail +
+            '. Si es un libro de una versión anterior, copia sus filas en la plantilla nueva del libro de Farmacia y vuelve a cargarlo.';
+    }
+
     function readWorkbook(workbook, options) {
         var settings = options || {};
         var dependencies = getDependencies(settings);
         var inspection = inspectWorkbook(workbook, settings);
         if (inspection.kind === 'legacy') return null;
-        if (!inspection.valid) throwErrors(inspection.errors, 'La estructura Bridge está incompleta o alterada.');
+        if (!inspection.valid) throwErrors(inspection.errors, headerMismatchMessage(inspection.errors, [dependencies.core.ROW_COLUMNS.length, MIXED_HEADER_COLUMN_COUNT]) || 'La estructura Bridge está incompleta o alterada.');
 
         var entries = [];
         var errors = [];
