@@ -180,7 +180,8 @@ function deriveExportAuthority() {
   //   [491 .. 496]               APS_DAPSA_V2_HEADERS
   //   [497 .. 532]               PAUTA_V2_HEADERS (36 columns, #919)
   //   [533]                      MDA_RESEARCH_V2_HEADERS (1 column, #942)
-  //   [534 .. 579]               CAPTURA_2C_HEADERS (45 columns, #1062 tramo 2c)
+  //   [534 .. 578]               CAPTURA_2C_HEADERS (45 columns, #1062 tramo 2c)
+  //   [579]                      Codigo_CIE10 (1 column, #1034, fuera de los arrays expuestos por bloque)
   const extStart = legacyBase;
   const commonStart = extStart + headers.legacyExtension.length;
   const lesStart = commonStart + headers.common.length;
@@ -189,7 +190,7 @@ function deriveExportAuthority() {
   const pautaStart = apsStart + headers.apsDapsa.length;
   const mdaResearchStart = pautaStart + headers.pauta.length;
   const captura2cStart = mdaResearchStart + headers.mdaResearch.length;
-  if (commonStart !== historical || captura2cStart + headers.captura2c.length !== finalCount) {
+  if (commonStart !== historical || captura2cStart + headers.captura2c.length + 1 !== finalCount) {
     throw new Error(
       `production block arithmetic mismatch: commonStart=${commonStart} (expect ${historical}), ` +
       `final=${captura2cStart + headers.captura2c.length} (expect ${finalCount})`
