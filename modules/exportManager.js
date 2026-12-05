@@ -38,7 +38,8 @@ const HISTORICAL_EXPORT_COLUMN_COUNT = 321;
 // Issue #1062 (tramo 2c): + 45 columnas de captura al final (220 + 277 + 36 + 1 + 45 = 579).
 // Issue #1034: + 1 columna Codigo_CIE10 al final (579 + 1 = 580).
 // Issue #1074/#1075: + Fecha_Nacimiento + 11 de BASFI al final (580 + 12 = 592).
-const FINAL_V2_EXPORT_COLUMN_COUNT = 592;
+// Issue #1064: + Colesterol_Total + Trigliceridos al final (592 + 2 = 594).
+const FINAL_V2_EXPORT_COLUMN_COUNT = 594;
 
 const LEGACY_EXTENSION_HEADERS_221_321 = [
     'Trat_Sistemico_2', 'Trat_Sistemico_Dosis_2', 'Trat_Sistemico_3', 'Trat_Sistemico_Dosis_3',
@@ -207,6 +208,10 @@ const CODIGO_CIE10_HEADERS = ['Codigo_CIE10'];
 
 const EDAD_BASFI_HEADERS = ['Fecha_Nacimiento', 'BASFI_P1', 'BASFI_P2', 'BASFI_P3', 'BASFI_P4', 'BASFI_P5', 'BASFI_P6', 'BASFI_P7', 'BASFI_P8', 'BASFI_P9', 'BASFI_P10', 'BASFI_Result'];
 
+// Issue #1064 (Sil 05-12): colesterol total y trigliceridos de la analitica,
+// al final (592 + 2 = 594).
+const LIPIDOS_HEADERS = ['Colesterol_Total', 'Trigliceridos'];
+
 // Cabeceras añadidas a las 220 columnas construidas inline por los generadores legacy.
 const FINAL_V2_EXPORT_HEADERS = [
     ...LEGACY_EXTENSION_HEADERS_221_321,
@@ -218,7 +223,8 @@ const FINAL_V2_EXPORT_HEADERS = [
     ...MDA_RESEARCH_V2_HEADERS,
     ...CAPTURA_2C_HEADERS,
     ...CODIGO_CIE10_HEADERS,
-    ...EDAD_BASFI_HEADERS
+    ...EDAD_BASFI_HEADERS,
+    ...LIPIDOS_HEADERS
 ];
 
 const EXTRA_EXPORT_HEADERS = FINAL_V2_EXPORT_HEADERS;
@@ -814,6 +820,16 @@ function buildEdadBasfiColumns(datos) {
     ];
 }
 
+// Issue #1064: colesterol total y trigliceridos tal cual los escribe el
+// formulario ('' si vacio). Ausente = vacio, nunca 0.
+function buildLipidosColumns(datos) {
+    const texto = (raw) => (raw === undefined || raw === null ? '' : String(raw));
+    return [
+        texto(datos?.colesterolTotal),
+        texto(datos?.trigliceridos)
+    ];
+}
+
 function buildExtendedColumns(datos, pathology) {
     const normalizedPathology = normalizePathologyExport(pathology, datos);
     const legacy = buildLegacyExtensionColumns(datos, normalizedPathology);
@@ -854,6 +870,11 @@ function buildExtendedColumns(datos, pathology) {
         console.warn('Export v2 invalido: bloque edad/BASFI esperaba ' + EDAD_BASFI_HEADERS.length + ' columnas y genero ' + edadBasfi.length);
     }
 
+    const lipidos = buildLipidosColumns(datos);
+    if (lipidos.length !== LIPIDOS_HEADERS.length) {
+        console.warn('Export v2 invalido: bloque lipidos esperaba ' + LIPIDOS_HEADERS.length + ' columnas y genero ' + lipidos.length);
+    }
+
     return [
         ...legacy,
         ...commonV2,
@@ -864,7 +885,8 @@ function buildExtendedColumns(datos, pathology) {
         ...mdaResearchV2,
         ...captura2c,
         ...codigoCie10,
-        ...edadBasfi
+        ...edadBasfi,
+        ...lipidos
     ];
 }
 
@@ -2156,6 +2178,10 @@ function notaSeccionPruebas(datos, ctx) {
         }
         const vsg = notaPositivo(notaGet(datos, ['vsg']));
         if (vsg) analitica.push(`VSG ${vsg} mm/h`);
+        const colesterolTotal = notaPositivo(notaGet(datos, ['colesterolTotal']));
+        if (colesterolTotal) analitica.push(`Colesterol total ${colesterolTotal} mg/dL`);
+        const trigliceridos = notaPositivo(notaGet(datos, ['trigliceridos']));
+        if (trigliceridos) analitica.push(`Triglicéridos ${trigliceridos} mg/dL`);
         const fr = notaEstadoBiomarcador(notaGet(datos, ['fr']));
         if (fr) analitica.push(`FR ${fr}`);
         const acpa = notaEstadoBiomarcador(notaGet(datos, ['apcc']));
@@ -2194,6 +2220,10 @@ function notaSeccionPruebas(datos, ctx) {
         anadir('Creatinina', 'creatininaLes');
         anadir('PCR', 'pcrLes');
         anadir('VSG', 'vsgLes');
+        const colesterolTotal = notaPositivo(notaGet(datos, ['colesterolTotal']));
+        if (colesterolTotal) inmuno.push(`Colesterol total ${colesterolTotal} mg/dL`);
+        const trigliceridos = notaPositivo(notaGet(datos, ['trigliceridos']));
+        if (trigliceridos) inmuno.push(`Triglicéridos ${trigliceridos} mg/dL`);
         anadir('Hemograma', 'hemogramaAlteracionesLes');
         anadir('Otros hallazgos', 'otrosHallazgosAnaliticaLes');
         const linea = notaLineaInmunologia('Inmunología', inmuno);
@@ -2218,6 +2248,10 @@ function notaSeccionPruebas(datos, ctx) {
         anadir('Proteinograma', 'proteinogramaSjogren');
         anadir('PCR', 'pcrSjogren');
         anadir('VSG', 'vsgSjogren');
+        const colesterolTotal = notaPositivo(notaGet(datos, ['colesterolTotal']));
+        if (colesterolTotal) inmuno.push(`Colesterol total ${colesterolTotal} mg/dL`);
+        const trigliceridos = notaPositivo(notaGet(datos, ['trigliceridos']));
+        if (trigliceridos) inmuno.push(`Triglicéridos ${trigliceridos} mg/dL`);
         anadir('Otros hallazgos', 'otrosHallazgosAnaliticaSjogren');
         const lineaInmuno = notaLineaInmunologia('Inmunología', inmuno);
         if (lineaInmuno) lineas.push(lineaInmuno);

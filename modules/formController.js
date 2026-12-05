@@ -1561,6 +1561,8 @@ function recopilarDatosFormulario() {
     const pcr = document.getElementById('pcrValue')?.value || '';
     const pcrUnit = document.getElementById('pcrUnit')?.value || '';
     const vsg = document.getElementById('vsgValue')?.value || '';
+    const colesterolTotal = document.getElementById('colesterolTotal')?.value || '';
+    const trigliceridos = document.getElementById('trigliceridos')?.value || '';
     const otrosHallazgosAnalitica = document.getElementById('otrosHallazgosAnalitica')?.value || '';
     const hallazgosRadiografia = document.getElementById('hallazgosRadiografia')?.value || '';
     const hallazgosRMN = document.getElementById('hallazgosRMN')?.value || '';
@@ -1935,7 +1937,7 @@ function recopilarDatosFormulario() {
         sistemicoSelect, sistemicoDose, fameSelect, fameDose, biologicoSelect, biologicoDose,
         tratamientoActual, fechaInicioTratamiento, fechaProximaRevision,
         evaGlobal, evaDolor, evaFatiga, rigidezMatutinaMin, dolorNocturno,
-        pcr, pcrUnit, vsg, otrosHallazgosAnalitica, hallazgosRadiografia, hallazgosRMN,
+        pcr, pcrUnit, vsg, colesterolTotal, trigliceridos, otrosHallazgosAnalitica, hallazgosRadiografia, hallazgosRMN,
         basdaiP1, basdaiP2, basdaiP3, basdaiP4, basdaiP5, basdaiP6, basdaiResult,
         basfiP1, basfiP2, basfiP3, basfiP4, basfiP5, basfiP6, basfiP7, basfiP8, basfiP9, basfiP10, basfiResult,
         asdasDolorEspalda, asdasDuracionRigidez, asdasEvaGlobal, asdasCrpResult, asdasEsrResult,
@@ -2234,6 +2236,8 @@ function recopilarDatosFormularioSeguimiento() {
     const pcr = getValue('pcrValue');
     const pcrUnit = getValue('pcrUnit');
     const vsg = getValue('vsgValue');
+    const colesterolTotal = getValue('colesterolTotal');
+    const trigliceridos = getValue('trigliceridos');
     const otrosHallazgosAnalitica = getValue('otrosHallazgosAnalitica');
     const hallazgosRadiografia = getValue('hallazgosRadiografia');
     const hallazgosRMN = getValue('hallazgosRMN');
@@ -2498,7 +2502,7 @@ function recopilarDatosFormularioSeguimiento() {
         hlaB27, fr, apcc, ana,
         peso, talla, imc, ta,
         nad, nat, dactilitis,
-        evaGlobal, evaDolor, evaFatiga, rigidezMatutinaMin, dolorNocturno, pcr, pcrUnit, vsg,
+        evaGlobal, evaDolor, evaFatiga, rigidezMatutinaMin, dolorNocturno, pcr, pcrUnit, vsg, colesterolTotal, trigliceridos,
         otrosHallazgosAnalitica, hallazgosRadiografia, hallazgosRMN,
         basdaiP1, basdaiP2, basdaiP3, basdaiP4, basdaiP5, basdaiP6, basdaiResult,
         basfiP1, basfiP2, basfiP3, basfiP4, basfiP5, basfiP6, basfiP7, basfiP8, basfiP9, basfiP10, basfiResult,
