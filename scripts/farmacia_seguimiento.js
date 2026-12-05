@@ -162,7 +162,6 @@
         if (type === 'unknown' || !type) return 'Relación no registrada';
         if (type === 'cambio_terapeutico' || type === 'cambio_farmaco') return 'Cambio terapéutico';
         if (type === 'tratamiento_anadido' || type === 'tratamiento_añadido') return 'Tratamiento añadido';
-        if (type === 'revision_linea') return 'Revisión de línea';
         return 'Sin cambios';
     }
 
@@ -4630,7 +4629,6 @@
         var tipo = fv('fhSegTipoRelacionTerapia');
         if (tipo === 'cambio_terapeutico') return 'Si — requiere nuevo circuito de validacion';
         if (tipo === 'tratamiento_anadido') return 'No — tratamiento anadido sin asumir cambio';
-        if (tipo === 'revision_linea') return 'No — revision de linea';
         return 'No requiere';
     }
 
@@ -5445,7 +5443,6 @@
             var relation = lineControl(item, 'fhSegTipoRelacionTerapia');
             if (relation === 'sin_cambios') movement = 'no_change_recorded';
             else if (relation === 'suspension') movement = 'suspension';
-            else if (relation === 'revision_linea') movement = 'other';
             else if (relation === 'optimizacion') {
                 if (newDose && newSchedule) movement = 'dose_and_schedule_change';
                 else if (newDose) movement = 'dose_change';
