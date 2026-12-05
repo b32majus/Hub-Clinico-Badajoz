@@ -681,20 +681,48 @@
         });
     }
 
+    function evaTouchedMarker(rangeId) {
+        var id = rangeId + 'Registrado';
+        var marker = document.getElementById(id);
+        var range = document.getElementById(rangeId);
+        if (!marker && range && range.parentNode && typeof range.parentNode.insertBefore === 'function' && typeof document.createElement === 'function') {
+            marker = document.createElement('input');
+            marker.type = 'hidden';
+            marker.id = id;
+            marker.value = '';
+            range.parentNode.insertBefore(marker, range.nextSibling);
+        }
+        return marker || { value: '' };
+    }
+
+    function syncEvaTouchedFromMarkers() {
+        evaDolorInteractedV2 = evaTouchedMarker('fhPvEvaDolorRange').value === '1';
+        evaPruritoInteractedV2 = evaTouchedMarker('fhPvEvaPruritoRange').value === '1';
+    }
+
+    function hasAnyDlqiAnswer() {
+        return DLQI_QUESTIONS.some(function (q) { return !!getDLQIAnswer(q); });
+    }
+
     function setupEVASliders() {
         var dolorRange = document.getElementById('fhPvEvaDolorRange');
         var dolorValue = document.getElementById('fhPvEvaDolorValue');
         var pruritoRange = document.getElementById('fhPvEvaPruritoRange');
         var pruritoValue = document.getElementById('fhPvEvaPruritoValue');
+        // Marcas ocultas «EVA tocada»: viajan en el borrador y sobreviven a F5 (#1104).
+        evaTouchedMarker('fhPvEvaDolorRange');
+        evaTouchedMarker('fhPvEvaPruritoRange');
         if (dolorRange && dolorValue) {
             dolorRange.addEventListener('input', function () {
                 evaDolorInteractedV2 = true;
+                evaTouchedMarker('fhPvEvaDolorRange').value = '1';
                 dolorValue.textContent = this.value;
             });
         }
         if (pruritoRange && pruritoValue) {
             pruritoRange.addEventListener('input', function () {
                 evaPruritoInteractedV2 = true;
+                evaTouchedMarker('fhPvEvaPruritoRange').value = '1';
                 pruritoValue.textContent = this.value;
             });
         }
@@ -889,6 +917,8 @@
         ['fhPvEvaDolorRange', 'fhPvEvaPruritoRange'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = '0'; });
         evaDolorInteractedV2 = false;
         evaPruritoInteractedV2 = false;
+        evaTouchedMarker('fhPvEvaDolorRange').value = '';
+        evaTouchedMarker('fhPvEvaPruritoRange').value = '';
         F.setText && F.setText('fhPvEvaDolorValue', '0');
         F.setText && F.setText('fhPvEvaPruritoValue', '0');
         F.setText && F.setText('fhPvDlqiTotal', '—');
@@ -1236,8 +1266,9 @@
         };
         var treatment = getCurrentPrimaryTreatment({ cip: cipVisible, patient: patient });
         var promsActive = getPromsBasal() === 'Sí' && isPromsExpandedVisible();
-        var dlqi = promsActive ? safeString(getDLQITotal()) : '';
-        var evaDolor = promsActive ? safeString(getEVADolor()) : '';
+        // Ausente ≠ 0 (#1104): DLQI solo con respuestas; EVA solo si se tocó.
+        var dlqi = promsActive && hasAnyDlqiAnswer() ? safeString(getDLQITotal()) : '';
+        var evaDolor = promsActive && evaDolorInteractedV2 ? safeString(getEVADolor()) : '';
         var visibleDate = fv('fhPvFecha');
         var notes = fv('fhPvNotas');
         var boundary = window.FarmaciaExportBoundary;
@@ -1602,10 +1633,10 @@
         const exportCsv = document.getElementById('fhPvExportCsv');
         if (exportCsv) exportCsv.addEventListener('click', () => {
             var treatment = getCurrentPrimaryTreatment();
-            var dlqiTotalExport = (getPromsBasal() === 'Sí' && isPromsExpandedVisible()) ? getDLQITotal() : '';
+            var dlqiTotalExport = (getPromsBasal() === 'Sí' && isPromsExpandedVisible() && hasAnyDlqiAnswer()) ? getDLQITotal() : '';
             var dlqiInterpExport = (getPromsBasal() === 'Sí' && isPromsExpandedVisible()) ? (document.getElementById('fhPvDlqiInterp') && document.getElementById('fhPvDlqiInterp').textContent || '').replace(/^ — /, '').trim() : '';
-            var evaDolorExport = (getPromsBasal() === 'Sí' && isPromsExpandedVisible()) ? getEVADolor() : '';
-            var evaPruritoExport = (getPromsBasal() === 'Sí' && isPromsExpandedVisible()) ? getEVAPrurito() : '';
+            var evaDolorExport = (getPromsBasal() === 'Sí' && isPromsExpandedVisible() && evaDolorInteractedV2) ? getEVADolor() : '';
+            var evaPruritoExport = (getPromsBasal() === 'Sí' && isPromsExpandedVisible() && evaPruritoInteractedV2) ? getEVAPrurito() : '';
             var meta = getSnapshotMetaForExport();
             var rows = [
                 ['ID', 'FechaExportacion', 'CIP', 'Servicio', 'Patologia', 'TratamientoValidado', 'PrincipioActivo', 'PresentacionDosis', 'Pauta', 'PautaCodigo', 'PautaLabel', 'PautaIntervaloDias', 'PautaUnidad', 'PautaOtroTexto', 'Via', 'CodigoNacional', 'NRegistro', 'OrigenCatalogo', 'SelectedDrugId', 'FechaPrimeraVisita', 'InduccionRealizada', 'PROMBasal', 'DLQITotal', 'DLQIInterpretacion', 'EVADolor', 'EVAPrurito', 'Observaciones'],
@@ -1634,6 +1665,7 @@
         var draftScope = document.querySelector('main.nx-marco__contenido');
         if (runtime && draftScope) {
             runtime.restorePageDraft('primera_visita', draftScope);
+            syncEvaTouchedFromMarkers();
             syncFirstVisitVisualState();
             runtime.bindPageDraft('primera_visita', draftScope);
         }
