@@ -32,7 +32,7 @@ Obligatorios: `eventId`, `sourceEventId`, `firstVisitId`, `patientId`, `occurred
 
 ### `context`
 
-Campos admitidos: `identifierValue`, `serviceCode`, `serviceLabel`, `pathologyCode`, `pathologyLabel` y `professionalDisplay`.
+Campos admitidos: `identifierValue`, `serviceCode`, `serviceLabel`, `pathologyCode`, `pathologyCie10Code`, `pathologyLabel` y `professionalDisplay`. `pathologyCode` (programa SES) y `pathologyCie10Code` (CIE-10) vienen del input técnico si viene; si no, de la tabla fija `FarmaciaCodigosPatologia` con la patología visible; nunca se infieren.
 
 ### `visit`
 

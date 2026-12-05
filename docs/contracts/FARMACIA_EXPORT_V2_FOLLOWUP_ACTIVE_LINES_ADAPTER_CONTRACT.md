@@ -32,7 +32,7 @@ Obligatorios: `eventId`, `sourceEventId`, `visitId`, `patientId`, `occurredAt`, 
 
 ### `context`
 
-Campos admitidos: `identifierValue`, `serviceCode`, `serviceLabel`, `pathologyCode`, `pathologyLabel` y `professionalDisplay`. Los códigos (`serviceCode`, `pathologyCode`) provienen únicamente del input técnico, nunca del label visible. `identifierValue` es el CIP del paciente del acto y nunca se convierte en `patient_id`.
+Campos admitidos: `identifierValue`, `serviceCode`, `serviceLabel`, `pathologyCode`, `pathologyCie10Code`, `pathologyLabel` y `professionalDisplay`. Los códigos provienen del input técnico si viene; si no, de la tabla fija `FarmaciaCodigosPatologia` con la patología visible; nunca se infieren. `identifierValue` es el CIP del paciente del acto y nunca se convierte en `patient_id`.
 
 ### `visit`
 
@@ -92,7 +92,7 @@ El `technicalContext` es un objeto cerrado con los campos técnicos, contexto, `
 |---|---|---:|---|
 | CIP visible | `identifier_value` | C1 | Contexto y guard; nunca `patient_id` |
 | Origen (servicio) | `service_code`, `service_label` | C1 | Código solo desde input técnico |
-| Indicación | `pathology_code`, `pathology_label` | C1 | Código solo desde input técnico |
+| Indicación | `pathology_code`, `pathology_cie10_code`, `pathology_label` | C1 | Input técnico si viene; si no, tabla fija con la patología visible; nunca se infiere |
 | Profesional visible | `professional_display` | C1 | `professional_ref` solo desde input técnico |
 | Fecha de seguimiento (técnica) | `visit_date` | C1 | Solo contexto técnico explícito real `YYYY-MM-DD` |
 | Fecha de seguimiento (control DOM) | `visit_date` | C4 | Autocompletada por reloj; no clínicamente explícita; fuera |

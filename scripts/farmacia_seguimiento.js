@@ -5055,7 +5055,7 @@
     var FOLLOWUP_V2_TECHNICAL_CONTEXT_FIELDS = [
         'eventId', 'sourceEventId', 'visitId', 'patientId', 'occurredAt', 'recordedAt', 'demoFlag', 'eventStatus',
         'hospitalCode', 'professionalRef', 'identifierSystem', 'serviceCode', 'serviceLabel', 'pathologyCode',
-        'pathologyLabel', 'professionalDisplay', 'identifierValue', 'visitDate', 'activeLines'
+        'pathologyCie10Code', 'pathologyLabel', 'professionalDisplay', 'identifierValue', 'visitDate', 'activeLines'
     ];
 
     function FollowupV2BridgeError(code, message, details) {
@@ -5130,13 +5130,20 @@
         ['hospitalCode', 'professionalRef', 'identifierSystem'].forEach(function (field) {
             if (Object.prototype.hasOwnProperty.call(technicalContext, field)) technical[field] = followupV2NullableString(technicalContext[field]);
         });
+        /* #1033: SES en `pathologyCode` y CIE-10 en `pathologyCie10Code`; manda
+           el valor técnico explícito y, si no, la tabla fija con la patología
+           visible. Sin frontera cargada quedan null. */
+        var pathologyCodes = window.FarmaciaExportBoundary && typeof window.FarmaciaExportBoundary.pathologyCodes === 'function'
+            ? window.FarmaciaExportBoundary.pathologyCodes(followupV2NullableString(technicalContext.pathologyLabel), technicalContext)
+            : null;
         return {
             technical: technical,
             context: {
                 identifierValue: technicalContext.identifierValue,
                 serviceCode: followupV2NullableString(technicalContext.serviceCode),
                 serviceLabel: followupV2NullableString(technicalContext.serviceLabel),
-                pathologyCode: followupV2NullableString(technicalContext.pathologyCode),
+                pathologyCode: pathologyCodes ? followupV2NullableString(pathologyCodes.pathologyCode) : null,
+                pathologyCie10Code: pathologyCodes ? followupV2NullableString(pathologyCodes.pathologyCie10Code) : null,
                 pathologyLabel: followupV2NullableString(technicalContext.pathologyLabel),
                 professionalDisplay: followupV2NullableString(technicalContext.professionalDisplay)
             },
@@ -5207,11 +5214,19 @@
 
     function applyFollowupDeclaredDisplayLabels(context) {
         if (!context || typeof context !== 'object') return context;
-        // Etiquetas visibles del acto: solo texto; nunca se inventan códigos.
+        // Etiquetas visibles del acto; los códigos de patología, solo de la tabla fija (#1033).
         var service = cleanExportToken(fv('fhSegServicio'));
         if (service) context.service_label = service;
         var pathology = cleanExportToken(fv('fhSegPatologia'));
-        if (pathology) context.pathology_label = pathology;
+        if (pathology) {
+            context.pathology_label = pathology;
+            // #1033: SES y CIE-10 de la tabla fija con la patología visible (null si no constan); nunca se infieren.
+            var codes = window.FarmaciaExportBoundary && typeof window.FarmaciaExportBoundary.pathologyCodes === 'function'
+                ? window.FarmaciaExportBoundary.pathologyCodes(pathology, {})
+                : null;
+            context.pathology_code = codes ? codes.pathologyCode : null;
+            context.pathology_cie10_code = codes ? codes.pathologyCie10Code : null;
+        }
         var professionalEl = byId('currentProfessional');
         var professional = professionalEl ? cleanExportToken(professionalEl.textContent) : '';
         if (professional) context.professional_display = professional;

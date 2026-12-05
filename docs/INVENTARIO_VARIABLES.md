@@ -35,8 +35,8 @@ Base del código: `promueve/nexus-v4@6eaa3a4`. Hasta ahora **todo es core**; lo 
 | Formato | Columnas | Estado |
 |---|---|---|
 | WO8 (Excel operativo FH) | 62 | Salida operativa actual |
-| Export V2 | 152 | Demo paralela |
-| Bridge raw EA 0..N | 166 | Publicado como copia en Seguimiento (C2b, #850); lector/guardar-reabrir pendientes (C3) |
+| Export V2 | 153 | Demo paralela (`pathology_cie10_code` detrás de `pathology_code`, #1033) |
+| Bridge raw EA 0..N | 167 | Publicado como copia en Seguimiento (C2b, #850); lector/guardar-reabrir pendientes (C3) |
 | Reuma (compatibilidad) | 497 | Salida de Reuma; no hay destino Bridge/Processor |
 
 ## Cómo mantenerlo

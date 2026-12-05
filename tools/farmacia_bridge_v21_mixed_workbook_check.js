@@ -56,9 +56,9 @@ const screen = global.HubTools.farmaciaEaScreenModel;
 const fixture = name => require(path.join(ROOT, 'data/demo/farmacia/export_v2', name));
 const clone = value => JSON.parse(JSON.stringify(value));
 
-assert.equal(v21.ROW_COLUMNS.length, 166);
-assert.deepEqual(v21.ROW_COLUMNS.slice(0, 152), v2.ROW_COLUMNS.slice(), 'prefijo V2 intacto');
-const EXTRA = v21.ROW_COLUMNS.slice(152);
+assert.equal(v21.ROW_COLUMNS.length, 167);
+assert.deepEqual(v21.ROW_COLUMNS.slice(0, 153), v2.ROW_COLUMNS.slice(), 'prefijo V2 intacto');
+const EXTRA = v21.ROW_COLUMNS.slice(153);
 
 // --- Filas sintéticas -------------------------------------------------------
 const PID = 'patient-mixed-001';

@@ -2340,6 +2340,12 @@
         if (!Object.prototype.hasOwnProperty.call(technical, "requestId")) {
             technical.requestId = visibleSolicitudIdForExport() || null;
         }
+        /* #1033: SES en `pathologyCode` y CIE-10 en `pathologyCie10Code`;
+           manda el valor técnico explícito; si no, la tabla fija con la
+           patología visible. Sin frontera cargada quedan null. */
+        var pathologyCodes = window.FarmaciaExportBoundary && typeof window.FarmaciaExportBoundary.pathologyCodes === "function"
+            ? window.FarmaciaExportBoundary.pathologyCodes(visiblePatologiaForExport() || null, technicalContext)
+            : null;
         var result = visibleElementValue("fhValEstado") || null;
         return {
             technical: technical,
@@ -2347,7 +2353,8 @@
                 identifierValue: visibleCipForExport() || null,
                 serviceCode: Object.prototype.hasOwnProperty.call(technicalContext, "serviceCode") ? technicalContext.serviceCode : null,
                 serviceLabel: visibleServiceForExport() || null,
-                pathologyCode: Object.prototype.hasOwnProperty.call(technicalContext, "pathologyCode") ? technicalContext.pathologyCode : null,
+                pathologyCode: pathologyCodes ? pathologyCodes.pathologyCode : null,
+                pathologyCie10Code: pathologyCodes ? pathologyCodes.pathologyCie10Code : null,
                 pathologyLabel: visiblePatologiaForExport() || null,
                 professionalDisplay: visibleElementValue("fhValFarmaceutico") || null
             },

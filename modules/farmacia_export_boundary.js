@@ -26,6 +26,12 @@
  *
  * Contrato de `deliverManualCopy(result)`: solo copia un resultado ok; cualquier
  * otro resultado devuelve NOT_DELIVERABLE y no toca el portapapeles.
+ *
+ * Contrato de `pathologyCodes(label, technicalContext)`: devuelve siempre
+ * { pathologyCode, pathologyCie10Code }. Un valor técnico explícito (propiedad
+ * propia) manda campo a campo; si no, se leen de la tabla fija
+ * `FarmaciaCodigosPatologia` con la patología visible. Sin tabla, sin patología
+ * o fuera de la tabla -> null; nunca se infiere ni se inventa un código.
  */
 (function () {
     'use strict';
@@ -110,6 +116,27 @@
         });
     }
 
+    /* #1033: código de programa SES (`pathologyCode`) y CIE-10
+       (`pathologyCie10Code`) de la patología visible. La tabla se resuelve en
+       cada llamada; un valor técnico explícito manda campo a campo. */
+    function pathologyCodes(label, technicalContext) {
+        var technical = technicalContext !== null && typeof technicalContext === 'object' && !Array.isArray(technicalContext)
+            ? technicalContext
+            : null;
+        var table = typeof window !== 'undefined' && window.FarmaciaCodigosPatologia ? window.FarmaciaCodigosPatologia : null;
+        var row = null;
+        if (table && typeof table.buscar === 'function' && typeof label === 'string' && label.trim()) {
+            row = table.buscar(label);
+        }
+        var codes = {
+            pathologyCode: row && row.ses ? row.ses : null,
+            pathologyCie10Code: row && row.cie10 ? row.cie10 : null
+        };
+        if (technical && Object.prototype.hasOwnProperty.call(technical, 'pathologyCode')) codes.pathologyCode = technical.pathologyCode;
+        if (technical && Object.prototype.hasOwnProperty.call(technical, 'pathologyCie10Code')) codes.pathologyCie10Code = technical.pathologyCie10Code;
+        return codes;
+    }
+
     function deliverManualCopy(result) {
         if (!result || result.ok !== true) {
             return boundaryError('NOT_DELIVERABLE', 'Frontera export Farmacia: solo se entrega una fila construida con éxito.');
@@ -127,6 +154,7 @@
         SUPPORTED_JOURNEYS: SUPPORTED_JOURNEYS,
         columns: columns,
         buildRow: buildRow,
+        pathologyCodes: pathologyCodes,
         deliverManualCopy: deliverManualCopy
     });
 })();

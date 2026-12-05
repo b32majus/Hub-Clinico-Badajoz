@@ -64,6 +64,18 @@ assert.equal(validInputResult.valid, true, 'valid input');
 assert.equal(validInputResult.errors.length, 0, 'valid input has no errors');
 assert.equal(JSON.stringify(input), before, 'validation does not repair/mutate');
 const event = adapter.buildValidationEvent(input);
+// #1033: código de programa SES en pathology_code y CIE-10 en pathology_cie10_code (opcional; ausente -> null).
+assert.equal(event.pathology_code, input.context.pathologyCode, 'pathology_code viene del input');
+assert.equal(event.pathology_cie10_code, null, 'sin pathologyCie10Code -> pathology_cie10_code null');
+{
+  const conCie = baseInput();
+  conCie.context.pathologyCie10Code = 'SYN-CIE10';
+  const valido = adapter.validateValidationInput(conCie);
+  assert.equal(valido.valid, true, 'pathologyCie10Code es un campo admitido: ' + JSON.stringify(valido.errors));
+  assert.equal(adapter.buildValidationEvent(conCie).pathology_cie10_code, 'SYN-CIE10', 'pathologyCie10Code -> pathology_cie10_code');
+  const fila = adapter.buildValidationProjection(conCie).rows[0];
+  assert.equal(fila.pathology_cie10_code, 'SYN-CIE10', 'la fila lleva pathology_cie10_code');
+}
 assert.equal(event.event_type, 'pharmacy_validation');
 assert.equal(event.validation_result, 'validated');
 assert.equal(event.requested_drug_name, treatment.drugName);

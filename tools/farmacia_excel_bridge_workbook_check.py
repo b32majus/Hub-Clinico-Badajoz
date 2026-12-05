@@ -128,16 +128,16 @@ def assert_structure(path: Path, *, expect_empty: bool, expected_data_rows: int 
         tables = table_values(worksheet)
         require(len(tables) == 1, f"{sheet_name} must contain exactly one table")
         require(tables[0].displayName == table_name, f"unexpected table name in {sheet_name}")
-        expected_ref = "A1:EV2" if expected_data_rows is None else f"A1:EV{expected_data_rows + 1}"
+        expected_ref = "A1:EW2" if expected_data_rows is None else f"A1:EW{expected_data_rows + 1}"
         require(tables[0].ref == expected_ref, f"unexpected table range in {sheet_name}: {tables[0].ref}")
-        headers = [worksheet.cell(1, index).value for index in range(1, 153)]
-        require(headers == columns, f"152-column header parity failed in {sheet_name}")
+        headers = [worksheet.cell(1, index).value for index in range(1, 154)]
+        require(headers == columns, f"153-column header parity failed in {sheet_name}")
         require(worksheet.freeze_panes == "A2", f"freeze pane differs in {sheet_name}")
         if expect_empty:
-            for index in range(1, 153):
+            for index in range(1, 154):
                 require(worksheet.cell(2, index).number_format == "@", f"row 2 is not Text in {sheet_name} column {index}")
                 require(worksheet.column_dimensions[worksheet.cell(2, index).column_letter].number_format == "@", f"column is not Text in {sheet_name} column {index}")
-            values = [worksheet.cell(2, index).value for index in range(1, 153)]
+            values = [worksheet.cell(2, index).value for index in range(1, 154)]
             require(all(value is None for value in values), f"{sheet_name} contains a non-empty native row")
 
     for sheet_name in generator.TECHNICAL_SHEETS:
@@ -164,8 +164,8 @@ def semantic_snapshot(path: Path) -> dict:
             "values": [[worksheet.cell(row, column).value for column in range(1, worksheet.max_column + 1)] for row in range(1, worksheet.max_row + 1)],
         }
         if worksheet.title in EXPECTED_TABLES:
-            item["row2_formats"] = [worksheet.cell(2, index).number_format for index in range(1, 153)]
-            item["column_formats"] = [worksheet.column_dimensions[worksheet.cell(2, index).column_letter].number_format for index in range(1, 153)]
+            item["row2_formats"] = [worksheet.cell(2, index).number_format for index in range(1, 154)]
+            item["column_formats"] = [worksheet.column_dimensions[worksheet.cell(2, index).column_letter].number_format for index in range(1, 154)]
         snapshot["sheets"].append(item)
     return snapshot
 
@@ -177,7 +177,7 @@ def truth_corpus(core_truth: dict) -> tuple[str, dict[str, dict]]:
     for case in cases.values():
         lines = case["tsv"].split("\n")
         require(len(lines) == case["rows"], f"row cardinality failed for {case['name']}")
-        require(all(len(line.split("\t")) == 152 for line in lines), f"152-column TSV failed for {case['name']}")
+        require(all(len(line.split("\t")) == 153 for line in lines), f"153-column TSV failed for {case['name']}")
     selected = [cases[name]["tsv"] for name in ("validation", "first_visit_multiline", "followup", "formula_neutral")]
     return "\n".join(selected), cases
 
@@ -186,30 +186,30 @@ def paste_tsv(worksheet, tsv: str) -> None:
     lines = tsv.split("\n")
     for row_offset, line in enumerate(lines, start=2):
         cells = line.split("\t")
-        require(len(cells) == 152, "truth TSV row does not contain 152 cells")
+        require(len(cells) == 153, "truth TSV row does not contain 153 cells")
         for column, value in enumerate(cells, start=1):
             cell = worksheet.cell(row_offset, column)
             cell.value = None if value == "" else value
             cell.number_format = "@"
-    table_values(worksheet)[0].ref = f"A1:EV{len(lines) + 1}"
+    table_values(worksheet)[0].ref = f"A1:EW{len(lines) + 1}"
 
 
 def reconstruct_tsv(worksheet, row_count: int) -> str:
     rows = []
     for row in range(2, row_count + 2):
-        rows.append("\t".join("" if worksheet.cell(row, column).value is None else str(worksheet.cell(row, column).value) for column in range(1, 153)))
+        rows.append("\t".join("" if worksheet.cell(row, column).value is None else str(worksheet.cell(row, column).value) for column in range(1, 154)))
     return "\n".join(rows)
 
 
 def assert_qa_rows(workbook, corpus: str, row_count: int) -> None:
     expected_rows = [line.split("\t") for line in corpus.split("\n")]
     require(len(expected_rows) == row_count, "truth corpus row count differs", "FAIL_TSV_ROUNDTRIP_MISMATCH")
-    require(all(len(row) == 152 for row in expected_rows), "truth corpus column count differs", "FAIL_TSV_ROUNDTRIP_MISMATCH")
+    require(all(len(row) == 153 for row in expected_rows), "truth corpus column count differs", "FAIL_TSV_ROUNDTRIP_MISMATCH")
     for sheet_name in EXPECTED_TABLES:
         worksheet = workbook[sheet_name]
         for row in worksheet.iter_rows():
             for cell in row:
-                if cell.row > row_count + 1 or cell.column > 152:
+                if cell.row > row_count + 1 or cell.column > 153:
                     require(
                         cell.value is None,
                         f"unexpected data outside six-row TSV range at {sheet_name}!{cell.coordinate}",
@@ -352,7 +352,7 @@ def main() -> None:
         mode = "candidate"
 
     print("farmacia_excel_bridge_workbook_check: PASS")
-    print(f"mode={mode} sheets={len(EXPECTED_SHEETS)} columns=152 truth_rows={row_count} truth_bytes={len(corpus.encode('utf-8'))}")
+    print(f"mode={mode} sheets={len(EXPECTED_SHEETS)} columns=153 truth_rows={row_count} truth_bytes={len(corpus.encode('utf-8'))}")
     print(f"negative_controls={','.join(negative_controls)}")
 
 

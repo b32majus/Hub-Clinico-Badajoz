@@ -12,7 +12,7 @@
   var TOP_LEVEL_FIELDS = ['technical', 'context', 'request', 'requestedTreatment', 'decision', 'validatedTreatment', 'prebiologic', 'comorbidities', 'clinicalObservations', 'relatedTreatments'];
   var BLOCK_FIELDS = {
     technical: ['eventId', 'sourceEventId', 'rowKey', 'validationId', 'patientId', 'occurredAt', 'recordedAt', 'demoFlag', 'eventStatus', 'requestId', 'hospitalCode', 'professionalRef', 'identifierSystem', 'validatedTreatmentId', 'validatedLineId', 'lineCreationStatus', 'prebiologicRequired', 'prebiologicOverallStatus', 'preventiveMedicineStatus', 'validationBlockers'],
-    context: ['identifierValue', 'serviceCode', 'serviceLabel', 'pathologyCode', 'pathologyLabel', 'professionalDisplay'],
+    context: ['identifierValue', 'serviceCode', 'serviceLabel', 'pathologyCode', 'pathologyCie10Code', 'pathologyLabel', 'professionalDisplay'],
     request: ['origin', 'date', 'validationType', 'appointmentDate', 'weightText', 'justification', 'sourceObservations'],
     requestedTreatment: TREATMENT_FIELDS,
     decision: ['result', 'pendingReason', 'denialReason', 'pharmacyObservations', 'otherObservations', 'validatedTreatmentRelation'],
@@ -283,8 +283,10 @@
     }, { prebiologicRequired: normalizeTriState });
     assign(event, null, input.context, {
       identifierValue: 'identifier_value', serviceCode: 'service_code', serviceLabel: 'service_label', pathologyCode: 'pathology_code',
-      pathologyLabel: 'pathology_label', professionalDisplay: 'professional_display'
+      pathologyCie10Code: 'pathology_cie10_code', pathologyLabel: 'pathology_label', professionalDisplay: 'professional_display'
     });
+    /* #1033: `pathologyCie10Code` es opcional; ausente viaja como ausencia explícita (null). */
+    if (!own(input.context, 'pathologyCie10Code')) event.pathology_cie10_code = null;
     assign(event, null, input.request, {
       origin: 'request_origin', date: 'request_date', validationType: 'validation_type', appointmentDate: 'pharmacy_appointment_date',
       weightText: 'requested_weight_text', justification: 'requested_justification', sourceObservations: 'request_source_observations'
