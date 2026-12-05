@@ -195,7 +195,7 @@
         </div>
     </div>
 </section><section class="nx-tarjeta" id="modTratamientoPrincipal"><h2 class="nx-tarjeta__titulo">Tratamiento actual</h2>
-    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegCip">CIP</label><div class="cip-search-wrap"><input type="text" id="fhSegCip" class="nx-campo__control" placeholder="Buscar paciente por CIP..." autocomplete="off"><i class="fas fa-search cip-search-icon" aria-hidden="true"></i><button type="button" class="cip-search-action" id="fhSegCipSearchBtn" aria-label="Buscar CIP"><i class="fas fa-search"></i></button></div></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegServicio">Origen</label><select class="nx-campo__control" id="fhSegServicio"><option value="">Seleccionar...</option><option>Dermatología</option><option>Reumatología</option><option>Digestivo</option><option>Alergología</option><option>Farmacia Hospitalaria</option><option>Medicina Interna</option><option>Otro</option></select><input type="text" class="nx-campo__control hidden" id="fhSegServicioOtro" placeholder="Especificar otro servicio"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegPatologia">Indicación</label><select class="nx-campo__control" id="fhSegPatologia"><option value="">Seleccionar...</option></select><input type="text" class="nx-campo__control hidden" id="fhSegPatologiaOtro" placeholder="Especificar otra patología"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegCie10">CIE-10</label><input type="text" class="nx-campo__control" id="fhSegCie10" readonly placeholder="Se rellena con la patología"><p class="nx-campo__ayuda" id="fhSegCodigosPatologia"></p></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegSes">Programa SES</label><input type="text" class="nx-campo__control" id="fhSegSes" readonly placeholder="Se rellena con la patología"></div></div>
+    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegCip">CIP</label><div class="cip-search-wrap"><input type="text" id="fhSegCip" class="nx-campo__control" placeholder="Buscar paciente por CIP..." autocomplete="off"><i class="fas fa-search cip-search-icon" aria-hidden="true"></i><button type="button" class="cip-search-action" id="fhSegCipSearchBtn" aria-label="Buscar CIP"><i class="fas fa-search"></i></button></div></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegServicio">Origen</label><select class="nx-campo__control" id="fhSegServicio"><option value="">Seleccionar...</option><option>Dermatología</option><option>Reumatología</option><option>Digestivo</option><option>Alergología</option><option>Oncología</option><option>Medicina Interna</option><option>Otro</option></select><input type="text" class="nx-campo__control hidden" id="fhSegServicioOtro" placeholder="Especificar otro servicio"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegPatologia">Indicación</label><select class="nx-campo__control" id="fhSegPatologia"><option value="">Seleccionar...</option></select><input type="text" class="nx-campo__control hidden" id="fhSegPatologiaOtro" placeholder="Especificar otra patología"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegCie10">CIE-10</label><input type="text" class="nx-campo__control" id="fhSegCie10" readonly placeholder="Se rellena con la patología"><p class="nx-campo__ayuda" id="fhSegCodigosPatologia"></p></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegSes">Programa SES</label><input type="text" class="nx-campo__control" id="fhSegSes" readonly placeholder="Se rellena con la patología"></div></div>
     <div class="seg-line-selection" aria-labelledby="fhSegLineCardsTitle"><h3 id="fhSegLineCardsTitle">Líneas de tratamiento del paciente</h3><div class="seg-line-cards" id="fhSegLineCards"></div><div class="seg-line-selection__editors"><div class="nx-campo seg-line-selection__selector"><label class="nx-campo__etiqueta" for="fhSegLineaPrincipal">Línea que estás editando</label><select class="nx-campo__control" id="fhSegLineaPrincipal"><option value="">Seleccionar línea...</option></select></div><div class="nx-campo seg-line-selection__dispensed"><label class="nx-campo__etiqueta" for="fhSegDispensado">Dispensado en esta visita</label><select class="nx-campo__control" id="fhSegDispensado" disabled><option value="" disabled selected>No aplicable sin línea</option><option value="no">No</option><option value="si">Sí</option></select></div></div><p class="seg-line-selection__help" id="fhSegLineEditorHelp">Seleccione una línea activa para registrar datos específicos de tratamiento.</p></div>
     <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegTipoRelacionTerapia">Tipo de movimiento terapéutico</label><select class="nx-campo__control" id="fhSegTipoRelacionTerapia"><option value="sin_cambios">Sin cambios</option><option value="optimizacion">Optimización</option><option value="suspension">Suspensión</option></select></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegEstadoLinea">Estado de la línea</label><input class="nx-campo__control" id="fhSegEstadoLinea" readonly></div></div>
     <div class="resumen-datos" id="fhSegTratamientoGrid"></div>
@@ -279,10 +279,11 @@
 </section>
 <section class="nx-tarjeta" id="modSeguimientoProms"><h2 class="nx-tarjeta__titulo">PROMs de seguimiento</h2>
     <div class="nx-formulario">
-        <div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegProms">PROMs seguimiento</label><select class="nx-campo__control" id="fhSegProms"><option>No recogido</option><option>Sí, recoger DLQI + EVA dolor/prurito</option></select></div>
+        <div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegProms">PROMs seguimiento</label><select class="nx-campo__control" id="fhSegProms"><option>No recogido</option><option value="Sí, recoger DLQI + EVA dolor/prurito">Sí</option></select></div>
     </div>
+    <p class="nx-campo__ayuda" id="fhSegPromsAviso" hidden></p>
     <div id="fhSegPromsExpanded" class="hidden">
-    <h3 class="nx-tarjeta__titulo">PROMs — DLQI y EVA</h3>
+    <h3 class="nx-tarjeta__titulo" id="fhSegPromsTitulo">PROMs — DLQI y EVA</h3>
     <div class="proms-block" id="fhSegDlqiBlock">
         <p class="proms-block__subtitle">DLQI — Índice de Calidad de Vida en Dermatología. Señale cómo le ha afectado su piel durante la <strong>última semana</strong>.</p>
         <div class="dlqi-questions" id="fhSegDlqiQuestions"></div>
@@ -291,6 +292,17 @@
             <span class="dlqi-result__value" id="fhSegDlqiTotal">—</span>
             <span class="dlqi-result__max">/ 30</span>
             <span class="dlqi-result__interp" id="fhSegDlqiInterp"></span>
+        </div>
+    </div>
+    <div class="proms-block hidden" id="fhSegRapid3Block">
+        <p class="proms-block__subtitle">RAPID3 — Función física MDHAQ (últimos 7 días)</p>
+        <p class="nx-campo__ayuda">0 = Sin dificultad | 1 = Con alguna dificultad | 2 = Con mucha dificultad | 3 = Incapaz</p>
+        <div id="fhSegMdhaqQuestions"></div>
+        <div class="dlqi-result" id="fhSegRapid3Result">
+            <span class="dlqi-result__label">Puntuación RAPID3:</span>
+            <span class="dlqi-result__value" id="fhSegRapid3Total">—</span>
+            <span class="dlqi-result__max">/ 30</span>
+            <span class="dlqi-result__interp" id="fhSegRapid3Categoria"></span>
         </div>
     </div>
     <div class="proms-block" id="fhSegEvaBlock">
@@ -308,6 +320,13 @@
                 <div class="eva-input-row">
                     <input type="range" id="fhSegEvaPruritoRange" min="0" max="10" value="0" class="eva-range">
                     <span class="eva-value" id="fhSegEvaPruritoValue">0</span>
+                </div>
+            </div>
+            <div class="nx-campo eva-group hidden">
+                <label class="nx-campo__etiqueta" for="fhSegEvaGlobalRange">EVA Global del paciente</label>
+                <div class="eva-input-row">
+                    <input type="range" id="fhSegEvaGlobalRange" min="0" max="10" value="0" class="eva-range">
+                    <span class="eva-value" id="fhSegEvaGlobalValue">0</span>
                 </div>
             </div>
         </div>
@@ -441,6 +460,8 @@
     <script type="module" src="scripts/farmacia_export_v2_followup_active_lines_adapter.js?v=20260803-followup-active-lines-adapter"></script>
     <script type="module" src="scripts/farmacia_export_v2_context.js?v=1.0.0-draft.1"></script>
     <script type="module" src="modules/hubTools.js?v=20261125-xl"></script>
+    <script src="modules/scoreCalculators.js?v=20261205-cero" defer></script>
+    <script defer src="modules/farmacia_proms_servicio.js?v=20261205-proms"></script>
     <script type="module" src="modules/farmacia_act_contract.js?v=20261125-xl"></script>
     <script type="module" src="modules/farmacia_act_payloads.js?v=20261125-xl"></script>
     <script type="module" src="modules/farmacia_ea_invariants.js?v=20261125-xl"></script>

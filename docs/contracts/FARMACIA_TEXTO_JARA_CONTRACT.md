@@ -138,6 +138,7 @@ Bloque PROMs detallado:
 - `--- PROMs DLQI detallado ---`; una línea `DLQI Q<n>: <puntuación> (<texto de la opción>)` por pregunta contestada; `DLQI: sin respuestas registradas` si no hay ninguna.
 - `DLQI total: <total>/30` y, si existe, `DLQI interpretación: <texto>` sin el prefijo ` — `.
 - Línea vacía, `--- PROMs EVA ---`, `EVA Dolor: <valor>/10` y `EVA Prurito: <valor>/10`.
+- Servicio Reumatología (#1108), en lugar de lo anterior: `--- PROMs RAPID3 detallado ---`; una línea `MDHAQ <letra>: <puntuación>` por pregunta contestada; `RAPID3 total: <total>/30 (<categoría>)` o `RAPID3: incompleto`; línea vacía, `--- PROMs EVA ---`, `EVA Dolor: <valor>/10` y `EVA Global: <valor>/10` (`sin registrar` si no se tocó). Servicios sin PROMs definidos (Digestivo, Alergología, Oncología, Otro): no hay bloque. Sin servicio: como Dermatología.
 
 Detalles que se ven en el código:
 
@@ -209,7 +210,7 @@ Acción registrada: No consta
 ```
 
 - Si no hay EA incorporados, escribe el bloque anterior al EA 0..N: `- Efecto adverso desde última visita`, `- Gravedad`, `- Resuelto`, `- Acción`, `- Observaciones` y una línea `Causalidad <id> (<etiqueta>): Naranjo … | Karch … | Final …` o `No evaluada` por sospechoso.
-- *(vacía)*, `--- PROMs de la visita ---`, `PROMs seguimiento: <texto de la opción>`, `DLQI total`, `EVA Dolor`, `EVA Prurito`. DLQI y EVA solo llevan valor si se seleccionó «Sí, recoger DLQI + EVA dolor/prurito» y el bloque está visible; si no, `—`.
+- *(vacía)*, `--- PROMs de la visita ---`, `PROMs seguimiento: <texto visible de la opción>` («Sí» o «No recogido»), `DLQI total`, `EVA Dolor`, `EVA Prurito`. DLQI y EVA solo llevan valor si se seleccionó «Sí» (valor interno «Sí, recoger DLQI + EVA dolor/prurito») y el bloque está visible; si no, `—`. Reumatología (#1108): `RAPID3 total: <total>/30 (<categoría>)` o `RAPID3: incompleto`, `EVA Dolor`, `EVA Global`. Servicios sin PROMs definidos: solo la línea `PROMs seguimiento`.
 - *(vacía)* y pie fijo. Seguimiento no escribe el identificador demo ni la fecha del sistema.
 
 Los EA se escriben cada uno una sola vez, con su identidad explícita. La sospecha no se redacta como causalidad: la causalidad solo aparece si existe una evaluación completa, y una evaluación en edición no se exporta como resultado.

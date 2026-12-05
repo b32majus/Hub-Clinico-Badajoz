@@ -102,6 +102,32 @@
     else if (!source[field].trim()) push(errors, 'EMPTY_REQUIRED', path + '.' + field);
     else if (isPlaceholder(source[field])) push(errors, 'PLACEHOLDER_NOT_ALLOWED', path + '.' + field);
   }
+  var RAPID3_ANSWER_FIELDS = ['item', 'score'];
+  var RAPID3_ITEMS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+  function validateRapid3Answers(prom, path, errors) {
+    if (!Array.isArray(prom.answers) || prom.answers.length !== 10) {
+      push(errors, 'INVALID_RAPID3_ANSWERS', path + '.answers');
+    } else {
+      var items = Object.create(null);
+      var explicitAnswerCount = 0;
+      for (var answerIndex = 0; answerIndex < prom.answers.length; answerIndex += 1) {
+        var answerPath = path + '.answers[' + answerIndex + ']';
+        if (!own(prom.answers, answerIndex)) { push(errors, 'INVALID_RAPID3_ANSWERS', answerPath); continue; }
+        var answer = prom.answers[answerIndex];
+        if (!validateClosedObject(answer, RAPID3_ANSWER_FIELDS, answerPath, errors)) { push(errors, 'INVALID_RAPID3_ANSWERS', answerPath); continue; }
+        if (!own(answer, 'item') || !own(answer, 'score')) { push(errors, 'INVALID_RAPID3_ANSWERS', answerPath); continue; }
+        explicitAnswerCount += 1;
+        if (typeof answer.item !== 'string' || RAPID3_ITEMS.indexOf(answer.item) === -1) push(errors, 'INVALID_RAPID3_ANSWERS', answerPath + '.item');
+        else if (items[answer.item]) push(errors, 'INVALID_RAPID3_ANSWERS', answerPath + '.item');
+        else items[answer.item] = true;
+        if (!Number.isInteger(answer.score) || answer.score < 0 || answer.score > 3) push(errors, 'INVALID_RAPID3_ANSWERS', answerPath + '.score');
+      }
+      if (explicitAnswerCount !== 10) push(errors, 'INVALID_RAPID3_ANSWERS', path + '.answers');
+    }
+    if (prom.answeredCount !== 10) push(errors, 'INVALID_RAPID3_ANSWERS', path + '.answeredCount');
+    if (prom.complete !== true) push(errors, 'INVALID_RAPID3_ANSWERS', path + '.complete');
+    if (typeof prom.value === 'number' && Number.isFinite(prom.value) && (prom.value < 0 || prom.value > 30)) push(errors, 'INVALID_RAPID3_VALUE', path + '.value');
+  }
   function validateProms(value, errors) {
     if (value === null) return;
     if (!Array.isArray(value)) { push(errors, 'INVALID_ARRAY', 'proms'); return; }
@@ -110,7 +136,7 @@
       var path = 'proms[' + index + ']';
       if (!validateClosedObject(prom, PROM_FIELDS, path, errors)) return;
       PROM_FIELDS.forEach(function (field) { if (!own(prom, field)) push(errors, 'MISSING_REQUIRED', path + '.' + field); });
-      if (['DLQI', 'EVA_DOLOR', 'EVA_PRURITO'].indexOf(prom.instrument) === -1) push(errors, 'INVALID_ENUM', path + '.instrument');
+      if (['DLQI', 'EVA_DOLOR', 'EVA_PRURITO', 'RAPID3', 'EVA_GLOBAL'].indexOf(prom.instrument) === -1) push(errors, 'INVALID_ENUM', path + '.instrument');
       else if (seen[prom.instrument]) push(errors, 'DUPLICATE_PROM', path + '.instrument');
       else seen[prom.instrument] = true;
       if (typeof prom.value !== 'number' || !Number.isFinite(prom.value)) push(errors, 'INVALID_FINITE_NUMBER', path + '.value');
@@ -142,6 +168,8 @@
         if (prom.answeredCount !== explicitAnswerCount) push(errors, 'ANSWER_COUNT_MISMATCH', path + '.answeredCount');
         if (prom.complete !== (explicitAnswerCount === 10 && prom.answers.length === 10)) push(errors, 'COMPLETE_MISMATCH', path + '.complete');
         if (typeof prom.value === 'number' && Number.isFinite(prom.value) && prom.value !== total) push(errors, 'PROM_VALUE_MISMATCH', path + '.value');
+      } else if (prom.instrument === 'RAPID3') {
+        validateRapid3Answers(prom, path, errors);
       } else {
         if (prom.answers !== null) push(errors, 'EVA_ANSWERS_MUST_BE_NULL', path + '.answers');
         if (prom.answeredCount !== 1) push(errors, 'EVA_ANSWER_COUNT', path + '.answeredCount');

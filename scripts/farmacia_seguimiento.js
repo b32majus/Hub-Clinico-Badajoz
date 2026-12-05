@@ -486,7 +486,7 @@
     /* Tramo E2: el clínico tocó el control; los cambios hechos por código
        (restitución del editor, arranque de demo) no marcan nada. */
     var suppressRecordedMarks = false;
-    var VISIT_RECORDED_CONTROL_IDS = ['fhSegCambiaNivel', 'fhSegProms', 'fhSegEvaDolorRange', 'fhSegEvaPruritoRange'];
+    var VISIT_RECORDED_CONTROL_IDS = ['fhSegCambiaNivel', 'fhSegProms', 'fhSegEvaDolorRange', 'fhSegEvaPruritoRange', 'fhSegEvaGlobalRange'];
     var LINE_RECORDED_CONTROL_IDS = ['fhSegDispensado', 'fhSegTipoRelacionTerapia', 'fhSegOptimiza', 'fhSegSuspension', 'fhSegNuevaPauta'];
 
     function recordControlMark(event) {
@@ -514,7 +514,7 @@
         currentFollowupVisit.recorded_controls = currentFollowupVisit.recorded_controls || {};
         currentFollowupVisit.recorded_controls[id] = true;
         // Mover una EVA acredita también valores recogidos para los PROMs.
-        if (id === 'fhSegEvaDolorRange' || id === 'fhSegEvaPruritoRange') {
+        if (id === 'fhSegEvaDolorRange' || id === 'fhSegEvaPruritoRange' || id === 'fhSegEvaGlobalRange') {
             currentFollowupVisit.recorded_controls.fhSegProms = true;
         }
     }
@@ -3939,10 +3939,16 @@
         ['fhSegPromsExpanded', 'fhSeguimientoEaGravedadRow', 'fhSeguimientoEaResueltoRow', 'fhSeguimientoEaCorregidoRow', 'fhSeguimientoEaObservacionesRow', 'fhSeguimientoEaFarmacoRow'].forEach(function (id) { var el = document.getElementById(id); if (el) el.classList.add('hidden'); });
         clearMoriskyControls(true);
         document.querySelectorAll('.causality-chip-group .causality-chip').forEach(function (el) { el.classList.remove('causality-chip--active'); });
-        ['fhSegEvaDolorRange', 'fhSegEvaPruritoRange'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = '0'; });
+        ['fhSegEvaDolorRange', 'fhSegEvaPruritoRange', 'fhSegEvaGlobalRange'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = '0'; });
         F.setText('fhSegMoriskyResultado', 'Resultado Morisky-Green: pendiente de completar');
         F.setText('fhSegDlqiTotal', '—');
         F.setText('fhSegDlqiInterp', '');
+        F.setText('fhSegEvaDolorValue', '0');
+        F.setText('fhSegEvaPruritoValue', '0');
+        F.setText('fhSegEvaGlobalValue', '0');
+        F.setText('fhSegRapid3Total', '—');
+        F.setText('fhSegRapid3Categoria', '');
+        document.querySelectorAll('#fhSegMdhaqQuestions select').forEach(function (el) { el.value = ''; });
         F.setText('naranjoScore', '0');
         F.setText('naranjoCategoria', 'Dudosa');
         F.setText('klCategoria', 'No clasificable');
@@ -3984,7 +3990,7 @@
             'Reumatología': ['Artritis Reumatoide (AR)', 'EspA radiográfica', 'EspA no radiográfica', 'Artritis Psoriásica (APs)', 'LES', 'Síndrome de Sjögren', 'Osteoporosis', 'Otra'],
             'Digestivo': ['Enfermedad de Crohn', 'Colitis ulcerosa', 'Otra'],
             'Alergología': ['Urticaria crónica espontánea', 'Otra'],
-            'Farmacia Hospitalaria': ['Otra'],
+            'Oncología': ['Indicación oncológica', 'Otra'],
             'Medicina Interna': ['Otra'],
             'Otro': ['Otra']
         };
@@ -4553,9 +4559,12 @@
         var dolorValue = document.getElementById('fhSegEvaDolorValue');
         var pruritoRange = document.getElementById('fhSegEvaPruritoRange');
         var pruritoValue = document.getElementById('fhSegEvaPruritoValue');
+        var globalRange = document.getElementById('fhSegEvaGlobalRange');
+        var globalValue = document.getElementById('fhSegEvaGlobalValue');
         if (dolorRange && dolorValue) {
             dolorRange.addEventListener('input', function () {
                 dolorValue.textContent = this.value;
+                recalcularRapid3EnPantallaSeg();
             });
         }
         if (pruritoRange && pruritoValue) {
@@ -4563,13 +4572,62 @@
                 pruritoValue.textContent = this.value;
             });
         }
+        if (globalRange && globalValue) {
+            globalRange.addEventListener('input', function () {
+                globalValue.textContent = this.value;
+                recalcularRapid3EnPantallaSeg();
+            });
+            globalRange.addEventListener('change', recalcularRapid3EnPantallaSeg);
+        }
+        if (dolorRange) dolorRange.addEventListener('change', recalcularRapid3EnPantallaSeg);
     }
 
     function syncFollowupPromsVisualState() {
         var promsSelect = document.getElementById('fhSegProms');
         var expanded = document.getElementById('fhSegPromsExpanded');
         if (!promsSelect || !expanded) return;
-        expanded.classList.toggle('hidden', promsSelect.value !== 'Sí, recoger DLQI + EVA dolor/prurito');
+        var area = areaPromsSeg();
+        // Sin servicio: los PROMs de siempre (como Dermatología). #1108
+        var sinProms = area === 'sin_definir';
+        var promsCampo = promsSelect.closest ? promsSelect.closest('.nx-campo') : null;
+        var aviso = document.getElementById('fhSegPromsAviso');
+        if (sinProms) {
+            if (promsSelect.value !== 'No recogido') promsSelect.value = 'No recogido';
+            if (promsCampo) promsCampo.classList.add('hidden');
+            expanded.classList.add('hidden');
+            if (aviso) {
+                aviso.textContent = 'PROMs pendientes de definir para este servicio.';
+                aviso.hidden = false;
+                aviso.classList.remove('hidden');
+            }
+        } else {
+            if (promsCampo) promsCampo.classList.remove('hidden');
+            expanded.classList.toggle('hidden', promsSelect.value !== 'Sí, recoger DLQI + EVA dolor/prurito');
+            if (aviso) {
+                aviso.textContent = '';
+                aviso.hidden = true;
+                aviso.classList.add('hidden');
+            }
+        }
+        var layoutArea = area === 'sin_servicio' ? 'dermatologia' : area;
+        var dlqiBlock = document.getElementById('fhSegDlqiBlock');
+        var rapidBlock = document.getElementById('fhSegRapid3Block');
+        var pruritoGroup = promsGroupSeg('fhSegEvaPruritoRange');
+        var globalGroup = promsGroupSeg('fhSegEvaGlobalRange');
+        var titulo = document.getElementById('fhSegPromsTitulo');
+        if (layoutArea === 'reumatologia') {
+            if (dlqiBlock) dlqiBlock.classList.add('hidden');
+            if (rapidBlock) rapidBlock.classList.remove('hidden');
+            if (pruritoGroup) pruritoGroup.classList.add('hidden');
+            if (globalGroup) globalGroup.classList.remove('hidden');
+            if (titulo) titulo.textContent = 'PROMs — RAPID3 y EVA';
+        } else {
+            if (dlqiBlock) dlqiBlock.classList.remove('hidden');
+            if (rapidBlock) rapidBlock.classList.add('hidden');
+            if (pruritoGroup) pruritoGroup.classList.remove('hidden');
+            if (globalGroup) globalGroup.classList.add('hidden');
+            if (titulo) titulo.textContent = 'PROMs — DLQI y EVA';
+        }
         var q7Followup = expanded.querySelector('.dlqi-card__followup');
         var q7Trigger = expanded.querySelector('input[data-dlqi-q7-trigger]:checked');
         if (q7Followup) q7Followup.classList.toggle('hidden', !q7Trigger);
@@ -4577,9 +4635,15 @@
         var dolorValue = document.getElementById('fhSegEvaDolorValue');
         var pruritoRange = document.getElementById('fhSegEvaPruritoRange');
         var pruritoValue = document.getElementById('fhSegEvaPruritoValue');
+        var globalRange = document.getElementById('fhSegEvaGlobalRange');
+        var globalValue = document.getElementById('fhSegEvaGlobalValue');
         if (dolorRange && dolorValue) dolorValue.textContent = dolorRange.value;
         if (pruritoRange && pruritoValue) pruritoValue.textContent = pruritoRange.value;
-        if (promsSelect.value === 'Sí, recoger DLQI + EVA dolor/prurito') calculateDLQI();
+        if (globalRange && globalValue) globalValue.textContent = globalRange.value;
+        if (!sinProms && promsSelect.value === 'Sí, recoger DLQI + EVA dolor/prurito') {
+            calculateDLQI();
+            recalcularRapid3EnPantallaSeg();
+        }
     }
 
     function setupPromsToggle() {
@@ -4616,6 +4680,64 @@
         var el = document.getElementById('fhSegEvaPruritoValue');
         return el ? el.textContent : '—';
     }
+    function getEVAGlobal() {
+        var el = document.getElementById('fhSegEvaGlobalValue');
+        return el ? el.textContent : '—';
+    }
+
+    function areaPromsSeg() {
+        var P = window.FarmaciaPromsServicio;
+        return P && typeof P.areaDeServicio === 'function' ? P.areaDeServicio(fv('fhSegServicio')) : 'dermatologia';
+    }
+
+    function areaPromsSegExport() {
+        var area = areaPromsSeg();
+        return area === 'sin_servicio' ? 'dermatologia' : area;
+    }
+
+    function promsGroupSeg(rangeId) {
+        var range = document.getElementById(rangeId);
+        return range && range.closest ? range.closest('.nx-campo') : null;
+    }
+
+    function rapid3FromCurrentSeg() {
+        var P = window.FarmaciaPromsServicio;
+        if (!P || typeof P.leerMdhaq !== 'function' || typeof P.calcularRapid3 !== 'function') {
+            return { completo: false, total: null, categoria: '' };
+        }
+        var recorded = currentFollowupVisit && currentFollowupVisit.recorded_controls;
+        return P.calcularRapid3(
+            P.leerMdhaq('fhSeg'),
+            followupRecordedControlFlag(recorded, 'fhSegEvaDolorRange') ? Number(fv('fhSegEvaDolorRange')) : null,
+            followupRecordedControlFlag(recorded, 'fhSegEvaGlobalRange') ? Number(fv('fhSegEvaGlobalRange')) : null
+        );
+    }
+
+    function recalcularRapid3EnPantallaSeg() {
+        var totalEl = document.getElementById('fhSegRapid3Total');
+        var catEl = document.getElementById('fhSegRapid3Categoria');
+        if (!totalEl) return;
+        var rapid = rapid3FromCurrentSeg();
+        totalEl.textContent = rapid.completo ? rapid.total.toFixed(1) : '—';
+        if (catEl) catEl.textContent = rapid.completo ? rapid.categoria : '';
+    }
+
+    function setupPromsServicioSeg() {
+        var P = window.FarmaciaPromsServicio;
+        if (P && typeof P.pintarMdhaq === 'function') {
+            P.pintarMdhaq(document.getElementById('fhSegMdhaqQuestions'), 'fhSeg');
+        }
+        var mdhaq = document.getElementById('fhSegMdhaqQuestions');
+        if (mdhaq && mdhaq.addEventListener) mdhaq.addEventListener('change', recalcularRapid3EnPantallaSeg);
+        var servicio = document.getElementById('fhSegServicio');
+        if (servicio && servicio.addEventListener) {
+            servicio.addEventListener('change', function () {
+                syncFollowupPromsVisualState();
+                recalcularRapid3EnPantallaSeg();
+            });
+        }
+    }
+
 
     function getDLQITotal() {
         var el = document.getElementById('fhSegDlqiTotal');
@@ -4737,14 +4859,22 @@
         // Ausente ≠ 0 (#1104): DLQI solo con respuestas; EVA solo si se tocó el deslizador.
         var recordedProms = currentFollowupVisit && currentFollowupVisit.recorded_controls;
         var dlqiAnswered = promsEnabled && DLQI_QUESTIONS.some(function (question) { return !!getDLQIAnswer(question); });
+        // #1108: cada servicio tiene sus PROMs; lo que no aplica viaja vacío.
+        var promsArea = areaPromsSegExport();
+        var reumaProms = promsEnabled && promsArea === 'reumatologia';
+        var rapid3 = reumaProms ? rapid3FromCurrentSeg() : { completo: false, total: null, categoria: '' };
         return {
             common_visit: {
                 visit_id: currentFollowupVisit.visit_id, cip: fv('fhSegCip'), servicio: fv('fhSegServicio'),
                 patologia: fv('fhSegPatologia'), fecha: fv('fhSegFecha'), profesional: (byId('currentProfessional') || {}).textContent || '',
                 generated_at: currentFollowupVisit.created_at,
-                proms_selection: fv('fhSegProms'), dlqi: promsEnabled && dlqiAnswered ? getDLQITotal() : '',
+                proms_selection: fv('fhSegProms'),
+                dlqi: promsArea === 'dermatologia' && promsEnabled && dlqiAnswered ? getDLQITotal() : '',
                 eva_dolor: promsEnabled && followupRecordedControlFlag(recordedProms, 'fhSegEvaDolorRange') ? getEVADolor() : '',
-                eva_prurito: promsEnabled && followupRecordedControlFlag(recordedProms, 'fhSegEvaPruritoRange') ? getEVAPrurito() : ''
+                eva_prurito: promsArea === 'dermatologia' && promsEnabled && followupRecordedControlFlag(recordedProms, 'fhSegEvaPruritoRange') ? getEVAPrurito() : '',
+                eva_global: reumaProms && followupRecordedControlFlag(recordedProms, 'fhSegEvaGlobalRange') ? getEVAGlobal() : '',
+                rapid3_total: rapid3.completo ? rapid3.total.toFixed(1) : '',
+                rapid3_categoria: rapid3.completo ? rapid3.categoria : ''
             },
             evaluated_lines: evaluated,
             dispensed_lines: evaluated.filter(function (item) { return item.dispensed; }),
@@ -4970,11 +5100,28 @@
         }
         lines.push('');
         lines.push('--- PROMs de la visita ---');
-        lines.push('PROMs seguimiento: ' + textOrDash(model.common_visit.proms_selection));
-        lines.push('DLQI total: ' + textOrDash(model.common_visit.dlqi));
+        var promsSelectEl = document.getElementById('fhSegProms');
+        var promsOption = promsSelectEl && promsSelectEl.options ? promsSelectEl.options[promsSelectEl.selectedIndex] : null;
+        var promsVisibleLabel = promsOption ? String(promsOption.textContent || promsOption.text || '').trim() : '';
+        lines.push('PROMs seguimiento: ' + textOrDash(promsVisibleLabel));
         var recordedControls = currentFollowupVisit && currentFollowupVisit.recorded_controls;
-        lines.push('EVA Dolor: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaDolorRange') ? textOrDash(model.common_visit.eva_dolor) : 'sin registrar'));
-        lines.push('EVA Prurito: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaPruritoRange') ? textOrDash(model.common_visit.eva_prurito) : 'sin registrar'));
+        var promsAreaTxt = areaPromsSegExport();
+        if (promsAreaTxt === 'sin_definir') {
+            // #1108: servicio sin PROMs definidos; no se listan instrumentos.
+        } else if (promsAreaTxt === 'reumatologia') {
+            var rapidSeg = rapid3FromCurrentSeg();
+            if (rapidSeg.completo) {
+                lines.push('RAPID3 total: ' + rapidSeg.total.toFixed(1) + '/30 (' + rapidSeg.categoria + ')');
+            } else {
+                lines.push('RAPID3: incompleto');
+            }
+            lines.push('EVA Dolor: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaDolorRange') ? textOrDash(model.common_visit.eva_dolor) : 'sin registrar'));
+            lines.push('EVA Global: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaGlobalRange') ? textOrDash(model.common_visit.eva_global) : 'sin registrar'));
+        } else {
+            lines.push('DLQI total: ' + textOrDash(model.common_visit.dlqi));
+            lines.push('EVA Dolor: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaDolorRange') ? textOrDash(model.common_visit.eva_dolor) : 'sin registrar'));
+            lines.push('EVA Prurito: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaPruritoRange') ? textOrDash(model.common_visit.eva_prurito) : 'sin registrar'));
+        }
         lines.push('');
         lines.push('=== FIN DEL INFORME ===');
         lines.push('Generado por: Hub Clínico Badajoz — Demo Farmacia v0.2');
@@ -5461,6 +5608,26 @@
 
     function followupPromsFromVisit(recorded) {
         var proms = [];
+        var area = areaPromsSegExport();
+        if (area === 'sin_definir') return proms;
+        if (area === 'reumatologia') {
+            var P = window.FarmaciaPromsServicio;
+            var mdhaqAnswers = P && typeof P.leerMdhaq === 'function' ? P.leerMdhaq('fhSeg') : [];
+            var rapid = rapid3FromCurrentSeg();
+            if (rapid.completo) {
+                proms.push({
+                    instrument: 'RAPID3', value: rapid.total, complete: true,
+                    answeredCount: 10, answers: mdhaqAnswers
+                });
+            }
+            if (followupRecordedControlFlag(recorded, 'fhSegEvaDolorRange')) {
+                proms.push({ instrument: 'EVA_DOLOR', value: Number(fv('fhSegEvaDolorRange')), complete: true, answeredCount: 1, answers: null });
+            }
+            if (followupRecordedControlFlag(recorded, 'fhSegEvaGlobalRange')) {
+                proms.push({ instrument: 'EVA_GLOBAL', value: Number(fv('fhSegEvaGlobalRange')), complete: true, answeredCount: 1, answers: null });
+            }
+            return proms;
+        }
         var answers = [];
         var dlqiTotal = 0;
         DLQI_QUESTIONS.forEach(function (question) {
@@ -5769,6 +5936,9 @@
         buildFollowupExcelRows: buildFollowupExcelRows,
         buildFollowupCsv: buildFollowupCsv,
         buildSegLines: buildSegLines,
+        buildFollowupPromsV2: function () {
+            return followupPromsFromVisit(currentFollowupVisit && currentFollowupVisit.recorded_controls || {});
+        },
         buildFollowupV2Input: buildFollowupV2Input,
         buildFollowupV2Projection: buildFollowupV2Projection,
         getFollowupV2TechnicalContext: getFollowupV2TechnicalContext,
@@ -5868,6 +6038,7 @@
             });
         });
         renderDLQI();
+        setupPromsServicioSeg();
         setupEVASliders();
         setupPromsToggle();
         renderFollowupOtherDrugs();

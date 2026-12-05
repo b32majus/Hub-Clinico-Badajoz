@@ -53,7 +53,7 @@
  // Line content of a follow-up line: everything in LINE_FIELDS that is not a
  // line snapshot, sliced from the published order so it cannot drift.
  var LINE_CONTENT_FIELDS=LINE_FIELDS.slice(LINE_FIELDS.indexOf('dispensation_status'));
- var PROM_INSTRUMENTS=['DLQI','EVA_DOLOR','EVA_PRURITO'];
+ var PROM_INSTRUMENTS=['DLQI','EVA_DOLOR','EVA_PRURITO','RAPID3','EVA_GLOBAL'];
  // Published V2 follow-up adapter semantics, expressed over the typed columns.
  var LINE_ROLES=['principal','additional'];
  var PLACEHOLDERS=['—','no informado'];
@@ -144,7 +144,7 @@
    value.forEach(function(entry){
      if(!plain(entry))error('INVALID_PROMS','Each PROMS record must be an explicit record');
      if(PROM_INSTRUMENTS.indexOf(entry.instrument)===-1)
-       error('INVALID_PROMS','PROMS instrument must be DLQI, EVA_DOLOR or EVA_PRURITO');
+       error('INVALID_PROMS','PROMS instrument must be DLQI, EVA_DOLOR, EVA_PRURITO, RAPID3 or EVA_GLOBAL');
      if(seen[entry.instrument])error('INVALID_PROMS','A PROMS instrument cannot repeat');
      seen[entry.instrument]=true;
      if(typeof entry.value!=='number'||!Number.isFinite(entry.value))
