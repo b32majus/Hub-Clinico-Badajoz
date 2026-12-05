@@ -495,7 +495,7 @@ try {
   assert.match(await page.locator('#fhSegLineCards [data-line-id="line-raw-b-1"]').innerText(), /Principal · Activo/);
   assert.match(await page.locator('#fhSegLineCards [data-line-id="line-raw-b-2"]').innerText(), /Relación no registrada · No registrado/);
   assert.equal(await page.locator('#fhSegLineCards [data-line-id="line-raw-b-2"] input').isDisabled(), true);
-  await page.locator('#fhSegProms').selectOption({ label: 'Sí, recoger DLQI + EVA dolor/prurito' });
+  await page.locator('#fhSegProms').selectOption('Sí, recoger DLQI + EVA dolor/prurito'); // #1108: texto visible «Sí», valor intacto
   assert.equal(await page.locator('#fhSegPromsExpanded').isVisible(), true);
   await page.locator('#fhSegDlqiQ1V3').check();
   assert.equal((await page.locator('#fhSegDlqiTotal').textContent()).trim(), '3');

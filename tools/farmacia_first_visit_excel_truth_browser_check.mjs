@@ -163,8 +163,9 @@ try {
   assert.equal(await page.locator('#fhPvTratamientoGrid').textContent(), '', 'derived treatment summary is clean in manual mode');
 
   const expected = {
-    service: 'Reumatología',
-    pathology: 'Artritis Reumatoide (AR)',
+    // #1108: el DLQI es PROM de Dermatología (en Reumatología se recoge RAPID3).
+    service: 'Dermatología',
+    pathology: 'Psoriasis',
     date: '2026-07-15',
     treatment: 'Fármaco sintético FV-901',
     dose: '125 mg sintéticos',
@@ -208,7 +209,7 @@ try {
   assert.equal(firstExport.rowObject.dlqi, expectedDlqi);
   assert.equal(firstExport.rowObject.eva_dolor, expected.eva);
   assert.equal(firstExport.rowObject.observaciones_seguimiento, expected.notes);
-  assert.equal(firstExport.options.sheetName, '02_REUMA', 'visible Reumatología service maps to its expected sheet');
+  assert.equal(firstExport.options.sheetName, '01_DERMA', 'visible Dermatología service maps to its expected sheet');
 
   const zeroAnswers = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [index + 1, 0]));
   await answerDlqi(page, zeroAnswers);

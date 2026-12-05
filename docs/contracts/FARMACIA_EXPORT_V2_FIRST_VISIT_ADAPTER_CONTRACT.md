@@ -44,9 +44,9 @@ Inducción y estado de recogida PROM normalizan `Sí/yes`, `No/no`, `not_recorde
 
 ### `proms`
 
-Es `null` o un array. Estado `yes` exige al menos un PROM; cualquier otro estado exige `null`. Instrumentos permitidos: `DLQI`, `EVA_DOLOR` y `EVA_PRURITO`.
+Es `null` o un array. Estado `yes` exige al menos un PROM; cualquier otro estado exige `null`. Instrumentos permitidos: `DLQI`, `EVA_DOLOR` y `EVA_PRURITO` (Dermatología); `RAPID3`, `EVA_DOLOR` y `EVA_GLOBAL` (Reumatología, #1108). Otros servicios no tienen PROMs. El núcleo del libro (`proms_json`) admite la misma lista.
 
-Cada PROM contiene exactamente `instrument`, `value`, `complete`, `answeredCount` y `answers`. Los números deben ser finitos. DLQI exige al menos una respuesta explícita `{ item, score, response }`: `answers=[]`/`answeredCount=0` no constituye una medición. Se conservan la parcialidad y un total cero cuando procede de una o más respuestas explícitas con puntuación cero. EVA usa `answers=null` y solo existe si hubo interacción explícita; por ello un `0` tocado es distinto de un slider visual no tocado. Se rechazan placeholders.
+Cada PROM contiene exactamente `instrument`, `value`, `complete`, `answeredCount` y `answers`. Los números deben ser finitos. DLQI exige al menos una respuesta explícita `{ item, score, response }`: `answers=[]`/`answeredCount=0` no constituye una medición. Se conservan la parcialidad y un total cero cuando procede de una o más respuestas explícitas con puntuación cero. EVA usa `answers=null` y solo existe si hubo interacción explícita; por ello un `0` tocado es distinto de un slider visual no tocado. `EVA_GLOBAL` sigue las reglas de EVA. `RAPID3` solo existe completo: `answers` con exactamente 10 respuestas cerradas `{ item, score }` (items `a`–`j` del MDHAQ sin repetir, `score` entero 0–3), `answeredCount=10`, `complete=true` y `value` entre 0 y 30 (errores `INVALID_RAPID3_ANSWERS` / `INVALID_RAPID3_VALUE`); el valor lo calcula `calcularRAPID3` de `modules/scoreCalculators.js`. Se rechazan placeholders.
 
 ### `lines`
 
