@@ -611,6 +611,15 @@ function categorizeScore(valor, scoreType) {
                 categoria = 'severe'; color = 'var(--nx-color-error)'; label = 'Severo';
             }
             break;
+        case 'basfi':
+            if (valor < cutoffs.good) {
+                categoria = 'good'; color = 'var(--nx-color-ok)'; label = 'Buena funcionalidad';
+            } else if (valor <= cutoffs.moderate) {
+                categoria = 'moderate'; color = 'var(--nx-color-aviso)'; label = 'Funcionalidad moderada';
+            } else {
+                categoria = 'poor'; color = 'var(--nx-color-error)'; label = 'Funcionalidad limitada';
+            }
+            break;
         case 'lei':
             if (valor <= 1) {
                 categoria = 'remission'; color = 'var(--nx-color-ok)'; label = 'Sin Entesitis';

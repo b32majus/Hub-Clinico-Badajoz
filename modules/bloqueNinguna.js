@@ -23,6 +23,7 @@
             delete el.dataset.ninguna;
         }
         if (boton) boton.setAttribute('aria-pressed', activo ? 'true' : 'false');
+        el.dispatchEvent(new CustomEvent('nx-bloque-ninguna', { bubbles: true }));
     }
 
     function vaciar(el) {

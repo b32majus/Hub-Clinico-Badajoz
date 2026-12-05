@@ -226,7 +226,7 @@ if (baseSrc) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules/hubTools.js'), 'utf8'), fresh, { filename: 'hubTools.js' });
   vm.runInContext(baseSrc, fresh, { filename: 'exportManager.base.js' });
   const BASE = fresh.HubTools.export;
-  const PERMITIDAS = new Set([106, ...range(107, 127), 127, 129, 131, ...range(133, 143), ...range(179, 185), 204, ...range(288, 302), ...range(315, 322), 366]); // 366: #1062 2c, SLEDAI antiguo vacío por decisión de Sil
+  const PERMITIDAS = new Set([106, ...range(107, 127), 127, 129, 131, ...range(133, 143), ...range(179, 185), 204, ...range(288, 302), ...range(315, 322), 366, ...range(403, 427)]); // 366: #1062 2c, SLEDAI antiguo vacío por decisión de Sil; 403-426: ítems SLEDAI-2K, NO solo si el bloque está contestado (#1083)
   for (const j of CORPUS.journeys.filter((x) => ['ar', 'les', 'sjogren'].includes(x.pathology))) {
     const a = gen(BASE, j.pathology, j.tipoVisita, j.datos);
     const b = gen(EX, j.pathology, j.tipoVisita, j.datos);

@@ -65,10 +65,10 @@ Cabeceras base históricas de referencia:
 35. Bloque APs/DAPSA en columnas 492-497: `DAPSA_Result`, `DAPSA_NAD68`, `DAPSA_NAT66`, `DAPSA_EVA_Dolor_Paciente`, `DAPSA_EVA_Global_Paciente`, `DAPSA_PCR`. En hojas no APs exporta `NA`.
 36. Pauta de las líneas de tratamiento en columnas 498-533 (#919): por grupo (`Trat_Sistemico`, `Trat_FAME`, `Trat_Biologico`, `Cambio_Sistemico`, `Cambio_FAME`, `Cambio_Biologico`) y hueco 1-3, `<grupo>_Pauta_<n>` (código del catálogo común `scripts/farmacia_pautas_catalog.js`) y `<grupo>_Pauta_Otro_<n>` (texto libre solo si la pauta es `OTRO`). Sin unidad ni vía. Vacío = no consta.
 37. Recuento de criterios MDA en la columna 534 (#942): `MDA_Criterios_Cumplidos`, `0-7` en APs con veredicto definitivo, vacío si pendiente, `NA` en hojas no APs. `MDA_Cumple` (193): `SI`/`NO`/vacío (pendiente o no aplica).
-38. Columnas 535-579 (#1062 tramo 2c): criterios ASAS/CASPAR sueltos, ayudas HAQ, psoriasis tópica y fototerapia, `PCR_Unidad`, `Flexion_Cervical`, `Apofisalgia`, `Hallazgos_Piel_Ojos`, `Otras_Exploraciones`, `Dolor_Periferico_Descripcion`, `DAPSA_Categoria`, estados prebiológicos de analítica y medicina preventiva, `Comorbilidad_Hidradenitis`, `Comorbilidad_Esteatosis` y «Sin cambios» de Seguimiento. Ausente = vacío. Orden exacto en `docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md` §3.7. La columna 366 (SLEDAI antiguo) sale vacía.
+38. Columnas 535-579 (#1062 tramo 2c): criterios ASAS/CASPAR sueltos, ayudas HAQ, psoriasis tópica y fototerapia, `PCR_Unidad`, `Flexion_Cervical`, `Apofisalgia`, `Hallazgos_Piel_Ojos`, `Otras_Exploraciones`, `Dolor_Periferico_Descripcion`, `DAPSA_Categoria`, estados prebiológicos de analítica y medicina preventiva, `Comorbilidad_Hidradenitis`, `Comorbilidad_Esteatosis` y «Sin cambios» de Seguimiento. Ausente = vacío. Orden exacto en `docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md` §3.7. La columna 366 (SLEDAI antiguo) sale vacía. Los ítems SLEDAI (403-426) y `SLEDAI_2K` siguen la regla de §3: `SI` marcado, `NO` solo si el bloque está contestado y `ND` si no; «Sin actividad» da un 0 real y sin contestar queda vacío.
 39. Columna 580 (#1034): `Codigo_CIE10`, codigo CIE-10-ES fijo del diagnostico principal (AR M06.9, APs L40.50, EspA M45.9 pendiente de confirmar, LES M32.9, Sjogren M35.00); vacio sin diagnostico, nunca inferido.
 40. Columna 581 (#1074): `Fecha_Nacimiento` (`AAAA-MM-DD`, como `Fecha_Visita`); vacia si no se rellena.
-41. Columnas 582-592 (#1075): `BASFI_P1`..`BASFI_P10` (0-10) y `BASFI_Result` (media de los 10, 1 decimal; vacio si falta algun item; solo EspA).
+41. Columnas 582-592 (#1075): `BASFI_P1`..`BASFI_P10` (0-10) y `BASFI_Result` (media de los 10, 1 decimal; vacio si falta algun item; solo EspA). Un 0 real se exporta como 0. La categoria junto al resultado es solo de pantalla (<4 «Buena funcionalidad», 4-6 «Funcionalidad moderada», >6 «Funcionalidad limitada»); el Excel sigue en 592 columnas.
 
 > **Nota de compatibilidad**: Las hojas ESPA/APS/AR existentes usan `ID_Paciente` en lugar de `CIP`. El loader normaliza ambos campos mediante `HubTools.normalizer.getPatientCIP()`.
 
@@ -83,6 +83,8 @@ Cabeceras base históricas de referencia:
 | `ND` | No determinado / no interrogado / no analizado |
 | `NA` | No aplica por patología o tipo de visita |
 | `""` (vacío) | Texto libre sin dato |
+
+**Vacío ≠ 0 en los índices de Reuma (#1083).** HAQ, MDHAQ, ESSDAI (Primera visita) y los cuatro criterios ACR/EULAR arrancan con la opción «—» vacía; ACR/EULAR solo da total con los cuatro criterios elegidos (un 0 elegido sí es dato). SLEDAI-2K: «Sin actividad» da un 0 real; sin contestar, vacío. Ítems SLEDAI (columnas 403-426): `SI` marcado, `NO` no marcado solo si el bloque está contestado (alguna casilla o «Sin actividad»), `ND` si no está contestado. En la nota TXT, los índices de actividad y las EVA salen aunque valgan 0; el vacío no sale (LEI, ASAS, CASPAR, antropometría, PCR/VSG y prednisona no cambian).
 
 ---
 
