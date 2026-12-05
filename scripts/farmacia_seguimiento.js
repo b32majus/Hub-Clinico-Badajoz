@@ -111,6 +111,30 @@
         return value === null || value === undefined || String(value).trim() === '' ? '—' : String(value).trim();
     }
 
+    /* Texto visible para los valores internos de la visita (#1099). El texto
+       JARA muestra lo que se ve en pantalla; un valor no conocido se deja tal
+       cual para no inventar etiquetas. */
+    var FOLLOWUP_VISIBLE_LABELS = {
+        sin_cambios: 'Sin cambios',
+        optimizacion: 'Optimización',
+        suspension: 'Suspensión',
+        no_consta: 'No consta',
+        no: 'No',
+        si: 'Sí',
+        en_seguimiento: 'En seguimiento',
+        reduccion_dosis: 'Reducción de dosis',
+        cambio_farmaco: 'Cambio de fármaco',
+        tratamiento_sintomatico: 'Tratamiento sintomático',
+        suspension_temporal: 'Suspensión temporal',
+        otro: 'Otro'
+    };
+
+    function followupVisibleValue(value) {
+        if (value === null || value === undefined) return value;
+        var token = String(value).trim();
+        return Object.prototype.hasOwnProperty.call(FOLLOWUP_VISIBLE_LABELS, token) ? FOLLOWUP_VISIBLE_LABELS[token] : value;
+    }
+
     function createElement(tag, className, text) {
         var el = document.createElement(tag);
         if (className) el.className = className;
@@ -4862,7 +4886,7 @@
             lines.push('Dosis: ' + textOrDash(therapeutic.dosis));
             lines.push('Vía: ' + textOrDash(item.line.via));
             lines.push('Pauta: ' + textOrDash(therapeutic.pauta_label + (therapeutic.pauta_otro_texto ? ' · ' + therapeutic.pauta_otro_texto : '')));
-            lines.push('Movimiento terapéutico: ' + textOrDash(lineControl(item, 'fhSegTipoRelacionTerapia')));
+            lines.push('Movimiento terapéutico: ' + textOrDash(followupVisibleValue(lineControl(item, 'fhSegTipoRelacionTerapia'))));
             lines.push('Optimización: ' + textOrDash(lineControl(item, 'fhSegOptimiza')));
             lines.push('Motivo optimización: ' + textOrDash(therapeutic.motivo_optimizacion));
             lines.push('Suspensión: ' + textOrDash(lineControl(item, 'fhSegSuspension')));
@@ -4884,7 +4908,7 @@
                evaluaciones G0 en edición no se exportan como resultado. */
             var projection = buildEaManualProjection();
             var causalityOutputs = eaCausalityOutputs('');
-            lines.push('- Presencia declarada en el acto: ' + textOrDash(model.adverse_event.present));
+            lines.push('- Presencia declarada en el acto: ' + textOrDash(followupVisibleValue(model.adverse_event.present)));
             lines.push('- EA incorporados en esta visita: ' + incorporatedEa.length);
             incorporatedEa.forEach(function (event, index) {
                 var scopeLabels = [];
@@ -4927,10 +4951,10 @@
                 lines.push('');
             });
         } else {
-            lines.push('- Efecto adverso desde última visita: ' + textOrDash(model.adverse_event.present));
+            lines.push('- Efecto adverso desde última visita: ' + textOrDash(followupVisibleValue(model.adverse_event.present)));
             lines.push('- Gravedad: ' + textOrDash(model.adverse_event.severity));
-            lines.push('- Resuelto: ' + textOrDash(model.adverse_event.resolved));
-            lines.push('- Acción: ' + textOrDash(model.adverse_event.corrected));
+            lines.push('- Resuelto: ' + textOrDash(followupVisibleValue(model.adverse_event.resolved)));
+            lines.push('- Acción: ' + textOrDash(followupVisibleValue(model.adverse_event.corrected)));
             lines.push('- Observaciones: ' + textOrDash(model.adverse_event.observations));
             model.causalities.forEach(function (item) {
                 lines.push('Causalidad ' + item.suspect_id + ' (' + item.suspect_label + '): ' + (item.evaluated ? 'Naranjo ' + item.naranjo_score + ' · ' + item.naranjo_category + ' | Karch ' + item.karch_category + ' | Final ' + item.final_assessment : 'No evaluada'));
@@ -4940,8 +4964,9 @@
         lines.push('--- PROMs de la visita ---');
         lines.push('PROMs seguimiento: ' + textOrDash(model.common_visit.proms_selection));
         lines.push('DLQI total: ' + textOrDash(model.common_visit.dlqi));
-        lines.push('EVA Dolor: ' + textOrDash(model.common_visit.eva_dolor));
-        lines.push('EVA Prurito: ' + textOrDash(model.common_visit.eva_prurito));
+        var recordedControls = currentFollowupVisit && currentFollowupVisit.recorded_controls;
+        lines.push('EVA Dolor: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaDolorRange') ? textOrDash(model.common_visit.eva_dolor) : 'sin registrar'));
+        lines.push('EVA Prurito: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaPruritoRange') ? textOrDash(model.common_visit.eva_prurito) : 'sin registrar'));
         lines.push('');
         lines.push('=== FIN DEL INFORME ===');
         lines.push('Generado por: Hub Clínico Badajoz — Demo Farmacia v0.2');
