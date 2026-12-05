@@ -206,7 +206,7 @@
     }
 
     // Tipos de movimiento terapéutico (claves internas) → texto en español.
-    var MOVIMIENTO_ES = { sin_cambios: 'Sin cambios', optimizacion: 'Optimización', optimizacion_intervalo: 'Optimización de intervalo', tratamiento_anadido: 'Tratamiento añadido', cambio_terapeutico: 'Cambio terapéutico', cambio_farmaco: 'Cambio de fármaco', dose_change: 'Cambio de dosis', schedule_change: 'Cambio de pauta', dose_and_schedule_change: 'Cambio de dosis y pauta', other: 'Otro', suspension: 'Suspensión', revision_linea: 'Revisión de línea', no_aplica: 'No aplica' };
+    var MOVIMIENTO_ES = { sin_cambios: 'Sin cambios', optimizacion: 'Optimización', optimizacion_intervalo: 'Optimización de intervalo', tratamiento_anadido: 'Tratamiento añadido', cambio_terapeutico: 'Cambio terapéutico', cambio_farmaco: 'Cambio de fármaco', dose_change: 'Cambio de dosis', schedule_change: 'Cambio de pauta', dose_and_schedule_change: 'Cambio de dosis y pauta', other: 'Otro', suspension: 'Suspensión', no_aplica: 'No aplica' };
     function movementLabel(type) {
         if (MOVIMIENTO_ES[type]) return MOVIMIENTO_ES[type];
         var texto = String(type || '').replace(/_/g, ' ');

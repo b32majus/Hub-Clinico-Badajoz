@@ -50,7 +50,7 @@
 
     var TIPO_RELACION_VALUES = ["principal", "validado", "adicional", "concomitante", "historico", "exposicion", "sospechoso_ea"];
     var ESTADO_LINEA_VALUES = ["propuesto", "validado", "activo", "añadido", "suspendido", "historico", "finalizado", "no_aplica"];
-    var TIPO_MOVIMIENTO_VALUES = ["sin_cambios", "optimizacion", "tratamiento_anadido", "cambio_terapeutico", "suspension", "revision_linea", "no_aplica"];
+    var TIPO_MOVIMIENTO_VALUES = ["sin_cambios", "optimizacion", "tratamiento_anadido", "cambio_terapeutico", "suspension", "no_aplica"];
     var FASE_VALUES = ["induccion", "mantenimiento", "segun_fase", "no_aplica", "desconocida"];
     var FUENTE_VALUES = ["demo", "excel", "cima", "local_especial", "validacion", "primera_visita", "seguimiento", "dashboard_adapter"];
     var SOURCE_TYPE_VALUES = ["CIMA", "LOCAL", "LOCAL_PENDIENTE_DEMO", "DEMO", "EXCEL", "MANUAL"];

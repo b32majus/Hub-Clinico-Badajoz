@@ -2,8 +2,8 @@
 // tools/farmacia_dlqi_revision_linea_check.mjs
 // Decisiones de Sil 08-11: (1) DLQI con la misma redacción en Quick View y
 // dashboards (11–20 «Efecto grave», 21–30 «Efecto muy grave»);
-// (2) «Revisión de línea» fuera del desplegable de Seguimiento (los datos
-// antiguos con ese valor se siguen leyendo).
+// (2) «Revisión de línea» fuera del desplegable de Seguimiento.
+// Sil 05-12 (#1038): fuera DEL TODO (Seguimiento, Estadísticas, lector y Excel).
 
 import fs from 'fs';
 import path from 'path';
@@ -47,9 +47,11 @@ const values = [...select.matchAll(/value="([^"]*)"/g)].map((m) => m[1]);
 check('Seguimiento: desplegable = sin_cambios, optimizacion, suspension', JSON.stringify(values) === JSON.stringify(['sin_cambios', 'optimizacion', 'suspension']));
 check('Seguimiento: sin el texto «Revisión de línea» en el HTML', !html.includes('Revisión de línea'));
 
-// 4. Datos antiguos: el valor sigue reconocido al leer/exportar
-check('Lector: revision_linea sigue en TIPO_MOVIMIENTO_VALUES', /TIPO_MOVIMIENTO_VALUES\s*=\s*\[[^\]]*"revision_linea"/.test(read('scripts', 'farmacia_tratamiento_common.js')));
-check('Exportador: revision_linea sigue mapeado', read('scripts', 'farmacia_seguimiento.js').includes("relation === 'revision_linea'"));
+// 4. #1038 (Sil 05-12): ni rastro en el código de Farmacia
+['farmacia_tratamiento_common.js', 'farmacia_seguimiento.js', 'farmacia_estadisticas.js'].forEach((f) => {
+  const src = read('scripts', f);
+  check(`${f}: sin revision_linea ni «Revisión de línea»`, !src.includes('revision_linea') && !/Revisi[oó]n de l[ií]nea/i.test(src));
+});
 
 if (failed) {
   console.error(`\n${failed} comprobación(es) fallida(s)`);
