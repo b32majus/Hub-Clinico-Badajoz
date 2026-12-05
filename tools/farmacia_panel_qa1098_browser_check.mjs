@@ -120,6 +120,43 @@ try {
         });
         assert.ok(/completa/i.test(text) && /vacunación pendiente/i.test(text), text);
     });
+    await test('FH-002 (sin visitas): la actividad clínica enseña IHS4 y Hurley de la solicitud, marcados como tal', async () => {
+        await open('CIP-DEMO-FH-002');
+        const text = await page.locator('#clinicalActivityContainer').innerText();
+        assert.ok(!/Sin datos de actividad/.test(text), 'sigue diciendo «Sin datos»: ' + text.slice(0, 120));
+        assert.ok(/IHS4/.test(text) && /\b12\b/.test(text), 'falta IHS4 12: ' + text.slice(0, 160));
+        assert.ok(/hurley/i.test(text) && /III/.test(text), 'falta Hurley III: ' + text.slice(0, 160));
+        assert.ok(/solicitud/i.test(text), 'no dice que el dato viene de la solicitud: ' + text.slice(0, 160));
+    });
+    await test('FH-001 (con visitas) mantiene su actividad de las visitas, sin la marca de solicitud', async () => {
+        await open('CIP-DEMO-FH-001');
+        const text = await page.locator('#clinicalActivityContainer').innerText();
+        assert.ok(/IHS4/.test(text) && !/solicitud/i.test(text), text.slice(0, 160));
+    });
+    await test('FH-004 (Reumatología) abre en Validación el bloque de Reuma, no el de Dermatología', async () => {
+        await page.goto(base + 'farmacia_validacion.html?cip=CIP-DEMO-FH-004', { waitUntil: 'load' });
+        await page.waitForTimeout(2500);
+        assert.equal(await page.locator('#formReuma').isVisible(), true, '#formReuma oculto');
+        assert.equal(await page.locator('#formDerma').isVisible(), false, '#formDerma visible');
+    });
+    await test('FH-002 (Dermatología) sigue abriendo en Validación el bloque de Dermatología', async () => {
+        await page.goto(base + 'farmacia_validacion.html?cip=CIP-DEMO-FH-002', { waitUntil: 'load' });
+        await page.waitForTimeout(2500);
+        assert.equal(await page.locator('#formDerma').isVisible(), true, '#formDerma oculto');
+    });
+    await test('leyenda del gráfico: HAQ como variable clínica y como PROM no repite el mismo nombre', async () => {
+        await open('CIP-DEMO-FH-004');
+        const opciones = await page.evaluate(() => ['clinical-var-select', 'prom-select'].map((id) => Array.from(document.getElementById(id).options).map((o) => o.value)));
+        assert.ok(opciones[0].includes('haq') && opciones[1].includes('haq'), 'HAQ no está en los dos desplegables: ' + JSON.stringify(opciones));
+        await page.selectOption('#clinical-var-select', 'haq');
+        await page.selectOption('#prom-select', 'haq');
+        await page.waitForTimeout(500);
+        const items = await page.locator('.longitudinal-axis-legend__item').allInnerTexts();
+        assert.equal(items.length, 2, 'esperaba dos elementos de leyenda: ' + JSON.stringify(items));
+        const nombres = items.map((t) => t.replace(/\(eje.*$/, '').trim());
+        assert.notEqual(nombres[0], nombres[1], 'la leyenda repite el nombre: ' + JSON.stringify(items));
+        assert.ok(/actividad/i.test(items[0]) && /PROM|cuestionario/i.test(items[1]), 'no distingue la fuente: ' + JSON.stringify(items));
+    });
     await test('sin errores de consola', async () => {
         assert.deepEqual(consoleErrors, []);
     });
