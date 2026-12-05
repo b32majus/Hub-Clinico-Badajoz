@@ -36,7 +36,8 @@ const HISTORICAL_EXPORT_COLUMN_COUNT = 321;
 // Issue #919 (tramo 2 buscador común): 36 columnas de pauta al final
 // Issue #942: + 1 columna MDA_Criterios_Cumplidos al final (220 + 277 + 36 + 1 = 534).
 // Issue #1062 (tramo 2c): + 45 columnas de captura al final (220 + 277 + 36 + 1 + 45 = 579).
-const FINAL_V2_EXPORT_COLUMN_COUNT = 579;
+// Issue #1034: + 1 columna Codigo_CIE10 al final (579 + 1 = 580).
+const FINAL_V2_EXPORT_COLUMN_COUNT = 580;
 
 const LEGACY_EXTENSION_HEADERS_221_321 = [
     'Trat_Sistemico_2', 'Trat_Sistemico_Dosis_2', 'Trat_Sistemico_3', 'Trat_Sistemico_Dosis_3',
@@ -199,6 +200,10 @@ const CAPTURA_2C_HEADERS = [
     'Sin_Cambios_Manifestaciones', 'Sin_Cambios_Comorbilidades'
 ];
 
+// Issue #1034 (Sil 05-12): CIE-10-ES del diagnóstico principal, uno fijo por
+// diagnóstico; va la última (579 + 1 = 580).
+const CODIGO_CIE10_HEADERS = ['Codigo_CIE10'];
+
 // Cabeceras añadidas a las 220 columnas construidas inline por los generadores legacy.
 const FINAL_V2_EXPORT_HEADERS = [
     ...LEGACY_EXTENSION_HEADERS_221_321,
@@ -208,7 +213,8 @@ const FINAL_V2_EXPORT_HEADERS = [
     ...APS_DAPSA_V2_HEADERS,
     ...PAUTA_V2_HEADERS,
     ...MDA_RESEARCH_V2_HEADERS,
-    ...CAPTURA_2C_HEADERS
+    ...CAPTURA_2C_HEADERS,
+    ...CODIGO_CIE10_HEADERS
 ];
 
 const EXTRA_EXPORT_HEADERS = FINAL_V2_EXPORT_HEADERS;
@@ -754,6 +760,22 @@ function buildCaptura2cColumns(datos, pathology) {
     ];
 }
 
+// Issue #1034 (Sil 05-12): CIE-10-ES del diagnóstico principal desde la tabla
+// única de Farmacia. Sin tabla cargada, sin diagnóstico o sin fila → null;
+// nunca se infiere un código.
+function obtenerCodigoCie10Reuma(pathology) {
+    const tabla = typeof window !== 'undefined' ? window.FarmaciaCodigosPatologia : null;
+    if (!tabla || typeof tabla.buscar !== 'function') return null;
+    const codigos = tabla.buscar(pathology);
+    if (!codigos || !codigos.cie10) return null;
+    return { cie10: codigos.cie10, cie10Texto: codigos.cie10Texto || '' };
+}
+
+function buildCodigoCie10Columns(pathology) {
+    const codigos = obtenerCodigoCie10Reuma(pathology);
+    return [codigos ? codigos.cie10 : ''];
+}
+
 function buildExtendedColumns(datos, pathology) {
     const normalizedPathology = normalizePathologyExport(pathology, datos);
     const legacy = buildLegacyExtensionColumns(datos, normalizedPathology);
@@ -782,6 +804,13 @@ function buildExtendedColumns(datos, pathology) {
         console.warn('Export v2 invalido: bloque captura 2c esperaba ' + CAPTURA_2C_HEADERS.length + ' columnas y genero ' + captura2c.length);
     }
 
+    // El código sale del diagnóstico registrado en el formulario, no de la
+    // patología del generador: un valor desconocido no se codifica nunca.
+    const codigoCie10 = buildCodigoCie10Columns(datos.diagnosticoPrimario || datos.Diagnostico_Primario || '');
+    if (codigoCie10.length !== CODIGO_CIE10_HEADERS.length) {
+        console.warn('Export v2 invalido: bloque CIE-10 esperaba ' + CODIGO_CIE10_HEADERS.length + ' columnas y genero ' + codigoCie10.length);
+    }
+
     return [
         ...legacy,
         ...commonV2,
@@ -790,7 +819,8 @@ function buildExtendedColumns(datos, pathology) {
         ...apsDapsaV2,
         ...pautaV2,
         ...mdaResearchV2,
-        ...captura2c
+        ...captura2c,
+        ...codigoCie10
     ];
 }
 
@@ -1560,6 +1590,10 @@ function generarNotaClinica(datos) {
 
     addSection('DIAGNÓSTICO');
     add(`Diagnóstico primario: ${get(['diagnosticoPrimario', 'Diagnostico_Primario'], 'N/A')}`);
+    const codigoCie10 = obtenerCodigoCie10Reuma(pathology);
+    if (codigoCie10) {
+        add(`Código CIE-10: ${codigoCie10.cie10} (${codigoCie10.cie10Texto})`);
+    }
     addLine('Diagnóstico secundario', ['diagnosticoSecundario', 'Diagnostico_Secundario']);
     addLine('Fecha diagnóstico', ['fechaDiagnostico', 'Fecha_Diagnostico']);
     add('');
