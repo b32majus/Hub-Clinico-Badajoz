@@ -56,7 +56,7 @@
     <div>
         <p class="nx-cabecera__ruta">Farmacia Hospitalaria · Paciente</p>
         <h1 class="nx-cabecera__titulo" id="patientName">Paciente Demo</h1>
-        <p class="nx-cabecera__texto"><span id="patientDiagnosis">—</span> · <span id="patientService">—</span> · Última visita: <span id="patientLastVisit">—</span> · <span id="patientAge">—</span> años · <span id="patientGender">—</span></p>
+        <p class="nx-cabecera__texto"><span id="patientDiagnosis">—</span><span id="patientCie10" hidden> · CIE-10 <span id="patientCie10Codigo"></span></span> · <span id="patientService">—</span> · Última visita: <span id="patientLastVisit">—</span> · <span id="patientAge">—</span> años · <span id="patientGender">—</span></p>
     </div>
     <p class="nx-cabecera__estado"><span class="nx-etiqueta" id="patientIdBadge">—</span> <span class="nx-etiqueta" id="patientStatusBadge">—</span></p>
 </header>
@@ -124,6 +124,7 @@
             <script type="module" src="scripts/farmacia_patient_flow_runtime.js?v=20261125-cip"></script>
             <script src="modules/cargadorExcel.js?v=20261125-xl" defer></script>
             <script defer src="scripts/farmacia_modo.js"></script>
+            <script type="module" src="scripts/farmacia_codigos_patologia.js?v=20261205-cie10"></script>
             <script type="module" src="scripts/farmacia_common.js?v=20261205-ses"></script>
             <script type="module" src="scripts/farmacia_patient_read_contract_v2.js?v=20260806-patient-read-facade-r1"></script>
             <script type="module" src="scripts/farmacia_patient_read_facade_v2.js?v=20260806-patient-read-facade-r1"></script>
@@ -133,6 +134,6 @@
         <script type="module" src="modules/hubTools.js?v=20261125-xl"></script>
         <script type="module" src="modules/farmacia_ea_screen_model.js?v=20261029-ea-v1-demo"></script>
         <script type="module" src="modules/farmacia_ea_causality_detail.js?v=20261108-ea-causality-detail"></script>
-        <script type="module" src="scripts/farmacia_dashboard_paciente.js?v=20261125-cip"></script>
+        <script type="module" src="scripts/farmacia_dashboard_paciente.js?v=20261205-cie10"></script>
         </body>
         </html>

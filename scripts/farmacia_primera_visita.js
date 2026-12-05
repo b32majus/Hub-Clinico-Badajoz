@@ -318,14 +318,18 @@
         return treatment;
     }
 
-    /* #1079: pinta programa SES y CIE-10 de la patología elegida; vacío si
-       la patología no está en la tabla (nunca se infiere). */
+    /* #1079/#1100: pinta CIE-10 y programa SES de la patología elegida; vacío
+       si la patología no está en la tabla (nunca se infiere). */
     function paintPvCodigosPatologia() {
-        var el = document.getElementById('fhPvCodigosPatologia');
-        if (!el) return;
-        el.textContent = window.FarmaciaCodigosPatologia && typeof window.FarmaciaCodigosPatologia.textoCodigos === 'function'
-            ? window.FarmaciaCodigosPatologia.textoCodigos(fv('fhPvPatologia'))
-            : '';
+        var cie10 = document.getElementById('fhPvCie10');
+        var ses = document.getElementById('fhPvSes');
+        var ayuda = document.getElementById('fhPvCodigosPatologia');
+        var codigos = window.FarmaciaCodigosPatologia && typeof window.FarmaciaCodigosPatologia.camposCodigos === 'function'
+            ? window.FarmaciaCodigosPatologia.camposCodigos(fv('fhPvPatologia'))
+            : { cie10: '', ses: '', ayuda: '' };
+        if (cie10) cie10.value = codigos.cie10;
+        if (ses) ses.value = codigos.ses;
+        if (ayuda) ayuda.textContent = codigos.ayuda;
     }
 
     function applyContext(ctx) {

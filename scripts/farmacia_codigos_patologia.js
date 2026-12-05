@@ -37,12 +37,14 @@
             ses: 'SES_ESAN',
             cie10: 'M45.9',
             cie10Texto: 'Espondilitis anquilosante de localizaciones no especificadas de la columna vertebral',
+            pendiente: true,
             etiquetas: ['EspA radiográfica', 'espa']
         },
         {
             ses: 'SES_EANR',
             cie10: 'M46.80',
             cie10Texto: 'Otras espondilopatías inflamatorias especificadas, localización no especificada',
+            pendiente: true,
             etiquetas: ['EspA no radiográfica']
         },
         {
@@ -61,6 +63,7 @@
             ses: SIN_SES,
             cie10: 'M81.0',
             cie10Texto: 'Osteoporosis relacionada con la edad, sin fractura patológica actual',
+            pendiente: true,
             etiquetas: ['Osteoporosis']
         },
         {
@@ -85,6 +88,7 @@
             ses: 'SES_PSOR',
             cie10: 'L40.0',
             cie10Texto: 'Psoriasis vulgar',
+            pendiente: true,
             etiquetas: ['Psoriasis']
         },
         {
@@ -109,6 +113,7 @@
             ses: SIN_SES,
             cie10: 'L30.9',
             cie10Texto: 'Dermatitis, no especificada',
+            pendiente: true,
             etiquetas: ['Eczema crónico de manos']
         }
     ];
@@ -149,9 +154,24 @@
             codigos.cie10 + ' (' + codigos.cie10Texto + ')';
     }
 
+    /* #1100: campos de solo lectura junto a la patología.
+       { cie10, ses, ayuda }; sin patología, todo vacío. Fuera de la tabla,
+       «no consta» en ambos: ausente no es «no». */
+    function camposCodigos(texto) {
+        var clave = normalizar(texto);
+        if (!clave) return { cie10: '', ses: '', ayuda: '' };
+        var fila = INDICE[clave];
+        if (!fila) return { cie10: 'no consta', ses: 'no consta', ayuda: '' };
+        var ayuda = fila.cie10Texto + (fila.pendiente
+            ? '. Código pendiente de confirmar por la unidad de codificación.'
+            : '. Se asigna con la patología.');
+        return { cie10: fila.cie10, ses: fila.ses || 'no consta', ayuda: ayuda };
+    }
+
     window.FarmaciaCodigosPatologia = {
         TABLA: TABLA,
         buscar: buscar,
-        textoCodigos: textoCodigos
+        textoCodigos: textoCodigos,
+        camposCodigos: camposCodigos
     };
 })();
