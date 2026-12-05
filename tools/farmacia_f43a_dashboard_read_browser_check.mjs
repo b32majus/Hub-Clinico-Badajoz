@@ -128,21 +128,10 @@ async function dashboardScenario(label, query, expect) {
     }
 }
 
-// 1. Demo load without explicit cip: the dashboard renders the demo coexistence
-//    patient through the async read operation (status no_cip + demo fallback).
-await dashboardScenario('dashboard demo load without cip renders demo patient through the async read operation', '', {
-    patientName: 'Paciente Demo FH-001',
-    longitudinalStatus: 'Longitudinal cargado',
-    navHrefContainsCip: 'CIP-DEMO-FH-001',
-    supportedInteraction: async (page) => {
-        // Supported interaction: toggle the longitudinal legend.
-        const toggle = await page.$('#toggle-legend');
-        if (toggle) {
-            await toggle.click();
-            const label = await page.evaluate(() => (document.getElementById('toggle-legend') || {}).textContent || '');
-            assert.ok(['Ocultar leyenda', 'Ver leyenda'].indexOf(label) !== -1, `legend toggle label ${JSON.stringify(label)}`);
-        }
-    }
+// 1. Sin CIP y sin paciente en sesión (#1098): el panel NO carga FH-001 por su cuenta;
+//    muestra el estado «ningún paciente elegido».
+await dashboardScenario('dashboard sin cip ni paciente en sesión no carga ningún paciente demo', '', {
+    patientName: 'Ning\u00FAn paciente elegido'
 });
 
 // 2. Explicit cip resolves the same patient with explicit identity.
