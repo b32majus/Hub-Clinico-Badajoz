@@ -2295,6 +2295,10 @@ function notaSeccionActividadEspa(datos) {
     if (asdasEsr) indices.push(`ASDAS-VSG ${asdasEsr} (${notaCategoriaAsdas(notaGet(datos, ['asdasEsrResult']))})`);
     if (indices.length) lineas.push(`${indices.join(' · ')}.`);
 
+    // BASFI (#1075): vacío si falta algún ítem, así que un 0 aquí es real y se muestra.
+    const basfi = notaNumero(notaGet(datos, ['basfiResult']));
+    if (basfi) lineas.push(`BASFI ${basfi}.`);
+
     const eva = notaLineaEva(datos, false);
     if (eva) lineas.push(eva);
 

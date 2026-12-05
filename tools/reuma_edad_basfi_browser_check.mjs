@@ -210,6 +210,16 @@ async function visita(nombre, pagina) {
         assert.equal(r.aLen, 592);
         assert.deepEqual(r.a, ['1980-05-12', ...Array(11).fill('')]);
     });
+    await test(`${nombre}: nota TXT con la línea BASFI (EspA; 0 real sí sale; incompleto no)`, async () => {
+        const n = await page.evaluate((rec) => {
+            const d = window.HubTools.form[rec]();
+            const nota = (extra) => window.HubTools.export.generarNotaClinica({ ...d, diagnosticoPrimario: 'espa', ...extra });
+            return { lleno: nota({}), cero: nota({ basfiResult: '0.0' }), vacio: nota({ basfiResult: '' }) };
+        }, recolector);
+        assert.ok(n.lleno.includes('BASFI 5,5.'), 'falta BASFI 5,5 en la nota');
+        assert.ok(n.cero.includes('BASFI 0,0.'), 'un 0 real de BASFI debe salir');
+        assert.ok(!/BASFI \d/.test(n.vacio), 'BASFI incompleto no debe salir');
+    });
 }
 
 try {
