@@ -1,11 +1,35 @@
 #!/usr/bin/env node
 
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
-const BASE_URL = process.env.FH_WORKBOOK_BASE_URL || 'http://127.0.0.1:4174/';
+// Sin FH_WORKBOOK_BASE_URL el check sirve el propio worktree en un puerto libre (antes exigía un servidor en 4174).
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MIME = new Map([['.html', 'text/html; charset=utf-8'], ['.js', 'text/javascript; charset=utf-8'], ['.mjs', 'text/javascript; charset=utf-8'],
+  ['.css', 'text/css; charset=utf-8'], ['.json', 'application/json'], ['.svg', 'image/svg+xml'], ['.woff2', 'font/woff2'], ['.xlsx', 'application/octet-stream']]);
+let ownServer = null;
+async function resolveBaseUrl() {
+  if (process.env.FH_WORKBOOK_BASE_URL) return process.env.FH_WORKBOOK_BASE_URL;
+  ownServer = createServer((request, response) => {
+    const relative = decodeURIComponent(new URL(request.url || '/', 'http://127.0.0.1').pathname).replace(/^\/+/, '') || 'farmacia_index.html';
+    const file = path.resolve(ROOT, relative);
+    if (file !== ROOT && !file.startsWith(ROOT + path.sep)) return response.writeHead(403).end();
+    try {
+      if (!statSync(file).isFile()) throw new Error('not_file');
+      response.writeHead(200, { 'content-type': MIME.get(path.extname(file).toLowerCase()) || 'application/octet-stream', 'cache-control': 'no-store' });
+      createReadStream(file).pipe(response);
+    } catch {
+      response.writeHead(404).end('Not found');
+    }
+  });
+  await new Promise((resolve) => ownServer.listen(0, '127.0.0.1', resolve));
+  return `http://127.0.0.1:${ownServer.address().port}/`;
+}
+const BASE_URL = await resolveBaseUrl();
 
 function loadPlaywrightFromNpx() {
   for (const binDirectory of String(process.env.PATH || '').split(path.delimiter)) {
@@ -176,5 +200,6 @@ try {
   console.log('farmacia_evaluation_workbook_browser_check: PASSED');
   console.log('no normal UI/runtime workbook; explicit modules; 3 acts; 11 sheets; complete payload; real XLSX download; console/pageerror 0.');
 } finally {
+  if (ownServer) ownServer.close();
   await browser.close();
 }

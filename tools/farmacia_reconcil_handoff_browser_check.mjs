@@ -117,11 +117,13 @@ async function exportValidationRow(page, estadoValue) {
   return readClipboard(page);
 }
 
-function lastTsvColumn(tsv) {
+// Desde #1079 la fila WO8 sigue tras solicitud_id (códigos SES y CIE-10): se busca la columna por nombre.
+async function sidTsvColumn(page, tsv) {
   const line = String(tsv || '').split('\n').find(l => l.trim().length);
   if (!line) return null;
-  const cols = line.split('\t');
-  return cols[cols.length - 1];
+  const index = await page.evaluate(() => window.FarmaciaExportBoundary.columns().indexOf('solicitud_id'));
+  assert(index >= 0, 'la frontera publica la columna solicitud_id');
+  return line.split('\t')[index];
 }
 
 async function openRequestAndVerify(page, requestLabel, expectedSid) {
@@ -159,8 +161,8 @@ async function openRequestAndVerify(page, requestLabel, expectedSid) {
 
   // Exported FH row via supported button: last TSV column carries the request identity.
   const tsv = await exportValidationRow(page, 'pending');
-  const sidColumn = lastTsvColumn(tsv);
-  assert(sidColumn === expectedSid, `${requestLabel}: TSV exportado transporta la identidad exacta (última columna=${sidColumn})`);
+  const sidColumn = await sidTsvColumn(page, tsv);
+  assert(sidColumn === expectedSid, `${requestLabel}: TSV exportado transporta la identidad exacta (solicitud_id=${sidColumn})`);
   return { url, resolved, tsvColumn: sidColumn };
 }
 
@@ -212,6 +214,8 @@ try {
 
   // 4) Manual-origin control: validación without supported context resolves
   //    NO patient and the exported FH row carries an EMPTY solicitud_id.
+  // Desde #714 el paciente abierto se recuerda en sessionStorage: el control parte sin él.
+  await page.evaluate(() => sessionStorage.removeItem('promueve.fh.currentPatientPointer.v1'));
   await page.goto(BASE + 'farmacia_validacion.html', { waitUntil: 'load' });
   const manualOrigin = await page.inputValue('#fhOrigenEntrada');
   assert(manualOrigin === 'manual_farmacia', 'Origen manual reconocido sin contexto (control)');
@@ -222,8 +226,8 @@ try {
   await page.selectOption('#fhPatologiaManual', 'Psoriasis');
   await page.fill('#fhManualCip', 'CIP-SYN-HANDOFF-MANUAL');
   const manualTsv = await exportValidationRow(page, 'validated');
-  const manualSidColumn = lastTsvColumn(manualTsv);
-  assert(manualSidColumn === '', 'Origen manual de Farmacia exporta solicitud_id VACÍO (última columna sin identidad)');
+  const manualSidColumn = await sidTsvColumn(page, manualTsv);
+  assert(manualSidColumn === '', 'Origen manual de Farmacia exporta solicitud_id VACÍO (columna solicitud_id sin identidad)');
 
   await context.close();
 } finally {
