@@ -127,6 +127,16 @@ function calcularBASDAI(datos) {
     return formatFixed(basdai, 2);
 }
 
+function calcularBASFI(datos) {
+    const rawValues = [datos?.basfiP1, datos?.basfiP2, datos?.basfiP3, datos?.basfiP4, datos?.basfiP5, datos?.basfiP6, datos?.basfiP7, datos?.basfiP8, datos?.basfiP9, datos?.basfiP10];
+    if (!hasAllValues(rawValues)) return '';
+
+    const valores = rawValues.map((_, indice) => parseNumberInRange(datos['basfiP' + (indice + 1)], 0, 10));
+    if (!allFinite(valores)) return '';
+
+    return formatFixed(calculateMean(valores), 1);
+}
+
 function calcularASDAS(datos) {
     const common = [datos?.asdasDolorEspalda, datos?.asdasDuracionRigidez, datos?.asdasEvaGlobal, datos?.basdaiP3];
     if (!hasAllValues(common)) {
@@ -773,6 +783,7 @@ function calcularESSDAI(datos) {
 
 if (typeof HubTools !== 'undefined') {
     HubTools.scores.calcularBASDAI = calcularBASDAI;
+    HubTools.scores.calcularBASFI = calcularBASFI;
     HubTools.scores.calcularASDAS = calcularASDAS;
     HubTools.scores.calcularHAQ = calcularHAQ;
     HubTools.scores.calcularLEI = calcularLEI;

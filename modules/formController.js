@@ -1478,6 +1478,7 @@ function recopilarDatosFormulario() {
     const nombrePaciente = document.getElementById('nombrePaciente').value;
     const fechaVisita = document.getElementById('fechaVisita').value;
     const sexoPaciente = normalizeSexoPacienteValue(document.getElementById('sexoPaciente').value);
+    const fechaNacimiento = document.getElementById('fechaNacimiento')?.value || '';
     const tipoVisita = document.body.dataset.formType || '';
 
     const profesional = document.getElementById('currentProfessional')?.textContent || 'No especificado';
@@ -1566,6 +1567,17 @@ function recopilarDatosFormulario() {
     const basdaiP5 = document.getElementById('basdaiP5')?.value || '';
     const basdaiP6 = document.getElementById('basdaiP6')?.value || '';
     const basdaiResult = document.getElementById('basdaiResult')?.value || '';
+    const basfiP1 = document.getElementById('basfiP1')?.value || '';
+    const basfiP2 = document.getElementById('basfiP2')?.value || '';
+    const basfiP3 = document.getElementById('basfiP3')?.value || '';
+    const basfiP4 = document.getElementById('basfiP4')?.value || '';
+    const basfiP5 = document.getElementById('basfiP5')?.value || '';
+    const basfiP6 = document.getElementById('basfiP6')?.value || '';
+    const basfiP7 = document.getElementById('basfiP7')?.value || '';
+    const basfiP8 = document.getElementById('basfiP8')?.value || '';
+    const basfiP9 = document.getElementById('basfiP9')?.value || '';
+    const basfiP10 = document.getElementById('basfiP10')?.value || '';
+    const basfiResult = document.getElementById('basfiResult')?.value || '';
 
     const asdasDolorEspalda = document.getElementById('asdasDolorEspalda')?.value || '';
     const asdasDuracionRigidez = document.getElementById('asdasDuracionRigidez')?.value || '';
@@ -1905,7 +1917,7 @@ function recopilarDatosFormulario() {
     const descripcionDolorPeriferico = document.getElementById('descripcionDolorPeriferico')?.value || '';
 
     const datosCompletos = {
-        idPaciente, nombrePaciente, fechaVisita, sexoPaciente, tipoVisita, profesional,
+        idPaciente, nombrePaciente, fechaVisita, sexoPaciente, fechaNacimiento, tipoVisita, profesional,
         diagnosticoPrimario, diagnosticoSecundario,
         hlaB27: normalizarEstado(hlaB27),
         fr: normalizarEstado(fr),
@@ -1919,6 +1931,7 @@ function recopilarDatosFormulario() {
         evaGlobal, evaDolor, evaFatiga, rigidezMatutinaMin, dolorNocturno,
         pcr, pcrUnit, vsg, otrosHallazgosAnalitica, hallazgosRadiografia, hallazgosRMN,
         basdaiP1, basdaiP2, basdaiP3, basdaiP4, basdaiP5, basdaiP6, basdaiResult,
+        basfiP1, basfiP2, basfiP3, basfiP4, basfiP5, basfiP6, basfiP7, basfiP8, basfiP9, basfiP10, basfiResult,
         asdasDolorEspalda, asdasDuracionRigidez, asdasEvaGlobal, asdasCrpResult, asdasEsrResult,
         das28NAD, das28NAT, das28CrpResult, das28EsrResult, cdaiResult, sdaiResult, evaMedico,
         acrArticulaciones, acrSerologia, acrReactantes, acrDuracion, acrTotalResult, acrResultadoTexto,
@@ -2124,6 +2137,11 @@ function prefillSeguimientoForm(visitData) {
         if (sexoInput) sexoInput.value = normalizeSexoPacienteValue(visitData.sexoPaciente);
     }
 
+    if (visitData.fechaNacimiento) {
+        const fechaNacimientoInput = document.getElementById('fechaNacimiento');
+        if (fechaNacimientoInput) fechaNacimientoInput.value = visitData.fechaNacimiento;
+    }
+
     debugLog('? Formulario de seguimiento pre-llenado correctamente');
 }
 
@@ -2164,6 +2182,7 @@ function recopilarDatosFormularioSeguimiento() {
     const fechaInicioTratamiento = getValue('fechaInicioTratamiento');
     const fechaVisita = getValue('fechaVisita');
     const sexoPaciente = normalizeSexoPacienteValue(getValue('sexoPaciente'));
+    const fechaNacimiento = getValue('fechaNacimiento');
     const profesional = document.getElementById('currentProfessional')?.textContent || 'No especificado';
 
     const diagnosticoPrimario = getValue('diagnosticoPrimario');
@@ -2220,6 +2239,17 @@ function recopilarDatosFormularioSeguimiento() {
     const basdaiP5 = getValue('basdaiP5');
     const basdaiP6 = getValue('basdaiP6');
     const basdaiResult = getValue('basdaiResult');
+    const basfiP1 = getValue('basfiP1');
+    const basfiP2 = getValue('basfiP2');
+    const basfiP3 = getValue('basfiP3');
+    const basfiP4 = getValue('basfiP4');
+    const basfiP5 = getValue('basfiP5');
+    const basfiP6 = getValue('basfiP6');
+    const basfiP7 = getValue('basfiP7');
+    const basfiP8 = getValue('basfiP8');
+    const basfiP9 = getValue('basfiP9');
+    const basfiP10 = getValue('basfiP10');
+    const basfiResult = getValue('basfiResult');
 
     const asdasDolorEspalda = getValue('asdasDolorEspalda');
     const asdasDuracionRigidez = getValue('asdasDuracionRigidez');
@@ -2453,7 +2483,7 @@ function recopilarDatosFormularioSeguimiento() {
     };
 
     return {
-        idPaciente, nombrePaciente, fechaVisita, sexoPaciente, profesional,
+        idPaciente, nombrePaciente, fechaVisita, sexoPaciente, fechaNacimiento, profesional,
         // T22-02: explicit preexisting-treatment baseline (optional; verbatim
         // typed values or '').
         tratamientoActual, fechaInicioTratamiento,
@@ -2464,6 +2494,7 @@ function recopilarDatosFormularioSeguimiento() {
         evaGlobal, evaDolor, evaFatiga, rigidezMatutinaMin, dolorNocturno, pcr, pcrUnit, vsg,
         otrosHallazgosAnalitica, hallazgosRadiografia, hallazgosRMN,
         basdaiP1, basdaiP2, basdaiP3, basdaiP4, basdaiP5, basdaiP6, basdaiResult,
+        basfiP1, basfiP2, basfiP3, basfiP4, basfiP5, basfiP6, basfiP7, basfiP8, basfiP9, basfiP10, basfiResult,
         asdasDolorEspalda, asdasDuracionRigidez, asdasEvaGlobal, asdasCrpResult, asdasEsrResult,
         pasiScore, bsaPercentage, psoriasisDescripcion,
         haqVestirse, haqLevantarse, haqComer, haqCaminar, haqHigiene, haqAlcanzar, haqAgarrar, haqActividades, haqTotal,
@@ -2527,6 +2558,7 @@ function recopilarDatosFormularioSeguimiento() {
  * Wiring implementado:
  * 1. PCR/VSG (Pruebas Complementarias) → campos readonly en ASDAS
  * 2. BASDAI P1-P6 → basdaiResult
+ * 2b. BASFI P1-P10 → basfiResult
  * 3. ASDAS inputs → asdasCrpResult / asdasEsrResult
  * 4. HAQ selects + aids → haqTotal
  * 5. LEI checkboxes → leiTotal (si se añade en futuro)
@@ -2752,6 +2784,25 @@ function initScoreWiring() {
         debugLog('  📊 BASDAI recalculado:', resultado, cat.label);
     }
     if (basdaiResult) debugLog('  ✓ BASDAI wiring');
+
+    // --- 2b. AUTO-CÁLCULO BASFI ---
+    const basfiFields = ['basfiP1', 'basfiP2', 'basfiP3', 'basfiP4', 'basfiP5', 'basfiP6', 'basfiP7', 'basfiP8', 'basfiP9', 'basfiP10'];
+    const basfiResult = document.getElementById('basfiResult');
+
+    basfiFields.forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', recalcularBASFI);
+    });
+
+    function recalcularBASFI() {
+        if (!basfiResult || typeof HubTools.scores.calcularBASFI !== 'function') return;
+        var datos = {};
+        basfiFields.forEach(function (id) {
+            datos[id] = getFormValue(id);
+        });
+        basfiResult.value = HubTools.scores.calcularBASFI(datos);
+    }
+    if (basfiResult) debugLog('  ✓ BASFI wiring');
 
     // --- 3. AUTO-CÁLCULO ASDAS ---
     // #asdasEvaGlobal ya no está aquí: es readonly y su valor lo gobierna

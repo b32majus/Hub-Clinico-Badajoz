@@ -21,8 +21,9 @@ El orden final es:
 7. Columna `534`: `MDA_Criterios_Cumplidos`, recuento de criterios MDA cumplidos (#942, 14-11-2026). En hojas no APs exporta `NA`.
 8. Columnas `535-579`: datos de los formularios que no llegaban al Excel (#1062 tramo 2c, 04-12-2026). Seccion 3.7.
 9. Columna `580`: `Codigo_CIE10`, codigo CIE-10-ES del diagnostico principal (#1034, 05-12-2026). Seccion 3.8.
+10. Columnas `581-592`: `Fecha_Nacimiento`, `BASFI_P1`..`BASFI_P10`, `BASFI_Result` (#1074 y #1075, 05-12-2026). Seccion 3.9.
 
-Total final vigente: `580` columnas por hoja clinica.
+Total final vigente: `592` columnas por hoja clinica.
 
 ## 2. Columnas 1-321: bloque historico
 
@@ -441,6 +442,17 @@ La demo v2 no debe generarse hasta que formulario/export/dashboard/FH esten alin
 
 - Un codigo fijo por diagnostico (tabla unica `scripts/farmacia_codigos_patologia.js`): AR `M06.9`, APs `L40.50`, EspA `M45.9` (pendiente de confirmar por la unidad de codificacion), LES `M32.9`, Sjogren `M35.00`.
 - Sin diagnostico o diagnostico fuera de la tabla = vacio; nunca se infiere.
+
+### 3.9 Fecha de nacimiento y BASFI (#1074, #1075)
+
+| Posicion | Columna |
+|---:|---|
+| 581 | `Fecha_Nacimiento` |
+| 582-591 | `BASFI_P1` .. `BASFI_P10` |
+| 592 | `BASFI_Result` |
+
+- `Fecha_Nacimiento`: la fecha tal como sale del campo de fecha (`AAAA-MM-DD`), el mismo formato que `Fecha_Visita`. Vacia si no se rellena. El lector la usa para calcular la edad (filtro de Estadisticas y panel del paciente).
+- BASFI (version espanola validada, Ariza-Ariza et al., Rev Esp Reumatol 2004;31(6):372-8): 10 items de 0 (facil) a 10 (imposible); `BASFI_Result` es la media aritmetica de los 10 con 1 decimal, solo si estan los 10 contestados (si falta alguno, vacio; nunca se imputa). Solo se rellena en EspA; en las demas hojas salen vacias.
 
 ## #1062 tramo 2c — datos de los formularios que no llegaban (04-12-2026)
 

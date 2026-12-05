@@ -78,6 +78,10 @@
                                 <option value="Otro">Otro</option>
                             </select>
                         </div>
+                        <div class="nx-campo">
+                            <label class="nx-campo__etiqueta" for="fechaNacimiento">Fecha de nacimiento:</label>
+                            <input class="nx-campo__control" type="date" id="fechaNacimiento">
+                        </div>
                     </div>
 
                     <div class="diagnostic-section">
@@ -1398,6 +1402,58 @@
                             </div>
                         </div>
 
+                        <!-- Fuente del texto: Ariza-Ariza R, Hernández-Cruz B, Navarro-Sarabia F. Versión española del BASFI. Rev Esp Reumatol 2004;31(6):372-8 (publicada por la SER: https://www.ser.es/wp-content/uploads/2015/03/BASFI_CUESTIONARIO.pdf). Anclas: FÁCIL (0) – IMPOSIBLE (10). -->
+                        <div class="indices-apartado espa-only" id="basfiSection" style="display: none;">
+                            <h5><i class="fas fa-calculator"></i> BASFI (Bath Ankylosing Spondylitis Functional Index, versión española)</h5>
+                            <p class="nx-campo__ayuda">Marque de 0 (fácil) a 10 (imposible) según su situación en la última semana.</p>
+                            <div class="nx-formulario">
+                                <div class="nx-campo">
+                                    <label class="nx-campo__etiqueta" for="basfiP1">1. Ponerse los calcetines (o medias) sin la ayuda de otros medios externos.</label>
+                                    <input class="nx-campo__control" type="number" id="basfiP1" min="0" max="10" step="0.1">
+                                </div>
+                                <div class="nx-campo">
+                                    <label class="nx-campo__etiqueta" for="basfiP2">2. Recoger un bolígrafo del suelo sin ayuda inclinándose hacia adelante (doblando la cintura).</label>
+                                    <input class="nx-campo__control" type="number" id="basfiP2" min="0" max="10" step="0.1">
+                                </div>
+                                <div class="nx-campo">
+                                    <label class="nx-campo__etiqueta" for="basfiP3">3. Coger de una estantería un objeto situado por encima de su cabeza sin ayuda.</label>
+                                    <input class="nx-campo__control" type="number" id="basfiP3" min="0" max="10" step="0.1">
+                                </div>
+                                <div class="nx-campo">
+                                    <label class="nx-campo__etiqueta" for="basfiP4">4. Levantarse de una silla sin apoyar las manos ni utilizar ninguna otra ayuda.</label>
+                                    <input class="nx-campo__control" type="number" id="basfiP4" min="0" max="10" step="0.1">
+                                </div>
+                                <div class="nx-campo">
+                                    <label class="nx-campo__etiqueta" for="basfiP5">5. Estar acostado sobre la espalda y levantarse del suelo sin ayuda.</label>
+                                    <input class="nx-campo__control" type="number" id="basfiP5" min="0" max="10" step="0.1">
+                                </div>
+                                <div class="nx-campo">
+                                    <label class="nx-campo__etiqueta" for="basfiP6">6. Estar a pie firme sin apoyarse en nada durante 10 minutos y no tener molestias.</label>
+                                    <input class="nx-campo__control" type="number" id="basfiP6" min="0" max="10" step="0.1">
+                                </div>
+                                <div class="nx-campo">
+                                    <label class="nx-campo__etiqueta" for="basfiP7">7. Subir 12 ó 15 escalones sin agarrarse al pasamanos ni usar bastón o muletas (poniendo un pie en cada escalón).</label>
+                                    <input class="nx-campo__control" type="number" id="basfiP7" min="0" max="10" step="0.1">
+                                </div>
+                                <div class="nx-campo">
+                                    <label class="nx-campo__etiqueta" for="basfiP8">8. Mirarse un hombro girando sólo el cuello (sin girar el cuerpo).</label>
+                                    <input class="nx-campo__control" type="number" id="basfiP8" min="0" max="10" step="0.1">
+                                </div>
+                                <div class="nx-campo">
+                                    <label class="nx-campo__etiqueta" for="basfiP9">9. Realizar actividades que supongan un esfuerzo físico como ejercicios de rehabilitación, trabajos de jardinería o deportes.</label>
+                                    <input class="nx-campo__control" type="number" id="basfiP9" min="0" max="10" step="0.1">
+                                </div>
+                                <div class="nx-campo">
+                                    <label class="nx-campo__etiqueta" for="basfiP10">10. Realizar actividades que requieran dedicación plena durante todo el día (en casa o en el trabajo).</label>
+                                    <input class="nx-campo__control" type="number" id="basfiP10" min="0" max="10" step="0.1">
+                                </div>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="basfiResult">Resultado BASFI (0-10):</label>
+                                <input type="text" id="basfiResult" readonly class="indice-resultado nx-campo__control">
+                            </div>
+                        </div>
+
                         <div class="indices-apartado espa-only" id="asdasSection" style="display: none;">
                             <h5><i class="fas fa-heartbeat"></i> ASDAS-CRP (Ankylosing Spondylitis Disease Activity
                                 Score)</h5>
@@ -2666,18 +2722,18 @@
     <script src="modules/hubTools.js?v=20261125-xl" defer></script>
     <script src="modules/utils.js?v=20261124-col" defer></script>
     <script src="modules/customSelect.js?v=20261125-xl" defer></script>
-    <script src="modules/fieldNormalizer.js?v=20261204-t3" defer></script>
+    <script src="modules/fieldNormalizer.js?v=20261205-edadbasfi" defer></script>
     <script src="modules/mockPatients.js?v=20260306l" defer></script>
-    <script src="modules/scoreCalculators.js?v=20261122-t7l" defer></script>
+    <script src="modules/scoreCalculators.js?v=20261205-edadbasfi" defer></script>
     <script src="modules/homunculus.js?v=20260306l" defer></script>
     <script src="modules/dataManager.js?v=20261204-t3" defer></script>
     <script src="scripts/farmacia_codigos_patologia.js?v=20261205-ses" defer></script>
-    <script src="modules/exportManager.js?v=20261205-cie10" defer></script>
+    <script src="modules/exportManager.js?v=20261205-edadbasfi" defer></script>
     <script src="modules/reuma_export_boundary.js?v=20260928a" defer></script>
     <script src="modules/reuma_act_contract.js?v=20260929a" defer></script>
     <script src="modules/reuma_legacy_export_adapter.js?v=20260929a" defer></script>
     <script src="scripts/farmacia_pautas_catalog.js?v=20261125-xl" defer></script>
-    <script src="modules/formController.js?v=20261205-cie10" defer></script>
+    <script src="modules/formController.js?v=20261205-edadbasfi" defer></script>
     <script src="modules/drugCatalog.js?v=20261125-xl" defer></script>
     <script src="modules/cimaSearch.js?v=20261125-bif" defer></script>
     <script src="modules/drugAutocomplete.js?v=20261124-des" defer></script>
