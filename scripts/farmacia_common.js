@@ -112,7 +112,7 @@
             nombre: 'Paciente Demo FH-002', cip: 'CIP-DEMO-FH-002', edad: '35', sexo: 'Hombre', servicio: 'Dermatología', servicioSlug: 'dermatologia',
             patologia: 'Hidradenitis supurativa', farmaco: 'Adalimumab 80/40 mg', farmaco_solicitado: 'Adalimumab 80/40 mg', dosis: '80 mg inducción; 40 mg mantenimiento', pauta: 'SC / semanal según fase', via: 'SC',
             estado: 'pending', estadoLabel: 'Pendiente', fechaSolicitud: '2026-06-06', ultimaSolicitud: '2026-06-06',
-            analitica: 'Analítica y cribado infeccioso pendientes de cierre.', scores: 'IHS4 demo: 12; DLQI demo: 16',
+            analitica: 'Analítica completa; cribado infeccioso (Mantoux, serologías) y vacunación pendientes.', scores: 'IHS4 demo: 12; DLQI demo: 16',
             ultimaVisita: '—', adherencia: 'Sin registro', efectosAdversos: 'No registrados', proms: 'Basal pendiente', primeraVisita: 'Pendiente', seguimiento: 'No iniciado',
             ihs4: 12,
             hurley: 'Hurley III',

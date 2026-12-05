@@ -370,12 +370,12 @@
         var grid = document.createElement('div');
         grid.className = 'info-grid';
         lines.sort(function (a, b) { return (a.orden || 0) - (b.orden || 0); });
-        lines.forEach(function (line) {
+        lines.forEach(function (line, lineIndex) {
             var field = document.createElement('div');
             field.className = 'info-field';
             var label = document.createElement('span');
             label.className = 'info-field__label';
-            var labelParts = ['L' + (line.orden || '?')];
+            var labelParts = ['L' + (line.orden || (lineIndex + 1))];
             if (line.estado_linea || patient.__farmaciaRawPatient) {
                 labelParts.push(patient.__farmaciaRawPatient ? biologicStateLabel(line.estado_linea, true) : biologicStateLabel(line.estado_linea));
             }
@@ -516,6 +516,12 @@
         F.clearChildren(container);
         var episodios = patient.episodios_asistenciales || [];
         var fhVisits = patient.visitas_fh || [];
+        var lastVisitEl = document.getElementById('patientLastVisit');
+        if (lastVisitEl && !patient.__farmaciaRawPatient && /^[\u2014-]?$/.test((lastVisitEl.textContent || '').trim())) {
+            var visitDates = episodios.filter(function (ep) { return ep && ep.fecha && /^(primera visita|seguimiento)/i.test(ep.tipo || ''); })
+                .map(function (ep) { return ep.fecha; }).sort();
+            if (visitDates.length) lastVisitEl.textContent = visitDates[visitDates.length - 1];
+        }
         if (episodios.length === 0 && fhVisits.length === 0) {
             var emptyEl = document.createElement('div');
             emptyEl.className = 'empty-state';
@@ -839,7 +845,7 @@
             emptyIcon.className = 'fas fa-info-circle';
             emptyIcon.setAttribute('aria-hidden', 'true');
             emptyEl.appendChild(emptyIcon);
-            emptyEl.appendChild(document.createTextNode(patient.__farmaciaRawPatient ? 'No registrado' : 'Sin comorbilidades registradas'));
+            emptyEl.appendChild(document.createTextNode('No consta'));
             container.appendChild(emptyEl);
             return;
         }
@@ -949,7 +955,7 @@
 
     function renderPatientNotFound(ctx) {
         F.setText('patientIdBadge', ctx.cip);
-        F.setText('patientName', 'Paciente no encontrado');
+        F.setText('patientName', ctx.sinPaciente ? 'Ning\u00FAn paciente elegido' : 'Paciente no encontrado');
         F.setText('patientDiagnosis', '\u2014');
         F.setText('patientService', '\u2014');
         F.setText('patientLastVisit', '\u2014');
@@ -958,7 +964,7 @@
         var badge = document.getElementById('patientStatusBadge');
         if (badge) {
             badge.className = 'nx-etiqueta nx-etiqueta--aviso status-badge status-badge--pending';
-            badge.textContent = 'CIP no encontrado';
+            badge.textContent = ctx.sinPaciente ? 'Sin paciente' : 'CIP no encontrado';
         }
         var summaryGrid = document.getElementById('dashboardSummaryGrid');
         if (summaryGrid) {
@@ -969,7 +975,7 @@
             icon.className = 'fas fa-exclamation-triangle';
             icon.setAttribute('aria-hidden', 'true');
             msg.appendChild(icon);
-            msg.appendChild(document.createTextNode(' CIP ' + ctx.cip + ' no encontrado en el sistema'));
+            msg.appendChild(document.createTextNode(ctx.sinPaciente ? ' Elige un paciente desde el buscador de la pantalla principal' : ' CIP ' + ctx.cip + ' no encontrado en el sistema'));
             summaryGrid.appendChild(msg);
         }
         var containerIds = ['clinicalActivityContainer','promsDashboardContainer','biologicLinesContainer','timelineEpisodiosContainer','timelineTratamientoContainer','adverseEventsContainer','comorbiditiesContainer'];
@@ -1175,7 +1181,7 @@
                     renderLongitudinalForCip(longCurrentCip);
                 }
                 // Re-render secciones extendidas ahora que longDataset está disponible
-                F.readPatientContext({ demoFallbackCip: longCurrentCip || 'CIP-DEMO-FH-001' }).then(function (ctx) {
+                F.readPatientContext({ demoFallbackCip: longCurrentCip || '' }).then(function (ctx) {
                     if (ctx.patientNotFound) return;
                     if (ctx.patient) {
                         currentCtxPatient = ctx.patient;
@@ -1944,13 +1950,16 @@
         // F4.3: la lectura del paciente pasa por la operación de aplicación
         // async publicada (facade/contrato V2 → sesión → coexistencia legacy
         // dentro del seam). Mismos estados visibles; sin lookup directo.
-        F.readPatientContext({ demoFallbackCip: 'CIP-DEMO-FH-001' }).then((ctx) => {
+        F.readPatientContext({ demoFallbackCip: '' }).then((ctx) => {
             if (ctx.patientNotFound) {
                 renderPatientNotFound(ctx);
                 return;
             }
             const patient = ctx.patient;
-            if (!patient) return;
+            if (!patient) {
+                renderPatientNotFound({ cip: '', sinPaciente: true });
+                return;
+            }
             currentCtxPatient = patient;
             renderDashboard(patient);
         }).catch((error) => {
