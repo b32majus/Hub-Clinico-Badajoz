@@ -29,7 +29,7 @@
  *   W1 static wiring: both pages load the act-contract and adapter modules
  *      after the boundary module and before their page scripts, with ?v=
  *   H1 Primera Visita happy path for the 5 pathologies (espa/aps/ar/les/
- *      sjogren): CSV export succeeds and the copied row is a 579-field TSV
+ *      sjogren): CSV export succeeds and the copied row is a 580-field TSV
  *      carrying the synthetic identity, the 'Primera Visita' marker and the
  *      pathology token; console.error=0 and pageerror=0
  *   H2 Seguimiento happy path for the 5 pathologies: same contract with the
@@ -338,7 +338,7 @@ async function readExportedRow(page) {
 function validateRow(rowText, { id, marker, token }) {
     const fields = rowText.split('\t');
     return {
-        fields497: fields.length === 579,
+        fields497: fields.length === 580,
         identity: fields[0] === id,
         visitMarker: fields[4] === marker,
         pathologyToken: fields[6] === token,
@@ -435,7 +435,7 @@ try {
                 const checklistAppeared = await page.waitForSelector('#postExportChecklist', { timeout: 8000 }).then(() => true).catch(() => false);
                 const row = await readExportedRow(page);
                 const checks = row.text ? validateRow(row.text, { id, marker: config.marker, token: pathology }) : { fields497: false };
-                record(`H${kind === 'primera' ? '1' : '2'} ${pathology} happy path (${config.page}): copied row is a 579-field TSV with identity, '${config.marker}' marker and '${pathology}' token`,
+                record(`H${kind === 'primera' ? '1' : '2'} ${pathology} happy path (${config.page}): copied row is a 580-field TSV with identity, '${config.marker}' marker and '${pathology}' token`,
                     checklistAppeared && row.source !== 'none' && checks.fields497 && checks.identity && checks.visitMarker && checks.pathologyToken,
                     `checklist=${checklistAppeared} source=${row.source} checks=${JSON.stringify(checks)} fields=${row.text ? row.text.split('\t').length : 0} validationErrors=${JSON.stringify(validationErrors)}`);
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Qué comprueba (issue #1062, tramo 2c): 45 columnas nuevas al final de la fila de Reuma (534 → 579) con lo que
+// Qué comprueba (issue #1062, tramo 2c): 45 columnas nuevas al final de la fila de Reuma (534 → 580) con lo que
 // los formularios recogen y no llegaba al Excel: criterios ASAS/CASPAR sueltos, ayudas HAQ, psoriasis tópica y fototerapia,
 // unidad de PCR, flexión cervical, apofisalgia, piel y ojos, otras exploraciones, dolor periférico, categoría DAPSA, estados
 // prebiológicos, comorbilidades hidradenitis/esteatosis y «Sin cambios». Ausente ≠ NO. SLEDAI antiguo vacío (Sil, 04-12).
@@ -124,7 +124,7 @@ const NUEVAS = [
     'Estado_Prebiologico_Medicina_Preventiva', 'Comorbilidad_Hidradenitis', 'Comorbilidad_Esteatosis',
     'Sin_Cambios_Manifestaciones', 'Sin_Cambios_Comorbilidades'
 ];
-const TOTAL = 579;
+const TOTAL = 580;
 
 // Recoge con el recolector de la pantalla, genera la fila y devuelve {cabecera: celda} de las columnas nuevas
 // (más la longitud de la fila, la columna 366 de SLEDAI antiguo y las comorbilidades 115-122).
@@ -154,7 +154,7 @@ function soloVacias(celdas, salvo = {}) {
 const NA_ASAS_CASPAR = Object.fromEntries(NUEVAS.slice(0, 12).map((n) => [n, 'NA']));
 
 try {
-    await test('cabeceras: 579 columnas y las 45 nuevas al final, en este orden', async () => {
+    await test('cabeceras: 580 columnas y las 45 nuevas al final, en este orden', async () => {
         await abrir('primera_visita.html');
         const r = await page.evaluate(() => ({
             n: window.HubTools.export.FINAL_V2_EXPORT_COLUMN_COUNT,
@@ -162,11 +162,12 @@ try {
         }));
         assert.equal(r.n, TOTAL);
         assert.equal(r.h.length, TOTAL - 220);
-        assert.deepEqual(r.h.slice(-45), NUEVAS);
+        assert.deepEqual(r.h.slice(-46, -1), NUEVAS);
+        assert.equal(r.h[r.h.length - 1], "Codigo_CIE10", "la última es Codigo_CIE10 (#1034)");
         assert.equal(r.h[533 - 220], 'MDA_Criterios_Cumplidos', 'la 534 sigue siendo MDA');
     });
 
-    await test('Primera visita vacía: las nuevas salen vacías (ASAS/CASPAR «NA» fuera de EspA/APs), 579 en las 5 patologías', async () => {
+    await test('Primera visita vacía: las nuevas salen vacías (ASAS/CASPAR «NA» fuera de EspA/APs), 580 en las 5 patologías', async () => {
         await abrir('primera_visita.html');
         for (const p of ['espa', 'aps', 'ar', 'les', 'sjogren']) {
             await elegirPatologia(p);

@@ -85,7 +85,20 @@ let acrEularInitialized = false; // Control de inicialización ACR/EULAR
 // FUNCIÓN DE ADAPTACIÓN DEL FORMULARIO (CORREGIDA)
 // =====================================
 
+// Issue #1034 (Sil 05-12): CIE-10-ES del diagnóstico principal bajo el
+// selector. Tabla única de Farmacia; sin tabla, diagnóstico ni fila → vacío.
+function actualizarCodigoCie10(diagnostico) {
+    const destino = document.getElementById('codigoCie10Diagnostico');
+    if (!destino) return;
+    const tabla = typeof window !== 'undefined' ? window.FarmaciaCodigosPatologia : null;
+    const codigos = tabla && typeof tabla.buscar === 'function' ? tabla.buscar(diagnostico) : null;
+    destino.textContent = codigos && codigos.cie10
+        ? 'CIE-10: ' + codigos.cie10 + ' (' + codigos.cie10Texto + ')'
+        : '';
+}
+
 function adaptarFormulario(diagnostico) {
+    actualizarCodigoCie10(diagnostico);
     currentPathology = diagnostico;
 
     // Ocultar todos los elementos específicos primero

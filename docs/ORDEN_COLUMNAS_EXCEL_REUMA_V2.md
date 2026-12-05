@@ -20,8 +20,9 @@ El orden final es:
 6. Columnas `498-533`: pauta de las lineas de tratamiento del plan actual y del cambio (#919, 12-11-2026). Vacio = no consta, en todas las patologias.
 7. Columna `534`: `MDA_Criterios_Cumplidos`, recuento de criterios MDA cumplidos (#942, 14-11-2026). En hojas no APs exporta `NA`.
 8. Columnas `535-579`: datos de los formularios que no llegaban al Excel (#1062 tramo 2c, 04-12-2026). Seccion 3.7.
+9. Columna `580`: `Codigo_CIE10`, codigo CIE-10-ES del diagnostico principal (#1034, 05-12-2026). Seccion 3.8.
 
-Total final vigente: `579` columnas por hoja clinica.
+Total final vigente: `580` columnas por hoja clinica.
 
 ## 2. Columnas 1-321: bloque historico
 
@@ -431,6 +432,15 @@ La demo v2 no debe generarse hasta que formulario/export/dashboard/FH esten alin
 - Decision de Sil: el export debe servir para investigacion. El contrato pasa de `533` a `534` columnas por hoja clinica; la nueva `MDA_Criterios_Cumplidos` va al final (seccion 3.6).
 - `MDA_Cumple` (193) deja de exportar `NO` cuando el MDA esta pendiente o no aplica (ausente ≠ NO).
 - La primera visita de APs exporta el bloque MDA (186-193 y 534) como dato basal.
+
+### 3.8 Codigo CIE-10 del diagnostico (#1034)
+
+| Posicion | Columna |
+|---:|---|
+| 580 | `Codigo_CIE10` |
+
+- Un codigo fijo por diagnostico (tabla unica `scripts/farmacia_codigos_patologia.js`): AR `M06.9`, APs `L40.50`, EspA `M45.9` (pendiente de confirmar por la unidad de codificacion), LES `M32.9`, Sjogren `M35.00`.
+- Sin diagnostico o diagnostico fuera de la tabla = vacio; nunca se infiere.
 
 ## #1062 tramo 2c — datos de los formularios que no llegaban (04-12-2026)
 

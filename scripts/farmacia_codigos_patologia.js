@@ -11,6 +11,9 @@
  *
  * Solo se codifica lo que está en la tabla: una patología ausente (EspAax,
  * «Otra», urticaria…) no lleva código y nunca se infiere.
+ * Reuma: la clave `espa` (EspA axial, un solo valor) usa M45.9 y está PENDIENTE
+ * de confirmar por la unidad de codificación (no distingue radiográfica/no
+ * radiográfica).
  */
 (function () {
     "use strict";
@@ -34,7 +37,7 @@
             ses: 'SES_ESAN',
             cie10: 'M45.9',
             cie10Texto: 'Espondilitis anquilosante de localizaciones no especificadas de la columna vertebral',
-            etiquetas: ['EspA radiográfica']
+            etiquetas: ['EspA radiográfica', 'espa']
         },
         {
             ses: 'SES_EANR',
@@ -52,7 +55,7 @@
             ses: SIN_SES,
             cie10: 'M35.00',
             cie10Texto: 'Síndrome seco no especificado',
-            etiquetas: ['Síndrome de Sjögren']
+            etiquetas: ['Síndrome de Sjögren', 'sjogren']
         },
         {
             ses: SIN_SES,
