@@ -242,6 +242,12 @@ try {
         assert.ok(lineas.includes('Manifestaciones extraarticulares: sin cambios.'), r.texto);
     });
 
+    await test('comorbilidades hidradenitis supurativa y esteatosis hepática salen en la nota (#1035)', async () => {
+        const r = await nota('primera', 'espa', 'a', { comorbilidad: { hta: 'NO', dm: 'NO', dlp: 'NO', ecv: 'NO', gastritis: 'NO', obesidad: 'NO',
+            osteoporosis: 'NO', gota: 'NO', hidradenitis: 'SI', esteatosis: 'SI' } });
+        assert.ok(r.texto.split('\n').includes('Comorbilidades: hidradenitis supurativa, esteatosis hepática.'), r.texto);
+    });
+
     // 3) AR primera visita: la maqueta aprobada por Sil, palabra por palabra.
     const NO9 = { hta: 'NO', dm: 'NO', dlp: 'NO', ecv: 'NO', gastritis: 'NO', obesidad: 'NO', osteoporosis: 'NO', hidradenitis: 'NO', esteatosis: 'NO' };
     await test('AR primera visita: igual que la maqueta aprobada', async () => {
