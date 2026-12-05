@@ -4734,13 +4734,17 @@
             }, state);
         });
         var promsEnabled = fv('fhSegProms') === 'Sí, recoger DLQI + EVA dolor/prurito' && isPromsExpandedVisible();
+        // Ausente ≠ 0 (#1104): DLQI solo con respuestas; EVA solo si se tocó el deslizador.
+        var recordedProms = currentFollowupVisit && currentFollowupVisit.recorded_controls;
+        var dlqiAnswered = promsEnabled && DLQI_QUESTIONS.some(function (question) { return !!getDLQIAnswer(question); });
         return {
             common_visit: {
                 visit_id: currentFollowupVisit.visit_id, cip: fv('fhSegCip'), servicio: fv('fhSegServicio'),
                 patologia: fv('fhSegPatologia'), fecha: fv('fhSegFecha'), profesional: (byId('currentProfessional') || {}).textContent || '',
                 generated_at: currentFollowupVisit.created_at,
-                proms_selection: fv('fhSegProms'), dlqi: promsEnabled ? getDLQITotal() : '',
-                eva_dolor: promsEnabled ? getEVADolor() : '', eva_prurito: promsEnabled ? getEVAPrurito() : ''
+                proms_selection: fv('fhSegProms'), dlqi: promsEnabled && dlqiAnswered ? getDLQITotal() : '',
+                eva_dolor: promsEnabled && followupRecordedControlFlag(recordedProms, 'fhSegEvaDolorRange') ? getEVADolor() : '',
+                eva_prurito: promsEnabled && followupRecordedControlFlag(recordedProms, 'fhSegEvaPruritoRange') ? getEVAPrurito() : ''
             },
             evaluated_lines: evaluated,
             dispensed_lines: evaluated.filter(function (item) { return item.dispensed; }),
