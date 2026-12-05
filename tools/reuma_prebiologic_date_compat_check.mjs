@@ -92,7 +92,7 @@ function exportField(datos) {
 function noteLines(datos) {
     return String(exp.generarNotaClinica(structuredClone(datos)))
         .split('\n')
-        .filter((line) => /Fecha diagnóstico/i.test(line));
+        .filter((line) => /Fecha de diagnóstico/i.test(line));
 }
 
 const GENERAL_DATE = '15/01/2025';
@@ -116,7 +116,7 @@ record('S1 fecha diagnóstica general presente: CSV y nota clínica renderizan l
     assertEqual(exportField(datos), GENERAL_DATE, 'campo CSV Fecha_Diagnostico');
     const lines = noteLines(datos);
     assertEqual(lines.length, 1, 'nº de líneas con "Fecha diagnóstico" en la nota');
-    assertEqual(lines[0], `Fecha diagnóstico: ${GENERAL_DATE}`, 'línea de nota clínica');
+    assertEqual(lines[0], `Fecha de diagnóstico: ${GENERAL_DATE}.`, 'línea de nota clínica');
 });
 
 // S2 — the key removed (the post-#525 capture state, where the prebiologic
@@ -139,7 +139,7 @@ record('S3 valor persistido (PascalCase Fecha_Diagnostico): renderiza el valor v
     assertEqual(exportField(datos), PERSISTED_DATE, 'campo CSV Fecha_Diagnostico (ruta PascalCase)');
     const lines = noteLines(datos);
     assertEqual(lines.length, 1, 'nº de líneas con "Fecha diagnóstico" en la nota (ruta PascalCase)');
-    assertEqual(lines[0], `Fecha diagnóstico: ${PERSISTED_DATE}`, 'línea de nota clínica (ruta PascalCase)');
+    assertEqual(lines[0], `Fecha de diagnóstico: ${PERSISTED_DATE}.`, 'línea de nota clínica (ruta PascalCase)');
 });
 
 const passed = results.filter(Boolean).length;

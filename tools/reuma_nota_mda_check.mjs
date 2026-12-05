@@ -262,7 +262,8 @@ function noteFor(page, ctx, pathology, verdict, count) {
 }
 
 // Todas las líneas de la nota que empiezan por «MDA» (la del MDA y cualquier variante).
-const mdaLines = (note) => String(note).split('\n').filter((l) => /^MDA\b/.test(l));
+// La nota termina cada línea con punto (#1068): se compara sin él.
+const mdaLines = (note) => String(note).split('\n').filter((l) => /^MDA\b/.test(l)).map((l) => l.replace(/\.$/, ''));
 const noBoolean = (note) => !/MDA: (true|false)\b/.test(String(note));
 
 for (const page of PAGES) {
@@ -281,7 +282,7 @@ for (const page of PAGES) {
     const note = noteFor(page, ctx, 'aps', verdict, count);
     const lines = mdaLines(note);
     record(`${id} ${tag} ${why}: la nota no escribe la línea del MDA`,
-      lines.length === 0 && noBoolean(note) && /ÍNDICES APS/.test(note), JSON.stringify(lines));
+      lines.length === 0 && noBoolean(note) && /DIAGNÓSTICO/.test(note), JSON.stringify(lines));
   };
 
   expectLine('N1', 'MDA ALCANZADO ✓', '6', 'MDA: alcanzado (6/7 criterios)');

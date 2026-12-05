@@ -173,12 +173,12 @@ record('B2 export: buildCommonV2Columns mapea fechaDiagnostico con default ND in
         fail("mapeo ['fechaDiagnostico', 'Fecha_Diagnostico'] con default 'ND' ausente o cambiado");
     }
 });
-record('B2 export: sección DIAGNÓSTICO emite la línea Fecha diagnóstico', () => {
-    const sectionIdx = exportSrc.indexOf("addSection('DIAGNÓSTICO')");
-    const lineIdx = exportSrc.indexOf("addLine('Fecha diagnóstico', ['fechaDiagnostico', 'Fecha_Diagnostico'])");
-    if (sectionIdx === -1) fail("addSection('DIAGNÓSTICO') no encontrado");
-    if (lineIdx === -1) fail("línea addLine('Fecha diagnóstico', ...) ausente o cambiada");
-    if (!(sectionIdx < lineIdx)) fail('la línea Fecha diagnóstico ya no está bajo la sección DIAGNÓSTICO');
+record('B2 export: el apartado DIAGNÓSTICO de la nota emite la línea Fecha de diagnóstico', () => {
+    const sectionIdx = exportSrc.indexOf('function notaSeccionDiagnostico');
+    const keysIdx = exportSrc.indexOf("['fechaDiagnostico', 'Fecha_Diagnostico']", sectionIdx);
+    const lineIdx = exportSrc.indexOf('Fecha de diagnóstico: ', sectionIdx);
+    if (sectionIdx === -1) fail('notaSeccionDiagnostico no encontrada');
+    if (keysIdx === -1 || lineIdx === -1) fail('línea «Fecha de diagnóstico» (claves fechaDiagnostico/Fecha_Diagnostico) ausente o cambiada en el apartado DIAGNÓSTICO');
 });
 record('B2 export: Observaciones_Prebiologico conserva compatibilidad', () => {
     if (!exportSrc.includes("'Observaciones_Prebiologico'")) fail("'Observaciones_Prebiologico' ausente del export");

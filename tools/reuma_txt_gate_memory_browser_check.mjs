@@ -1317,7 +1317,7 @@ try {
             await checkpoint(page, jl, 'after-csv');
 
             const fullNote = state.modalCount === 1 && typeof state.text === 'string'
-                && state.text.length > 0 && state.text.includes(cip);
+                && state.text.length > 0 && state.text.includes('REUMATOLOGÍA · ');
             const hasAttestationControls = controls.some((c) => c.kind === 'copiado') && controls.some((c) => c.kind === 'guardado');
             if (!apiAbsent) {
                 witnessFail(N1, 'harness precondition failed: navigator.clipboard was NOT absent at the TXT click');
@@ -1445,7 +1445,7 @@ try {
             await checkpoint(page, jl, 'after-csv');
 
             const fullNote = state.modalCount === 1 && typeof state.text === 'string'
-                && state.text.length > 0 && state.text.includes(cip);
+                && state.text.length > 0 && state.text.includes('REUMATOLOGÍA · ');
             const hasAttestationControls = controls.some((c) => c.kind === 'copiado') && controls.some((c) => c.kind === 'guardado');
             if (!apiAbsent) {
                 witnessFail(N3, 'harness precondition failed: navigator.clipboard was NOT absent at the TXT click');
@@ -1496,7 +1496,7 @@ try {
 
             const modalOpened = apiAbsent && opened && state.modalCount === 1
                 && state.title.includes(TXT_MODAL_TITLE_TOKEN)
-                && typeof state.text === 'string' && state.text.includes(cip);
+                && typeof state.text === 'string' && state.text.includes('REUMATOLOGÍA · ');
             let controls = [];
             let copiado = null;
             let manualCopyWorked = false;
@@ -2613,8 +2613,8 @@ try {
                 witnessFail(G1, `the baseline fields are not typable on the real not_found journey (readonly): fillErrors=${JSON.stringify(fillErrors)}`);
             } else if (!txtText) {
                 witnessFail(G1, `harness precondition failed: TXT clipboard read failed (${txtClip.error})`);
-            } else if (!(txtText.includes(`Tratamiento actual: ${TYPED_TREATMENT}`) && txtText.includes(`Fecha inicio tratamiento: ${TYPED_DATE}`))) {
-                witnessFail(G1, `copied TXT does not carry the typed baseline values (hasTratamientoLine=${txtText.includes(`Tratamiento actual: ${TYPED_TREATMENT}`)} hasFechaLine=${txtText.includes(`Fecha inicio tratamiento: ${TYPED_DATE}`)})`);
+            } else if (!(txtText.includes(`Actual: ${TYPED_TREATMENT} (desde 04/03/2020)`))) {
+                witnessFail(G1, `copied TXT does not carry the typed baseline values (hasTratamientoLine=${txtText.includes(`Actual: ${TYPED_TREATMENT} (desde 04/03/2020)`)})`);
             } else if (!csv1 || !(csv1.includes(TYPED_TREATMENT) && csv1.includes(TYPED_DATE)) || csv1.split('\t').length !== CSV_FIELD_COUNT) {
                 witnessFail(G1, `CSV after the authorized TXT is not a 580-field row carrying the typed values (delivered=${!!csv1} fields=${csv1 ? csv1.split('\t').length : 0})`);
             } else if (editError) {

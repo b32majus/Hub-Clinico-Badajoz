@@ -240,7 +240,7 @@ for (const pagePath of ['primera_visita.html', 'seguimiento.html']) {
       check(`${pagePath} ALCANZADO -> mdaCumple true`,
         read.final.trim() === 'MDA ALCANZADO ✓' && read.mdaCumple === true, JSON.stringify(read));
       check(`${pagePath} ALCANZADO -> nota clínica 'MDA: alcanzado'`,
-        /^MDA: alcanzado( \([0-7]\/7 criterios\))?$/.test(read.notaMda), `nota='${read.notaMda}'`);
+        /^MDA: alcanzado( \([0-7]\/7 criterios\))?\.?$/.test(read.notaMda), `nota='${read.notaMda}'`);
       if (rowMappingApplies(pagePath)) {
         check(`${pagePath} ALCANZADO -> legacy col 193 'SI' y 580 columnas`,
           read.col193 === 'SI' && read.len === 580, JSON.stringify({ col193: read.col193, len: read.len }));
@@ -271,7 +271,7 @@ for (const pagePath of ['primera_visita.html', 'seguimiento.html']) {
       check(`${pagePath} NO ALCANZADO -> mdaCumple false`,
         read.final.trim() === 'MDA NO ALCANZADO' && read.mdaCumple === false, JSON.stringify(read));
       check(`${pagePath} NO ALCANZADO -> nota clínica 'MDA: no alcanzado'`,
-        /^MDA: no alcanzado( \([0-7]\/7 criterios\))?$/.test(read.notaMda), `nota='${read.notaMda}'`);
+        /^MDA: no alcanzado( \([0-7]\/7 criterios\))?\.?$/.test(read.notaMda), `nota='${read.notaMda}'`);
       if (rowMappingApplies(pagePath)) {
         check(`${pagePath} NO ALCANZADO -> legacy col 193 'NO' y 580 columnas`,
           read.col193 === 'NO' && read.len === 580, JSON.stringify({ col193: read.col193, len: read.len }));
