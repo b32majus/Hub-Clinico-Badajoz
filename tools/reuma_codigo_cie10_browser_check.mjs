@@ -2,7 +2,7 @@
 // Qué comprueba (issue #1034, carril «CIE-10 de Reuma», decisión de Sil 05-12): el código CIE-10-ES del diagnóstico
 // principal, UNO FIJO por diagnóstico, (1) se ve bajo #diagnosticoPrimario en Primera visita y Seguimiento
 // (p.nx-campo__ayuda «CIE-10: <código> (<nombre>)»), (2) sale en el Excel en UNA columna nueva al final
-// (579 → 580, Codigo_CIE10) y (3) en la nota TXT en una línea tras el diagnóstico. Sin diagnóstico → vacío, nunca se infiere.
+// (579 → 580, Codigo_CIE10; desde #1074/#1075 la fila mide 592 y el código sigue en la posición 580) y (3) en la nota TXT en una línea tras el diagnóstico. Sin diagnóstico → vacío, nunca se infiere.
 // Una sola tabla: scripts/farmacia_codigos_patologia.js (la de Farmacia), con alias de las claves de Reuma.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
@@ -117,7 +117,8 @@ const CODIGOS = {
     les: ['M32.9', 'Lupus eritematoso sistémico no especificado'],
     sjogren: ['M35.00', 'Síndrome seco no especificado']
 };
-const TOTAL = 580;
+const TOTAL = 592;
+const POS_CIE10 = 579; // posición (0) de Codigo_CIE10; tras ella van Fecha_Nacimiento + 11 de BASFI (#1074/#1075)
 const GENERADOR = { ar: 'AR', les: 'LES', sjogren: 'SJOGREN', espa: 'EspA', aps: 'APs' };
 
 async function elegirPatologia(p) {
@@ -152,10 +153,10 @@ try {
     }
 
     for (const pantalla of ['primera', 'seguimiento']) {
-        await test(`${pantalla}: Excel con 580 columnas; la última es Codigo_CIE10 con el código de cada diagnóstico`, async () => {
+        await test(`${pantalla}: Excel con 592 columnas; la 580 es Codigo_CIE10 con el código de cada diagnóstico`, async () => {
             await abrir(pantalla === 'primera' ? 'primera_visita.html' : 'seguimiento.html');
             const h = await page.evaluate(() => window.HubTools.export.FINAL_V2_EXPORT_HEADERS);
-            assert.equal(h[h.length - 1], 'Codigo_CIE10');
+            assert.equal(h[POS_CIE10 - 220], 'Codigo_CIE10');
             assert.equal(h.filter((x) => x === 'Codigo_CIE10').length, 1);
             for (const [p, [codigo]] of Object.entries(CODIGOS)) {
                 const fila = await page.evaluate(([pantalla, p, nombre]) => {
@@ -165,7 +166,7 @@ try {
                     return window['generarFilaCSV_' + nombre + (pantalla === 'seguimiento' ? '_Seguimiento' : '_PrimeraVisita')](d).split('\t');
                 }, [pantalla, p, GENERADOR[p]]);
                 assert.equal(fila.length, TOTAL, p);
-                assert.equal(fila[TOTAL - 1], codigo, p);
+                assert.equal(fila[POS_CIE10], codigo, p);
             }
         });
     }
@@ -195,7 +196,7 @@ try {
             const d = window.HubTools.form.recopilarDatosFormulario();
             d.diagnosticoPrimario = 'otra';
             const sinDiag = window.HubTools.export.generarFilaCSV_AR_PrimeraVisita(d).split('\t');
-            return sinDiag[sinDiag.length - 1];
+            return sinDiag[579];
         });
         assert.equal(celdas, '');
     });

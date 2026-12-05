@@ -15,7 +15,7 @@
  *                   PENDIENTE    -> false (no MDA line in the note; Sil 14-11).
  *   Both pages (#942, Sil 14-11): the three verdicts are mapped to legacy
  *                   column 193 ('SI' ALCANZADO, 'NO' NO ALCANZADO, '' PENDIENTE:
- *                   ausente ≠ NO) with the row keeping 580 columns.
+ *                   ausente ≠ NO) with the row keeping 592 columns.
  *
  * page.evaluate only reads observables or runs production read/derivation code
  * (`HubTools.form.recopilar*`, `HubTools.export.generarFilaCSV_*`,
@@ -242,12 +242,12 @@ for (const pagePath of ['primera_visita.html', 'seguimiento.html']) {
       check(`${pagePath} ALCANZADO -> nota clínica 'MDA: alcanzado'`,
         /^MDA: alcanzado( \([0-7]\/7 criterios\))?\.?$/.test(read.notaMda), `nota='${read.notaMda}'`);
       if (rowMappingApplies(pagePath)) {
-        check(`${pagePath} ALCANZADO -> legacy col 193 'SI' y 580 columnas`,
-          read.col193 === 'SI' && read.len === 580, JSON.stringify({ col193: read.col193, len: read.len }));
+        check(`${pagePath} ALCANZADO -> legacy col 193 'SI' y 592 columnas`,
+          read.col193 === 'SI' && read.len === 592, JSON.stringify({ col193: read.col193, len: read.len }));
       } else {
         // #942 (Sil, 14-11): la Primera Visita de APs exporta el MDA (dato basal).
-        check(`${pagePath} Primera Visita ALCANZADO -> legacy col 193 'SI' y 580 columnas (#942)`,
-          read.len === 580 && read.col193 === 'SI', JSON.stringify({ col193: read.col193, len: read.len }));
+        check(`${pagePath} Primera Visita ALCANZADO -> legacy col 193 'SI' y 592 columnas (#942)`,
+          read.len === 592 && read.col193 === 'SI', JSON.stringify({ col193: read.col193, len: read.len }));
       }
       check(`${pagePath} ALCANZADO console.error=0 pageerror=0`,
         errs.length === 0 && perrs.length === 0, JSON.stringify([...errs, ...perrs].slice(0, 5)));
@@ -273,11 +273,11 @@ for (const pagePath of ['primera_visita.html', 'seguimiento.html']) {
       check(`${pagePath} NO ALCANZADO -> nota clínica 'MDA: no alcanzado'`,
         /^MDA: no alcanzado( \([0-7]\/7 criterios\))?\.?$/.test(read.notaMda), `nota='${read.notaMda}'`);
       if (rowMappingApplies(pagePath)) {
-        check(`${pagePath} NO ALCANZADO -> legacy col 193 'NO' y 580 columnas`,
-          read.col193 === 'NO' && read.len === 580, JSON.stringify({ col193: read.col193, len: read.len }));
+        check(`${pagePath} NO ALCANZADO -> legacy col 193 'NO' y 592 columnas`,
+          read.col193 === 'NO' && read.len === 592, JSON.stringify({ col193: read.col193, len: read.len }));
       } else {
-        check(`${pagePath} Primera Visita NO ALCANZADO -> legacy col 193 'NO' y 580 columnas (#942)`,
-          read.len === 580 && read.col193 === 'NO', JSON.stringify({ col193: read.col193, len: read.len }));
+        check(`${pagePath} Primera Visita NO ALCANZADO -> legacy col 193 'NO' y 592 columnas (#942)`,
+          read.len === 592 && read.col193 === 'NO', JSON.stringify({ col193: read.col193, len: read.len }));
       }
       check(`${pagePath} NO ALCANZADO console.error=0 pageerror=0`,
         errs.length === 0 && perrs.length === 0, JSON.stringify([...errs, ...perrs].slice(0, 5)));
@@ -309,11 +309,11 @@ for (const pagePath of ['primera_visita.html', 'seguimiento.html']) {
         read.notaMda === '', `nota='${read.notaMda}'`);
       if (rowMappingApplies(pagePath)) {
         // #942 (Sil, 14-11): ausente ≠ NO; PENDIENTE -> vacío.
-        check(`${pagePath} PENDIENTE -> legacy col 193 '' y 580 columnas (#942)`,
-          read.col193 === '' && read.len === 580, JSON.stringify({ col193: read.col193, len: read.len }));
+        check(`${pagePath} PENDIENTE -> legacy col 193 '' y 592 columnas (#942)`,
+          read.col193 === '' && read.len === 592, JSON.stringify({ col193: read.col193, len: read.len }));
       } else {
         check(`${pagePath} Primera Visita PENDIENTE -> legacy col 193 '' (#942)`,
-          read.len === 580 && read.col193 === '', JSON.stringify({ col193: read.col193, len: read.len }));
+          read.len === 592 && read.col193 === '', JSON.stringify({ col193: read.col193, len: read.len }));
       }
       check(`${pagePath} PENDIENTE console.error=0 pageerror=0`,
         errs.length === 0 && perrs.length === 0, JSON.stringify([...errs, ...perrs].slice(0, 5)));
