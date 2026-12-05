@@ -2076,16 +2076,14 @@
         var FARMACIA_DRUG_SNAPSHOT_KEY = 'farmacia_drug_snapshot';
         var FARMACIA_DRUG_SNAPSHOT_REGISTRY_KEY = 'farmacia_drug_snapshot_registry_v2';
         var SNAPSHOT_REGISTRY_VERSION = 2;
-        var CATALOG_XLSX_PATH = 'data/catalogos/farmacia/hub_catalogo_farmacologico_cima.xlsx';
         // Carga perezosa (#956, decisión de Sil 25-11): al entrar solo se lee
-        // el JSON pequeño de los fármacos propios del hospital; el Excel del
-        // catálogo completo (1,6 MB) es SOLO el respaldo cuando la AEMPS no
-        // responde, y se lee una vez por pantalla.
+        // el JSON pequeño de los fármacos propios del hospital; el catálogo
+        // completo es SOLO el respaldo cuando la AEMPS no responde, y se lee
+        // una vez por pantalla.
         var CATALOG_LOCALES_PATH = 'data/catalogos/farmacia/catalogo_locales.json';
-        // #1031 tramo 1b (Sil, 04-12-2026): el catálogo completo viaja también
-        // en un JSON ligero (mismas filas, solo las columnas que usa Farmacia);
-        // el Excel queda para cuando el JSON no se pueda leer.
-        var CATALOG_JSON_PATH = 'data/catalogos/farmacia/hub_catalogo_farmacologico_cima.json';
+        // #1058 (Sil, 05-12-2026): el catálogo completo lo lee el núcleo
+        // compartido (modules/catalogoFarmacos.js, window.NexusCatalogoFarmacos):
+        // JSON ligero y, solo si falla, el Excel. Aquí no se nombra la ruta.
         var nivel = 'nada'; // 'nada' | 'locales' | 'completo'
         var localesDisponibles = false;
         var respaldoPromise = null;
@@ -2269,7 +2267,16 @@
             return { totalCount: totalCount, cimaCount: cimaCount, localCount: localCount, loaded: loaded };
         }
 
+        // Workbook recibido de fuera (carga manual): las filas las extrae el
+        // núcleo compartido, que lanza el mensaje de siempre si falta SheetJS.
         function loadFromExcel(arrayBuffer) {
+            var nucleo = (typeof window !== 'undefined') ? window.NexusCatalogoFarmacos : null;
+            if (nucleo && typeof nucleo.filasDesdeExcel === 'function') {
+                var filas = nucleo.filasDesdeExcel(arrayBuffer);
+                return cargarFilas(filas.cima, filas.local);
+            }
+            // Sin el núcleo (comprobaciones que evalúan este fichero solo) se
+            // mantiene la lectura local de las dos hojas con SheetJS.
             if (typeof XLSX === 'undefined') {
                 throw new Error('SheetJS (XLSX) no está disponible. Cargue vendor/sheetjs/xlsx.full.min.js antes.');
             }
@@ -2279,9 +2286,10 @@
             if (!cimaSheet || !localSheet) {
                 throw new Error('El Excel no contiene las hojas esperadas: CATALOGO_CIMA y CATALOGO_LOCAL_ESPECIAL.');
             }
-            var cimaData = XLSX.utils.sheet_to_json(cimaSheet, { defval: '' });
-            var localData = XLSX.utils.sheet_to_json(localSheet, { defval: '' });
-            return cargarFilas(cimaData, localData);
+            return cargarFilas(
+                XLSX.utils.sheet_to_json(cimaSheet, { defval: '' }),
+                XLSX.utils.sheet_to_json(localSheet, { defval: '' })
+            );
         }
 
         function search(query) {
@@ -2583,9 +2591,9 @@
 
         // Catálogo completo: se empieza a leer al entrar en el campo de fármaco
         // (#1031) y es el respaldo si la AEMPS no responde. Una única promesa
-        // por pantalla; nunca rechaza y resuelve true si quedó cargado. Primero
-        // el JSON ligero (#1031 tramo 1b), sin
-        // SheetJS; si el JSON falla, se sigue con el Excel de siempre.
+        // por pantalla; nunca rechaza y resuelve true si quedó cargado. Las
+        // filas las entrega el núcleo compartido (#1058): JSON ligero y, solo
+        // si falla, el Excel de siempre.
         function cargarRespaldo() {
             if (nivel === 'completo') return Promise.resolve(true);
             if (respaldoFallido) return Promise.resolve(false);
@@ -2596,46 +2604,20 @@
                     pintarEstado();
                     resolve(false);
                 };
-                var desdeExcel = function () {
-                    try {
-                        ensureXLSX(function () {
-                            fetch(CATALOG_XLSX_PATH)
-                                .then(function (response) {
-                                    if (response.ok) return response.arrayBuffer();
-                                    throw new Error('fetch_failed');
-                                })
-                                .then(function (arrayBuffer) {
-                                    try {
-                                        loadFromExcelConNivel(arrayBuffer);
-                                        resolve(true);
-                                    } catch (error) {
-                                        fallo();
-                                    }
-                                })
-                                .catch(fallo);
-                        }, fallo);
-                    } catch (error) {
-                        fallo();
-                    }
-                };
+                var nucleo = (typeof window !== 'undefined') ? window.NexusCatalogoFarmacos : null;
+                if (!nucleo || typeof nucleo.cargarFilas !== 'function') {
+                    fallo();
+                    return;
+                }
                 try {
-                    fetch(CATALOG_JSON_PATH)
-                        .then(function (response) {
-                            if (response.ok) return response.json();
-                            throw new Error('fetch_failed');
-                        })
-                        .then(function (json) {
-                            if (!json || !Array.isArray(json.CATALOGO_CIMA) || !Array.isArray(json.CATALOGO_LOCAL_ESPECIAL)) {
-                                throw new Error('json_invalido');
-                            }
-                            cargarFilas(json.CATALOGO_CIMA, json.CATALOGO_LOCAL_ESPECIAL);
-                            nivel = 'completo';
-                            pintarEstado();
-                            resolve(true);
-                        })
-                        .catch(desdeExcel);
+                    nucleo.cargarFilas().then(function (filas) {
+                        cargarFilas(filas.cima, filas.local);
+                        nivel = 'completo';
+                        pintarEstado();
+                        resolve(true);
+                    }).catch(fallo);
                 } catch (error) {
-                    desdeExcel();
+                    fallo();
                 }
             });
             return respaldoPromise;
