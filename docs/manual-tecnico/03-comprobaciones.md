@@ -1,0 +1,102 @@
+# 03 — Comprobaciones
+
+Responde a: «¿qué puedo ejecutar para saber si mi cambio rompe algo?».
+Fuentes: `package.json`, `tools/ci_runner.mjs`, `tools/ci_checks.list`,
+`.github/workflows/nexus-checks.yml`, `docs/engineering/TOOLING_BASELINE.md`,
+`AGENTS.md` y las cabeceras de los propios checks.
+
+## 1. Dos familias de checks
+
+| Familia | Dónde vive | Qué hace |
+|---|---|---|
+| Deterministas | `tools/*_check.mjs`, `tools/*.js` | Leen ficheros, construyen filas, validan esquemas. No abren navegador. |
+| Navegador | `tools/*_browser_check.mjs` | Levantan un servidor HTTP del repositorio, abren Chromium con Playwright y recorren una interacción soportada con datos sintéticos. |
+
+En este HEAD hay 339 ficheros en `tools/`; 126 están en
+`tools/ci_checks.list` (solo deterministas) y 121 nombres contienen
+`browser`.
+
+## 2. Comandos base
+
+Node 20, instalación reproducible:
+
+```bash
+npm ci
+```
+
+Los scripts estables de `package.json`:
+
+```bash
+npm run verify:fast   # smoke + sintaxis + bridge; es lo que corre la CI en cada PR
+npm run verify        # igual que verify:fast
+npm run verify:nexus  # verify + contratos, manifiestos, readiness, plataforma, Home,
+                      # Reuma, Farmacia y el runner de tools/ci_checks.list
+```
+
+También hay checks sueltos por área: `check:reuma:export`,
+`check:reuma:export-boundary`, `check:reuma:estadisticas-read`,
+`check:fh:pv001`, `check:fh:act-contract`, `check:home`,
+`check:readiness`, `check:cima:catalog-update`, etc. La lista completa está
+en `package.json`; no la copies a mano en otro sitio.
+
+`tools/ci_runner.mjs` lee `tools/ci_checks.list`, ejecuta hasta 4 checks a la
+vez y termina con error si alguno falla. Se puede ajustar con
+`CI_RUNNER_CONCURRENCY` y `CI_RUNNER_TIMEOUT_MS` (180 s por defecto). Entra en
+`verify:nexus` como `check:ci-extra`.
+
+## 3. La CI
+
+`.github/workflows/nexus-checks.yml` tiene dos trabajos:
+
+1. **Fast gates**: `npm run verify:fast`, sin `npm install` porque no tiene
+   dependencias.
+2. **Deterministic suite**: `npm ci`, instala `openpyxl==3.1.5` (lo usan los
+   checks que abren plantillas Excel) y ejecuta `npm run verify:nexus`.
+
+La CI **no abre navegador**. Su propia cabecera lo dice: el QA de navegador es
+otra categoría y pasar esta suite no acredita piloto ni producción.
+
+## 4. Checks de navegador
+
+No están en `package.json` ni en la CI. Se lanzan a mano, por ejemplo:
+
+```bash
+npx --yes --package=playwright node tools/reuma_export_boundary_browser_check.mjs
+```
+
+Notas:
+
+- Cada check suele arrancar su propio servidor estático y su propio Chromium;
+  no necesita que levantes la aplicación aparte.
+- Playwright se busca en la caché local de `npx`; si no aparece, el check falla
+  con un mensaje explícito. Algunos aceptan `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
+- Usan fixtures sintéticos (`tools/fixtures/...`) y datos con identificadores
+  `SYN-*`. No metas datos reales.
+- Una captura o un DOM manipulado no valen como prueba de una interacción
+  soportada: el check debe recorrer la pantalla como lo haría el profesional.
+
+## 5. Qué ejecutar según el cambio
+
+La norma del proyecto (`AGENTS.md`) es ejecutar solo lo que pueda fallar por el
+cambio, no la suite entera por costumbre:
+
+| Si tocas | Mira primero |
+|---|---|
+| Una columna del Excel de Reuma | `check:reuma:export`, `check:reuma:export-boundary`, `check:reuma:export-generador`, checks `reuma_*lipidos*` y `reuma_nota_txt_*`. |
+| La frontera de Farmacia | `tools/farmacia_export_boundary_check.mjs` y los checks de la pantalla afectada. |
+| El borrador de Reuma | `tools/reuma_borrador_f5_browser_check.mjs`. |
+| La Home o sus manifiestos | `check:home`, `check:home-navigation`, `check:home-release`, `check:readiness`, `check:platform`. |
+| Versión del sitio o `?v=` | `npm run check:home`, `check:home-release` y el check de Excel perezoso. |
+| Estadísticas | Los `check:reuma:estadisticas-*` o `farmacia_statistics_*` que nombren la pantalla. |
+
+Si un check falla, compara primero con la versión anterior del mismo check
+(línea base). No debilites un oráculo aceptado para que pase tu implementación.
+
+## 6. Qué no cubre
+
+- No cubre Excel de Windows, pegado real, guardado ni reapertura.
+- No cubre el servidor del hospital ni permisos institucionales.
+- No cubre validación clínica ni QA humana en Pages.
+- No convierte datos sintéticos en datos reales.
+
+Siguiente: `04-excel-reuma.md`.
