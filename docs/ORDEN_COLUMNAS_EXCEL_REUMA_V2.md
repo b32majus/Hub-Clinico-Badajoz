@@ -22,8 +22,9 @@ El orden final es:
 8. Columnas `535-579`: datos de los formularios que no llegaban al Excel (#1062 tramo 2c, 04-12-2026). Seccion 3.7.
 9. Columna `580`: `Codigo_CIE10`, codigo CIE-10-ES del diagnostico principal (#1034, 05-12-2026). Seccion 3.8.
 10. Columnas `581-592`: `Fecha_Nacimiento`, `BASFI_P1`..`BASFI_P10`, `BASFI_Result` (#1074 y #1075, 05-12-2026). Seccion 3.9.
+11. Columnas `593-594`: `Colesterol_Total` y `Trigliceridos` (#1064, 05-12-2026). Seccion 3.10.
 
-Total final vigente: `592` columnas por hoja clinica.
+Total final vigente: `594` columnas por hoja clinica.
 
 ## 2. Columnas 1-321: bloque historico
 
@@ -453,6 +454,16 @@ La demo v2 no debe generarse hasta que formulario/export/dashboard/FH esten alin
 
 - `Fecha_Nacimiento`: la fecha tal como sale del campo de fecha (`AAAA-MM-DD`), el mismo formato que `Fecha_Visita`. Vacia si no se rellena. El lector la usa para calcular la edad (filtro de Estadisticas y panel del paciente).
 - BASFI (version espanola validada, Ariza-Ariza et al., Rev Esp Reumatol 2004;31(6):372-8): 10 items de 0 (facil) a 10 (imposible); `BASFI_Result` es la media aritmetica de los 10 con 1 decimal, solo si estan los 10 contestados (si falta alguno, vacio; nunca se imputa). Solo se rellena en EspA; en las demas hojas salen vacias.
+
+### 3.10 Colesterol total y trigliceridos (#1064)
+
+| Posicion | Columna |
+|---:|---|
+| 593 | `Colesterol_Total` |
+| 594 | `Trigliceridos` |
+
+- Decision de Sil (05-12-2026): colesterol total y trigliceridos de la analitica sanguinea, en `mg/dL`, sin selector de unidad (el analisis siempre los informa en `mg/dL`).
+- En Primera visita y Seguimiento, en las 5 patologias. El valor se exporta tal cual lo escribe el formulario; vacio si no se rellena. Ausente = vacio, nunca 0: no se calcula nada a partir de ellos (ni riesgo cardiovascular ni categorias).
 
 ## #1062 tramo 2c — datos de los formularios que no llegaban (04-12-2026)
 
