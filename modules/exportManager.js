@@ -37,7 +37,8 @@ const HISTORICAL_EXPORT_COLUMN_COUNT = 321;
 // Issue #942: + 1 columna MDA_Criterios_Cumplidos al final (220 + 277 + 36 + 1 = 534).
 // Issue #1062 (tramo 2c): + 45 columnas de captura al final (220 + 277 + 36 + 1 + 45 = 579).
 // Issue #1034: + 1 columna Codigo_CIE10 al final (579 + 1 = 580).
-const FINAL_V2_EXPORT_COLUMN_COUNT = 580;
+// Issue #1074/#1075: + Fecha_Nacimiento + 11 de BASFI al final (580 + 12 = 592).
+const FINAL_V2_EXPORT_COLUMN_COUNT = 592;
 
 const LEGACY_EXTENSION_HEADERS_221_321 = [
     'Trat_Sistemico_2', 'Trat_Sistemico_Dosis_2', 'Trat_Sistemico_3', 'Trat_Sistemico_Dosis_3',
@@ -204,6 +205,8 @@ const CAPTURA_2C_HEADERS = [
 // diagnóstico; va la última (579 + 1 = 580).
 const CODIGO_CIE10_HEADERS = ['Codigo_CIE10'];
 
+const EDAD_BASFI_HEADERS = ['Fecha_Nacimiento', 'BASFI_P1', 'BASFI_P2', 'BASFI_P3', 'BASFI_P4', 'BASFI_P5', 'BASFI_P6', 'BASFI_P7', 'BASFI_P8', 'BASFI_P9', 'BASFI_P10', 'BASFI_Result'];
+
 // Cabeceras añadidas a las 220 columnas construidas inline por los generadores legacy.
 const FINAL_V2_EXPORT_HEADERS = [
     ...LEGACY_EXTENSION_HEADERS_221_321,
@@ -214,7 +217,8 @@ const FINAL_V2_EXPORT_HEADERS = [
     ...PAUTA_V2_HEADERS,
     ...MDA_RESEARCH_V2_HEADERS,
     ...CAPTURA_2C_HEADERS,
-    ...CODIGO_CIE10_HEADERS
+    ...CODIGO_CIE10_HEADERS,
+    ...EDAD_BASFI_HEADERS
 ];
 
 const EXTRA_EXPORT_HEADERS = FINAL_V2_EXPORT_HEADERS;
@@ -776,6 +780,26 @@ function buildCodigoCie10Columns(pathology) {
     return [codigos ? codigos.cie10 : ''];
 }
 
+// Issue #1074/#1075: fecha de nacimiento y BASFI al final. Para patologías
+// que no son EspA el recolector deja los ítems vacíos: no se imputa nada.
+function buildEdadBasfiColumns(datos) {
+    const texto = (raw) => (raw === undefined || raw === null ? '' : String(raw));
+    return [
+        texto(datos?.fechaNacimiento),
+        texto(datos?.basfiP1),
+        texto(datos?.basfiP2),
+        texto(datos?.basfiP3),
+        texto(datos?.basfiP4),
+        texto(datos?.basfiP5),
+        texto(datos?.basfiP6),
+        texto(datos?.basfiP7),
+        texto(datos?.basfiP8),
+        texto(datos?.basfiP9),
+        texto(datos?.basfiP10),
+        texto(datos?.basfiResult)
+    ];
+}
+
 function buildExtendedColumns(datos, pathology) {
     const normalizedPathology = normalizePathologyExport(pathology, datos);
     const legacy = buildLegacyExtensionColumns(datos, normalizedPathology);
@@ -811,6 +835,11 @@ function buildExtendedColumns(datos, pathology) {
         console.warn('Export v2 invalido: bloque CIE-10 esperaba ' + CODIGO_CIE10_HEADERS.length + ' columnas y genero ' + codigoCie10.length);
     }
 
+    const edadBasfi = buildEdadBasfiColumns(datos);
+    if (edadBasfi.length !== EDAD_BASFI_HEADERS.length) {
+        console.warn('Export v2 invalido: bloque edad/BASFI esperaba ' + EDAD_BASFI_HEADERS.length + ' columnas y genero ' + edadBasfi.length);
+    }
+
     return [
         ...legacy,
         ...commonV2,
@@ -820,7 +849,8 @@ function buildExtendedColumns(datos, pathology) {
         ...pautaV2,
         ...mdaResearchV2,
         ...captura2c,
-        ...codigoCie10
+        ...codigoCie10,
+        ...edadBasfi
     ];
 }
 
