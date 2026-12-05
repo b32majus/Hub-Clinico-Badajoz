@@ -105,6 +105,8 @@ async function pasarPuerta() {
 }
 async function abrir(pagina, patologia) {
     if (!puertaPasada) await pasarPuerta();
+    // Cada nota parte de un formulario limpio: sin el borrador que deja la nota anterior (#1076).
+    await page.evaluate(() => { sessionStorage.removeItem('HubClinico_BorradorPrimeraVisita'); sessionStorage.removeItem('HubClinico_BorradorSeguimiento'); });
     await page.goto(base + pagina, { waitUntil: 'load' });
     await page.waitForFunction(() => window.HubTools && window.HubTools.form && window.HubTools.export
         && typeof window.HubTools.form.recopilarDatosFormulario === 'function'
@@ -395,23 +397,26 @@ try {
         const r = await nota('primera', 'les', 'a', {
             sledai2kResult: '6', sliccAcrSdi: '2', dosisPrednisona: '5', broteActual: 'Sí leve', tipoBrote: 'cutáneo', actividadGlobalMedico: '2', actividadGlobalPaciente: '3',
             lesCutaneo: 'SI', lesArticular: 'SI', lesRenal: 'NO', lesManifestacionesDescripcion: 'artritis en manos',
-            anaLes: '1/320', antiDnaLes: 'positivo', complementoC3: '80', complementoC4: '12', proteinuriaLes: '0,3 g/24h',
+            anaLes: '1/320', antiDnaLes: 'positivo', complementoC3: '80', complementoC4: '12', proteinuriaLes: '0,3 g/24h', creatininaLes: '1', pcrLes: '2', colesterolTotal: '190',
             sledaiArthritis: true, sledaiRash: true, evaDolorLes: '4'
         });
         reglas(r.texto, 'primera', 'les', 'les');
         for (const frag of ['MANIFESTACIONES\nSistemas afectados: cutáneo, articular.', 'SLEDAI-2K 6', 'SLICC/ACR SDI 2', 'Prednisona: 5 mg/día', 'Brote actual: sí leve (cutáneo)',
             'ANA 1/320', 'Anti-DNA positivo', 'C3 80', 'artritis en manos']) assert.ok(r.texto.includes(frag), `falta «${frag}»\n${r.texto}`);
         assert.ok(!/Artritis, Rash|ítems activos|TRAZABILIDAD/i.test(r.texto), 'nada ítem a ítem del SLEDAI');
+        // Analítica separada de Inmunología (Sil 05-12): PCR, VSG, creatinina, proteinuria, sedimento, hemograma, lípidos -> «Analítica».
+        assert.ok(r.texto.includes('PRUEBAS\nAnalítica: PCR 2 · Creatinina 1 · Proteinuria 0,3 g/24h · Colesterol total 190 mg/dL.\nInmunología: ANA 1/320 · Anti-DNA positivo · C3 80 · C4 12.'), `LES: Analítica e Inmunología separadas\n${r.texto}`);
     });
     await test('Sjögren seguimiento: ESSDAI y ESSPRI solo total; pruebas', async () => {
         const r = await nota('seguimiento', 'sjogren', 'a', {
             essdaiResult: '12', essdaiGlandular: '2', esspriResult: '5.3', esspriSequedad: '6', esspriFatiga: '5', esspriDolor: '5',
             evaSequedadOral: '6', sjogrenOcular: 'SI', sjogrenOral: 'SI', sjogrenManifestacionesDescripcion: 'xeroftalmia',
-            anaSjogren: '1/160', antiRoSjogren: 'positivo', testSchirmer: '4 mm', flujoSalival: 'disminuido', tratSintomaticoSequedad: 'Lágrimas artificiales', tratSintomaticoSequedadDosis: '4 veces al día'
+            anaSjogren: '1/160', antiRoSjogren: 'positivo', pcrSjogren: '5', frSjogren: 'negativo', colesterolTotal: '200', testSchirmer: '4 mm', flujoSalival: 'disminuido', tratSintomaticoSequedad: 'Lágrimas artificiales', tratSintomaticoSequedadDosis: '4 veces al día'
         });
         reglas(r.texto, 'seguimiento', 'sjogren', 'sjogren');
         for (const frag of ['ESSDAI 12', 'ESSPRI 5,3', 'ANA 1/160', 'Anti-Ro positivo', 'Schirmer 4 mm', 'Sistemas afectados: ocular, oral.', 'Lágrimas artificiales 4 veces al día', 'xeroftalmia']) assert.ok(r.texto.includes(frag), `falta «${frag}»\n${r.texto}`);
         assert.ok(!/Sequedad: 6|Fatiga: 5|DOMINIOS|Glandular: 2/.test(r.texto), 'nada ítem a ítem de ESSDAI/ESSPRI');
+        assert.ok(r.texto.includes('Analítica: PCR 5 · Colesterol total 200 mg/dL.\nInmunología: ANA 1/160 · FR negativo · Anti-Ro positivo.\nPruebas: Schirmer 4 mm'), `Sjögren: Analítica, Inmunología y Pruebas separadas\n${r.texto}`);
     });
 
     // 6) Estados prebiológicos, tratamiento con cambio y chips con «Sin cambios» a la vez.

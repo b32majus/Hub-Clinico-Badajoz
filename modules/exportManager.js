@@ -2167,6 +2167,13 @@ function notaLineaInmunologia(etiqueta, items) {
     return items.length ? `${etiqueta}: ${items.join(' · ')}.` : '';
 }
 
+function notaAnadirLipidos(datos, items) {
+    const colesterolTotal = notaPositivo(notaGet(datos, ['colesterolTotal']));
+    if (colesterolTotal) items.push(`Colesterol total ${colesterolTotal} mg/dL`);
+    const trigliceridos = notaPositivo(notaGet(datos, ['trigliceridos']));
+    if (trigliceridos) items.push(`Triglicéridos ${trigliceridos} mg/dL`);
+}
+
 function notaSeccionPruebas(datos, ctx) {
     const lineas = [];
     if (ctx.ar || ctx.espa || ctx.aps) {
@@ -2215,17 +2222,24 @@ function notaSeccionPruebas(datos, ctx) {
         anadir('Anti-La', 'antiLaLes');
         anadir('C3', 'complementoC3');
         anadir('C4', 'complementoC4');
-        anadir('Proteinuria', 'proteinuriaLes');
-        anadir('Sedimento urinario', 'sedimentoUrinarioLes');
-        anadir('Creatinina', 'creatininaLes');
-        anadir('PCR', 'pcrLes');
-        anadir('VSG', 'vsgLes');
-        const colesterolTotal = notaPositivo(notaGet(datos, ['colesterolTotal']));
-        if (colesterolTotal) inmuno.push(`Colesterol total ${colesterolTotal} mg/dL`);
-        const trigliceridos = notaPositivo(notaGet(datos, ['trigliceridos']));
-        if (trigliceridos) inmuno.push(`Triglicéridos ${trigliceridos} mg/dL`);
-        anadir('Hemograma', 'hemogramaAlteracionesLes');
-        anadir('Otros hallazgos', 'otrosHallazgosAnaliticaLes');
+        // Analítica general aparte de la inmunología (Sil 05-12).
+        const analitica = [];
+        const anadirAnalitica = (etiqueta, clave) => {
+            const raw = notaGet(datos, [clave]);
+            if (!notaEsDato(raw)) return;
+            const valor = notaDato(raw);
+            if (valor) analitica.push(`${etiqueta} ${valor}`);
+        };
+        anadirAnalitica('PCR', 'pcrLes');
+        anadirAnalitica('VSG', 'vsgLes');
+        anadirAnalitica('Creatinina', 'creatininaLes');
+        anadirAnalitica('Proteinuria', 'proteinuriaLes');
+        anadirAnalitica('Sedimento urinario', 'sedimentoUrinarioLes');
+        anadirAnalitica('Hemograma', 'hemogramaAlteracionesLes');
+        notaAnadirLipidos(datos, analitica);
+        anadirAnalitica('Otros hallazgos', 'otrosHallazgosAnaliticaLes');
+        const lineaAnalitica = notaLineaInmunologia('Analítica', analitica);
+        if (lineaAnalitica) lineas.push(lineaAnalitica);
         const linea = notaLineaInmunologia('Inmunología', inmuno);
         if (linea) lineas.push(linea);
     }
@@ -2246,13 +2260,19 @@ function notaSeccionPruebas(datos, ctx) {
         anadir('C4', 'complementoC4Sjogren');
         anadir('Crioglobulinas', 'crioglobulinasSjogren');
         anadir('Proteinograma', 'proteinogramaSjogren');
-        anadir('PCR', 'pcrSjogren');
-        anadir('VSG', 'vsgSjogren');
-        const colesterolTotal = notaPositivo(notaGet(datos, ['colesterolTotal']));
-        if (colesterolTotal) inmuno.push(`Colesterol total ${colesterolTotal} mg/dL`);
-        const trigliceridos = notaPositivo(notaGet(datos, ['trigliceridos']));
-        if (trigliceridos) inmuno.push(`Triglicéridos ${trigliceridos} mg/dL`);
-        anadir('Otros hallazgos', 'otrosHallazgosAnaliticaSjogren');
+        const analitica = [];
+        const anadirAnalitica = (etiqueta, clave) => {
+            const raw = notaGet(datos, [clave]);
+            if (!notaEsDato(raw)) return;
+            const valor = notaDato(raw);
+            if (valor) analitica.push(`${etiqueta} ${valor}`);
+        };
+        anadirAnalitica('PCR', 'pcrSjogren');
+        anadirAnalitica('VSG', 'vsgSjogren');
+        notaAnadirLipidos(datos, analitica);
+        anadirAnalitica('Otros hallazgos', 'otrosHallazgosAnaliticaSjogren');
+        const lineaAnalitica = notaLineaInmunologia('Analítica', analitica);
+        if (lineaAnalitica) lineas.push(lineaAnalitica);
         const lineaInmuno = notaLineaInmunologia('Inmunología', inmuno);
         if (lineaInmuno) lineas.push(lineaInmuno);
 
