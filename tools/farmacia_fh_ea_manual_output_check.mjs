@@ -179,7 +179,7 @@ const sandbox = {
   navigator: { clipboard: { writeText: (text) => { clipboardWrites.push(String(text)); return Promise.resolve(); } } }
 };
 vm.createContext(sandbox);
-['scripts/farmacia_pautas_catalog.js', 'scripts/farmacia_excel_row_export.js', 'scripts/farmacia_seguimiento.js']
+['scripts/farmacia_pautas_catalog.js', 'scripts/farmacia_excel_row_export.js', 'modules/farmacia_export_boundary.js', 'scripts/farmacia_seguimiento.js']
   .forEach((file) => vm.runInContext(read(file), sandbox));
 
 const api = sandbox.window.FarmaciaSeguimiento;
