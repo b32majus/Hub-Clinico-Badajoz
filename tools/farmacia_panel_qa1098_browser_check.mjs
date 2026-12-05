@@ -125,7 +125,7 @@ try {
         const text = await page.locator('#clinicalActivityContainer').innerText();
         assert.ok(!/Sin datos de actividad/.test(text), 'sigue diciendo «Sin datos»: ' + text.slice(0, 120));
         assert.ok(/IHS4/.test(text) && /\b12\b/.test(text), 'falta IHS4 12: ' + text.slice(0, 160));
-        assert.ok(/Hurley/.test(text) && /III/.test(text), 'falta Hurley III: ' + text.slice(0, 160));
+        assert.ok(/hurley/i.test(text) && /III/.test(text), 'falta Hurley III: ' + text.slice(0, 160));
         assert.ok(/solicitud/i.test(text), 'no dice que el dato viene de la solicitud: ' + text.slice(0, 160));
     });
     await test('FH-001 (con visitas) mantiene su actividad de las visitas, sin la marca de solicitud', async () => {
