@@ -34,7 +34,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_CORPUS = 'tools/fixtures/reuma_export/corpus_v1.json';
 
 // Only the modules the export surface needs; loaded from the repository, unmodified.
-const EXPORT_SCRIPTS = ['modules/hubTools.js', 'modules/exportManager.js'];
+const EXPORT_SCRIPTS = ['modules/hubTools.js', 'scripts/farmacia_codigos_patologia.js', 'modules/exportManager.js'];
 
 // Corpus pathology name -> token used by the exposed legacy generator names.
 const GENERATOR_TOKENS = {
