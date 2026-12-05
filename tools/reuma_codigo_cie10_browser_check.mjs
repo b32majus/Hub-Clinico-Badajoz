@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Qué comprueba (issue #1081, carril «CIE-10 de Reuma», decisión de Sil 05-12): el código CIE-10-ES del diagnóstico
+// Qué comprueba (issue #1034, carril «CIE-10 de Reuma», decisión de Sil 05-12): el código CIE-10-ES del diagnóstico
 // principal, UNO FIJO por diagnóstico, (1) se ve bajo #diagnosticoPrimario en Primera visita y Seguimiento
 // (p.nx-campo__ayuda «CIE-10: <código> (<nombre>)»), (2) sale en el Excel en UNA columna nueva al final
 // (579 → 580, Codigo_CIE10) y (3) en la nota TXT en una línea tras el diagnóstico. Sin diagnóstico → vacío, nunca se infiere.

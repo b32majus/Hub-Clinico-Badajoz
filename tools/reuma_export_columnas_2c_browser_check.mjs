@@ -163,7 +163,7 @@ try {
         assert.equal(r.n, TOTAL);
         assert.equal(r.h.length, TOTAL - 220);
         assert.deepEqual(r.h.slice(-46, -1), NUEVAS);
-        assert.equal(r.h[r.h.length - 1], "Codigo_CIE10", "la última es Codigo_CIE10 (#1081)");
+        assert.equal(r.h[r.h.length - 1], "Codigo_CIE10", "la última es Codigo_CIE10 (#1034)");
         assert.equal(r.h[533 - 220], 'MDA_Criterios_Cumplidos', 'la 534 sigue siendo MDA');
     });
 
