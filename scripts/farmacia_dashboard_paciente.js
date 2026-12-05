@@ -995,6 +995,15 @@
         F.setText('patientIdBadge', patient.cip);
         F.setText('patientName', patient.nombre || (patient.__farmaciaRawPatient ? 'Paciente actual' : ''));
         F.setText('patientDiagnosis', patient.patologia);
+        (function () {
+            var tabla = window.FarmaciaCodigosPatologia;
+            var cie = tabla && typeof tabla.camposCodigos === 'function' ? tabla.camposCodigos(patient.patologia).cie10 : '';
+            var caja = document.getElementById('patientCie10');
+            if (!caja) return;
+            var hay = !!cie && cie !== 'no consta';
+            F.setText('patientCie10Codigo', hay ? cie : '');
+            caja.hidden = !hay;
+        })();
         F.setText('patientService', patient.servicio);
         F.setText('patientLastVisit', patient.ultimaVisita);
         F.setText('patientAge', patient.edad);

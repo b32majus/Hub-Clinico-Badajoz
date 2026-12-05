@@ -556,6 +556,7 @@
         setText("fhReumaDosis", patient && patient.dosis ? patient.dosis : "Pendiente de completar por Farmacia");
         setText("fhReumaVia", patient && patient.via ? patient.via : "Pendiente de completar por Farmacia");
         setText('fhReumaPauta', patient && patient.pauta ? patient.pauta : 'Pendiente de completar por Farmacia');
+        paintCodigosPatologia();
     }
 
     function inferOrigenEntrada(context) {
@@ -598,6 +599,7 @@
             ph.value = ''; ph.textContent = 'Seleccionar servicio primero...';
             pat.appendChild(ph);
             setManualContextDisplay();
+            paintCodigosPatologia();
             mostrarFormulario('manual_farmacia');
             return;
         }
@@ -614,14 +616,29 @@
         mostrarFormulario('manual_farmacia');
     }
 
-    /* #1079: la ayuda de la patología muestra su programa SES y CIE-10.
-       Solo pinta; la tabla decide y no se infiere nada fuera de ella. */
+    /* #1079/#1100: los campos CIE-10 y programa SES de la patología. Solo
+       pinta; la tabla decide y no se infiere nada fuera de ella. */
     function paintCodigosPatologia() {
-        var el = byId("fhCodigosPatologia");
-        if (!el) return;
-        el.textContent = window.FarmaciaCodigosPatologia && typeof window.FarmaciaCodigosPatologia.textoCodigos === "function"
-            ? window.FarmaciaCodigosPatologia.textoCodigos(currentManualPatologia())
-            : "";
+        var derma = byId("fhDermaPatologia");
+        var digestivo = byId("fhDigPatologia");
+        var reuma = byId("fhReumaPatologia");
+        function pintaCodigos(idCie10, idSes, idAyuda, patologia) {
+            var texto = patologia === null || patologia === undefined ? "" : String(patologia).trim();
+            if (texto === "—") texto = "";
+            var codigos = window.FarmaciaCodigosPatologia && typeof window.FarmaciaCodigosPatologia.camposCodigos === "function"
+                ? window.FarmaciaCodigosPatologia.camposCodigos(texto)
+                : { cie10: "", ses: "", ayuda: "" };
+            var cie10 = byId(idCie10);
+            var ses = byId(idSes);
+            var ayuda = byId(idAyuda);
+            if (cie10) cie10.value = codigos.cie10;
+            if (ses) ses.value = codigos.ses;
+            if (ayuda) ayuda.textContent = codigos.ayuda;
+        }
+        pintaCodigos("fhCie10Manual", "fhSesManual", "fhCodigosPatologia", selectedPatologia());
+        pintaCodigos("fhDermaCie10", "fhDermaSes", "fhDermaCodigosAyuda", derma ? derma.value : "");
+        pintaCodigos("fhDigCie10", "fhDigSes", "fhDigCodigosAyuda", digestivo ? digestivo.value : "");
+        pintaCodigos("fhReumaCie10", "fhReumaSes", "fhReumaCodigosAyuda", currentPatient && currentPatient.patologia ? currentPatient.patologia : (reuma ? reuma.textContent : ""));
     }
 
     function onPatologiaManualChange() {
@@ -672,6 +689,7 @@
 
         if (context.cip) F.setValue('fhDermaCip', context.cip);
         if (context.patologia) F.setValue('fhDermaPatologia', context.patologia);
+        paintCodigosPatologia();
 
         var isEnfPatient = currentPatient && F && typeof F.isEnfermeriaPatient === 'function'
             && F.isEnfermeriaPatient(currentPatient);
@@ -2813,8 +2831,13 @@
         var validateRequestedSame = byId("btnValidateRequestedSame");
         if (validateRequestedSame) validateRequestedSame.addEventListener("click", applyRequestedAsValidatedExplicitly);
         byId("fhDermaPatologia").addEventListener("change", function () {
+            paintCodigosPatologia();
             toggleHSBlock();
             updateValidationModuleSummaries();
+        });
+        var digPatologia = byId("fhDigPatologia");
+        if (digPatologia) digPatologia.addEventListener("change", function () {
+            paintCodigosPatologia();
         });
         ["fhPsSistemicoPrevio", "fhDaCiclosporinaPrevia"].forEach(function (id) {
             var decision = byId(id);
