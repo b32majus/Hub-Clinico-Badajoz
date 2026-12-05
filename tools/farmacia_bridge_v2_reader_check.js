@@ -253,6 +253,20 @@ test('renamed, reordered, duplicate, 151 and 153 headers are rejected', () => {
     expectCode('BRIDGE_HEADER_COUNT_MISMATCH', () => read(workbookWith([], [], { dermaHeader: core.ROW_COLUMNS.concat('extra_column') })));
 });
 
+// Aviso claro con un libro de una versión anterior (Sil 05-12, tras #1097: 152 -> 153 columnas).
+test('a workbook with the previous header says so and points to the new template', () => {
+    const anterior = core.ROW_COLUMNS.filter(name => name !== 'pathology_cie10_code');
+    assert.throws(() => read(workbookWith([], [], { dermaHeader: anterior, digestivoHeader: anterior })), error => {
+        assert.match(error.message, /versión anterior/, error.message);
+        assert.match(error.message, /plantilla nueva/, error.message);
+        assert.match(error.message, new RegExp(`${anterior.length} columnas.*${core.ROW_COLUMNS.length}`), error.message);
+        assert(error.details.some(detail => detail.code === 'BRIDGE_HEADER_COUNT_MISMATCH'));
+        return true;
+    });
+    const renamed = core.ROW_COLUMNS.slice(); renamed[4] = 'event_schema_version_changed';
+    assert.throws(() => read(workbookWith([], [], { dermaHeader: renamed })), error => /plantilla nueva/.test(error.message));
+});
+
 test('formula, numeric and boolean physical cells block the full import', () => {
     let workbook = workbookWith(rows.validation, []);
     setPhysicalCell(workbook, '01_DERMA', 2, 'requested_drug_name', { t: 'n', v: 2, f: '1+1' });
@@ -447,7 +461,7 @@ test('integration source keeps Bridge in runtime memory and makes rejection stat
 
 test('cache busters identify the repaired reader and common scripts', () => {
     const html = fs.readFileSync(path.join(ROOT, 'farmacia_index.html'), 'utf8');
-    assert(html.includes('scripts/farmacia_bridge_v2_reader.js?v=20260805-bridge-reader-r1'));
+    assert(html.includes('scripts/farmacia_bridge_v2_reader.js?v=20261205-aviso-libro'));
     assert(html.includes('scripts/farmacia_common.js?v=20261205-ses'));
     assert(!html.includes('scripts/farmacia_common.js?v=20260614-wo6-b'));
 });
