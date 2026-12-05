@@ -124,6 +124,7 @@
             <select class="nx-campo__control" id="fhPatologiaManual">
                 <option value="">Seleccionar servicio primero...</option>
             </select>
+            <p class="nx-campo__ayuda" id="fhCodigosPatologia"></p>
         </div>
     </div>
 </section>
@@ -178,7 +179,7 @@
 <section class="nx-tarjeta hidden" id="formDerma">
     <h2 class="nx-tarjeta__titulo">Datos de solicitud — Dermatología</h2>
     <div class="nx-formulario nx-formulario--estirar"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhDermaCip">CIP <span class="required">*</span></label><input type="text" class="nx-campo__control" id="fhDermaCip" placeholder="CIP-DEMO-FH-..." required></div><div class="nx-campo"><label class="nx-campo__etiqueta">Servicio origen</label><input type="text" class="nx-campo__control" id="fhDermaServicioOrigen" value="Dermatología" readonly></div></div>
-    <div class="nx-formulario nx-formulario--estirar"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhDermaPatologia">Patología</label><select class="nx-campo__control" id="fhDermaPatologia"><option value="">Seleccionar...</option><option>Hidradenitis supurativa</option><option>Psoriasis</option><option>Dermatitis atópica</option><option>Vitíligo</option><option>Alopecia areata</option></select></div></div>
+    <div class="nx-formulario nx-formulario--estirar"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhDermaPatologia">Patología</label><select class="nx-campo__control" id="fhDermaPatologia"><option value="">Seleccionar...</option><option>Hidradenitis supurativa</option><option>Psoriasis</option><option>Dermatitis atópica</option><option>Vitíligo</option><option>Alopecia areata</option><option>Eczema crónico de manos</option></select></div></div>
     <!-- T9 #301: SES Program normal-form controls (adjudicated brownfield carrying mechanism, D1a/D12). Hidden inputs carry the allowlisted code/label verbatim and follow the existing draft/persistence contract as normal form values after apply. -->
     <input type="hidden" id="fhDermaSesProgramCode" autocomplete="off" aria-hidden="true">
     <input type="hidden" id="fhDermaSesProgramLabel" autocomplete="off" aria-hidden="true">
@@ -592,10 +593,11 @@
             <script type="module" src="scripts/farmacia_current_patient_session.js?v=20261125-cip"></script>
             <script type="module" src="scripts/farmacia_patient_flow_runtime.js?v=20261125-cip"></script>
             <script defer src="scripts/farmacia_modo.js"></script>
-            <script type="module" src="scripts/farmacia_common.js?v=20261125-cip"></script>
+            <script type="module" src="scripts/farmacia_common.js?v=20261205-ses"></script>
             <script type="module" src="scripts/farmacia_patient_read_contract_v2.js?v=20260806-patient-read-facade-r1"></script>
             <script type="module" src="scripts/farmacia_patient_read_facade_v2.js?v=20260806-patient-read-facade-r1"></script>
-            <script type="module" src="scripts/farmacia_excel_row_export.js?v=20261123-t12"></script>
+            <script type="module" src="scripts/farmacia_codigos_patologia.js?v=20261205-ses"></script>
+            <script type="module" src="scripts/farmacia_excel_row_export.js?v=20261205-ses"></script>
             <script type="module" src="scripts/farmacia_validacion_model.js?v=20260612-data-import-a"></script>
     <script type="module" src="scripts/farmacia_export_v2_core.js?v=20261125-xl"></script>
     <script type="module" src="scripts/farmacia_export_v2_validation_adapter.js?v=1.0.0-draft.1"></script>
@@ -603,7 +605,7 @@
     <script type="module" src="modules/hubTools.js?v=20261125-xl"></script>
     <script type="module" src="modules/cimaSearch.js?v=20261125-bif"></script>
     <script type="module" src="scripts/farmacia_drug_autocomplete.js?v=20261125-cat"></script>
-    <script type="module" src="scripts/farmacia_validacion.js?v=20261125-cip"></script>
+    <script type="module" src="scripts/farmacia_validacion.js?v=20261205-ses"></script>
     <script type="module" src="scripts/fh_intake_review_ui.js?v=20261124-h04"></script>
         </body>
         </html>

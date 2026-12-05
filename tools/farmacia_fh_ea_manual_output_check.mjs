@@ -20,7 +20,7 @@
 //      exportan como evaluación formal.
 //   F  fail-closed ante una asociación no verificable, sin tocar el portapapeles.
 //   G  regresión legacy sin EA y guardias de presencia/contradicción.
-//   H  WO8_COLUMNS intacto (62 columnas, mismo orden) y una fila por dispensación.
+//   H  WO8_COLUMNS intacto (64 columnas, mismo orden) y una fila por dispensación.
 //   I  CSV y Export V2 conservan su frontera anterior.
 // Datos solo sintéticos. Ejecutar: node tools/farmacia_fh_ea_manual_output_check.mjs
 
@@ -247,7 +247,7 @@ const jaraText = () => api.buildSegLines().join('\n');
 
 /* ─── Contrato H: WO8 intacto ────────────────────────────────────────────── */
 
-check(Array.isArray(columns) && columns.length === 62, 'H · WO8_COLUMNS sigue teniendo 62 columnas');
+check(Array.isArray(columns) && columns.length === 64, 'H · WO8_COLUMNS sigue teniendo 64 columnas');
 check(columns.indexOf('hay_efecto_adverso') === 48 && columns.indexOf('ea_id') === 49 && columns.indexOf('ea_descripcion') === 50
   && columns.indexOf('ea_gravedad') === 51 && columns.indexOf('farmaco_sospechoso_id') === 52
   && columns.indexOf('farmaco_sospechoso_nombre') === 53 && columns.indexOf('causalidad_naranjo') === 54
@@ -505,8 +505,8 @@ const oneEaModel = api.buildFollowupVisitExportModel();
 const oneEaCsv = api.buildFollowupCsv(oneEaModel);
 const oneEaCsvHeader = oneEaCsv.split('\n')[0];
 const oneEaCsvRow = oneEaCsv.split('\n')[1].split(',');
-check(oneEaCsvHeader.split(',').length === 62, 'I · CSV conserva las 62 columnas WO8 en cabecera');
-check(oneEaCsvRow.length === 62, 'I · CSV conserva una fila de 62 celdas');
+check(oneEaCsvHeader.split(',').length === 64, 'I · CSV conserva las 64 columnas WO8 en cabecera');
+check(oneEaCsvRow.length === 64, 'I · CSV conserva una fila de 64 celdas');
 check(api.getEaSingularExportBlockReason() === '', 'I · con un único EA la guardia singular (CSV) no bloquea: comportamiento previo preservado');
 const csvEaCell = oneEaCsvRow[columns.indexOf('ea_descripcion')].replace(/^"|"$/g, '').replace(/""/g, '"');
 check(csvEaCell === 'EA uno', 'I · CSV mantiene la proyección EA singular anterior (sin rotulación COMÚN/LÍNEA)');

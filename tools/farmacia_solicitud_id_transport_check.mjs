@@ -358,8 +358,8 @@ vm.runInContext(exporterSrc, exportSandbox);
 const exp = exportSandbox.FarmaciaExcelRowExport;
 
 console.log('\n[Section 1] Export frontier (farmacia_excel_row_export.js)');
-assertEqual(exp.WO8_COLUMNS.length, 62, '1.1 WO8_COLUMNS tiene 62 columnas');
-assertEqual(exp.WO8_COLUMNS[61], 'solicitud_id', '1.2 solicitud_id appended como última columna');
+assertEqual(exp.WO8_COLUMNS.length, 64, '1.1 WO8_COLUMNS tiene 64 columnas');
+assertEqual(exp.WO8_COLUMNS[61], 'solicitud_id', '1.2 solicitud_id en la columna 62 (detrás van los códigos de #1079)');
 assertEqual(exp.WO8_COLUMNS[60], 'observaciones_generales', '1.3 orden contractual previo preservado');
 
 // Exact identity kept through supported context, exported without transformation

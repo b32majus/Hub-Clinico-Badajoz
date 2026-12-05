@@ -158,8 +158,8 @@ if (serviceNames.length > 0) {
 // 10. Issue #366: solicitud_id appended a las hojas de servicio
 if (serviceNames.length > 0) {
   const refHeaders = serviceCols[serviceNames[0]] || [];
-  assert(refHeaders.length === 62, `Hojas de servicio tienen 62 columnas (issue #366, recibidas ${refHeaders.length})`);
-  assert(refHeaders[refHeaders.length - 1] === 'solicitud_id', 'solicitud_id es la última columna de las hojas de servicio (issue #366)');
+  assert(refHeaders.length === 64, `Hojas de servicio tienen 64 columnas (issue #366, recibidas ${refHeaders.length})`);
+  assert(refHeaders[61] === 'solicitud_id' && refHeaders[62] === 'codigo_programa_ses' && refHeaders[63] === 'codigo_cie10', 'solicitud_id en la columna 62 y detrás los códigos SES y CIE-10 (issues #366, #1079)');
 }
 
 console.log(`\n Total: ${passed} passed, ${failed} failed${errors.length ? ' (' + errors.length + ' errores)' : ''}`);

@@ -318,6 +318,16 @@
         return treatment;
     }
 
+    /* #1079: pinta programa SES y CIE-10 de la patología elegida; vacío si
+       la patología no está en la tabla (nunca se infiere). */
+    function paintPvCodigosPatologia() {
+        var el = document.getElementById('fhPvCodigosPatologia');
+        if (!el) return;
+        el.textContent = window.FarmaciaCodigosPatologia && typeof window.FarmaciaCodigosPatologia.textoCodigos === 'function'
+            ? window.FarmaciaCodigosPatologia.textoCodigos(fv('fhPvPatologia'))
+            : '';
+    }
+
     function applyContext(ctx) {
         F.setValue('fhPvCip', ctx.cip);
         var servicioVal = ctx.servicio || ctx.patient?.servicio || '';
@@ -326,6 +336,7 @@
             window.__pvPopulatePatologia(servicioVal);
         }
         F.setValue('fhPvPatologia', ctx.patologia || ctx.patient?.patologia);
+        paintPvCodigosPatologia();
         if (ctx.patient) {
             var rawPatient = ctx.patient.__farmaciaRawPatient;
             F.setValue('fhPvFechaValidacion', ctx.patient.fechaSolicitud);
@@ -757,6 +768,10 @@
         lines.push('CIP: ' + (fv('fhPvCip') || '—'));
         lines.push('Servicio: ' + (fv('fhPvServicio') || '—'));
         lines.push('Patología: ' + (fv('fhPvPatologia') || '—'));
+        if (window.FarmaciaCodigosPatologia && typeof window.FarmaciaCodigosPatologia.textoCodigos === 'function') {
+            var pvCodigosPatologia = window.FarmaciaCodigosPatologia.textoCodigos(fv('fhPvPatologia'));
+            if (pvCodigosPatologia) lines.push(pvCodigosPatologia);
+        }
         lines.push('Tratamiento validado: ' + (treatment.farmaco_nombre || treatment.nombre_comercial || '—'));
         lines.push('Principio activo: ' + (pa || '—'));
         lines.push('Presentación/dosis: ' + (treatment.dosis_texto || treatment.presentacion || '—'));
@@ -1087,8 +1102,8 @@
 
     function initServicioPatologiaSync() {
         var servicioMap = {
-            'Dermatología': ['Hidradenitis supurativa', 'Psoriasis', 'Dermatitis atópica', 'Vitíligo', 'Alopecia areata', 'Otra'],
-            'Reumatología': ['Artritis Reumatoide (AR)', 'Espondiloartritis (EspA)', 'Artritis Psoriásica (APs)', 'LES', 'Síndrome de Sjögren', 'Otra'],
+            'Dermatología': ['Hidradenitis supurativa', 'Psoriasis', 'Dermatitis atópica', 'Vitíligo', 'Alopecia areata', 'Eczema crónico de manos', 'Otra'],
+            'Reumatología': ['Artritis Reumatoide (AR)', 'EspA radiográfica', 'EspA no radiográfica', 'Artritis Psoriásica (APs)', 'LES', 'Síndrome de Sjögren', 'Osteoporosis', 'Otra'],
             'Digestivo': ['Enfermedad de Crohn', 'Colitis ulcerosa', 'Otra'],
             'Alergología': ['Urticaria crónica espontánea', 'Otra'],
             'Farmacia Hospitalaria': ['Otra'],
@@ -1131,6 +1146,7 @@
                 patologiaOtro.classList.add('hidden');
                 patologiaOtro.value = '';
             }
+            paintPvCodigosPatologia();
         }
         window.__pvPopulatePatologia = populatePatologia;
 
@@ -1150,6 +1166,7 @@
                     patologiaOtro.classList.toggle('hidden', this.value !== 'Otra');
                     if (this.value !== 'Otra') patologiaOtro.value = '';
                 }
+                paintPvCodigosPatologia();
                 applyTratamientoValidado(getCurrentContext());
             });
         }
@@ -1232,6 +1249,11 @@
         rowObject.sexo = safeString(patient.sexo);
         rowObject.servicio_origen = serviceVisible;
         rowObject.patologia_indicacion = pathologyVisible;
+        var codigosPatologia = window.FarmaciaCodigosPatologia && typeof window.FarmaciaCodigosPatologia.buscar === 'function'
+            ? window.FarmaciaCodigosPatologia.buscar(pathologyVisible)
+            : null;
+        rowObject.codigo_programa_ses = codigosPatologia ? codigosPatologia.ses : '';
+        rowObject.codigo_cie10 = codigosPatologia ? codigosPatologia.cie10 : '';
         rowObject.fecha_acto = visibleDate;
         rowObject.dlqi = dlqi;
         rowObject.eva_dolor = evaDolor;

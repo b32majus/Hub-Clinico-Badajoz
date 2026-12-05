@@ -151,7 +151,7 @@ try {
   await page.locator('#fhValExportTxt').click();
   assert.match(await page.evaluate(() => window.__normalOutputs.text), /VALIDATION-NOT-PERSISTED/);
   await page.locator('#fhValExcelExportBtn').click();
-  assert.equal((await page.evaluate(() => window.__normalOutputs.excelRow.row)).length, 62, 'Validation v1 Excel remains 62 columns');
+  assert.equal((await page.evaluate(() => window.__normalOutputs.excelRow.row)).length, 64, 'Validation v1 Excel remains 64 columns');
   await assertRetiredRuntime(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaValidacion);
@@ -178,7 +178,7 @@ try {
   await page.locator('#fhPvExportTxt').click();
   assert.match(await page.evaluate(() => window.__normalOutputs.text), /FIRST-VISIT-NOT-PERSISTED/);
   await page.locator('#fhPvExcelExportBtn').click();
-  assert.equal((await page.evaluate(() => window.__normalOutputs.excelRow.row)).length, 62, 'First Visit v1 Excel remains 62 columns');
+  assert.equal((await page.evaluate(() => window.__normalOutputs.excelRow.row)).length, 64, 'First Visit v1 Excel remains 64 columns');
   await assertRetiredRuntime(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaPrimeraVisita);

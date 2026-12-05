@@ -3941,10 +3941,20 @@
         if (btn) btn.addEventListener('click', searchCIP);
     }
 
+    /* #1079: pinta programa SES y CIE-10 de la indicación elegida; vacío si
+       la indicación no está en la tabla (nunca se infiere). */
+    function paintSegCodigosPatologia() {
+        var el = document.getElementById('fhSegCodigosPatologia');
+        if (!el) return;
+        el.textContent = window.FarmaciaCodigosPatologia && typeof window.FarmaciaCodigosPatologia.textoCodigos === 'function'
+            ? window.FarmaciaCodigosPatologia.textoCodigos(fv('fhSegPatologia'))
+            : '';
+    }
+
     function initSegServicioPatologiaSync() {
         var servicioMap = {
-            'Dermatología': ['Hidradenitis supurativa', 'Psoriasis', 'Dermatitis atópica', 'Vitíligo', 'Alopecia areata', 'Otra'],
-            'Reumatología': ['Artritis Reumatoide (AR)', 'Espondiloartritis (EspA)', 'Artritis Psoriásica (APs)', 'LES', 'Síndrome de Sjögren', 'Otra'],
+            'Dermatología': ['Hidradenitis supurativa', 'Psoriasis', 'Dermatitis atópica', 'Vitíligo', 'Alopecia areata', 'Eczema crónico de manos', 'Otra'],
+            'Reumatología': ['Artritis Reumatoide (AR)', 'EspA radiográfica', 'EspA no radiográfica', 'Artritis Psoriásica (APs)', 'LES', 'Síndrome de Sjögren', 'Osteoporosis', 'Otra'],
             'Digestivo': ['Enfermedad de Crohn', 'Colitis ulcerosa', 'Otra'],
             'Alergología': ['Urticaria crónica espontánea', 'Otra'],
             'Farmacia Hospitalaria': ['Otra'],
@@ -3987,6 +3997,7 @@
                 patologiaOtro.classList.add('hidden');
                 patologiaOtro.value = '';
             }
+            paintSegCodigosPatologia();
         }
 
         servicioSelect.addEventListener('change', function () {
@@ -4004,6 +4015,7 @@
                     patologiaOtro.classList.toggle('hidden', this.value !== 'Otra');
                     if (this.value !== 'Otra') patologiaOtro.value = '';
                 }
+                paintSegCodigosPatologia();
             });
         }
 
@@ -4030,6 +4042,7 @@
             }
             delete patologiaSelect.dataset.pendingPatologia;
         }
+        paintSegCodigosPatologia();
     }
 
     function getCatalog() {
@@ -4825,6 +4838,10 @@
         lines.push('CIP: ' + textOrDash(model.common_visit.cip));
         lines.push('Origen: ' + textOrDash(model.common_visit.servicio));
         lines.push('Indicación: ' + textOrDash(model.common_visit.patologia));
+        if (window.FarmaciaCodigosPatologia && typeof window.FarmaciaCodigosPatologia.textoCodigos === 'function') {
+            var segCodigosPatologia = window.FarmaciaCodigosPatologia.textoCodigos(model.common_visit.patologia);
+            if (segCodigosPatologia) lines.push(segCodigosPatologia);
+        }
         lines.push('');
         lines.push('LÍNEAS EVALUADAS EN LA VISITA');
         model.evaluated_lines.forEach(function (item, index) {

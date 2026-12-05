@@ -81,6 +81,10 @@
     /* Identidad de solicitud Enfermeria (issue #366): appended, existing
        order is untouched. Transported only by Validation acts. */
     'solicitud_id',
+    /* Códigos de la patología (issue #1079): detrás de solicitud_id.
+       Solo desde la tabla única; sin patología codificable quedan vacíos. */
+    'codigo_programa_ses',
+    'codigo_cie10',
   ];
 
   /* ---- Mapa de servicio → hoja ---- */
@@ -135,6 +139,13 @@
     if (normalized === 'baja adherencia' || normalized === 'baja') return 'Baja';
     if (normalized === 'pendiente de completar' || normalized === 'no evaluada') return 'No evaluada';
     return cleaned;
+  }
+
+  /* ---- Códigos SES/CIE-10 de la patología (issue #1079) ---- */
+  function codigosPatologia(texto) {
+    var tabla = window.FarmaciaCodigosPatologia;
+    var r = tabla && typeof tabla.buscar === 'function' ? tabla.buscar(texto) : null;
+    return { ses: r ? r.ses : '', cie10: r ? r.cie10 : '' };
   }
 
   /* ---- Construir objeto de fila desde contexto ---- */
@@ -248,6 +259,12 @@
          CIP/farmaco/fecha y los actos no-validacion no lo transportan. */
       solicitud_id: (isValidationAct ? cleanValue(context.solicitudId || '') : ''),
     };
+
+    /* #1079: los códigos se derivan de la patología de la fila; la tabla
+       decide y una patología ausente deja las dos celdas vacías. */
+    var codigos = codigosPatologia(row.patologia_indicacion);
+    row.codigo_programa_ses = codigos.ses;
+    row.codigo_cie10 = codigos.cie10;
 
     return row;
   }

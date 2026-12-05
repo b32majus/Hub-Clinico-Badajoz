@@ -67,8 +67,8 @@
         "Dudosa": "Dudosa / sin relación"
     };
     var SERVICIO_PATOLOGIAS = {
-        derma: ['Hidradenitis supurativa', 'Psoriasis', 'Dermatitis atópica', 'Vitíligo', 'Alopecia areata'],
-        reuma: ['AR', 'APs', 'EspAax', 'LES'],
+        derma: ['Hidradenitis supurativa', 'Psoriasis', 'Dermatitis atópica', 'Vitíligo', 'Alopecia areata', 'Eczema crónico de manos'],
+        reuma: ['AR', 'APs', 'EspA radiográfica', 'EspA no radiográfica', 'LES', 'Síndrome de Sjögren', 'Osteoporosis'],
         digestivo: ['Crohn', 'Colitis ulcerosa']
     };
     var REUMA_DEFAULT = {
@@ -614,8 +614,19 @@
         mostrarFormulario('manual_farmacia');
     }
 
+    /* #1079: la ayuda de la patología muestra su programa SES y CIE-10.
+       Solo pinta; la tabla decide y no se infiere nada fuera de ella. */
+    function paintCodigosPatologia() {
+        var el = byId("fhCodigosPatologia");
+        if (!el) return;
+        el.textContent = window.FarmaciaCodigosPatologia && typeof window.FarmaciaCodigosPatologia.textoCodigos === "function"
+            ? window.FarmaciaCodigosPatologia.textoCodigos(currentManualPatologia())
+            : "";
+    }
+
     function onPatologiaManualChange() {
         setManualContextDisplay();
+        paintCodigosPatologia();
         mostrarFormulario('manual_farmacia');
         toggleHSBlock();
         updateValidationModuleSummaries();
@@ -656,6 +667,7 @@
             }
             if (context.cip) F.setValue('fhManualCip', context.cip);
             setManualContextDisplay();
+            paintCodigosPatologia();
         }
 
         if (context.cip) F.setValue('fhDermaCip', context.cip);
@@ -2513,6 +2525,10 @@
         lines.push("Servicio origen: " + valueOrDash(visibleServiceForExport()));
         lines.push("CIP: " + selectedCip());
         lines.push("Patología: " + selectedPatologia());
+        if (window.FarmaciaCodigosPatologia && typeof window.FarmaciaCodigosPatologia.textoCodigos === "function") {
+            var codigosPatologia = window.FarmaciaCodigosPatologia.textoCodigos(selectedPatologia());
+            if (codigosPatologia) lines.push(codigosPatologia);
+        }
         lines.push("Fecha solicitud: " + valueOrDash(visibleRequestedDateForExport()));
         var dermaClinical = buildDermaClinicalSummary();
         if (dermaClinical.active) {
