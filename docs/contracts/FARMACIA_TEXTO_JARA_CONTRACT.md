@@ -249,12 +249,8 @@ node tools/farmacia_fh_ea_manual_output_check.mjs       # TXT de Seguimiento con
 
 Complementos de navegador: `tools/farmacia_qa680_morisky_browser_check.mjs`, `tools/farmacia_dlqi_unique_ids_browser_check.mjs` y los checks de export V2. Un check que pasa acredita el comportamiento descrito aquí, no la calidad clínica del texto ni el piloto.
 
-## 10. Pendiente de confirmar
+## 10. Ausente no es 0 y textos visibles (#1099)
 
-El código hace lo siguiente; no hay decisión registrada sobre si debe seguir haciéndolo:
-
-- Primera Visita etiqueta siempre `Tratamiento validado:` aunque el tipo de relación no sea validado.
-- Seguimiento escribe valores internos (`si`, `no_consta`, `sin_cambios`, `optimizacion`, `suspension`) en lugar de su texto visible.
-- Primera Visita imprime `EVA 0/10` sin interacción, porque el deslizador nace en 0.
-
-Ninguna de estas tres observaciones se ha corregido en esta unidad: el encargo era describir el código actual.
+- Primera Visita: un EVA cuyo deslizador no se ha tocado sale `EVA Dolor: sin registrar` / `EVA Prurito: sin registrar`; tocado (aunque sea a 0) sale `N/10`. Sin respuestas de DLQI solo sale `DLQI: sin respuestas registradas`, sin total ni interpretación.
+- Seguimiento: los valores internos (`sin_cambios`, `optimizacion`, `suspension`, `no_consta`, `si`, `no` y los de acción de EA) se escriben con el texto que se ve en pantalla; un valor desconocido se deja tal cual. EVA no registrado en la visita sale `sin registrar`.
+- Sigue pendiente de confirmar con FH: Primera Visita titula siempre `Tratamiento validado:` aunque la relación no sea validado (solicitado ≠ validado).

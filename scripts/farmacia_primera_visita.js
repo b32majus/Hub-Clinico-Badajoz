@@ -798,14 +798,17 @@
                     lines.push('DLQI Q' + q.id + ': ' + ans.score + ' (' + ans.text + ')');
                 }
             });
-            if (!anyDlqi) lines.push('DLQI: sin respuestas registradas');
-            lines.push('DLQI total: ' + getDLQITotal() + '/30');
-            var interp = (document.getElementById('fhPvDlqiInterp') && document.getElementById('fhPvDlqiInterp').textContent || '').replace(/^ — /, '').trim();
-            if (interp) lines.push('DLQI interpretación: ' + interp);
+            if (!anyDlqi) {
+                lines.push('DLQI: sin respuestas registradas');
+            } else {
+                lines.push('DLQI total: ' + getDLQITotal() + '/30');
+                var interp = (document.getElementById('fhPvDlqiInterp') && document.getElementById('fhPvDlqiInterp').textContent || '').replace(/^ — /, '').trim();
+                if (interp) lines.push('DLQI interpretación: ' + interp);
+            }
             lines.push('');
             lines.push('--- PROMs EVA ---');
-            lines.push('EVA Dolor: ' + getEVADolor() + '/10');
-            lines.push('EVA Prurito: ' + getEVAPrurito() + '/10');
+            lines.push('EVA Dolor: ' + (evaDolorInteractedV2 ? getEVADolor() + '/10' : 'sin registrar'));
+            lines.push('EVA Prurito: ' + (evaPruritoInteractedV2 ? getEVAPrurito() + '/10' : 'sin registrar'));
         }
         lines.push('Observaciones: ' + (fv('fhPvNotas') || '—'));
         lines.push('');
