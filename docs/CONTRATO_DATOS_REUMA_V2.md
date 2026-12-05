@@ -69,6 +69,7 @@ Cabeceras base históricas de referencia:
 39. Columna 580 (#1034): `Codigo_CIE10`, codigo CIE-10-ES fijo del diagnostico principal (AR M06.9, APs L40.50, EspA M45.9 pendiente de confirmar, LES M32.9, Sjogren M35.00); vacio sin diagnostico, nunca inferido.
 40. Columna 581 (#1074): `Fecha_Nacimiento` (`AAAA-MM-DD`, como `Fecha_Visita`); vacia si no se rellena.
 41. Columnas 582-592 (#1075): `BASFI_P1`..`BASFI_P10` (0-10) y `BASFI_Result` (media de los 10, 1 decimal; vacio si falta algun item; solo EspA). Un 0 real se exporta como 0. La categoria junto al resultado es solo de pantalla (<4 «Buena funcionalidad», 4-6 «Funcionalidad moderada», >6 «Funcionalidad limitada»); el Excel sigue en 592 columnas.
+42. Columnas 593-594 (#1064, Sil 05-12): `Colesterol_Total` y `Trigliceridos`, de la analitica sanguinea de Primera visita y Seguimiento, en `mg/dL` y sin selector de unidad; en las 5 patologias. Vacío si no se rellena (ausente = vacío, nunca 0); no se calcula nada a partir de ellos. Orden exacto en `docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md` §3.10. El Excel pasa de 592 a 594 columnas.
 
 > **Nota de compatibilidad**: Las hojas ESPA/APS/AR existentes usan `ID_Paciente` en lugar de `CIP`. El loader normaliza ambos campos mediante `HubTools.normalizer.getPatientCIP()`.
 
