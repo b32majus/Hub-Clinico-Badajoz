@@ -97,7 +97,7 @@ async function assertV2Clipboard(page, button, status, expectedRows) {
   assert.notEqual(tsv, '__EMPTY__', `${button} writes through its own clipboard boundary`);
   const rows = tsv.split('\n');
   assert.equal(rows.length, expectedRows, `${button} preserves approved row cardinality`);
-  rows.forEach(row => assert.equal(row.split('\t').length, 152, `${button} preserves 152 columns`));
+  rows.forEach(row => assert.equal(row.split('\t').length, 153, `${button} preserves 153 columns`));
 }
 
 const browser = await chromium.launch({ headless: true, executablePath: availableChromiumExecutable() });

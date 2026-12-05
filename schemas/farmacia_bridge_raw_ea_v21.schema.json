@@ -273,6 +273,7 @@
     "service_code",
     "service_label",
     "pathology_code",
+    "pathology_cie10_code",
     "pathology_label",
     "professional_ref",
     "professional_display",
@@ -510,6 +511,9 @@
       "$ref": "#/$defs/nstring"
     },
     "pathology_code": {
+      "$ref": "#/$defs/nstring"
+    },
+    "pathology_cie10_code": {
       "$ref": "#/$defs/nstring"
     },
     "pathology_label": {

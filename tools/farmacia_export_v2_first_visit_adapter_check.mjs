@@ -75,6 +75,26 @@ assert.equal(validResult.valid, true);
 assert.equal(validResult.errors.length, 0);
 assert.equal(JSON.stringify(input), before, 'valid input remains unchanged');
 const event = adapter.buildFirstVisitEvent(input);
+// #1033: código de programa SES en pathology_code y CIE-10 en pathology_cie10_code (opcional; ausente -> null).
+assert.equal(event.pathology_code, input.context.pathologyCode, 'pathology_code viene del input');
+assert.equal(event.pathology_cie10_code, null, 'sin pathologyCie10Code -> pathology_cie10_code null');
+{
+  const conCie = baseInput();
+  conCie.context.pathologyCie10Code = 'SYN-CIE10';
+  const valido = adapter.validateFirstVisitInput(conCie);
+  assert.equal(valido.valid, true, 'pathologyCie10Code es un campo admitido: ' + JSON.stringify(valido.errors));
+  assert.equal(adapter.buildFirstVisitEvent(conCie).pathology_cie10_code, 'SYN-CIE10', 'pathologyCie10Code -> pathology_cie10_code');
+  const fila = adapter.buildFirstVisitProjection(conCie).rows[0];
+  assert.equal(fila.pathology_cie10_code, 'SYN-CIE10', 'la fila lleva pathology_cie10_code');
+  // Viaje de vuelta: la fila exportada se vuelve a leer igual (importación del libro).
+  const leida = core.parseTsvRow(core.serializeRowToTsv(fila));
+  assert.equal(leida.pathology_cie10_code, 'SYN-CIE10', 'pathology_cie10_code sobrevive a exportar e importar');
+  assert.equal(leida.pathology_code, conCie.context.pathologyCode, 'pathology_code sobrevive a exportar e importar');
+  // Una fila con el formato antiguo (una celda menos) se rechaza, no se lee corrida.
+  const antigua = core.serializeRowToTsv(fila).split('\t');
+  antigua.splice(core.ROW_COLUMNS.indexOf('pathology_cie10_code'), 1);
+  assert.throws(() => core.parseTsvRow(antigua.join('\t')), /column count/i, 'fila de 152 celdas rechazada');
+}
 assert.equal(event.event_type, 'pharmacy_first_visit');
 assert.equal(event.first_visit_id, input.technical.firstVisitId);
 assert.equal(event.first_visit_date, input.visit.firstVisitDate);

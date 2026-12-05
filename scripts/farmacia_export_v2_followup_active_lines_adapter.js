@@ -7,7 +7,7 @@
   var TOP_LEVEL_FIELDS = ['technical', 'context', 'visit', 'activeLines'];
   var BLOCK_FIELDS = {
     technical: ['eventId', 'sourceEventId', 'visitId', 'patientId', 'occurredAt', 'recordedAt', 'demoFlag', 'eventStatus', 'hospitalCode', 'professionalRef', 'identifierSystem'],
-    context: ['identifierValue', 'serviceCode', 'serviceLabel', 'pathologyCode', 'pathologyLabel', 'professionalDisplay'],
+    context: ['identifierValue', 'serviceCode', 'serviceLabel', 'pathologyCode', 'pathologyCie10Code', 'pathologyLabel', 'professionalDisplay'],
     visit: ['visitDate']
   };
   var LINE_FIELDS = [
@@ -196,8 +196,10 @@
     assign(event, t, { hospitalCode: 'hospital_code', professionalRef: 'professional_ref', identifierSystem: 'identifier_system' });
     assign(event, input.context, {
       identifierValue: 'identifier_value', serviceCode: 'service_code', serviceLabel: 'service_label', pathologyCode: 'pathology_code',
-      pathologyLabel: 'pathology_label', professionalDisplay: 'professional_display'
+      pathologyCie10Code: 'pathology_cie10_code', pathologyLabel: 'pathology_label', professionalDisplay: 'professional_display'
     });
+    /* #1033: `pathologyCie10Code` es opcional; ausente viaja como ausencia explícita (null). */
+    if (!own(input.context, 'pathologyCie10Code')) event.pathology_cie10_code = null;
     assign(event, input.visit, { visitDate: 'visit_date' });
     try { return core.createEventEnvelope(event); }
     catch (error) { fail('CORE_EVENT_REJECTED', 'Core rejected Followup event.', { code: error.code, details: error.details }); }

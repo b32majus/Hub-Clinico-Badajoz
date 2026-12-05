@@ -7,7 +7,7 @@
   var TOP_LEVEL_FIELDS = ['technical', 'context', 'visit', 'proms', 'lines'];
   var BLOCK_FIELDS = {
     technical: ['eventId', 'sourceEventId', 'firstVisitId', 'patientId', 'occurredAt', 'recordedAt', 'demoFlag', 'eventStatus', 'hospitalCode', 'professionalRef', 'identifierSystem'],
-    context: ['identifierValue', 'serviceCode', 'serviceLabel', 'pathologyCode', 'pathologyLabel', 'professionalDisplay'],
+    context: ['identifierValue', 'serviceCode', 'serviceLabel', 'pathologyCode', 'pathologyCie10Code', 'pathologyLabel', 'professionalDisplay'],
     visit: ['firstVisitDate', 'inductionPerformedStatus', 'stratificationLevel', 'baselinePromsCollectionStatus', 'pharmacyVisitNotes']
   };
   var LINE_FIELDS = [
@@ -262,8 +262,10 @@
     assign(event, t, { hospitalCode: 'hospital_code', professionalRef: 'professional_ref', identifierSystem: 'identifier_system' });
     assign(event, input.context, {
       identifierValue: 'identifier_value', serviceCode: 'service_code', serviceLabel: 'service_label', pathologyCode: 'pathology_code',
-      pathologyLabel: 'pathology_label', professionalDisplay: 'professional_display'
+      pathologyCie10Code: 'pathology_cie10_code', pathologyLabel: 'pathology_label', professionalDisplay: 'professional_display'
     });
+    /* #1033: `pathologyCie10Code` es opcional; ausente viaja como ausencia explícita (null). */
+    if (!own(input.context, 'pathologyCie10Code')) event.pathology_cie10_code = null;
     assign(event, input.visit, {
       firstVisitDate: 'first_visit_date', inductionPerformedStatus: 'induction_performed_status', stratificationLevel: 'stratification_level',
       baselinePromsCollectionStatus: 'baseline_proms_collection_status', pharmacyVisitNotes: 'pharmacy_visit_notes'

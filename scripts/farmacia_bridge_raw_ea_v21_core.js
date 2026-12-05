@@ -92,7 +92,7 @@
    var v=root.FarmaciaExportV2Core;
    var c=root.FarmaciaBridgeEaTypedCodec;
    var r=root.HubTools&&root.HubTools.farmaciaEaInvariants;
-   if(!v||!Array.isArray(v.ROW_COLUMNS)||v.ROW_COLUMNS.length!==152||
+   if(!v||!Array.isArray(v.ROW_COLUMNS)||v.ROW_COLUMNS.length!==153||
       v.EVENT_SCHEMA_VERSION!=='2.0.0-draft.1')error('CORE_DEPENDENCY','Published V2 core required');
    if(!c||c.VERSION!=='fh-ea-typed-json/1'||c.OBSERVATION_CODEC!=='fh-ea-typed-json/2'||
       c.MANIFEST_CODEC!=='fh-ea-bridge-manifest/1'||typeof c.decodeObservation!=='function'||
@@ -216,7 +216,7 @@
     var d=init(),errors=[];
     if(!plain(row))return {valid:false,errors:[{code:'INVALID_ROW'}]};
     var keys=Object.keys(row);
-    if(keys.length!==166||keys.some(function(k){return COLS.indexOf(k)===-1;}))
+    if(keys.length!==167||keys.some(function(k){return COLS.indexOf(k)===-1;}))
       errors.push({code:'ROW_COLUMNS_MISMATCH'});
     REQUIRED.forEach(function(k){if(!data(row,k)||row[k]===null||(typeof row[k]==='string'&&!text(row[k])))
       errors.push({code:'MISSING_REQUIRED',field:k});});
@@ -489,7 +489,7 @@
    if(typeof s!=='string'||!s.length||s.includes('\r'))error('INVALID_TSV_ROWS','Invalid physical line separator');
    var rows=s.split('\n').map(function(line){
      var c=line.split('\t');
-     if(c.length!==166)error('INVALID_TSV_COLUMN_COUNT','Expected 166 cells',{actual:c.length});
+     if(c.length!==167)error('INVALID_TSV_COLUMN_COUNT','Expected 167 cells',{actual:c.length});
      var o={};
      COLS.forEach(function(k,i){
        var v=c[i];

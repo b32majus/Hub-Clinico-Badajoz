@@ -8,9 +8,9 @@
         '01_DERMA': 'tblBridgeDermaInput',
         '03_DIGESTIVO': 'tblBridgeDigestivoInput'
     };
-    // Adenda C1 (29-10-2026): the mixed header is the V2 prefix (152 columns)
-    // plus the 14 typed columns published by the Bridge 166 core.
-    var MIXED_HEADER_COLUMN_COUNT = 166;
+    // Adenda C1 (29-10-2026): the mixed header is the V2 prefix (153 columns)
+    // plus the 14 typed columns published by the Bridge 167 core.
+    var MIXED_HEADER_COLUMN_COUNT = 167;
 
     function BridgeReaderError(code, message, details) {
         this.name = 'FarmaciaBridgeV2ReaderError';
@@ -32,7 +32,7 @@
         return {
             core: requireDependency(settings.core || root.FarmaciaExportV2Core, 'FarmaciaExportV2Core'),
             xlsx: requireDependency(settings.xlsx || root.XLSX, 'SheetJS (XLSX)'),
-            // Optional: only a 166-column header needs the typed 166 core.
+            // Optional: only a 167-column header needs the typed 167 core.
             typedCore: settings.typedCore || root.FarmaciaBridgeRawEaV21Core || null
         };
     }
@@ -116,7 +116,7 @@
             var header = headers[sheetName];
             if (!header) return;
             // The typed core is mandatory as soon as one required sheet
-            // declares the 166-column header, even when nothing is read yet.
+            // declares the 167-column header, even when nothing is read yet.
             if (header.length !== core.ROW_COLUMNS.length && !dependencies.typedCore
                 && header.length === MIXED_HEADER_COLUMN_COUNT) {
                 requireDependency(dependencies.typedCore, 'FarmaciaBridgeRawEaV21Core');
@@ -305,8 +305,8 @@
             if (!rowHasValue) continue;
             if (rowInvalid) continue;
 
-            // A V2 row is always its published 152-cell prefix, also inside a
-            // mixed header; a typed row keeps all 166 physical cells.
+            // A V2 row is always its published 153-cell prefix, also inside a
+            // mixed header; a typed row keeps all 167 physical cells.
             var v2Tsv = cells.slice(0, core.ROW_COLUMNS.length).map(function (value) {
                 return value === undefined ? '' : value;
             }).join('\t');
@@ -519,7 +519,7 @@
         var patientRefsByPatient = Object.create(null);
         var patientsByRef = Object.create(null);
 
-        // Declared identity of a 166 row, never inferred from CIP or patient_id.
+        // Declared identity of a 167 row, never inferred from CIP or patient_id.
         function registerPatientRef(patientId, patientRef) {
             var previousRef = patientRefsByPatient[patientId];
             if (previousRef !== undefined && previousRef !== patientRef) {

@@ -33,7 +33,7 @@ clinicalObservations, relatedTreatments
 
 `technical` exige `eventId`, `sourceEventId`, `rowKey`, `validationId`, `patientId`, `occurredAt`, `recordedAt`, `demoFlag` y `eventStatus`. Solo se trasladan, cuando el llamador los aporta, `requestId`, `hospitalCode`, `professionalRef`, `identifierSystem`, `validatedTreatmentId`, `validatedLineId`, `lineCreationStatus`, `prebiologicRequired`, `prebiologicOverallStatus`, `preventiveMedicineStatus` y `validationBlockers`. El adaptador no genera identificadores, fechas, estados ni valores clínicos.
 
-El CIP visible se representa como `context.identifierValue`. `identifierSystem`, referencias profesionales y códigos técnicos solo proceden de input explícito. `request.date` es la fecha de solicitud; `request.appointmentDate`, la cita de Farmacia. `occurredAt` y `recordedAt` pertenecen exclusivamente a `technical`.
+El CIP visible se representa como `context.identifierValue`. `identifierSystem` y las referencias profesionales solo proceden de input explícito. `pathologyCode` (programa SES) y `pathologyCie10Code` (CIE-10, campo opcional de `context`) vienen del input técnico si viene; si no, de la tabla fija `FarmaciaCodigosPatologia` con la patología visible; nunca se infieren. `request.date` es la fecha de solicitud; `request.appointmentDate`, la cita de Farmacia. `occurredAt` y `recordedAt` pertenecen exclusivamente a `technical`.
 
 ## Solicitud, decisión y tratamiento validado
 

@@ -1390,14 +1390,21 @@
             if (Object.prototype.hasOwnProperty.call(technicalContext, field)) technical[field] = technicalContext[field];
         });
         var adapter = window.FarmaciaExportV2FirstVisitAdapter;
+        var visiblePathologyLabel = explicitV2Value(resolveVisibleOtherValue('fhPvPatologia', 'fhPvPatologiaOtro', 'Otra'));
+        /* #1033: los códigos salen de la tabla fija con la patología visible;
+           sin frontera cargada o fuera de la tabla quedan null. */
+        var pathologyCodes = window.FarmaciaExportBoundary && typeof window.FarmaciaExportBoundary.pathologyCodes === 'function'
+            ? window.FarmaciaExportBoundary.pathologyCodes(visiblePathologyLabel, {})
+            : null;
         return {
             technical: technical,
             context: {
                 identifierValue: explicitV2Value(fv('fhPvCip')),
                 serviceCode: null,
                 serviceLabel: explicitV2Value(resolveVisibleOtherValue('fhPvServicio', 'fhPvServicioOtro', 'Otro')),
-                pathologyCode: null,
-                pathologyLabel: explicitV2Value(resolveVisibleOtherValue('fhPvPatologia', 'fhPvPatologiaOtro', 'Otra')),
+                pathologyCode: pathologyCodes ? pathologyCodes.pathologyCode : null,
+                pathologyCie10Code: pathologyCodes ? pathologyCodes.pathologyCie10Code : null,
+                pathologyLabel: visiblePathologyLabel,
                 professionalDisplay: explicitV2Value(document.getElementById('currentProfessional') && document.getElementById('currentProfessional').textContent)
             },
             visit: {

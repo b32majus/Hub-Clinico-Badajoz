@@ -122,7 +122,7 @@ async function copyAndAssertExact({ button, status, expectedRows, expectedLineId
   assert.equal(clipboard, capture.expectedTsv, 'clipboard contains projection.tsv verbatim');
   const physicalRows = clipboard.split('\n');
   assert.equal(physicalRows.length, expectedRows, 'TSV has the expected physical row count without a trailing LF');
-  physicalRows.forEach(row => assert.equal(row.split('\t').length, 152, 'every TSV row has exactly 152 cells'));
+  physicalRows.forEach(row => assert.equal(row.split('\t').length, 153, 'every TSV row has exactly 153 cells'));
   const parsed = await page.evaluate(tsv => {
     const rows = window.FarmaciaExportV2Core.parseTsvRows(tsv);
     return {

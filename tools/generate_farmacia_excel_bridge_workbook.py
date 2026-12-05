@@ -43,12 +43,12 @@ TECHNICAL_SHEETS = (
 def load_columns() -> list[str]:
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     columns = schema.get("x-column-order")
-    if not isinstance(columns, list) or len(columns) != 152:
-        raise ValueError("x-column-order must contain exactly 152 columns")
+    if not isinstance(columns, list) or len(columns) != 153:
+        raise ValueError("x-column-order must contain exactly 153 columns")
     if any(not isinstance(name, str) or not name for name in columns):
         raise ValueError("x-column-order must contain non-empty string names")
-    if len(set(columns)) != 152:
-        raise ValueError("x-column-order must contain 152 unique names")
+    if len(set(columns)) != 153:
+        raise ValueError("x-column-order must contain 153 unique names")
     return columns
 
 
@@ -86,7 +86,7 @@ def build_workbook(output: Path = DEFAULT_OUTPUT) -> Path:
             worksheet.column_dimensions[column_letter].number_format = "@"
             worksheet.column_dimensions[column_letter].width = max(12, min(28, len(name) + 2))
         worksheet.row_dimensions[1].height = 30
-        table = Table(displayName=table_name, ref="A1:EV2")
+        table = Table(displayName=table_name, ref="A1:EW2")
         table.tableStyleInfo = table_style
         worksheet.add_table(table)
 
