@@ -2913,8 +2913,8 @@
             if (!btn) return;
             updateValidationExcelExportAvailability();
             btn.addEventListener('click', async function () {
-                var exp = window.FarmaciaExcelRowExport;
-                if (!exp) return;
+                var boundary = window.FarmaciaExportBoundary;
+                if (!boundary) return;
                 var ctx = F && typeof F.readPatientContext === 'function' ? await F.readPatientContext() : {};
                 var patient = ctx.patient || null;
                 var exportData = buildValidationExcelExportData();
@@ -2941,12 +2941,22 @@
                     solicitudId: exportData.solicitudId,
                     demoFlag: true
                 };
-                var context = exp.buildContextFromValidacion(patient, opts);
-                context.observaciones = buildExcelGeneralObservations(context, exportData.dermaClinicalSummary);
-                var rowObj = exp.buildExcelRowObject(context);
-                var rowArr = exp.buildExcelRowArray(rowObj);
-                var sheetName = exp.getServiceSheetName(exportData.servicio) || 'hoja correspondiente';
-                exp.copyTSVRowToClipboard(rowArr, { sheetName: sheetName });
+                var exportResult = boundary.buildRow({
+                    journey: 'validacion',
+                    /* La identidad visible (CIP/servicio/patología) viaja en opts; el
+                       paciente leído solo aporta enriquecimiento, como hasta ahora. */
+                    patient: patient || {},
+                    opts: opts,
+                    servicio: exportData.servicio,
+                    prepareContext: function (context) {
+                        context.observaciones = buildExcelGeneralObservations(context, exportData.dermaClinicalSummary);
+                    }
+                });
+                if (!exportResult.ok) {
+                    console.warn('Farmacia export Validación: ' + exportResult.error.code);
+                    return;
+                }
+                boundary.deliverManualCopy(exportResult);
             });
         })();
         var runtime = window.FarmaciaPatientFlowRuntime;

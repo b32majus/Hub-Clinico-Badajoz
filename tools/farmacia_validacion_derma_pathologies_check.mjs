@@ -172,7 +172,7 @@ set('fhDigObservaciones', ''); general = validation.buildExcelGeneralObservation
 check(general === '' && excel.buildExcelRowObject({ observaciones: general }).observaciones_generales === '', 'Excel no Derm vacío permanece vacío');
 select('fhOrigenEntrada', 'reuma', 'Reumatología'); general = validation.buildExcelGeneralObservations({ patient: { observaciones: 'Observación Reuma existente' } }, '');
 check(general === 'Observación Reuma existente', 'Excel Reuma preserva observación existente del contexto/paciente sin inventar');
-check(/var context = exp\.buildContextFromValidacion\(patient, opts\);\s*context\.observaciones = buildExcelGeneralObservations\(context, exportData\.dermaClinicalSummary\);\s*var rowObj = exp\.buildExcelRowObject\(context\);/.test(js), 'Excel resuelve observaciones generales antes de construir fila');
+check(/journey: 'validacion',[\s\S]{0,400}?prepareContext: function \(context\) \{\s*context\.observaciones = buildExcelGeneralObservations\(context, exportData\.dermaClinicalSummary\);/.test(js), 'Excel resuelve observaciones generales antes de construir fila (gancho prepareContext de la frontera, #1043)');
 check(!js.includes('context.observaciones_validacion = exportData.dermaClinicalSummary'), 'resumen clínico nunca se inyecta en observaciones_validacion');
 
 console.log(`\nTotal: ${passed} passed, ${failed} failed`);

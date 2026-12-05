@@ -136,6 +136,7 @@ vm.createContext(sandbox);
 vm.runInContext(pautasSrc, sandbox);
 vm.runInContext(helperSrc, sandbox);
 vm.runInContext(excelSrc, sandbox);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'farmacia_export_boundary.js'), 'utf8'), sandbox); // #1043
 const drugConfirms = [];
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts', 'farmacia_drug_autocomplete.js'), 'utf8'), sandbox);
 sandbox.window.confirm = function (message) { drugConfirms.push(message); return true; };
@@ -380,7 +381,7 @@ assertEqual(sha256(csvBlock), 'a4307f75d20adf3f3b8fdb4cc014b0886c760dc960be84451
 assert(!/\.patients\b|CIP-DEMO-FH-001/.test(excelBlock), 'bloque Excel no contiene fallback de pacientes demo');
 assert(/FarmaciaPrimeraVisita\.buildFirstVisitExcelExport\(\)/.test(excelBlock), 'handler Excel consume exclusivamente el adaptador público');
 assert(/if \(!result\.canCopy\) \{ alert\(result\.reason\); return; \}/.test(excelBlock), 'handler Excel alerta la razón cuando el adaptador bloquea');
-assert(/copyTSVRowToClipboard\(result\.rowArray, \{ sheetName: result\.sheetName \}\)/.test(excelBlock), 'handler Excel copia únicamente rowArray y sheetName del adaptador');
+assert(/FarmaciaExportBoundary[\s\S]*deliverManualCopy\(result\.exportResult\)/.test(excelBlock), 'handler Excel copia únicamente la fila del adaptador por la frontera (#1043)');
 
 const ctxTreatment = api.buildPrimaryTreatmentFromContext({ cip: 'CIP-PV-001', patient: null });
 assertEqual(ctxTreatment.paciente_cip, 'CIP-PV-001', 'paciente sin tratamiento conserva paciente_cip');

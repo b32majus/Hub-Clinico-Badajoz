@@ -4781,8 +4781,8 @@
     }
 
     function buildFollowupExcelRows(model, options) {
-        var exp = window.FarmaciaExcelRowExport;
-        if (!exp || !model) return [];
+        var boundary = window.FarmaciaExportBoundary;
+        if (!boundary || !model) return [];
         /* CSV conserva la proyección EA singular anterior (fuera de alcance de
            esta unidad): lo pide explícitamente con eaLegacyProjection. */
         var legacyEaProjection = !!(options && options.eaLegacyProjection === true);
@@ -4802,28 +4802,38 @@
                 pauta_otro_texto: therapeutic.pauta_otro_texto
             });
             var efectoAdverso = labelledEaProjection ? buildEaManualRowEaObject(eaProjection, item.line_id) : ea;
-            var context = exp.buildContextFromSeguimiento(patient, {
-                tipoActo: 'seguimiento', visitaId: model.common_visit.visit_id, lineaActual: line,
-                fechaActo: model.common_visit.fecha, profesional: model.common_visit.profesional,
-                createdAt: model.common_visit.generated_at, updatedAt: model.common_visit.generated_at,
-                efectoAdverso: efectoAdverso, hayEa: hayEa,
-                proms: { morisky_green: item.morisky_result, dlqi: model.common_visit.dlqi, eva_dolor: model.common_visit.eva_dolor },
-                observaciones: lineControl(item, 'fhSegObservacionesLinea'),
-                observacionesGenerales: buildGeneralObservations(model), demoFlag: true
+            var exportResult = boundary.buildRow({
+                journey: 'seguimiento',
+                patient: patient,
+                opts: {
+                    tipoActo: 'seguimiento', visitaId: model.common_visit.visit_id, lineaActual: line,
+                    fechaActo: model.common_visit.fecha, profesional: model.common_visit.profesional,
+                    createdAt: model.common_visit.generated_at, updatedAt: model.common_visit.generated_at,
+                    efectoAdverso: efectoAdverso, hayEa: hayEa,
+                    proms: { morisky_green: item.morisky_result, dlqi: model.common_visit.dlqi, eva_dolor: model.common_visit.eva_dolor },
+                    observaciones: lineControl(item, 'fhSegObservacionesLinea'),
+                    observacionesGenerales: buildGeneralObservations(model), demoFlag: true
+                },
+                servicio: model.common_visit.servicio,
+                prepareContext: function (context) {
+                    context.motivo = [therapeutic.motivo_optimizacion, therapeutic.motivo_suspension].filter(Boolean).join(' | ');
+                }
             });
-            context.motivo = [therapeutic.motivo_optimizacion, therapeutic.motivo_suspension].filter(Boolean).join(' | ');
-            return exp.buildExcelRowArray(exp.buildExcelRowObject(context));
+            if (!exportResult.ok) {
+                throw new Error('Farmacia export Seguimiento: ' + exportResult.error.code + '.');
+            }
+            return Array.from(exportResult.fields);
         });
     }
 
     function csvCell(value) { return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"'; }
 
     function buildFollowupCsv(model) {
-        var exp = window.FarmaciaExcelRowExport;
-        if (!exp) return '';
+        var boundary = window.FarmaciaExportBoundary;
+        if (!boundary) return '';
         /* El CSV no entra en el alcance manual: conserva su proyección EA
            singular anterior y su guardia (eaSingularExportBlockReason). */
-        return [exp.WO8_COLUMNS].concat(buildFollowupExcelRows(model, { eaLegacyProjection: true })).map(function (row) { return row.map(csvCell).join(','); }).join('\n');
+        return [boundary.columns()].concat(buildFollowupExcelRows(model, { eaLegacyProjection: true })).map(function (row) { return row.map(csvCell).join(','); }).join('\n');
     }
 
     function buildSegLines() {

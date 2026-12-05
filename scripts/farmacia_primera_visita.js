@@ -1233,39 +1233,58 @@
         var evaDolor = promsActive ? safeString(getEVADolor()) : '';
         var visibleDate = fv('fhPvFecha');
         var notes = fv('fhPvNotas');
-        var exp = window.FarmaciaExcelRowExport;
-        var context = exp.buildContextFromPrimeraVisita(patient, {
-            visitaId: 'PV-' + Date.now().toString(36).toUpperCase(),
-            lineaActual: treatment,
-            fechaActo: visibleDate,
-            proms: { morisky_green: '', haq: '', dlqi: dlqi, eva_dolor: evaDolor },
-            demoFlag: true
+        var boundary = window.FarmaciaExportBoundary;
+        var rowObject = null;
+        var exportResult = boundary.buildRow({
+            journey: 'primera_visita',
+            patient: patient,
+            opts: {
+                visitaId: 'PV-' + Date.now().toString(36).toUpperCase(),
+                lineaActual: treatment,
+                fechaActo: visibleDate,
+                proms: { morisky_green: '', haq: '', dlqi: dlqi, eva_dolor: evaDolor },
+                demoFlag: true
+            },
+            servicio: serviceVisible,
+            prepareContext: function (context) {
+                context.obsSeguimiento = notes;
+            },
+            adjustRow: function (row) {
+                row.patient_id = cipVisible;
+                row.cip_demo_o_hash = cipVisible;
+                row.fecha_nacimiento_o_edad = safeString(patient.edad);
+                row.sexo = safeString(patient.sexo);
+                row.servicio_origen = serviceVisible;
+                row.patologia_indicacion = pathologyVisible;
+                var codigosPatologia = window.FarmaciaCodigosPatologia && typeof window.FarmaciaCodigosPatologia.buscar === 'function'
+                    ? window.FarmaciaCodigosPatologia.buscar(pathologyVisible)
+                    : null;
+                row.codigo_programa_ses = codigosPatologia ? codigosPatologia.ses : '';
+                row.codigo_cie10 = codigosPatologia ? codigosPatologia.cie10 : '';
+                row.fecha_acto = visibleDate;
+                row.dlqi = dlqi;
+                row.eva_dolor = evaDolor;
+                row.observaciones_seguimiento = notes;
+                rowObject = row;
+            }
         });
-        context.obsSeguimiento = notes;
-        var rowObject = exp.buildExcelRowObject(context);
-        rowObject.patient_id = cipVisible;
-        rowObject.cip_demo_o_hash = cipVisible;
-        rowObject.fecha_nacimiento_o_edad = safeString(patient.edad);
-        rowObject.sexo = safeString(patient.sexo);
-        rowObject.servicio_origen = serviceVisible;
-        rowObject.patologia_indicacion = pathologyVisible;
-        var codigosPatologia = window.FarmaciaCodigosPatologia && typeof window.FarmaciaCodigosPatologia.buscar === 'function'
-            ? window.FarmaciaCodigosPatologia.buscar(pathologyVisible)
-            : null;
-        rowObject.codigo_programa_ses = codigosPatologia ? codigosPatologia.ses : '';
-        rowObject.codigo_cie10 = codigosPatologia ? codigosPatologia.cie10 : '';
-        rowObject.fecha_acto = visibleDate;
-        rowObject.dlqi = dlqi;
-        rowObject.eva_dolor = evaDolor;
-        rowObject.observaciones_seguimiento = notes;
-        var rowArray = exp.buildExcelRowArray(rowObject);
-        var sheetName = exp.getServiceSheetName(serviceVisible) || 'hoja correspondiente';
+        if (!exportResult.ok) {
+            return {
+                canCopy: false,
+                reason: 'No se pudo construir la fila Excel FH: ' + exportResult.error.code + '.',
+                rowObject: null,
+                rowArray: null,
+                sheetName: '',
+                exportResult: exportResult
+            };
+        }
         return {
             canCopy: true,
             reason: '',
             rowObject: rowObject,
-            rowArray: rowArray,
-            sheetName: sheetName
+            rowArray: Array.from(exportResult.fields),
+            sheetName: exportResult.meta.sheetName || 'hoja correspondiente',
+            exportResult: exportResult
         };
     }
 
@@ -1590,11 +1609,11 @@
             var btn = document.getElementById('fhPvExcelExportBtn');
             if (!btn) return;
             btn.addEventListener('click', function () {
-                var exp = window.FarmaciaExcelRowExport;
-                if (!exp) return;
+                var boundary = window.FarmaciaExportBoundary;
+                if (!boundary) return;
                 var result = window.FarmaciaPrimeraVisita.buildFirstVisitExcelExport();
                 if (!result.canCopy) { alert(result.reason); return; }
-                exp.copyTSVRowToClipboard(result.rowArray, { sheetName: result.sheetName });
+                boundary.deliverManualCopy(result.exportResult);
             });
         })();
         var runtime = window.FarmaciaPatientFlowRuntime;

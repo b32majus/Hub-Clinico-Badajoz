@@ -41,6 +41,7 @@ farmacia_export_clipboard_check.mjs
 farmacia_evaluation_workbook_check.mjs
 farmacia_excel_operativo_template_check.mjs
 farmacia_excel_row_export_check.mjs
+farmacia_export_boundary_check.mjs
 farmacia_excel_sintetico_check.mjs
 farmacia_export_v2_context_check.mjs
 farmacia_export_v2_core_check.mjs
