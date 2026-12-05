@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Botones «Ninguna»/«Sin hallazgos» en los bloques de casillas de Reuma (#1062, tramo 2).
-// Comprueba: pieza nx-bloque en 7 bloques de Primera visita y 5 de Seguimiento; pulsar «Ninguna» desmarca
+// Comprueba: pieza nx-bloque en 8 bloques de Primera visita y 6 de Seguimiento (SLEDAI-2K, #1083); pulsar «Ninguna» desmarca
 // el bloque y marcar una casilla lo deshace; «Sin cambios» no cuenta como casilla; el recolector lee cada
 // bloque por separado (psoriasis/uveítis de extraarticular ≠ antecedentes) y datos.ninguna; Seguimiento
 // recoge comorbilidad, extraArticular y entesitis; el Excel saca NO solo si el bloque está respondido.
@@ -82,9 +82,9 @@ page.on('pageerror', (error) => consoleErrors.push(String(error)));
 
 const PV = {
     afectacionPsoriasis: 'Sin hallazgos', extraArticular: 'Ninguna', comorbilidad: 'Ninguna', toxicos: 'Ninguna',
-    antecedentesFamiliares: 'Ninguna', entesitis: 'Sin hallazgos', extraArticularAR: 'Ninguna'
+    antecedentesFamiliares: 'Ninguna', entesitis: 'Sin hallazgos', extraArticularAR: 'Ninguna', sledai: 'Sin actividad'
 };
-const SEG = { extraArticular: 'Ninguna', comorbilidad: 'Ninguna', entesitis: 'Sin hallazgos', lei: 'Sin hallazgos', extraArticularAR: 'Ninguna' };
+const SEG = { extraArticular: 'Ninguna', comorbilidad: 'Ninguna', entesitis: 'Sin hallazgos', lei: 'Sin hallazgos', extraArticularAR: 'Ninguna', sledai: 'Sin actividad' };
 
 // Excel sintético mínimo para pasar la puerta de sesión de Reuma (como reuma_pcr_units_browser_check).
 const XLSX = createRequire(import.meta.url)(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
@@ -149,7 +149,7 @@ const casilla = (selector) => page.evaluate((s) => { const c = document.querySel
 const estado = (nombre) => page.evaluate((n) => window.NexusBloqueNinguna.estado(n), nombre);
 
 try {
-    await test('PV: 7 bloques con su botón y texto', async () => {
+    await test('PV: 8 bloques con su botón y texto (SLEDAI-2K desde #1083)', async () => {
         await abrir('primera_visita.html');
         await comprobarBloques(PV);
     });
@@ -204,7 +204,7 @@ try {
         assert.ok(r.cambios.every(([a, b]) => a === '' && b === 'NO'));
     });
 
-    await test('Seguimiento: 5 bloques; «Sin cambios» no es casilla del bloque', async () => {
+    await test('Seguimiento: 6 bloques (SLEDAI-2K desde #1083); «Sin cambios» no es casilla del bloque', async () => {
         await abrir('seguimiento.html');
         await comprobarBloques(SEG);
         await casilla('#sinCambiosComorbilidades');

@@ -1062,6 +1062,7 @@
                             <div class="nx-campo">
                                 <label class="nx-campo__etiqueta" for="basfiResult">Resultado BASFI (0-10):</label>
                                 <input type="text" id="basfiResult" readonly class="indice-resultado nx-campo__control">
+                                <span id="basfiCategoria" class="indice-categoria"></span>
                             </div>
                         </div>
 
@@ -1225,6 +1226,7 @@
                                     <div class="haq-category">
                                         <label class="haq-category-title">1. Vestirse y Arreglarse</label>
                                         <select class="haq-score nx-campo__control" data-category="1">
+                                            <option value="">—</option>
                                             <option value="0">Sin dificultad (0)</option>
                                             <option value="1">Con alguna dificultad (1)</option>
                                             <option value="2">Con mucha dificultad (2)</option>
@@ -1238,6 +1240,7 @@
                                     <div class="haq-category">
                                         <label class="haq-category-title">2. Levantarse</label>
                                         <select class="haq-score nx-campo__control" data-category="2">
+                                            <option value="">—</option>
                                             <option value="0">Sin dificultad (0)</option>
                                             <option value="1">Con alguna dificultad (1)</option>
                                             <option value="2">Con mucha dificultad (2)</option>
@@ -1251,6 +1254,7 @@
                                     <div class="haq-category">
                                         <label class="haq-category-title">3. Comer</label>
                                         <select class="haq-score nx-campo__control" data-category="3">
+                                            <option value="">—</option>
                                             <option value="0">Sin dificultad (0)</option>
                                             <option value="1">Con alguna dificultad (1)</option>
                                             <option value="2">Con mucha dificultad (2)</option>
@@ -1264,6 +1268,7 @@
                                     <div class="haq-category">
                                         <label class="haq-category-title">4. Caminar</label>
                                         <select class="haq-score nx-campo__control" data-category="4">
+                                            <option value="">—</option>
                                             <option value="0">Sin dificultad (0)</option>
                                             <option value="1">Con alguna dificultad (1)</option>
                                             <option value="2">Con mucha dificultad (2)</option>
@@ -1277,6 +1282,7 @@
                                     <div class="haq-category">
                                         <label class="haq-category-title">5. Higiene Personal</label>
                                         <select class="haq-score nx-campo__control" data-category="5">
+                                            <option value="">—</option>
                                             <option value="0">Sin dificultad (0)</option>
                                             <option value="1">Con alguna dificultad (1)</option>
                                             <option value="2">Con mucha dificultad (2)</option>
@@ -1290,6 +1296,7 @@
                                     <div class="haq-category">
                                         <label class="haq-category-title">6. Alcanzar Objetos</label>
                                         <select class="haq-score nx-campo__control" data-category="6">
+                                            <option value="">—</option>
                                             <option value="0">Sin dificultad (0)</option>
                                             <option value="1">Con alguna dificultad (1)</option>
                                             <option value="2">Con mucha dificultad (2)</option>
@@ -1303,6 +1310,7 @@
                                     <div class="haq-category">
                                         <label class="haq-category-title">7. Agarrar y Abrir Objetos</label>
                                         <select class="haq-score nx-campo__control" data-category="7">
+                                            <option value="">—</option>
                                             <option value="0">Sin dificultad (0)</option>
                                             <option value="1">Con alguna dificultad (1)</option>
                                             <option value="2">Con mucha dificultad (2)</option>
@@ -1316,6 +1324,7 @@
                                     <div class="haq-category">
                                         <label class="haq-category-title">8. Actividades Cotidianas</label>
                                         <select class="haq-score nx-campo__control" data-category="8">
+                                            <option value="">—</option>
                                             <option value="0">Sin dificultad (0)</option>
                                             <option value="1">Con alguna dificultad (1)</option>
                                             <option value="2">Con mucha dificultad (2)</option>
@@ -1460,6 +1469,7 @@
                                     <label>a. ¿Vestirse solo/a, incluyendo abrocharse botones y atarse los
                                         zapatos</label>
                                     <select class="mdhaq-select nx-campo__control" id="mdhaqA">
+                                        <option value="">—</option>
                                         <option value="0">0</option>
                                         <option value="1">1</option>
                                         <option value="2">2</option>
@@ -1469,6 +1479,7 @@
                                 <div class="mdhaq-item">
                                     <label>b. ¿Acostarse y levantarse de la cama</label>
                                     <select class="mdhaq-select nx-campo__control" id="mdhaqB">
+                                        <option value="">—</option>
                                         <option value="0">0</option>
                                         <option value="1">1</option>
                                         <option value="2">2</option>
@@ -1478,6 +1489,7 @@
                                 <div class="mdhaq-item">
                                     <label>c. ¿Levantar un vaso o taza llena hasta la boca</label>
                                     <select class="mdhaq-select nx-campo__control" id="mdhaqC">
+                                        <option value="">—</option>
                                         <option value="0">0</option>
                                         <option value="1">1</option>
                                         <option value="2">2</option>
@@ -1487,6 +1499,7 @@
                                 <div class="mdhaq-item">
                                     <label>d. ¿Caminar en terreno llano en exteriores</label>
                                     <select class="mdhaq-select nx-campo__control" id="mdhaqD">
+                                        <option value="">—</option>
                                         <option value="0">0</option>
                                         <option value="1">1</option>
                                         <option value="2">2</option>
@@ -1496,6 +1509,7 @@
                                 <div class="mdhaq-item">
                                     <label>e. ¿Lavarse y secarse todo el cuerpo</label>
                                     <select class="mdhaq-select nx-campo__control" id="mdhaqE">
+                                        <option value="">—</option>
                                         <option value="0">0</option>
                                         <option value="1">1</option>
                                         <option value="2">2</option>
@@ -1505,6 +1519,7 @@
                                 <div class="mdhaq-item">
                                     <label>f. ¿Agacharse a recoger ropa del suelo</label>
                                     <select class="mdhaq-select nx-campo__control" id="mdhaqF">
+                                        <option value="">—</option>
                                         <option value="0">0</option>
                                         <option value="1">1</option>
                                         <option value="2">2</option>
@@ -1514,6 +1529,7 @@
                                 <div class="mdhaq-item">
                                     <label>g. ¿Abrir y cerrar grifos</label>
                                     <select class="mdhaq-select nx-campo__control" id="mdhaqG">
+                                        <option value="">—</option>
                                         <option value="0">0</option>
                                         <option value="1">1</option>
                                         <option value="2">2</option>
@@ -1523,6 +1539,7 @@
                                 <div class="mdhaq-item">
                                     <label>h. ¿Entrar y salir de un coche, autobús, tren o avión</label>
                                     <select class="mdhaq-select nx-campo__control" id="mdhaqH">
+                                        <option value="">—</option>
                                         <option value="0">0</option>
                                         <option value="1">1</option>
                                         <option value="2">2</option>
@@ -1532,6 +1549,7 @@
                                 <div class="mdhaq-item">
                                     <label>i. ¿Caminar 3 km si lo desea</label>
                                     <select class="mdhaq-select nx-campo__control" id="mdhaqI">
+                                        <option value="">—</option>
                                         <option value="0">0</option>
                                         <option value="1">1</option>
                                         <option value="2">2</option>
@@ -1541,6 +1559,7 @@
                                 <div class="mdhaq-item">
                                     <label>j. ¿Participar en deportes y juegos como desee</label>
                                     <select class="mdhaq-select nx-campo__control" id="mdhaqJ">
+                                        <option value="">—</option>
                                         <option value="0">0</option>
                                         <option value="1">1</option>
                                         <option value="2">2</option>
@@ -1591,8 +1610,11 @@
                     <div class="collapsible-content">
 
                         <!-- SLEDAI-2K: Checklist de 24 ítems ponderados -->
-                        <div class="indices-apartado">
-                            <h5><i class="fas fa-clipboard-list"></i> SLEDAI-2K (Índice de Actividad)</h5>
+                        <div class="indices-apartado nx-bloque" data-nx-bloque="sledai">
+                            <div class="nx-bloque__cabecera">
+                                <h5><i class="fas fa-clipboard-list"></i> SLEDAI-2K (Índice de Actividad)</h5>
+                                <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno nx-bloque__ninguna" aria-pressed="false"><i class="fas fa-check nx-bloque__marca" aria-hidden="true"></i> Sin actividad<span class="nx-bloque__deshacer"> · deshacer</span></button>
+                            </div>
                             <p class="info-note"><i class="fas fa-info-circle"></i> Marque los ítems presentes en los últimos 10 días. Puntuación ponderada automática.</p>
 
                             <!-- Peso 8 -->
@@ -1898,7 +1920,7 @@
                                 <div class="nx-campo">
                                     <label for="essdaiConstitutional" class="nx-campo__etiqueta">Constitucional (peso 3):</label>
                                     <select id="essdaiConstitutional" class="essdai-domain nx-campo__control">
-                                        <option value="">--</option>
+                                        <option value="">—</option>
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
@@ -1908,7 +1930,7 @@
                                 <div class="nx-campo">
                                     <label for="essdaiLymphadenopathy" class="nx-campo__etiqueta">Linfadenopatía (peso 4):</label>
                                     <select id="essdaiLymphadenopathy" class="essdai-domain nx-campo__control">
-                                        <option value="">--</option>
+                                        <option value="">—</option>
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
@@ -1918,7 +1940,7 @@
                                 <div class="nx-campo">
                                     <label for="essdaiGlandular" class="nx-campo__etiqueta">Glandular (peso 2):</label>
                                     <select id="essdaiGlandular" class="essdai-domain nx-campo__control">
-                                        <option value="">--</option>
+                                        <option value="">—</option>
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
@@ -1928,7 +1950,7 @@
                                 <div class="nx-campo">
                                     <label for="essdaiArticular" class="nx-campo__etiqueta">Articular (peso 2):</label>
                                     <select id="essdaiArticular" class="essdai-domain nx-campo__control">
-                                        <option value="">--</option>
+                                        <option value="">—</option>
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
@@ -1938,7 +1960,7 @@
                                 <div class="nx-campo">
                                     <label for="essdaiCutaneous" class="nx-campo__etiqueta">Cutáneo (peso 3):</label>
                                     <select id="essdaiCutaneous" class="essdai-domain nx-campo__control">
-                                        <option value="">--</option>
+                                        <option value="">—</option>
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
@@ -1948,7 +1970,7 @@
                                 <div class="nx-campo">
                                     <label for="essdaiPulmonary" class="nx-campo__etiqueta">Pulmonar (peso 5):</label>
                                     <select id="essdaiPulmonary" class="essdai-domain nx-campo__control">
-                                        <option value="">--</option>
+                                        <option value="">—</option>
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
@@ -1958,7 +1980,7 @@
                                 <div class="nx-campo">
                                     <label for="essdaiRenal" class="nx-campo__etiqueta">Renal (peso 5):</label>
                                     <select id="essdaiRenal" class="essdai-domain nx-campo__control">
-                                        <option value="">--</option>
+                                        <option value="">—</option>
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
@@ -1968,7 +1990,7 @@
                                 <div class="nx-campo">
                                     <label for="essdaiMuscular" class="nx-campo__etiqueta">Muscular (peso 6):</label>
                                     <select id="essdaiMuscular" class="essdai-domain nx-campo__control">
-                                        <option value="">--</option>
+                                        <option value="">—</option>
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
@@ -1978,7 +2000,7 @@
                                 <div class="nx-campo">
                                     <label for="essdaiPeripheralNervousSystem" class="nx-campo__etiqueta">SN Periférico (peso 5):</label>
                                     <select id="essdaiPeripheralNervousSystem" class="essdai-domain nx-campo__control">
-                                        <option value="">--</option>
+                                        <option value="">—</option>
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
@@ -1988,7 +2010,7 @@
                                 <div class="nx-campo">
                                     <label for="essdaiCentralNervousSystem" class="nx-campo__etiqueta">SN Central (peso 5):</label>
                                     <select id="essdaiCentralNervousSystem" class="essdai-domain nx-campo__control">
-                                        <option value="">--</option>
+                                        <option value="">—</option>
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
@@ -1998,7 +2020,7 @@
                                 <div class="nx-campo">
                                     <label for="essdaiHematological" class="nx-campo__etiqueta">Hematológico (peso 2):</label>
                                     <select id="essdaiHematological" class="essdai-domain nx-campo__control">
-                                        <option value="">--</option>
+                                        <option value="">—</option>
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
@@ -2008,7 +2030,7 @@
                                 <div class="nx-campo">
                                     <label for="essdaiBiological" class="nx-campo__etiqueta">Biológico (peso 1):</label>
                                     <select id="essdaiBiological" class="essdai-domain nx-campo__control">
-                                        <option value="">--</option>
+                                        <option value="">—</option>
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
@@ -2389,16 +2411,16 @@
     <script src="modules/customSelect.js?v=20261125-xl" defer></script>
     <script src="modules/fieldNormalizer.js?v=20261205-edadbasfi" defer></script>
     <script src="modules/mockPatients.js?v=20260306l" defer></script>
-    <script src="modules/scoreCalculators.js?v=20261205-edadbasfi" defer></script>
+    <script src="modules/scoreCalculators.js?v=20261205-cero" defer></script>
     <script src="modules/homunculus.js?v=20260306l" defer></script>
     <script src="modules/dataManager.js?v=20261204-t3" defer></script>
     <script src="scripts/farmacia_codigos_patologia.js?v=20261205-ses" defer></script>
-    <script src="modules/exportManager.js?v=20261205-edadbasfi" defer></script>
+    <script src="modules/exportManager.js?v=20261205-cero" defer></script>
     <script src="modules/reuma_export_boundary.js?v=20260928a" defer></script>
     <script src="modules/reuma_act_contract.js?v=20260929a" defer></script>
     <script src="modules/reuma_legacy_export_adapter.js?v=20260929a" defer></script>
     <script src="scripts/farmacia_pautas_catalog.js?v=20261125-xl" defer></script>
-    <script src="modules/formController.js?v=20261205-edadbasfi" defer></script>
+    <script src="modules/formController.js?v=20261205-cero" defer></script>
     <script src="modules/drugCatalog.js?v=20261125-xl" defer></script>
     <script src="modules/cimaSearch.js?v=20261125-bif" defer></script>
     <script src="modules/drugAutocomplete.js?v=20261124-des" defer></script>
@@ -2409,7 +2431,7 @@
     <script src="script.js?v=20261124-par" defer></script>
     <script src="scripts/reuma_patient_read_port.js?v=20260926a" defer></script>
     <script src="scripts/script_seguimiento.js?v=20261114a" defer></script>
-    <script src="modules/bloqueNinguna.js?v=20261204-ning" defer></script>
+    <script src="modules/bloqueNinguna.js?v=20261205-cero" defer></script>
 <script type="module" src="modules/nexus/piezas/nx-ayuda.js"></script>
 </body>
 

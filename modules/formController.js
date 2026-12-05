@@ -374,17 +374,22 @@ function initializeACREULAR() {
 }
 
 function recalcularACREULAR() {
-    const a = parseInt(document.getElementById('acrArticulaciones')?.value) || 0;
-    const b = parseInt(document.getElementById('acrSerologia')?.value) || 0;
-    const c = parseInt(document.getElementById('acrReactantes')?.value) || 0;
-    const d = parseInt(document.getElementById('acrDuracion')?.value) || 0;
-    const total = a + b + c + d;
+    const criterios = ['acrArticulaciones', 'acrSerologia', 'acrReactantes', 'acrDuracion']
+        .map(id => document.getElementById(id)?.value ?? '');
+    // #1083: sin los cuatro criterios elegidos no hay total; un 0 explícito sí lo es.
+    const elegido = criterios.every(v => v !== '');
+    const total = criterios.reduce((suma, v) => suma + (parseInt(v, 10) || 0), 0);
 
     const scoreEl = document.getElementById('puntuacionACREULAR');
     const resultEl = document.getElementById('resultadoACREULAR');
     const boxEl = document.getElementById('acrResultBox');
 
-    if (scoreEl) scoreEl.textContent = total;
+    if (scoreEl) scoreEl.textContent = elegido ? String(total) : '';
+    if (!elegido) {
+        if (resultEl) resultEl.textContent = '';
+        if (boxEl) boxEl.style.borderColor = 'var(--nx-color-borde)';
+        return;
+    }
     if (resultEl) {
         if (total >= 6) {
             resultEl.textContent = 'Clasifica como AR definida (≥6)';
@@ -1702,6 +1707,7 @@ function recopilarDatosFormulario() {
         toxicos: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('toxicos') : '',
         entesitis: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('entesitis') : '',
         lei: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('lei') : '',
+        sledai: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('sledai') : '',
         extraArticularAR: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('extraArticularAR') : ''
     };
 
@@ -1720,8 +1726,8 @@ function recopilarDatosFormulario() {
     const acrSerologia = document.getElementById('acrSerologia')?.value || '';
     const acrReactantes = document.getElementById('acrReactantes')?.value || '';
     const acrDuracion = document.getElementById('acrDuracion')?.value || '';
-    // Sin ningún criterio elegido (los cuatro en 0) el «0/10» del HTML no es dato: total y texto salen vacíos.
-    const acrElegido = [acrArticulaciones, acrSerologia, acrReactantes, acrDuracion].some((v) => v !== '' && v !== '0');
+    // #1083: total y texto solo existen si los cuatro criterios están elegidos (un 0 explícito sí es dato).
+    const acrElegido = [acrArticulaciones, acrSerologia, acrReactantes, acrDuracion].every((v) => v !== '');
     const acrTotalResult = acrElegido ? (document.getElementById('puntuacionACREULAR')?.textContent || '').trim() : '';
     const acrResultadoTexto = acrElegido ? (document.getElementById('resultadoACREULAR')?.textContent || '').trim() : '';
 
@@ -2464,6 +2470,7 @@ function recopilarDatosFormularioSeguimiento() {
         toxicos: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('toxicos') : '',
         entesitis: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('entesitis') : '',
         lei: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('lei') : '',
+        sledai: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('sledai') : '',
         extraArticularAR: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('extraArticularAR') : ''
     };
 
@@ -2800,7 +2807,18 @@ function initScoreWiring() {
         basfiFields.forEach(function (id) {
             datos[id] = getFormValue(id);
         });
-        basfiResult.value = HubTools.scores.calcularBASFI(datos);
+        var resultado = HubTools.scores.calcularBASFI(datos);
+        basfiResult.value = resultado;
+        var basfiCategoria = document.getElementById('basfiCategoria');
+        // #1085: incompleto no lleva categoría; un 0 real sí la lleva.
+        if (String(resultado).trim() === '') {
+            if (basfiCategoria) {
+                basfiCategoria.textContent = '';
+                basfiCategoria.style.color = '';
+            }
+            return;
+        }
+        applyScoreCategory(resultado, 'basfi', basfiResult, basfiCategoria);
     }
     if (basfiResult) debugLog('  ✓ BASFI wiring');
 
@@ -3316,6 +3334,11 @@ function initScoreWiring() {
 
     // --- 13. LES / SJÖGREN SCORE WIRING ---
     (function () {
+        // «Sin actividad» del bloque SLEDAI-2K (0 real, #1083). El evento burbujea
+        // desde el botón hasta el propio bloque.
+        var sledaiBloque = document.querySelector('[data-nx-bloque="sledai"]');
+        if (sledaiBloque) sledaiBloque.addEventListener('nx-bloque-ninguna', updateLesSjogrenScores);
+
         // SLEDAI-2K checkboxes
         var sledaiCheckboxes = document.querySelectorAll('.sledai-item');
         sledaiCheckboxes.forEach(function (cb) {
@@ -3377,6 +3400,10 @@ function updateLesSjogrenScores() {
             sledaiData[id] = el && el.checked;
         });
         var sledaiVal = HubTools.scores.calcularSLEDAI2K(sledaiData);
+        // #1083: sin casillas marcadas, «Sin actividad» apunta un 0 real; sin botón, vacío.
+        if (sledaiVal === '' && window.NexusBloqueNinguna && window.NexusBloqueNinguna.estado('sledai') === 'SI') {
+            sledaiVal = 0;
+        }
         sledaiResultEl.value = sledaiVal;
     }
 

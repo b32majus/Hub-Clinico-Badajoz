@@ -142,12 +142,13 @@ try {
     await test('ACR/EULAR (AR, Primera visita): con criterios llegan puntuación y texto de #puntuacionACREULAR/#resultadoACREULAR', async () => {
         await abrir('primera_visita.html');
         await elegirPatologia('ar');
-        await page.waitForFunction(() => document.getElementById('resultadoACREULAR').textContent, null, { timeout: 5000 });
         await page.evaluate(() => {
             for (const [id, v] of [['acrArticulaciones', '3'], ['acrSerologia', '3'], ['acrReactantes', '1'], ['acrDuracion', '1']]) {
                 const s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true }));
             }
         });
+        // Desde #1083 el total arranca vacío: se espera a que se pinte el 8.
+        await page.waitForFunction(() => document.getElementById('puntuacionACREULAR').textContent === '8', null, { timeout: 5000 });
         const d = await page.evaluate(() => window.HubTools.form.recopilarDatosFormulario());
         assert.equal(d.acrTotalResult, '8');
         assert.match(d.acrResultadoTexto, /AR definida/);

@@ -485,6 +485,20 @@ function buildCommonV2Columns(datos) {
     ];
 }
 
+// #1083: un ítem SLEDAI sin contestar es ND; con el bloque contestado (casilla o
+// «Sin actividad»), lo no marcado es NO.
+function estadoSledai(datos, id) {
+    const fuente = datos || {};
+    const marcado = (clave) => {
+        const valor = fuente[clave];
+        return valor === true || String(valor === undefined || valor === null ? '' : valor).trim().toUpperCase() === 'SI';
+    };
+    if (marcado(id)) return 'SI';
+    const contestado = (fuente.ninguna || {}).sledai === 'SI'
+        || LES_V2_HEADERS.filter((clave) => clave.indexOf('sledai') === 0).some(marcado);
+    return contestado ? 'NO' : 'ND';
+}
+
 function buildLESV2Columns(datos, pathology) {
     if (pathology !== 'les') {
         return Array(LES_V2_HEADERS.length).fill('NA');
@@ -529,30 +543,30 @@ function buildLESV2Columns(datos, pathology) {
         getExportValue(datos, ['evaFatigaLes', 'EVA_Fatiga_LES'], ''),
         getExportValue(datos, ['evaGlobalLes', 'EVA_Global_LES'], ''),
         getExportValue(datos, ['calidadVidaComentarioLes', 'Calidad_Vida_Comentario_LES'], ''),
-        getExportState(datos, ['sledaiSeizure'], 'ND'),
-        getExportState(datos, ['sledaiPsychosis'], 'ND'),
-        getExportState(datos, ['sledaiOrganicBrainSyndrome'], 'ND'),
-        getExportState(datos, ['sledaiVisualDisturbance'], 'ND'),
-        getExportState(datos, ['sledaiCranialNerveDisorder'], 'ND'),
-        getExportState(datos, ['sledaiLupusHeadache'], 'ND'),
-        getExportState(datos, ['sledaiCVA'], 'ND'),
-        getExportState(datos, ['sledaiVasculitis'], 'ND'),
-        getExportState(datos, ['sledaiArthritis'], 'ND'),
-        getExportState(datos, ['sledaiMyositis'], 'ND'),
-        getExportState(datos, ['sledaiUrinaryCasts'], 'ND'),
-        getExportState(datos, ['sledaiHematuria'], 'ND'),
-        getExportState(datos, ['sledaiProteinuria'], 'ND'),
-        getExportState(datos, ['sledaiPyuria'], 'ND'),
-        getExportState(datos, ['sledaiRash'], 'ND'),
-        getExportState(datos, ['sledaiAlopecia'], 'ND'),
-        getExportState(datos, ['sledaiMucosalUlcers'], 'ND'),
-        getExportState(datos, ['sledaiPleurisy'], 'ND'),
-        getExportState(datos, ['sledaiPericarditis'], 'ND'),
-        getExportState(datos, ['sledaiLowComplement'], 'ND'),
-        getExportState(datos, ['sledaiIncreasedDNABinding'], 'ND'),
-        getExportState(datos, ['sledaiFever'], 'ND'),
-        getExportState(datos, ['sledaiThrombocytopenia'], 'ND'),
-        getExportState(datos, ['sledaiLeukopenia'], 'ND'),
+        estadoSledai(datos, 'sledaiSeizure'),
+        estadoSledai(datos, 'sledaiPsychosis'),
+        estadoSledai(datos, 'sledaiOrganicBrainSyndrome'),
+        estadoSledai(datos, 'sledaiVisualDisturbance'),
+        estadoSledai(datos, 'sledaiCranialNerveDisorder'),
+        estadoSledai(datos, 'sledaiLupusHeadache'),
+        estadoSledai(datos, 'sledaiCVA'),
+        estadoSledai(datos, 'sledaiVasculitis'),
+        estadoSledai(datos, 'sledaiArthritis'),
+        estadoSledai(datos, 'sledaiMyositis'),
+        estadoSledai(datos, 'sledaiUrinaryCasts'),
+        estadoSledai(datos, 'sledaiHematuria'),
+        estadoSledai(datos, 'sledaiProteinuria'),
+        estadoSledai(datos, 'sledaiPyuria'),
+        estadoSledai(datos, 'sledaiRash'),
+        estadoSledai(datos, 'sledaiAlopecia'),
+        estadoSledai(datos, 'sledaiMucosalUlcers'),
+        estadoSledai(datos, 'sledaiPleurisy'),
+        estadoSledai(datos, 'sledaiPericarditis'),
+        estadoSledai(datos, 'sledaiLowComplement'),
+        estadoSledai(datos, 'sledaiIncreasedDNABinding'),
+        estadoSledai(datos, 'sledaiFever'),
+        estadoSledai(datos, 'sledaiThrombocytopenia'),
+        estadoSledai(datos, 'sledaiLeukopenia'),
         getExportValue(datos, ['sliccOcular'], 'ND'),
         getExportValue(datos, ['sliccNeuropsychiatric'], 'ND'),
         getExportValue(datos, ['sliccRenal'], 'ND'),
@@ -1627,6 +1641,15 @@ function notaPositivo(value) {
     return '';
 }
 
+// #1083: un índice rellenado sale aunque valga 0; solo el vacío/no numérico se omite.
+function notaIndice(value) {
+    const raw = notaCrudo(value).trim();
+    if (!raw) return '';
+    const numero = Number(raw.replace(',', '.'));
+    if (Number.isFinite(numero) && numero >= 0) return notaNumero(raw);
+    return '';
+}
+
 function notaNumeroInicial(value) {
     const raw = notaCrudo(value).trim();
     const coincidencia = /^(-?\d+(?:[.,]\d+)?)/.exec(raw);
@@ -2228,7 +2251,7 @@ function notaSeccionPruebas(datos, ctx) {
 function notaLineaEva(datos, incluirMedico) {
     const eva = [];
     const anadir = (etiqueta, clave) => {
-        const valor = notaPositivo(notaGet(datos, [clave]));
+        const valor = notaIndice(notaGet(datos, [clave]));
         if (valor) eva.push(`${etiqueta} ${valor}`);
     };
     anadir('EVA global paciente', 'evaGlobal');
@@ -2239,7 +2262,7 @@ function notaLineaEva(datos, incluirMedico) {
 }
 
 function notaLineaRapid3(datos) {
-    const total = notaPositivo(notaGet(datos, ['rapid3Total']));
+    const total = notaIndice(notaGet(datos, ['rapid3Total']));
     if (!total) return '';
     const hayItems = ['rapid3Dolor', 'rapid3Global', 'rapid3Funcion'].some(
         (clave) => notaEsDato(notaGet(datos, [clave]))
@@ -2252,9 +2275,9 @@ function notaLineaRapid3(datos) {
 function notaSeccionActividadAr(datos, ctx) {
     const lineas = [];
     const indices = [];
-    const das28Crp = notaPositivo(notaGet(datos, ['das28CrpResult']));
+    const das28Crp = notaIndice(notaGet(datos, ['das28CrpResult']));
     if (das28Crp) indices.push(`DAS28-PCR ${das28Crp} (${notaCategoriaDas28(notaGet(datos, ['das28CrpResult']))})`);
-    const das28Esr = notaPositivo(notaGet(datos, ['das28EsrResult']));
+    const das28Esr = notaIndice(notaGet(datos, ['das28EsrResult']));
     if (das28Esr) indices.push(`DAS28-VSG ${das28Esr} (${notaCategoriaDas28(notaGet(datos, ['das28EsrResult']))})`);
     const cdai = notaIndiceConCategoria(notaGet(datos, ['cdaiResult']));
     if (cdai) indices.push(`CDAI ${cdai}`);
@@ -2263,7 +2286,7 @@ function notaSeccionActividadAr(datos, ctx) {
     if (indices.length) lineas.push(`${indices.join(' · ')}.`);
 
     const funcion = [];
-    const haq = notaPositivo(notaGet(datos, ['haqTotal']));
+    const haq = notaIndice(notaGet(datos, ['haqTotal']));
     if (haq) funcion.push(`HAQ ${haq}`);
     const rapid3 = notaLineaRapid3(datos);
     if (rapid3) funcion.push(`RAPID3 ${rapid3}`);
@@ -2273,7 +2296,7 @@ function notaSeccionActividadAr(datos, ctx) {
     if (eva) lineas.push(eva);
 
     if (ctx.visita === 'primera') {
-        const total = notaPositivo(notaGet(datos, ['acrTotalResult']));
+        const total = notaIndice(notaGet(datos, ['acrTotalResult']));
         if (total) {
             const texto = notaTextoAcr(notaGet(datos, ['acrResultadoTexto']));
             lineas.push(texto
@@ -2287,11 +2310,11 @@ function notaSeccionActividadAr(datos, ctx) {
 function notaSeccionActividadEspa(datos) {
     const lineas = [];
     const indices = [];
-    const basdai = notaPositivo(notaGet(datos, ['basdaiResult']));
+    const basdai = notaIndice(notaGet(datos, ['basdaiResult']));
     if (basdai) indices.push(`BASDAI ${basdai}`);
-    const asdasCrp = notaPositivo(notaGet(datos, ['asdasCrpResult']));
+    const asdasCrp = notaIndice(notaGet(datos, ['asdasCrpResult']));
     if (asdasCrp) indices.push(`ASDAS-PCR ${asdasCrp} (${notaCategoriaAsdas(notaGet(datos, ['asdasCrpResult']))})`);
-    const asdasEsr = notaPositivo(notaGet(datos, ['asdasEsrResult']));
+    const asdasEsr = notaIndice(notaGet(datos, ['asdasEsrResult']));
     if (asdasEsr) indices.push(`ASDAS-VSG ${asdasEsr} (${notaCategoriaAsdas(notaGet(datos, ['asdasEsrResult']))})`);
     if (indices.length) lineas.push(`${indices.join(' · ')}.`);
 
@@ -2315,14 +2338,14 @@ function notaSeccionActividadEspa(datos) {
 function notaSeccionActividadAps(datos) {
     const lineas = [];
     const indices = [];
-    const dapsa = notaPositivo(notaGet(datos, ['dapsaResult']));
+    const dapsa = notaIndice(notaGet(datos, ['dapsaResult']));
     if (dapsa) {
         const categoria = notaCategoriaSimple(notaGet(datos, ['dapsaCategoria']));
         indices.push(categoria ? `DAPSA ${dapsa} (${categoria})` : `DAPSA ${dapsa}`);
     }
-    const pasi = notaPositivo(notaGet(datos, ['pasiScore']));
+    const pasi = notaIndice(notaGet(datos, ['pasiScore']));
     if (pasi) indices.push(`PASI ${pasi}`);
-    const bsa = notaPositivo(notaGet(datos, ['bsaPercentage']));
+    const bsa = notaIndice(notaGet(datos, ['bsaPercentage']));
     if (bsa) indices.push(`BSA ${bsa} %`);
     const lei = notaPositivo(notaGet(datos, ['leiScore']));
     if (lei) indices.push(`LEI ${lei}`);
@@ -2330,7 +2353,7 @@ function notaSeccionActividadAps(datos) {
     if (!lei && (datos.ninguna || {}).lei === 'SI') lineas.push('LEI: sin hallazgos.');
 
     const funcion = [];
-    const haq = notaPositivo(notaGet(datos, ['haqTotal']));
+    const haq = notaIndice(notaGet(datos, ['haqTotal']));
     if (haq) funcion.push(`HAQ ${haq}`);
     const rapid3 = notaLineaRapid3(datos);
     if (rapid3) funcion.push(`RAPID3 ${rapid3}`);
@@ -2361,9 +2384,9 @@ function notaSeccionActividadAps(datos) {
 function notaSeccionActividadLes(datos) {
     const lineas = [];
     const indices = [];
-    const sledai = notaPositivo(notaGet(datos, ['sledai2kResult'])) || notaPositivo(notaGet(datos, ['sledaiResult']));
+    const sledai = notaIndice(notaGet(datos, ['sledai2kResult'])) || notaIndice(notaGet(datos, ['sledaiResult']));
     if (sledai) indices.push(`SLEDAI-2K ${sledai}`);
-    const slicc = notaPositivo(notaGet(datos, ['sliccAcrSdi']));
+    const slicc = notaIndice(notaGet(datos, ['sliccAcrSdi']));
     if (slicc) indices.push(`SLICC/ACR SDI ${slicc}`);
     if (indices.length) lineas.push(`${indices.join(' · ')}.`);
 
@@ -2376,7 +2399,7 @@ function notaSeccionActividadLes(datos) {
 
     const pro = [];
     const anadir = (etiqueta, clave) => {
-        const valor = notaPositivo(notaGet(datos, [clave]));
+        const valor = notaIndice(notaGet(datos, [clave]));
         if (valor) pro.push(`${etiqueta} ${valor}`);
     };
     anadir('Actividad global médico', 'actividadGlobalMedico');
@@ -2394,9 +2417,9 @@ function notaSeccionActividadLes(datos) {
 function notaSeccionActividadSjogren(datos) {
     const lineas = [];
     const indices = [];
-    const essdai = notaPositivo(notaGet(datos, ['essdaiResult']));
+    const essdai = notaIndice(notaGet(datos, ['essdaiResult']));
     if (essdai) indices.push(`ESSDAI ${essdai}`);
-    const esspri = notaPositivo(notaGet(datos, ['esspriResult']));
+    const esspri = notaIndice(notaGet(datos, ['esspriResult']));
     if (esspri) indices.push(`ESSPRI ${esspri}`);
     if (indices.length) lineas.push(`${indices.join(' · ')}.`);
 
