@@ -238,8 +238,8 @@
     ];
 
     const patologiaPorServicio = {
-        dermatologia: ['Hidradenitis supurativa', 'Psoriasis', 'Dermatitis atópica', 'Vitíligo', 'Alopecia areata'],
-        reumatologia: ['Artritis Reumatoide (AR)', 'Espondiloartritis (EspA)', 'Artritis Psoriásica (APs)', 'LES', 'Síndrome de Sjögren'],
+        dermatologia: ['Hidradenitis supurativa', 'Psoriasis', 'Dermatitis atópica', 'Vitíligo', 'Alopecia areata', 'Eczema crónico de manos'],
+        reumatologia: ['Artritis Reumatoide (AR)', 'EspA radiográfica', 'EspA no radiográfica', 'Artritis Psoriásica (APs)', 'LES', 'Síndrome de Sjögren', 'Osteoporosis'],
         digestivo: ['Enfermedad de Crohn', 'Colitis ulcerosa', 'Otro'],
         oncologia: ['Indicación oncológica demo', 'Otro'],
         otro: ['Especificar en observaciones']

@@ -47,6 +47,8 @@ SERVICE_COLS = [
     "causalidad_naranjo", "causalidad_karch", "accion_ea",
     # H
     "created_at", "updated_at", "demo_flag", "observaciones_generales",
+    # Issue #366 y #1079
+    "solicitud_id", "codigo_programa_ses", "codigo_cie10",
 ]
 
 HEADER_FONT = Font(name="Calibri", bold=True, size=10, color="FFFFFF")
@@ -173,6 +175,9 @@ def make_row(service, sidx, tipo_acto, extra=None):
     acc_ea = extra.get("accion_ea", "")
     obs_gen = extra.get("observaciones_generales", "")
     sol_id = extra.get("solicitud_id", "")
+    # Issue #1079: columnas de códigos SES/CIE-10, vacías en los datos sintéticos.
+    codigo_programa_ses = extra.get("codigo_programa_ses", "")
+    codigo_cie10 = extra.get("codigo_cie10", "")
 
     row = [
         pat_id, cip, nhc, str(random.randint(25, 75)), sexo,
@@ -187,7 +192,7 @@ def make_row(service, sidx, tipo_acto, extra=None):
         adherencia, haq, eva, dlqi, resp_clin, incidencias, obs_seg,
         hay_ea, ea_id, ea_desc, ea_grav, fs_id, fs_nom, naranjo, karch, acc_ea,
         ISO_NOW, ISO_NOW, "TRUE", obs_gen,
-        sol_id,
+        sol_id, codigo_programa_ses, codigo_cie10,
     ]
     return row
 

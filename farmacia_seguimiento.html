@@ -195,7 +195,7 @@
         </div>
     </div>
 </section><section class="nx-tarjeta" id="modTratamientoPrincipal"><h2 class="nx-tarjeta__titulo">Tratamiento actual</h2>
-    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegCip">CIP</label><div class="cip-search-wrap"><input type="text" id="fhSegCip" class="nx-campo__control" placeholder="Buscar paciente por CIP..." autocomplete="off"><i class="fas fa-search cip-search-icon" aria-hidden="true"></i><button type="button" class="cip-search-action" id="fhSegCipSearchBtn" aria-label="Buscar CIP"><i class="fas fa-search"></i></button></div></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegServicio">Origen</label><select class="nx-campo__control" id="fhSegServicio"><option value="">Seleccionar...</option><option>Dermatología</option><option>Reumatología</option><option>Digestivo</option><option>Alergología</option><option>Farmacia Hospitalaria</option><option>Medicina Interna</option><option>Otro</option></select><input type="text" class="nx-campo__control hidden" id="fhSegServicioOtro" placeholder="Especificar otro servicio"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegPatologia">Indicación</label><select class="nx-campo__control" id="fhSegPatologia"><option value="">Seleccionar...</option></select><input type="text" class="nx-campo__control hidden" id="fhSegPatologiaOtro" placeholder="Especificar otra patología"></div></div>
+    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegCip">CIP</label><div class="cip-search-wrap"><input type="text" id="fhSegCip" class="nx-campo__control" placeholder="Buscar paciente por CIP..." autocomplete="off"><i class="fas fa-search cip-search-icon" aria-hidden="true"></i><button type="button" class="cip-search-action" id="fhSegCipSearchBtn" aria-label="Buscar CIP"><i class="fas fa-search"></i></button></div></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegServicio">Origen</label><select class="nx-campo__control" id="fhSegServicio"><option value="">Seleccionar...</option><option>Dermatología</option><option>Reumatología</option><option>Digestivo</option><option>Alergología</option><option>Farmacia Hospitalaria</option><option>Medicina Interna</option><option>Otro</option></select><input type="text" class="nx-campo__control hidden" id="fhSegServicioOtro" placeholder="Especificar otro servicio"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegPatologia">Indicación</label><select class="nx-campo__control" id="fhSegPatologia"><option value="">Seleccionar...</option></select><input type="text" class="nx-campo__control hidden" id="fhSegPatologiaOtro" placeholder="Especificar otra patología"><p class="nx-campo__ayuda" id="fhSegCodigosPatologia"></p></div></div>
     <div class="seg-line-selection" aria-labelledby="fhSegLineCardsTitle"><h3 id="fhSegLineCardsTitle">Líneas de tratamiento del paciente</h3><div class="seg-line-cards" id="fhSegLineCards"></div><div class="seg-line-selection__editors"><div class="nx-campo seg-line-selection__selector"><label class="nx-campo__etiqueta" for="fhSegLineaPrincipal">Línea que estás editando</label><select class="nx-campo__control" id="fhSegLineaPrincipal"><option value="">Seleccionar línea...</option></select></div><div class="nx-campo seg-line-selection__dispensed"><label class="nx-campo__etiqueta" for="fhSegDispensado">Dispensado en esta visita</label><select class="nx-campo__control" id="fhSegDispensado" disabled><option value="" disabled selected>No aplicable sin línea</option><option value="no">No</option><option value="si">Sí</option></select></div></div><p class="seg-line-selection__help" id="fhSegLineEditorHelp">Seleccione una línea activa para registrar datos específicos de tratamiento.</p></div>
     <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegTipoRelacionTerapia">Tipo de movimiento terapéutico</label><select class="nx-campo__control" id="fhSegTipoRelacionTerapia"><option value="sin_cambios">Sin cambios</option><option value="optimizacion">Optimización</option><option value="suspension">Suspensión</option></select></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegEstadoLinea">Estado de la línea</label><input class="nx-campo__control" id="fhSegEstadoLinea" readonly></div></div>
     <div class="resumen-datos" id="fhSegTratamientoGrid"></div>
@@ -429,12 +429,13 @@
             <script type="module" src="scripts/farmacia_patient_flow_runtime.js?v=20261125-cip"></script>
             <script src="modules/cargadorExcel.js?v=20261125-xl" defer></script>
             <script defer src="scripts/farmacia_modo.js"></script>
-            <script type="module" src="scripts/farmacia_common.js?v=20261125-cip"></script>
+            <script type="module" src="scripts/farmacia_common.js?v=20261205-ses"></script>
             <script type="module" src="scripts/farmacia_patient_read_contract_v2.js?v=20260806-patient-read-facade-r1"></script>
             <script type="module" src="scripts/farmacia_patient_read_facade_v2.js?v=20260806-patient-read-facade-r1"></script>
             <script type="module" src="scripts/farmacia_validacion_model.js?v=20260612-data-import-a"></script>
             <script type="module" src="scripts/farmacia_tratamiento_common.js?v=20260614-wo7c2"></script>
-            <script type="module" src="scripts/farmacia_excel_row_export.js?v=20261123-t12"></script>
+            <script type="module" src="scripts/farmacia_codigos_patologia.js?v=20261205-ses"></script>
+            <script type="module" src="scripts/farmacia_excel_row_export.js?v=20261205-ses"></script>
     <script type="module" src="scripts/farmacia_export_v2_core.js?v=20261125-xl"></script>
     <script type="module" src="scripts/farmacia_export_v2_followup_active_lines_adapter.js?v=20260803-followup-active-lines-adapter"></script>
     <script type="module" src="scripts/farmacia_export_v2_context.js?v=1.0.0-draft.1"></script>
@@ -451,6 +452,6 @@
     <script type="module" src="modules/cimaSearch.js?v=20261125-bif"></script>
     <script type="module" src="scripts/farmacia_drug_autocomplete.js?v=20261125-cat"></script>
     <script type="module" src="modules/farmacia_ea_causality_detail.js?v=20261108-ea-causality-detail"></script>
-    <script type="module" src="scripts/farmacia_seguimiento.js?v=20261125-cip"></script>
+    <script type="module" src="scripts/farmacia_seguimiento.js?v=20261205-ses"></script>
         </body>
         </html>
