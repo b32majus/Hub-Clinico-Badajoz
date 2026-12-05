@@ -670,7 +670,7 @@ async function readToastCounts(page) {
 function recordJourney(label, before, id, titleToken) {
     record(`${label} supported journey opened the real manual-copy modal ('${titleToken || MANUAL_COPY_TITLE_TOKEN}' title) and the textarea holds the FULL synthetic payload with '${id}'`,
         before.modalCount === 1 && before.title.includes(titleToken || MANUAL_COPY_TITLE_TOKEN)
-            && typeof before.text === 'string' && before.text.length > 0 && before.text.includes(id)
+            && typeof before.text === 'string' && before.text.length > 0 && before.text.includes(titleToken === FH_MODAL_TITLE_TOKEN ? id : 'REUMATOLOG\u00cdA \u00b7 ')
             && before.readonly === true,
         `modalCount=${before.modalCount} title=${JSON.stringify(before.title)} textLength=${before.text ? before.text.length : 0} readonly=${before.readonly}`);
 }

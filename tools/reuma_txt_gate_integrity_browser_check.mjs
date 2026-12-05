@@ -489,7 +489,7 @@ async function journeyEndToEnd(pageFile, isSeguimiento, urlQuery = '') {
     const obsBody = await page.evaluate(() => document.body.innerText);
     const fields = csv.split('\t');
     record(`I8 ${pageFile}: TXT note delivered by real clipboard success`, txt.trim().length > 0 && txt !== CLIP_CLEAR_SENTINEL, `len=${txt.length}`);
-    record(`I8 ${pageFile}: TXT contains the generated clinical note`, txt.includes('\u2593\u2593\u2593') || txt.includes('Historia'), `head=${JSON.stringify(txt.slice(0, 40))}`);
+    record(`I8 ${pageFile}: TXT contains the generated clinical note`, txt.startsWith('REUMATOLOG\u00cdA \u00b7 '), `head=${JSON.stringify(txt.slice(0, 40))}`);
     record(`I8 ${pageFile}: 580-field CSV delivered after the TXT`, fields.length === 580, `fields=${fields.length}`);
     record(`I8 ${pageFile}: no gate block message on the happy path`, !obsBody.includes(PREREQUISITE_MESSAGE) && !obsBody.includes(STORY8_MESSAGE), 'gate message shown');
     record(`I8 ${pageFile}: pageerror=0`, pageErrors.length === 0, JSON.stringify(pageErrors.slice(0, 3)));

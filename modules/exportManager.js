@@ -1525,6 +1525,970 @@ function exportarAct497(proyeccion, datos) {
     entregarFilaProyectadaCSV(proyeccion.row, proyeccion.meta.sheet, proyeccion.meta.pathology, proyeccion.meta.tipoVisita);
     return true;
 }
+// Issue #1068 (Sil, 05-12): nota TXT de Reuma con estructura de informe.
+// Helpers y funciones por apartado. Solo leen `datos`: no mutan, no infieren
+// datos clínicos y nunca escriben un chip sin marcar como si fuera «no».
+function notaGet(src, keys, fallback = '') {
+    const lista = Array.isArray(keys) ? keys : [keys];
+    for (const clave of lista) {
+        let valor;
+        if (typeof clave === 'string' && clave.includes('.')) {
+            valor = clave.split('.').reduce(
+                (acc, parte) => (acc !== undefined && acc !== null ? acc[parte] : undefined),
+                src
+            );
+        } else {
+            valor = src ? src[clave] : undefined;
+        }
+        if (valor !== undefined && valor !== null && String(valor).trim() !== '') {
+            return valor;
+        }
+    }
+    return fallback;
+}
+
+function notaCrudo(value) {
+    return value === undefined || value === null ? '' : String(value);
+}
+
+function notaTexto(value) {
+    const raw = notaCrudo(value);
+    if (!raw) return '';
+    const lineas = [];
+    raw.split(/\r?\n/).forEach((linea) => {
+        const limpia = linea.replace(/[ \t]+$/g, '').trim();
+        if (limpia) lineas.push(limpia);
+    });
+    return lineas.join('\n');
+}
+
+function notaEsDato(value) {
+    const raw = notaTexto(value);
+    if (!raw) return false;
+    const upper = raw.toUpperCase();
+    return upper !== 'ND' && upper !== 'NA' && upper !== 'N/A' && raw !== '-';
+}
+
+function notaNumero(value) {
+    const raw = notaCrudo(value).trim();
+    if (!raw) return '';
+    return /^-?\d+(\.\d+)?$/.test(raw) ? raw.replace('.', ',') : raw;
+}
+
+function notaFecha(value) {
+    const raw = notaCrudo(value).trim();
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+    if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+    return raw;
+}
+
+function notaDato(value) {
+    const raw = notaCrudo(value).trim();
+    if (!raw) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return notaFecha(raw);
+    return notaNumero(raw);
+}
+
+function notaPositivo(value) {
+    const raw = notaCrudo(value).trim();
+    if (!raw) return '';
+    const numero = Number(raw.replace(',', '.'));
+    if (Number.isFinite(numero) && numero > 0) return notaNumero(raw);
+    return '';
+}
+
+function notaNumeroInicial(value) {
+    const raw = notaCrudo(value).trim();
+    const coincidencia = /^(-?\d+(?:[.,]\d+)?)/.exec(raw);
+    if (!coincidencia) return '';
+    const numero = Number(coincidencia[1].replace(',', '.'));
+    if (!Number.isFinite(numero) || numero <= 0) return '';
+    return notaNumero(coincidencia[1]);
+}
+
+function notaConPunto(texto) {
+    const raw = notaCrudo(texto).trim();
+    if (!raw) return '';
+    return /[.?!]$/.test(raw) ? raw : `${raw}.`;
+}
+
+function notaCategoriaSimple(value) {
+    let raw = notaCrudo(value).replace(/\s+/g, ' ').trim();
+    if (!raw) return '';
+    raw = raw.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    raw = raw.replace(/^actividad\s+/i, '').trim();
+    if (!raw) return '';
+    const categoria = raw.toLowerCase();
+    if (categoria === 'incompleto' || categoria === 'incompleta') return '';
+    return categoria;
+}
+
+function notaIndiceConCategoria(value) {
+    const raw = notaCrudo(value).replace(/\s+/g, ' ').trim();
+    const numero = notaNumeroInicial(raw);
+    if (!numero) return '';
+    const coincidencia = /^(-?\d+(?:[.,]\d+)?)/.exec(raw);
+    const resto = raw.slice(coincidencia[1].length).replace(/^\s*[-–—:]?\s*/, '');
+    const categoria = notaCategoriaSimple(resto);
+    return categoria ? `${numero} (${categoria})` : numero;
+}
+
+function notaCategoriaDas28(value) {
+    const numero = Number(notaCrudo(value).replace(',', '.'));
+    if (!Number.isFinite(numero)) return '';
+    if (numero < 2.6) return 'remisión';
+    if (numero <= 3.2) return 'baja';
+    if (numero <= 5.1) return 'moderada';
+    return 'alta';
+}
+
+function notaCategoriaAsdas(value) {
+    const numero = Number(notaCrudo(value).replace(',', '.'));
+    if (!Number.isFinite(numero)) return '';
+    if (numero < 1.3) return 'inactiva';
+    if (numero < 2.1) return 'baja';
+    if (numero <= 3.5) return 'alta';
+    return 'muy alta';
+}
+
+function notaTextoAcr(value) {
+    let raw = notaCrudo(value).replace(/\s+/g, ' ').trim();
+    if (!raw) return '';
+    raw = raw.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    if (!raw) return '';
+    return raw.charAt(0).toLowerCase() + raw.slice(1);
+}
+
+function notaTextoAsas(value) {
+    const raw = notaCrudo(value).replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!raw) return '';
+    return raw.replace(/^criterios\s+asas\s+/, '');
+}
+
+function notaTextoCaspar(value) {
+    const raw = notaCrudo(value).replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!raw) return '';
+    return raw.replace(/\s*caspar\s*$/, '').trim();
+}
+
+function notaEstadoBiomarcador(value) {
+    const raw = notaCrudo(value).trim().toUpperCase();
+    if (raw === 'POSITIVO') return 'positivo';
+    if (raw === 'NEGATIVO') return 'negativo';
+    return '';
+}
+
+function notaPalabrasChips(obj, mapa) {
+    const source = obj || {};
+    return mapa
+        .filter(([clave]) => notaCrudo(source[clave]).trim().toUpperCase() === 'SI')
+        .map(([, palabra]) => palabra);
+}
+
+function notaListaFarmacos(entries) {
+    if (!Array.isArray(entries)) return '';
+    return entries
+        .map((entry) => {
+            const item = entry || {};
+            const farmaco = notaCrudo(item.farmaco).trim();
+            if (!farmaco || farmaco.toLowerCase() === 'no') return '';
+            const partes = [farmaco];
+            const dosis = notaCrudo(item.dosis).trim();
+            if (dosis) partes.push(dosis);
+            let pauta = notaCrudo(item.pauta).trim();
+            if (pauta.toUpperCase() === 'OTRO') pauta = notaCrudo(item.pautaOtro).trim();
+            if (pauta) partes.push(pauta.toLowerCase());
+            return partes.join(' ');
+        })
+        .filter(Boolean)
+        .join(', ');
+}
+
+function notaListaPlan(datos, clave, farmaco, dosis) {
+    const entradas = datos ? datos[clave] : undefined;
+    if (Array.isArray(entradas)) return notaListaFarmacos(entradas);
+    return notaListaFarmacos([{ farmaco, dosis }]);
+}
+
+function notaLineaTratamiento(etiqueta, grupos) {
+    const partes = grupos
+        .filter(([, lista]) => lista)
+        .map(([nombre, lista]) => `${nombre}: ${lista}`);
+    return partes.length ? `${etiqueta}: ${partes.join('; ')}.` : '';
+}
+
+function notaListaArticulaciones(ids) {
+    const lista = Array.isArray(ids) ? ids.map((id) => String(id || '')) : [];
+    const tipos = [
+        ['mcf', 'MCF', true],
+        ['ifp', 'IFP', true],
+        ['muneca', 'muñeca', false],
+        ['codo', 'codo', false],
+        ['hombro', 'hombro', false],
+        ['cadera', 'cadera', false],
+        ['rodilla', 'rodilla', false],
+        ['tobillo', 'tobillo', false]
+    ];
+    const lados = [['derecha', 'derecho', 'dcha.'], ['izquierda', 'izquierdo', 'izq.']];
+    const grupos = [];
+    tipos.forEach(([tipo, palabra, numerada]) => {
+        lados.forEach(([femenino, masculino, sufijo]) => {
+            const numeros = [];
+            let suelta = false;
+            lista.forEach((id) => {
+                const partes = id.split('-');
+                if (partes.length < 2) return;
+                const coincidencia = /^([a-z]+)(\d+)$/.exec(partes[0]);
+                const base = coincidencia ? coincidencia[1] : partes[0];
+                if (base !== tipo) return;
+                const lado = partes[partes.length - 1];
+                if (lado !== femenino && lado !== masculino) return;
+                if (numerada && coincidencia) numeros.push(Number(coincidencia[2]));
+                else if (!numerada) suelta = true;
+            });
+            if (numerada && numeros.length) {
+                const orden = [...new Set(numeros)].sort((a, b) => a - b);
+                const etiquetas = orden.map((numero) => `${palabra}${numero}`);
+                const union = etiquetas.length === 1
+                    ? etiquetas[0]
+                    : `${etiquetas.slice(0, -1).join(', ')} y ${etiquetas[etiquetas.length - 1]}`;
+                grupos.push(`${union} ${sufijo}`);
+            } else if (!numerada && suelta) {
+                grupos.push(`${palabra} ${sufijo}`);
+            }
+        });
+    });
+    return grupos.join(', ');
+}
+
+function notaListaDactilitis(ids) {
+    const lista = Array.isArray(ids) ? ids.map((id) => String(id || '')) : [];
+    const dedos = [];
+    lista.forEach((id) => {
+        const coincidencia = /^dactilitis-dedo(\d+)-(mano|pie)-(derecha|derecho|izquierda|izquierdo)$/.exec(id);
+        if (!coincidencia) return;
+        const mano = coincidencia[2] === 'mano';
+        const derecho = /derech/.test(coincidencia[3]);
+        dedos.push({
+            dedo: Number(coincidencia[1]),
+            miembro: mano ? 'mano' : 'pie',
+            lado: derecho ? (mano ? 'dcha.' : 'dcho.') : 'izq.',
+            orden: (mano ? 0 : 10) + (derecho ? 0 : 5)
+        });
+    });
+    dedos.sort((a, b) => a.dedo - b.dedo || a.orden - b.orden);
+    return dedos.map((dedo) => `dedo ${dedo.dedo} ${dedo.miembro} ${dedo.lado}`);
+}
+
+function notaTipoVisita(datos) {
+    const directo = normalizeVisitType(notaGet(datos, ['tipoVisita', 'Tipo_Visita']));
+    if (directo) return directo;
+    const tiene = (claves) => claves.some(
+        (clave) => datos && Object.prototype.hasOwnProperty.call(datos, clave)
+    );
+    if (tiene(['sinCambiosComorbilidades', 'cambioSistemicosEntries', 'cambioFamesEntries', 'cambioBiologicosEntries'])) {
+        return 'seguimiento';
+    }
+    if (tiene(['planFamesEntries', 'planSistemicosEntries', 'planBiologicosEntries'])) {
+        return 'primera';
+    }
+    return inferVisitTypeFromContext();
+}
+
+function notaSeccionDiagnostico(datos, ctx) {
+    const lineas = [];
+    const secundario = notaTexto(notaGet(datos, ['diagnosticoSecundario', 'Diagnostico_Secundario']));
+    let principal = '';
+    if (ctx.nombre) {
+        principal = ctx.codigo ? `${ctx.nombre} (CIE-10 ${ctx.codigo}).` : `${ctx.nombre}.`;
+    } else {
+        const crudo = notaTexto(notaGet(datos, ['diagnosticoPrimario', 'Diagnostico_Primario']));
+        principal = crudo ? notaConPunto(crudo) : '';
+    }
+    if (principal && secundario) principal = `${principal} Secundario: ${notaConPunto(secundario)}`;
+    if (principal) lineas.push(principal);
+    const fecha = notaFecha(notaGet(datos, ['fechaDiagnostico', 'Fecha_Diagnostico']));
+    if (fecha) lineas.push(`Fecha de diagnóstico: ${fecha}.`);
+    return lineas;
+}
+
+function notaSeccionAntecedentes(datos) {
+    const lineas = [];
+    const ninguna = datos.ninguna || {};
+    const comorbilidad = notaPalabrasChips(datos.comorbilidad, [
+        ['hta', 'hipertensión'],
+        ['dm', 'diabetes'],
+        ['dlp', 'dislipemia'],
+        ['ecv', 'evento cardiovascular'],
+        ['gastritis', 'gastritis/úlcera'],
+        ['obesidad', 'obesidad'],
+        ['osteoporosis', 'osteoporosis'],
+        ['gota', 'gota/hiperuricemia'],
+        ['hidradenitis', 'hidradenitis supurativa'],
+        ['esteatosis', 'esteatosis hepática']
+    ]);
+    if (comorbilidad.length) lineas.push(`Comorbilidades: ${comorbilidad.join(', ')}.`);
+    else if (ninguna.comorbilidad === 'SI') lineas.push('Comorbilidades: ninguna.');
+    else if (datos.sinCambiosComorbilidades === 'SI') lineas.push('Comorbilidades: sin cambios.');
+
+    const familiares = notaPalabrasChips(datos.antecedentesFamiliares, [
+        ['psoriasis', 'psoriasis'],
+        ['artritis', 'espondiloartritis'],
+        ['eii', 'EII'],
+        ['uveitis', 'uveítis']
+    ]);
+    if (familiares.length) lineas.push(`Antecedentes familiares: ${familiares.join(', ')}.`);
+    else if (ninguna.antecedentesFamiliares === 'SI') lineas.push('Antecedentes familiares: ninguna.');
+
+    const toxicosObj = datos.toxicos || {};
+    const toxicos = [];
+    [['tabaco', 'tabaco'], ['alcohol', 'alcohol'], ['drogas', 'otras drogas']].forEach(([clave, palabra]) => {
+        if (notaCrudo(toxicosObj[clave]).trim().toUpperCase() !== 'SI') return;
+        const descripcion = notaTexto(toxicosObj[`${clave}_desc`]);
+        toxicos.push(descripcion ? `${palabra} (${descripcion})` : palabra);
+    });
+    if (toxicos.length) lineas.push(`Tóxicos: ${toxicos.join(', ')}.`);
+    else if (ninguna.toxicos === 'SI') lineas.push('Tóxicos: ninguna.');
+
+    return lineas;
+}
+
+function notaSeccionAnamnesis(datos, ctx) {
+    const lineas = [];
+    const hechos = [];
+    const inicio = notaFecha(notaGet(datos, ['inicioSintomas', 'Inicio_Sintomas']));
+    if (inicio) hechos.push(`Inicio de síntomas: ${inicio}.`);
+
+    if (ctx.espa || ctx.aps) {
+        const inicioPsoriasis = notaFecha(notaGet(datos, ['inicioPsoriasis']));
+        if (inicioPsoriasis) hechos.push(`Inicio de psoriasis: ${inicioPsoriasis}.`);
+        const dolorAxial = notaCrudo(notaGet(datos, ['dolorAxial'])).trim().toLowerCase();
+        const dolorAxialTexto = {
+            inflamatorio: 'inflamatorio',
+            mecanico: 'mecánico',
+            mixto: 'mixto'
+        }[dolorAxial];
+        if (dolorAxialTexto) hechos.push(`Dolor axial: ${dolorAxialTexto}.`);
+        const irradiacion = notaCrudo(notaGet(datos, ['irradiacionNalgas'])).trim().toLowerCase();
+        const irradiacionTexto = {
+            no: 'no',
+            dcha: 'derecha',
+            izq: 'izquierda',
+            ambas: 'ambas'
+        }[irradiacion];
+        if (irradiacionTexto) hechos.push(`Irradiación a nalgas: ${irradiacionTexto}.`);
+        if (ctx.aps) {
+            const clinica = notaCrudo(notaGet(datos, ['clinicaAxialPresente'])).trim().toLowerCase();
+            if (clinica === 'si') hechos.push('Clínica axial: sí.');
+            else if (clinica === 'no') hechos.push('Clínica axial: no.');
+        }
+    }
+
+    const minutos = notaPositivo(notaGet(datos, ['rigidezMatutinaAR']))
+        || notaPositivo(notaGet(datos, ['duracionRigidez']))
+        || notaPositivo(notaGet(datos, ['rigidezMatutinaMin']));
+    if (minutos) {
+        hechos.push(`Rigidez matutina: ${minutos} min.`);
+    } else if (notaCrudo(notaGet(datos, ['rigidezMatutina'])).trim().toLowerCase() === 'si') {
+        hechos.push('Rigidez matutina: sí.');
+    }
+    if (notaCrudo(notaGet(datos, ['dolorNocturno'])).trim().toUpperCase() === 'SI') {
+        hechos.push('Dolor nocturno: sí.');
+    }
+    if (hechos.length) lineas.push(hechos.join(' '));
+
+    if (ctx.ar) {
+        const sequedad = [];
+        if (notaCrudo(notaGet(datos, ['sequedadOcular'])).trim().toUpperCase() === 'SI') sequedad.push('ocular');
+        if (notaCrudo(notaGet(datos, ['sequedadOral'])).trim().toUpperCase() === 'SI') sequedad.push('oral');
+        if (sequedad.length === 2) lineas.push('Sequedad: ocular y oral.');
+        else if (sequedad.length === 1) lineas.push(`Sequedad: ${sequedad[0]}.`);
+    }
+
+    const extra = notaPalabrasChips(datos.extraArticular, [
+        ['digestiva', 'EII'],
+        ['uveitis', 'uveítis'],
+        ['psoriasis', 'psoriasis']
+    ]);
+    if (extra.length) lineas.push(`Manifestaciones extraarticulares: ${extra.join(', ')}.`);
+    else if ((datos.ninguna || {}).extraArticular === 'SI') lineas.push('Manifestaciones extraarticulares: ninguna.');
+    else if (datos.sinCambiosManifestaciones === 'SI') lineas.push('Manifestaciones extraarticulares: sin cambios.');
+
+    if (ctx.ar) {
+        const extraAr = notaPalabrasChips(datos.extraArticularAR, [
+            ['pulmonar-niu', 'enfermedad pulmonar intersticial (NIU)'],
+            ['pulmonar-nine', 'enfermedad pulmonar (NINE)'],
+            ['nodulos-pulmonares', 'nódulos pulmonares'],
+            ['derrame-pleural', 'derrame pleural'],
+            ['epiescleritis', 'epiescleritis'],
+            ['escleritis', 'escleritis'],
+            ['queratitis', 'queratitis'],
+            ['vasculitis', 'vasculitis reumatoide'],
+            ['anemia', 'anemia de enfermedad crónica'],
+            ['felty', 'síndrome de Felty'],
+            ['neuropatia', 'neuropatía periférica'],
+            ['mielopatia-cervical', 'mielopatía cervical'],
+            ['pericarditis', 'pericarditis'],
+            ['amiloidosis', 'amiloidosis']
+        ]);
+        if (extraAr.length) lineas.push(`Manifestaciones extraarticulares de AR: ${extraAr.join(', ')}.`);
+        else if ((datos.ninguna || {}).extraArticularAR === 'SI') {
+            lineas.push('Manifestaciones extraarticulares de AR: ninguna.');
+        }
+    }
+
+    const dolorPeriferico = notaTexto(notaGet(datos, ['descripcionDolorPeriferico']));
+    if (dolorPeriferico) lineas.push(notaConPunto(`Dolor periférico: ${dolorPeriferico}`));
+
+    return lineas;
+}
+
+function notaSeccionManifestaciones(datos, ctx) {
+    const lineas = [];
+    if (ctx.les) {
+        const sistemas = notaPalabrasChips(datos, [
+            ['lesCutaneo', 'cutáneo'],
+            ['lesArticular', 'articular'],
+            ['lesRenal', 'renal'],
+            ['lesNeurologico', 'neurológico'],
+            ['lesHematologico', 'hematológico'],
+            ['lesSeroso', 'seroso'],
+            ['lesCardiopulmonar', 'cardiopulmonar'],
+            ['lesVascular', 'vascular'],
+            ['lesOcular', 'ocular'],
+            ['lesOtros', 'otros']
+        ]);
+        const descripcion = notaTexto(notaGet(datos, ['lesManifestacionesDescripcion']));
+        if (sistemas.length) lineas.push(`Sistemas afectados: ${sistemas.join(', ')}.`);
+        if (descripcion) lineas.push(notaConPunto(`Descripción: ${descripcion}`));
+    }
+    if (ctx.sjogren) {
+        const sistemas = notaPalabrasChips(datos, [
+            ['sjogrenOcular', 'ocular'],
+            ['sjogrenOral', 'oral'],
+            ['sjogrenGlandular', 'glandular'],
+            ['sjogrenArticular', 'articular'],
+            ['sjogrenCutaneo', 'cutáneo'],
+            ['sjogrenPulmonar', 'pulmonar'],
+            ['sjogrenRenal', 'renal'],
+            ['sjogrenNeurologico', 'neurológico'],
+            ['sjogrenHematologico', 'hematológico'],
+            ['sjogrenLinfomaRiesgo', 'riesgo de linfoma']
+        ]);
+        const descripcion = notaTexto(notaGet(datos, ['sjogrenManifestacionesDescripcion']));
+        if (sistemas.length) lineas.push(`Sistemas afectados: ${sistemas.join(', ')}.`);
+        if (descripcion) lineas.push(notaConPunto(`Descripción: ${descripcion}`));
+    }
+    return lineas;
+}
+
+function notaSeccionExploracion(datos, ctx) {
+    const lineas = [];
+    const etiquetaNad = ctx.ar ? 'NAD28' : (ctx.aps ? 'NAD68' : 'NAD');
+    const etiquetaNat = ctx.ar ? 'NAT28' : (ctx.aps ? 'NAT66' : 'NAT');
+    const nadLista = Array.isArray(datos.nad) ? datos.nad : [];
+    const natLista = Array.isArray(datos.nat) ? datos.nat : [];
+    const contar = (lista, valor) => {
+        const numero = Number(notaCrudo(valor).replace(',', '.'));
+        return Number.isFinite(numero) && numero > 0 ? numero : lista.length;
+    };
+    const nadCuenta = ctx.ar
+        ? contar(nadLista, datos.das28NAD)
+        : (ctx.aps ? contar(nadLista, datos.dapsaNAD68) : nadLista.length);
+    const natCuenta = ctx.ar
+        ? contar(natLista, datos.das28NAT)
+        : (ctx.aps ? contar(natLista, datos.dapsaNAT66) : natLista.length);
+    const lineaRecuento = (etiqueta, cuenta, lista) => {
+        if (!(cuenta > 0) && !lista.length) return '';
+        const textoLista = notaListaArticulaciones(lista);
+        if (textoLista) return notaConPunto(`${etiqueta}: ${notaNumero(String(cuenta))} — ${textoLista}`);
+        return `${etiqueta}: ${notaNumero(String(cuenta))}.`;
+    };
+    const nadLinea = lineaRecuento(`Dolorosas (${etiquetaNad})`, nadCuenta, nadLista);
+    if (nadLinea) lineas.push(nadLinea);
+    const natLinea = lineaRecuento(`Tumefactas (${etiquetaNat})`, natCuenta, natLista);
+    if (natLinea) lineas.push(natLinea);
+
+    if ((ctx.espa || ctx.aps) && Array.isArray(datos.dactilitis) && datos.dactilitis.length) {
+        const dactilitis = notaListaDactilitis(datos.dactilitis);
+        if (dactilitis) lineas.push(notaConPunto(`Dactilitis: ${dactilitis.join(', ')}`));
+    }
+
+    const psoriasis = notaPalabrasChips(datos.afectacionPsoriasis, [
+        ['cuero-cabelludo', 'cuero cabelludo'],
+        ['ungueal', 'ungueal'],
+        ['extensora', 'superficie extensora'],
+        ['pliegues', 'pliegues'],
+        ['palmoplantar', 'palmoplantar']
+    ]);
+    if (psoriasis.length) lineas.push(notaConPunto(`Afectación de psoriasis: ${psoriasis.join(', ')}`));
+    else if ((datos.ninguna || {}).afectacionPsoriasis === 'SI') lineas.push('Afectación de psoriasis: sin hallazgos.');
+
+    const entesitis = notaPalabrasChips(datos.entesitis, [
+        ['aquiles-der', 'Aquiles dcho.'],
+        ['aquiles-izq', 'Aquiles izq.'],
+        ['fascia-der', 'fascia plantar dcha.'],
+        ['fascia-izq', 'fascia plantar izq.'],
+        ['epicondilo-lat-der', 'epicóndilo lateral dcho.'],
+        ['epicondilo-lat-izq', 'epicóndilo lateral izq.'],
+        ['epicondilo-med-der', 'epicóndilo medial dcho.'],
+        ['epicondilo-med-izq', 'epicóndilo medial izq.'],
+        ['trocanter-der', 'trocánter mayor dcho.'],
+        ['trocanter-izq', 'trocánter mayor izq.']
+    ]);
+    const otrasEntesitis = notaTexto(notaGet(datos, ['otrasEntesitis'])).replace(/[.]+$/, '');
+    if (otrasEntesitis) entesitis.push(otrasEntesitis);
+    if (entesitis.length) lineas.push(notaConPunto(`Entesitis: ${entesitis.join(', ')}`));
+    else if ((datos.ninguna || {}).entesitis === 'SI') lineas.push('Entesitis: sin hallazgos.');
+
+    const medidas = [];
+    const peso = notaPositivo(notaGet(datos, ['peso']));
+    if (peso) medidas.push(`Peso ${peso} kg`);
+    const talla = notaPositivo(notaGet(datos, ['talla']));
+    if (talla) medidas.push(`Talla ${talla} cm`);
+    const imc = notaPositivo(notaGet(datos, ['imc']));
+    if (imc) medidas.push(`IMC ${imc}`);
+    const ta = notaTexto(notaGet(datos, ['ta']));
+    if (ta) medidas.push(`TA ${ta}`);
+    if (medidas.length) lineas.push(`${medidas.join(' · ')}.`);
+
+    if (ctx.espa || ctx.aps) {
+        const axial = [];
+        [
+            ['Schöber', 'schober'],
+            ['Rotación cervical', 'rotacionCervical'],
+            ['Flexión cervical', 'flexionCervical'],
+            ['Distancia occipucio-pared', 'distanciaOP'],
+            ['Distancia trago-pared', 'distanciaTP'],
+            ['Expansión torácica', 'expansionToracica'],
+            ['Distancia intermaleolar', 'distanciaIntermaleolar']
+        ].forEach(([etiqueta, clave]) => {
+            const valor = notaPositivo(notaGet(datos, [clave]));
+            if (valor) axial.push(`${etiqueta} ${valor}`);
+        });
+        if (axial.length) lineas.push(`${axial.join(' · ')}.`);
+    }
+
+    const maniobras = notaTexto(notaGet(datos, ['maniobrasSacroiliacas']));
+    if (maniobras) lineas.push(`Maniobras sacroilíacas: ${maniobras.toLowerCase()}.`);
+    const comentariosSacroiliacas = notaTexto(notaGet(datos, ['comentariosSacroiliacas']));
+    if (comentariosSacroiliacas) lineas.push(notaConPunto(`Comentarios sacroilíacos: ${comentariosSacroiliacas}`));
+    if (notaCrudo(notaGet(datos, ['apofisalgia'])).trim().toUpperCase() === 'SI') lineas.push('Apofisalgia: sí.');
+    const pielOjos = notaTexto(notaGet(datos, ['hallazgosPielOjos']));
+    if (pielOjos) lineas.push(notaConPunto(`Piel y ojos: ${pielOjos}`));
+    const otrasExploraciones = notaTexto(notaGet(datos, ['otrasExploraciones']));
+    if (otrasExploraciones) lineas.push(notaConPunto(`Otras exploraciones: ${otrasExploraciones}`));
+    if (ctx.ar && notaCrudo(notaGet(datos, ['nodulosReumatoideos'])).trim().toUpperCase() === 'SI') {
+        const localizacion = notaTexto(notaGet(datos, ['nodulosLocalizacionTexto']));
+        lineas.push(localizacion
+            ? notaConPunto(`Nódulos reumatoideos: sí (${localizacion})`)
+            : 'Nódulos reumatoideos: sí.');
+    }
+
+    return lineas;
+}
+
+function notaLineaInmunologia(etiqueta, items) {
+    return items.length ? `${etiqueta}: ${items.join(' · ')}.` : '';
+}
+
+function notaSeccionPruebas(datos, ctx) {
+    const lineas = [];
+    if (ctx.ar || ctx.espa || ctx.aps) {
+        const analitica = [];
+        const pcr = notaPositivo(notaGet(datos, ['pcr']));
+        if (pcr) {
+            const unidad = notaTexto(notaGet(datos, ['pcrUnit']));
+            analitica.push(`PCR ${pcr}${unidad ? ` ${unidad}` : ''}`);
+        }
+        const vsg = notaPositivo(notaGet(datos, ['vsg']));
+        if (vsg) analitica.push(`VSG ${vsg} mm/h`);
+        const fr = notaEstadoBiomarcador(notaGet(datos, ['fr']));
+        if (fr) analitica.push(`FR ${fr}`);
+        const acpa = notaEstadoBiomarcador(notaGet(datos, ['apcc']));
+        if (acpa) analitica.push(`ACPA ${acpa}`);
+        const hla = notaEstadoBiomarcador(notaGet(datos, ['hlaB27']));
+        if (hla) analitica.push(`HLA-B27 ${hla}`);
+        const ana = notaEstadoBiomarcador(notaGet(datos, ['ana']));
+        if (ana) analitica.push(`ANA ${ana}`);
+        if (analitica.length) lineas.push(`Analítica: ${analitica.join(' · ')}.`);
+    }
+
+    const otrosHallazgos = notaTexto(notaGet(datos, ['otrosHallazgosAnalitica']));
+    if (otrosHallazgos) lineas.push(notaConPunto(`Otros hallazgos analíticos: ${otrosHallazgos}`));
+    const radiografia = notaTexto(notaGet(datos, ['hallazgosRadiografia']));
+    if (radiografia) lineas.push(notaConPunto(`Radiografía: ${radiografia}`));
+    const rmn = notaTexto(notaGet(datos, ['hallazgosRMN']));
+    if (rmn) lineas.push(notaConPunto(`RMN: ${rmn}`));
+
+    if (ctx.les) {
+        const inmuno = [];
+        const anadir = (etiqueta, clave) => {
+            const raw = notaGet(datos, [clave]);
+            if (!notaEsDato(raw)) return;
+            const valor = notaDato(raw);
+            if (valor) inmuno.push(`${etiqueta} ${valor}`);
+        };
+        anadir('ANA', 'anaLes');
+        anadir('Anti-DNA', 'antiDnaLes');
+        anadir('Anti-Sm', 'antiSmLes');
+        anadir('Anti-Ro', 'antiRoLes');
+        anadir('Anti-La', 'antiLaLes');
+        anadir('C3', 'complementoC3');
+        anadir('C4', 'complementoC4');
+        anadir('Proteinuria', 'proteinuriaLes');
+        anadir('Sedimento urinario', 'sedimentoUrinarioLes');
+        anadir('Creatinina', 'creatininaLes');
+        anadir('PCR', 'pcrLes');
+        anadir('VSG', 'vsgLes');
+        anadir('Hemograma', 'hemogramaAlteracionesLes');
+        anadir('Otros hallazgos', 'otrosHallazgosAnaliticaLes');
+        const linea = notaLineaInmunologia('Inmunología', inmuno);
+        if (linea) lineas.push(linea);
+    }
+
+    if (ctx.sjogren) {
+        const inmuno = [];
+        const anadir = (etiqueta, clave) => {
+            const raw = notaGet(datos, [clave]);
+            if (!notaEsDato(raw)) return;
+            const valor = notaDato(raw);
+            if (valor) inmuno.push(`${etiqueta} ${valor}`);
+        };
+        anadir('ANA', 'anaSjogren');
+        anadir('FR', 'frSjogren');
+        anadir('Anti-Ro', 'antiRoSjogren');
+        anadir('Anti-La', 'antiLaSjogren');
+        anadir('C3', 'complementoC3Sjogren');
+        anadir('C4', 'complementoC4Sjogren');
+        anadir('Crioglobulinas', 'crioglobulinasSjogren');
+        anadir('Proteinograma', 'proteinogramaSjogren');
+        anadir('PCR', 'pcrSjogren');
+        anadir('VSG', 'vsgSjogren');
+        anadir('Otros hallazgos', 'otrosHallazgosAnaliticaSjogren');
+        const lineaInmuno = notaLineaInmunologia('Inmunología', inmuno);
+        if (lineaInmuno) lineas.push(lineaInmuno);
+
+        const pruebas = [];
+        const anadirPrueba = (etiqueta, clave) => {
+            const raw = notaGet(datos, [clave]);
+            if (!notaEsDato(raw)) return;
+            const valor = notaDato(raw);
+            if (valor) pruebas.push(`${etiqueta} ${valor}`);
+        };
+        anadirPrueba('Biopsia de glándula salival', 'biopsiaGlandulaSalival');
+        anadirPrueba('Schirmer', 'testSchirmer');
+        anadirPrueba('Tinción ocular', 'tincionOcular');
+        anadirPrueba('Flujo salival', 'flujoSalival');
+        anadirPrueba('Ecografía glandular', 'ecografiaGlandular');
+        const lineaPruebas = notaLineaInmunologia('Pruebas', pruebas);
+        if (lineaPruebas) lineas.push(lineaPruebas);
+    }
+
+    if (ctx.ar && notaCrudo(notaGet(datos, ['erosionesRadiologicas'])).trim().toUpperCase() === 'SI') {
+        const descripcion = notaTexto(notaGet(datos, ['erosionesDescripcionTexto']));
+        lineas.push(descripcion
+            ? notaConPunto(`Erosiones radiológicas: sí (${descripcion})`)
+            : 'Erosiones radiológicas: sí.');
+    }
+
+    return lineas;
+}
+
+function notaLineaEva(datos, incluirMedico) {
+    const eva = [];
+    const anadir = (etiqueta, clave) => {
+        const valor = notaPositivo(notaGet(datos, [clave]));
+        if (valor) eva.push(`${etiqueta} ${valor}`);
+    };
+    anadir('EVA global paciente', 'evaGlobal');
+    anadir('EVA dolor', 'evaDolor');
+    if (incluirMedico) anadir('EVA médico', 'evaMedico');
+    anadir('EVA fatiga', 'evaFatiga');
+    return eva.length ? `${eva.join(' · ')}.` : '';
+}
+
+function notaLineaRapid3(datos) {
+    const total = notaPositivo(notaGet(datos, ['rapid3Total']));
+    if (!total) return '';
+    const hayItems = ['rapid3Dolor', 'rapid3Global', 'rapid3Funcion'].some(
+        (clave) => notaEsDato(notaGet(datos, [clave]))
+    );
+    if (!hayItems) return '';
+    const categoria = notaCategoriaSimple(notaGet(datos, ['rapid3Categoria']));
+    return categoria ? `${total} (${categoria})` : total;
+}
+
+function notaSeccionActividadAr(datos, ctx) {
+    const lineas = [];
+    const indices = [];
+    const das28Crp = notaPositivo(notaGet(datos, ['das28CrpResult']));
+    if (das28Crp) indices.push(`DAS28-PCR ${das28Crp} (${notaCategoriaDas28(notaGet(datos, ['das28CrpResult']))})`);
+    const das28Esr = notaPositivo(notaGet(datos, ['das28EsrResult']));
+    if (das28Esr) indices.push(`DAS28-VSG ${das28Esr} (${notaCategoriaDas28(notaGet(datos, ['das28EsrResult']))})`);
+    const cdai = notaIndiceConCategoria(notaGet(datos, ['cdaiResult']));
+    if (cdai) indices.push(`CDAI ${cdai}`);
+    const sdai = notaIndiceConCategoria(notaGet(datos, ['sdaiResult']));
+    if (sdai) indices.push(`SDAI ${sdai}`);
+    if (indices.length) lineas.push(`${indices.join(' · ')}.`);
+
+    const funcion = [];
+    const haq = notaPositivo(notaGet(datos, ['haqTotal']));
+    if (haq) funcion.push(`HAQ ${haq}`);
+    const rapid3 = notaLineaRapid3(datos);
+    if (rapid3) funcion.push(`RAPID3 ${rapid3}`);
+    if (funcion.length) lineas.push(`${funcion.join(' · ')}.`);
+
+    const eva = notaLineaEva(datos, true);
+    if (eva) lineas.push(eva);
+
+    if (ctx.visita === 'primera') {
+        const total = notaPositivo(notaGet(datos, ['acrTotalResult']));
+        if (total) {
+            const texto = notaTextoAcr(notaGet(datos, ['acrResultadoTexto']));
+            lineas.push(texto
+                ? `Criterios ACR/EULAR 2010: ${total} (${texto}).`
+                : `Criterios ACR/EULAR 2010: ${total}.`);
+        }
+    }
+    return lineas;
+}
+
+function notaSeccionActividadEspa(datos) {
+    const lineas = [];
+    const indices = [];
+    const basdai = notaPositivo(notaGet(datos, ['basdaiResult']));
+    if (basdai) indices.push(`BASDAI ${basdai}`);
+    const asdasCrp = notaPositivo(notaGet(datos, ['asdasCrpResult']));
+    if (asdasCrp) indices.push(`ASDAS-PCR ${asdasCrp} (${notaCategoriaAsdas(notaGet(datos, ['asdasCrpResult']))})`);
+    const asdasEsr = notaPositivo(notaGet(datos, ['asdasEsrResult']));
+    if (asdasEsr) indices.push(`ASDAS-VSG ${asdasEsr} (${notaCategoriaAsdas(notaGet(datos, ['asdasEsrResult']))})`);
+    if (indices.length) lineas.push(`${indices.join(' · ')}.`);
+
+    const eva = notaLineaEva(datos, false);
+    if (eva) lineas.push(eva);
+
+    const asas = notaPositivo(notaGet(datos, ['asasCriteriosCumplidos']));
+    if (asas) {
+        const texto = notaTextoAsas(notaGet(datos, ['asasResultado']));
+        lineas.push(texto
+            ? `Criterios ASAS: ${asas} (${texto}).`
+            : `Criterios ASAS: ${asas}.`);
+    }
+    return lineas;
+}
+
+function notaSeccionActividadAps(datos) {
+    const lineas = [];
+    const indices = [];
+    const dapsa = notaPositivo(notaGet(datos, ['dapsaResult']));
+    if (dapsa) {
+        const categoria = notaCategoriaSimple(notaGet(datos, ['dapsaCategoria']));
+        indices.push(categoria ? `DAPSA ${dapsa} (${categoria})` : `DAPSA ${dapsa}`);
+    }
+    const pasi = notaPositivo(notaGet(datos, ['pasiScore']));
+    if (pasi) indices.push(`PASI ${pasi}`);
+    const bsa = notaPositivo(notaGet(datos, ['bsaPercentage']));
+    if (bsa) indices.push(`BSA ${bsa} %`);
+    const lei = notaPositivo(notaGet(datos, ['leiScore']));
+    if (lei) indices.push(`LEI ${lei}`);
+    if (indices.length) lineas.push(`${indices.join(' · ')}.`);
+    if (!lei && (datos.ninguna || {}).lei === 'SI') lineas.push('LEI: sin hallazgos.');
+
+    const funcion = [];
+    const haq = notaPositivo(notaGet(datos, ['haqTotal']));
+    if (haq) funcion.push(`HAQ ${haq}`);
+    const rapid3 = notaLineaRapid3(datos);
+    if (rapid3) funcion.push(`RAPID3 ${rapid3}`);
+    if (funcion.length) lineas.push(`${funcion.join(' · ')}.`);
+
+    const eva = notaLineaEva(datos, false);
+    if (eva) lineas.push(eva);
+
+    const mda = getMdaNotaLinea(datos);
+    if (mda) lineas.push(notaConPunto(mda));
+
+    const caspar = notaPositivo(notaGet(datos, ['casparPuntuacion']));
+    if (caspar) {
+        const texto = notaTextoCaspar(notaGet(datos, ['casparResultado']));
+        lineas.push(texto ? `CASPAR ${caspar} (${texto}).` : `CASPAR ${caspar}.`);
+    }
+
+    const asas = notaPositivo(notaGet(datos, ['asasCriteriosCumplidos']));
+    if (asas) {
+        const texto = notaTextoAsas(notaGet(datos, ['asasResultado']));
+        lineas.push(texto
+            ? `Criterios ASAS: ${asas} (${texto}).`
+            : `Criterios ASAS: ${asas}.`);
+    }
+    return lineas;
+}
+
+function notaSeccionActividadLes(datos) {
+    const lineas = [];
+    const indices = [];
+    const sledai = notaPositivo(notaGet(datos, ['sledai2kResult'])) || notaPositivo(notaGet(datos, ['sledaiResult']));
+    if (sledai) indices.push(`SLEDAI-2K ${sledai}`);
+    const slicc = notaPositivo(notaGet(datos, ['sliccAcrSdi']));
+    if (slicc) indices.push(`SLICC/ACR SDI ${slicc}`);
+    if (indices.length) lineas.push(`${indices.join(' · ')}.`);
+
+    const broteCrudo = notaTexto(notaGet(datos, ['broteActual']));
+    if (broteCrudo && broteCrudo.toLowerCase() !== 'no') {
+        const brote = broteCrudo.charAt(0).toLowerCase() + broteCrudo.slice(1);
+        const tipo = notaTexto(notaGet(datos, ['tipoBrote']));
+        lineas.push(tipo ? `Brote actual: ${brote} (${tipo}).` : notaConPunto(`Brote actual: ${brote}`));
+    }
+
+    const pro = [];
+    const anadir = (etiqueta, clave) => {
+        const valor = notaPositivo(notaGet(datos, [clave]));
+        if (valor) pro.push(`${etiqueta} ${valor}`);
+    };
+    anadir('Actividad global médico', 'actividadGlobalMedico');
+    anadir('Actividad global paciente', 'actividadGlobalPaciente');
+    anadir('EVA dolor', 'evaDolorLes');
+    anadir('EVA fatiga', 'evaFatigaLes');
+    anadir('EVA global', 'evaGlobalLes');
+    if (pro.length) lineas.push(`${pro.join(' · ')}.`);
+
+    const calidad = notaTexto(notaGet(datos, ['calidadVidaComentarioLes']));
+    if (calidad) lineas.push(notaConPunto(`Calidad de vida: ${calidad}`));
+    return lineas;
+}
+
+function notaSeccionActividadSjogren(datos) {
+    const lineas = [];
+    const indices = [];
+    const essdai = notaPositivo(notaGet(datos, ['essdaiResult']));
+    if (essdai) indices.push(`ESSDAI ${essdai}`);
+    const esspri = notaPositivo(notaGet(datos, ['esspriResult']));
+    if (esspri) indices.push(`ESSPRI ${esspri}`);
+    if (indices.length) lineas.push(`${indices.join(' · ')}.`);
+
+    const eva = [];
+    [
+        ['EVA sequedad oral', 'evaSequedadOral'],
+        ['EVA sequedad ocular', 'evaSequedadOcular'],
+        ['EVA fatiga', 'evaFatigaSjogren'],
+        ['EVA dolor', 'evaDolorSjogren'],
+        ['EVA global', 'evaGlobalSjogren']
+    ].forEach(([etiqueta, clave]) => {
+        const raw = notaGet(datos, [clave]);
+        if (!notaEsDato(raw)) return;
+        eva.push(`${etiqueta} ${notaNumero(raw)}`);
+    });
+    if (eva.length) lineas.push(`${eva.join(' · ')}.`);
+    return lineas;
+}
+
+function notaSeccionTratamiento(datos, ctx) {
+    const lineas = [];
+    const actual = notaTexto(notaGet(datos, ['tratamientoActual', 'Tratamiento_Actual']));
+    if (actual) {
+        const desde = notaFecha(notaGet(datos, ['fechaInicioTratamiento', 'Fecha_Inicio_Tratamiento']));
+        lineas.push(notaConPunto(`Actual: ${actual}${desde ? ` (desde ${desde})` : ''}`));
+    }
+
+    const adherencia = notaTexto(notaGet(datos, ['tratamientoData.continuar.adherencia', 'adherencia']));
+    const ajuste = notaTexto(notaGet(datos, ['tratamientoData.continuar.ajusteTerapeutico', 'ajusteTerapeutico']));
+    const motivo = notaTexto(notaGet(datos, ['tratamientoData.cambio.motivoCambio', 'motivoCambio']));
+    const efectosDesc = notaTexto(notaGet(datos, ['tratamientoData.cambio.descripcionEfectos', 'descripcionEfectos']));
+    const efectosFlag = notaGet(datos, ['tratamientoData.cambio.efectosAdversos', 'efectosAdversos']) === true;
+    const efectos = efectosDesc || (efectosFlag ? 'sí' : '');
+    const decision = notaCrudo(notaGet(datos, ['decisionTerapeutica', 'Decision_Terapeutica'])).trim().toLowerCase();
+    if (adherencia || ajuste || motivo || efectos) {
+        const partes = [];
+        if (decision === 'continuar' || decision === 'cambiar') partes.push(`Decisión: ${decision} tratamiento`);
+        if (adherencia) partes.push(`Adherencia: ${adherencia}`);
+        if (ajuste) partes.push(`Ajuste terapéutico: ${ajuste}`);
+        if (motivo) partes.push(`Motivo del cambio: ${motivo}`);
+        if (efectos) partes.push(`Efectos adversos: ${efectos}`);
+        if (partes.length) lineas.push(notaConPunto(partes.join('. ')));
+    }
+
+    const previo = notaLineaTratamiento('Previo', [
+        ['sistémico', notaListaFarmacos(datos.previoSistemicosEntries)],
+        ['FAME', notaListaFarmacos(datos.previoFamesEntries)],
+        ['biológico', notaListaFarmacos(datos.previoBiologicosEntries)]
+    ]);
+    if (previo) lineas.push(previo);
+
+    const plan = notaLineaTratamiento('Plan', [
+        ['sistémico', notaListaPlan(datos, 'planSistemicosEntries', datos.sistemicoSelect, datos.sistemicoDose)],
+        ['FAME', notaListaPlan(datos, 'planFamesEntries', datos.fameSelect, datos.fameDose)],
+        ['biológico', notaListaPlan(datos, 'planBiologicosEntries', datos.biologicoSelect, datos.biologicoDose)]
+    ]);
+    if (plan) lineas.push(plan);
+
+    const nuevo = notaLineaTratamiento('Nuevo', [
+        ['sistémico', notaListaFarmacos(datos.cambioSistemicosEntries)],
+        ['FAME', notaListaFarmacos(datos.cambioFamesEntries)],
+        ['biológico', notaListaFarmacos(datos.cambioBiologicosEntries)]
+    ]);
+    if (nuevo) lineas.push(nuevo);
+
+    const psoriasis = notaLineaTratamiento('Psoriasis', [
+        ['sistémico', notaListaFarmacos(datos.psoriasisSistemicosEntries)]
+    ]);
+    if (psoriasis) lineas.push(psoriasis);
+
+    if (ctx.les) {
+        const prednisona = notaPositivo(notaGet(datos, ['dosisPrednisona', 'Dosis_Prednisona']));
+        if (prednisona) lineas.push(`Prednisona: ${prednisona} mg/día.`);
+    }
+    if (ctx.sjogren) {
+        const sintomatico = notaTexto(notaGet(datos, ['tratSintomaticoSequedad']));
+        const dosisSintomatico = notaTexto(notaGet(datos, ['tratSintomaticoSequedadDosis']));
+        if (sintomatico) {
+            const valores = [sintomatico, dosisSintomatico].filter(Boolean).join(' ');
+            lineas.push(notaConPunto(`Sintomático de la sequedad: ${valores}`));
+        }
+        const inmunomodulador = notaTexto(notaGet(datos, ['tratInmunomodulador']));
+        const dosisInmunomodulador = notaTexto(notaGet(datos, ['tratInmunomoduladorDosis']));
+        if (inmunomodulador) {
+            const valores = [inmunomodulador, dosisInmunomodulador].filter(Boolean).join(' ');
+            lineas.push(notaConPunto(`Inmunomodulador: ${valores}`));
+        }
+    }
+    return lineas;
+}
+
+function notaEstadoPrebiologico(value) {
+    const raw = notaCrudo(value).trim();
+    if (!raw) return '';
+    if (raw === 'NO_SOLICITADA') return 'no solicitada';
+    if (raw === 'SOLICITADA_PENDIENTE') return 'solicitada, pendiente';
+    if (raw === 'OK') return 'correcta';
+    return raw.toLowerCase().replace(/_/g, ' ');
+}
+
+function notaSeccionPrebiologico(datos) {
+    const lineas = [];
+    const analitica = notaEstadoPrebiologico(notaGet(datos, ['estadoPrebiologicoAnalitica', 'Estado_Prebiologico_Analitica']));
+    const medicina = notaEstadoPrebiologico(notaGet(datos, ['estadoPrebiologicoMedicinaPreventiva', 'Estado_Prebiologico_Medicina_Preventiva']));
+    const partes = [];
+    if (analitica) partes.push(`Analítica: ${analitica}`);
+    if (medicina) partes.push(`Medicina preventiva: ${medicina}`);
+    if (partes.length) lineas.push(`${partes.join('. ')}.`);
+    const observaciones = notaTexto(notaGet(datos, ['observacionesPrebiologico', 'Observaciones_Prebiologico']));
+    if (observaciones) lineas.push(notaConPunto(`Observaciones: ${observaciones}`));
+    return lineas;
+}
+
+function notaSeccionPlan(datos) {
+    const fecha = notaFecha(notaGet(datos, ['fechaProximaRevision']));
+    return fecha ? [`Próxima revisión: ${fecha}.`] : [];
+}
+
+function notaSeccionComentarios(datos) {
+    const texto = notaTexto(notaGet(datos, ['comentariosAdicionales', 'Comentarios_Adicionales']));
+    if (!texto) return [];
+    const lineas = texto.split('\n');
+    lineas[lineas.length - 1] = notaConPunto(lineas[lineas.length - 1]);
+    return lineas;
+}
+
 /**
  * Genera el texto de la nota clínica formateada
  * @param {Object} datos - Datos del formulario
@@ -1532,342 +2496,66 @@ function exportarAct497(proyeccion, datos) {
  */
 function generarNotaClinica(datos) {
     const src = datos || {};
-    const readPath = (obj, path) => {
-        if (!obj || !path) return undefined;
-        if (!path.includes('.')) return obj[path];
-        return path.split('.').reduce((acc, part) => (acc !== undefined && acc !== null ? acc[part] : undefined), obj);
+    const pathology = normalizePathologyExport(notaGet(src, ['diagnosticoPrimario', 'Diagnostico_Primario']), src);
+    const codigos = obtenerCodigoCie10Reuma(pathology);
+    const nombres = {
+        ar: 'Artritis reumatoide',
+        espa: 'Espondiloartritis axial',
+        aps: 'Artritis psoriásica',
+        les: 'Lupus eritematoso sistémico',
+        sjogren: 'Síndrome de Sjögren'
     };
-    const get = (keys, fallback = '') => {
-        const keyList = Array.isArray(keys) ? keys : [keys];
-        for (const key of keyList) {
-            const value = readPath(src, key);
-            if (value !== undefined && value !== null && String(value).trim() !== '') {
-                return value;
-            }
-        }
-        return fallback;
-    };
-    const norm = (value) => (value === undefined || value === null ? '' : String(value).trim());
-    const has = (value) => {
-        const raw = norm(value);
-        if (!raw) return false;
-        const upper = raw.toUpperCase();
-        return upper !== 'ND' && upper !== 'NA';
+    const ctx = {
+        ar: pathology === 'ar',
+        espa: pathology === 'espa',
+        aps: pathology === 'aps',
+        les: pathology === 'les',
+        sjogren: pathology === 'sjogren',
+        visita: notaTipoVisita(src),
+        nombre: nombres[pathology] || '',
+        codigo: codigos ? codigos.cie10 : ''
     };
 
-    const lines = [];
-    const add = (line = '') => lines.push(line);
-    const addSection = (title) => {
-        add(`▓▓▓ ${title} ▓▓▓`);
-    };
-    const addLine = (label, keys, suffix = '') => {
-        const value = get(keys, '');
-        if (!has(value)) return false;
-        add(`${label}: ${value}${suffix}`);
-        return true;
-    };
-
-    const pathology = normalizePathologyExport(get(['diagnosticoPrimario', 'Diagnostico_Primario'], ''), src);
-    const isAR = pathology === 'ar';
-    const isESPA = pathology === 'espa';
-    const isAPS = pathology === 'aps';
-    const isLES = pathology === 'les';
-    const isSJOGREN = pathology === 'sjogren';
-
-    add('═══════════════════════════════════════════════════');
-    add('        HISTORIA CLÍNICA REUMATOLÓGICA');
-    add('═══════════════════════════════════════════════════');
-    add('');
-
-    addSection('DATOS DEL PACIENTE');
-    add(`CIP: ${get(['cip', 'idPaciente', 'ID_Paciente'], 'N/A')}`);
-    add(`Nombre: ${get(['nombrePaciente', 'Nombre_Paciente'], 'N/A')}`);
-    add(`Sexo: ${get(['sexoPaciente', 'Sexo'], 'N/A')}`);
-    add(`Tipo de visita: ${get(['tipoVisita', 'Tipo_Visita'], 'N/A')}`);
-    add(`Fecha de visita: ${get(['fechaVisita', 'Fecha_Visita'], 'N/A')}`);
-    add(`Profesional: ${get(['profesional', 'Profesional'], 'N/A')}`);
-    add('');
-
-    addSection('DIAGNÓSTICO');
-    add(`Diagnóstico primario: ${get(['diagnosticoPrimario', 'Diagnostico_Primario'], 'N/A')}`);
-    const codigoCie10 = obtenerCodigoCie10Reuma(pathology);
-    if (codigoCie10) {
-        add(`Código CIE-10: ${codigoCie10.cie10} (${codigoCie10.cie10Texto})`);
-    }
-    addLine('Diagnóstico secundario', ['diagnosticoSecundario', 'Diagnostico_Secundario']);
-    addLine('Fecha diagnóstico', ['fechaDiagnostico', 'Fecha_Diagnostico']);
-    add('');
-
-    addSection('EVALUACIÓN CLÍNICA GENERAL');
-    addLine('EVA Global', ['evaGlobal', 'EVA_Global']);
-    addLine('EVA Dolor', ['evaDolor', 'EVA_Dolor']);
-    addLine('NAD (total)', ['nad', 'NAD_Total']);
-    addLine('NAT (total)', ['nat', 'NAT_Total']);
-    addLine('PCR (mg/L)', ['pcr', 'PCR']);
-    addLine('VSG', ['vsg', 'VSG']);
-    add('');
-
-    if (isAR) {
-        addSection('ÍNDICES AR');
-        addLine('DAS28-CRP', ['das28CrpResult', 'DAS28_CRP_Result']);
-        addLine('DAS28-ESR', ['das28EsrResult', 'DAS28_ESR_Result']);
-        addLine('CDAI', ['cdaiResult', 'CDAI_Result']);
-        addLine('SDAI', ['sdaiResult', 'SDAI_Result']);
-        addLine('HAQ', ['haqTotal', 'HAQ_Total']);
-        addLine('RAPID3', ['rapid3Total', 'RAPID3_Score']);
-        addLine('Rigidez matutina AR', ['rigidezMatutinaAR']);
-        add('');
+    const lineas = [];
+    const fecha = notaFecha(notaGet(src, ['fechaVisita', 'Fecha_Visita']));
+    const tipo = ctx.visita === 'primera'
+        ? 'PRIMERA VISITA'
+        : (ctx.visita === 'seguimiento' ? 'SEGUIMIENTO' : '');
+    lineas.push(['REUMATOLOGÍA', tipo, fecha].filter(Boolean).join(' · '));
+    const profesional = notaTexto(notaGet(src, ['profesional', 'Profesional']));
+    if (profesional && profesional.toLowerCase() !== 'no especificado') {
+        lineas.push(`Profesional: ${profesional}`);
     }
 
-    if (isESPA) {
-        addSection('ÍNDICES ESPA');
-        addLine('BASDAI', ['basdaiResult', 'BASDAI_Result']);
-        addLine('ASDAS-CRP', ['asdasCrpResult', 'ASDAS_CRP_Result']);
-        addLine('ASDAS-ESR', ['asdasEsrResult', 'ASDAS_ESR_Result']);
-        add('');
-    }
+    const secciones = [
+        ['DIAGNÓSTICO', notaSeccionDiagnostico(src, ctx)],
+        ['ANTECEDENTES', notaSeccionAntecedentes(src)],
+        ['ANAMNESIS', notaSeccionAnamnesis(src, ctx)],
+        ['MANIFESTACIONES', notaSeccionManifestaciones(src, ctx)],
+        ['EXPLORACIÓN', notaSeccionExploracion(src, ctx)],
+        ['PRUEBAS', notaSeccionPruebas(src, ctx)],
+        ['ACTIVIDAD Y FUNCIÓN',
+            ctx.ar ? notaSeccionActividadAr(src, ctx)
+                : ctx.espa ? notaSeccionActividadEspa(src)
+                    : ctx.aps ? notaSeccionActividadAps(src)
+                        : ctx.les ? notaSeccionActividadLes(src)
+                            : ctx.sjogren ? notaSeccionActividadSjogren(src)
+                                : []
+        ],
+        ['TRATAMIENTO', notaSeccionTratamiento(src, ctx)],
+        ['PREBIOLÓGICO', notaSeccionPrebiologico(src)],
+        ['PLAN', notaSeccionPlan(src)],
+        ['COMENTARIOS', notaSeccionComentarios(src)]
+    ];
 
-    if (isAPS) {
-        addSection('ÍNDICES APS');
-        addLine('DAPSA', ['dapsaResult', 'DAPSA_Result']);
-        addLine('DAPSA categoría', ['dapsaCategoria']);
-        addLine('DAPSA NAD68', ['dapsaNAD68', 'DAPSA_NAD68']);
-        addLine('DAPSA NAT66', ['dapsaNAT66', 'DAPSA_NAT66']);
-        addLine('DAPSA EVA Dolor Paciente', ['dapsaEvaDolorPaciente', 'DAPSA_EVA_Dolor_Paciente']);
-        addLine('DAPSA EVA Global Paciente', ['dapsaEvaGlobalPaciente', 'DAPSA_EVA_Global_Paciente']);
-        addLine('DAPSA PCR (mg/L)', ['dapsaPCR', 'DAPSA_PCR']);
-        addLine('PASI', ['pasiScore', 'PASI_Score']);
-        addLine('BSA (%)', ['bsaPercentage', 'BSA_Percentage']);
-        addLine('LEI', ['leiScore', 'LEI_Score']);
-        addLine('HAQ', ['haqTotal', 'HAQ_Total']);
-        addLine('RAPID3', ['rapid3Total', 'RAPID3_Score']);
-        const mdaLinea = getMdaNotaLinea(src);
-        if (mdaLinea) add(mdaLinea);
-        add('');
-    }
+    secciones.forEach(([titulo, contenido]) => {
+        if (!Array.isArray(contenido) || contenido.length === 0) return;
+        lineas.push('');
+        lineas.push(titulo);
+        contenido.forEach((linea) => lineas.push(linea));
+    });
 
-    if (isLES) {
-        addSection('ÍNDICES LES');
-        addLine('SLEDAI', ['sledaiResult', 'SLEDAI']);
-        addLine('SLEDAI-2K', ['sledai2kResult', 'SLEDAI_2K']);
-        addLine('SLICC/ACR SDI', ['sliccAcrSdi', 'SLICC_SDI']);
-        addLine('Prednisona (mg/día)', ['dosisPrednisona', 'Dosis_Prednisona']);
-        if (has(get(['broteActual']))) {
-            let broteText = `Brote actual: ${get(['broteActual'])}`;
-            if (has(get(['tipoBrote']))) broteText += ` (${get(['tipoBrote'])})`;
-            add(broteText);
-        }
-        addLine('Actividad global médico', ['actividadGlobalMedico']);
-        addLine('Actividad global paciente', ['actividadGlobalPaciente']);
-        add('');
-
-        const sledaiItems = [
-            ['Convulsiones', 'sledaiSeizure'],
-            ['Psicosis', 'sledaiPsychosis'],
-            ['Sd. orgánico cerebral', 'sledaiOrganicBrainSyndrome'],
-            ['Trastorno visual', 'sledaiVisualDisturbance'],
-            ['Afectación pares craneales', 'sledaiCranialNerveDisorder'],
-            ['Cefalea lúpica', 'sledaiLupusHeadache'],
-            ['ACV', 'sledaiCVA'],
-            ['Vasculitis', 'sledaiVasculitis'],
-            ['Artritis', 'sledaiArthritis'],
-            ['Miositis', 'sledaiMyositis'],
-            ['Cilindros urinarios', 'sledaiUrinaryCasts'],
-            ['Hematuria', 'sledaiHematuria'],
-            ['Proteinuria', 'sledaiProteinuria'],
-            ['Piuria', 'sledaiPyuria'],
-            ['Rash', 'sledaiRash'],
-            ['Alopecia', 'sledaiAlopecia'],
-            ['Úlceras mucosas', 'sledaiMucosalUlcers'],
-            ['Pleuritis', 'sledaiPleurisy'],
-            ['Pericarditis', 'sledaiPericarditis'],
-            ['Hipocomplementemia', 'sledaiLowComplement'],
-            ['Anti-DNA elevado', 'sledaiIncreasedDNABinding'],
-            ['Fiebre', 'sledaiFever'],
-            ['Trombocitopenia', 'sledaiThrombocytopenia'],
-            ['Leucopenia', 'sledaiLeukopenia']
-        ];
-        const sledaiActivos = sledaiItems
-            .filter(([_, key]) => {
-                const value = get([key], '');
-                return value === true || String(value).trim().toUpperCase() === 'SI';
-            })
-            .map(([label]) => label);
-        if (sledaiActivos.length > 0) {
-            addSection('TRAZABILIDAD SLEDAI-2K');
-            add(sledaiActivos.join(', '));
-            add('');
-        }
-
-        const manifestacionesLES = [];
-        if (get(['lesCutaneo']) === 'SI') manifestacionesLES.push('Cutáneo');
-        if (get(['lesArticular']) === 'SI') manifestacionesLES.push('Articular');
-        if (get(['lesRenal']) === 'SI') manifestacionesLES.push('Renal');
-        if (get(['lesNeurologico']) === 'SI') manifestacionesLES.push('Neurológico');
-        if (get(['lesHematologico']) === 'SI') manifestacionesLES.push('Hematológico');
-        if (get(['lesSeroso']) === 'SI') manifestacionesLES.push('Seroso');
-        if (get(['lesCardiopulmonar']) === 'SI') manifestacionesLES.push('Cardiopulmonar');
-        if (get(['lesVascular']) === 'SI') manifestacionesLES.push('Vascular');
-        if (get(['lesOcular']) === 'SI') manifestacionesLES.push('Ocular');
-        if (get(['lesOtros']) === 'SI') manifestacionesLES.push('Otros');
-        if (manifestacionesLES.length > 0 || has(get(['lesManifestacionesDescripcion']))) {
-            addSection('MANIFESTACIONES LES');
-            if (manifestacionesLES.length > 0) add(manifestacionesLES.join(', '));
-            addLine('Descripción', ['lesManifestacionesDescripcion']);
-            add('');
-        }
-
-        const lesInmunoPairs = [
-            ['ANA', ['anaLes']],
-            ['Anti-DNA', ['antiDnaLes']],
-            ['Anti-Sm', ['antiSmLes']],
-            ['Anti-Ro', ['antiRoLes']],
-            ['Anti-La', ['antiLaLes']],
-            ['C3', ['complementoC3']],
-            ['C4', ['complementoC4']],
-            ['Proteinuria', ['proteinuriaLes']],
-            ['Sedimento urinario', ['sedimentoUrinarioLes']],
-            ['Creatinina', ['creatininaLes']],
-            ['PCR', ['pcrLes']],
-            ['VSG', ['vsgLes']],
-            ['Hemograma', ['hemogramaAlteracionesLes']],
-            ['Otros hallazgos', ['otrosHallazgosAnaliticaLes']]
-        ];
-        const hasLesInmuno = lesInmunoPairs.some(([_, keys]) => has(get(keys)));
-        if (hasLesInmuno) {
-            addSection('INMUNOLOGÍA LES');
-            lesInmunoPairs.forEach(([label, keys]) => addLine(label, keys));
-            add('');
-        }
-    }
-
-    if (isSJOGREN) {
-        addSection('ÍNDICES SJÖGREN');
-        if (has(get(['esspriResult']))) {
-            add(
-                `ESSPRI: ${get(['esspriResult'])} ` +
-                `(Sequedad: ${get(['esspriSequedad'], '-')}, ` +
-                `Fatiga: ${get(['esspriFatiga'], '-')}, ` +
-                `Dolor: ${get(['esspriDolor'], '-')})`
-            );
-        }
-        addLine('ESSDAI', ['essdaiResult', 'ESSDAI_Result']);
-        addLine('EVA Sequedad oral', ['evaSequedadOral']);
-        addLine('EVA Sequedad ocular', ['evaSequedadOcular']);
-        addLine('EVA Fatiga', ['evaFatigaSjogren']);
-        addLine('EVA Dolor', ['evaDolorSjogren']);
-        addLine('EVA Global', ['evaGlobalSjogren']);
-        add('');
-
-        const essdaiDomains = [
-            ['Constitucional', 'essdaiConstitutional'],
-            ['Adenopatías', 'essdaiLymphadenopathy'],
-            ['Glandular', 'essdaiGlandular'],
-            ['Articular', 'essdaiArticular'],
-            ['Cutáneo', 'essdaiCutaneous'],
-            ['Pulmonar', 'essdaiPulmonary'],
-            ['Renal', 'essdaiRenal'],
-            ['Muscular', 'essdaiMuscular'],
-            ['SNP', 'essdaiPeripheralNervousSystem'],
-            ['SNC', 'essdaiCentralNervousSystem'],
-            ['Hematológico', 'essdaiHematological'],
-            ['Biológico', 'essdaiBiological']
-        ];
-        const essdaiDetalle = essdaiDomains
-            .map(([label, key]) => {
-                const value = get([key], '');
-                return has(value) ? `${label}: ${value}` : '';
-            })
-            .filter(Boolean);
-        if (essdaiDetalle.length > 0) {
-            addSection('DOMINIOS ESSDAI');
-            essdaiDetalle.forEach((line) => add(line));
-            add('');
-        }
-
-        const manifestacionesSJ = [];
-        if (get(['sjogrenOcular']) === 'SI') manifestacionesSJ.push('Ocular');
-        if (get(['sjogrenOral']) === 'SI') manifestacionesSJ.push('Oral');
-        if (get(['sjogrenGlandular']) === 'SI') manifestacionesSJ.push('Glandular');
-        if (get(['sjogrenArticular']) === 'SI') manifestacionesSJ.push('Articular');
-        if (get(['sjogrenCutaneo']) === 'SI') manifestacionesSJ.push('Cutáneo');
-        if (get(['sjogrenPulmonar']) === 'SI') manifestacionesSJ.push('Pulmonar');
-        if (get(['sjogrenRenal']) === 'SI') manifestacionesSJ.push('Renal');
-        if (get(['sjogrenNeurologico']) === 'SI') manifestacionesSJ.push('Neurológico');
-        if (get(['sjogrenHematologico']) === 'SI') manifestacionesSJ.push('Hematológico');
-        if (get(['sjogrenLinfomaRiesgo']) === 'SI') manifestacionesSJ.push('Riesgo linfoma');
-        if (manifestacionesSJ.length > 0 || has(get(['sjogrenManifestacionesDescripcion']))) {
-            addSection('MANIFESTACIONES SJÖGREN');
-            if (manifestacionesSJ.length > 0) add(manifestacionesSJ.join(', '));
-            addLine('Descripción', ['sjogrenManifestacionesDescripcion']);
-            add('');
-        }
-
-        const sjInmunoPairs = [
-            ['ANA', ['anaSjogren']],
-            ['FR', ['frSjogren']],
-            ['Anti-Ro', ['antiRoSjogren']],
-            ['Anti-La', ['antiLaSjogren']],
-            ['C3', ['complementoC3Sjogren']],
-            ['C4', ['complementoC4Sjogren']],
-            ['Crioglobulinas', ['crioglobulinasSjogren']],
-            ['Proteinograma', ['proteinogramaSjogren']],
-            ['Biopsia glándula salival', ['biopsiaGlandulaSalival']],
-            ['Test Schirmer', ['testSchirmer']],
-            ['Tinción ocular', ['tincionOcular']],
-            ['Flujo salival', ['flujoSalival']],
-            ['Ecografía glandular', ['ecografiaGlandular']],
-            ['PCR', ['pcrSjogren']],
-            ['VSG', ['vsgSjogren']],
-            ['Otros hallazgos', ['otrosHallazgosAnaliticaSjogren']]
-        ];
-        const hasSjInmuno = sjInmunoPairs.some(([_, keys]) => has(get(keys)));
-        if (hasSjInmuno) {
-            addSection('PRUEBAS / INMUNOLOGÍA SJÖGREN');
-            sjInmunoPairs.forEach(([label, keys]) => addLine(label, keys));
-            add('');
-        }
-    }
-
-    addSection('TRATAMIENTO');
-    addLine('Tratamiento actual', ['tratamientoActual', 'Tratamiento_Actual']);
-    addLine('Fecha inicio tratamiento', ['fechaInicioTratamiento', 'Fecha_Inicio_Tratamiento']);
-    addLine('Decisión terapéutica', ['decisionTerapeutica', 'Decision_Terapeutica']);
-    addLine('Adherencia', ['tratamientoData.continuar.adherencia', 'adherencia']);
-    addLine('Ajuste terapéutico', ['tratamientoData.continuar.ajusteTerapeutico', 'ajusteTerapeutico']);
-    addLine('Motivo de cambio', ['tratamientoData.cambio.motivoCambio', 'motivoCambio']);
-    addLine('Efectos adversos', ['tratamientoData.cambio.descripcionEfectos', 'descripcionEfectos']);
-    add('');
-
-    addSection('PREBIOLÓGICO / VACUNACIÓN');
-    addLine('Estado prebiológico Analítica', ['estadoPrebiologicoAnalitica', 'Estado_Prebiologico_Analitica']);
-    addLine('Estado prebiológico Medicina Preventiva', ['estadoPrebiologicoMedicinaPreventiva', 'Estado_Prebiologico_Medicina_Preventiva']);
-    addLine('Estado prebiológico final (histórico)', ['estadoPrebiologicoFinal', 'Estado_Prebiologico_Final']);
-    addLine('Fecha validación prebiológico', ['fechaValidacionPrebiologico', 'Fecha_Validacion_Prebiologico']);
-    addLine('Profesional validador', ['profesionalValidador', 'Profesional_Validador']);
-    addLine('Decisión clínica manual', ['decisionClinicaManual', 'Decision_Clinica_Manual']);
-    addLine('Hemograma', ['hemogramaCorrecto', 'Hemograma_Correcto']);
-    addLine('Bioquímica', ['bioquimicaCorrecta', 'Bioquimica_Correcta']);
-    addLine('Serologías', ['serologiasCorrectas', 'Serologias_Correctas']);
-    addLine('IGRA/Mantoux resultado', ['igraMantouxResultado', 'IGRA_Mantoux_Resultado']);
-    addLine('Rx tórax', ['rxToraxCorrecta', 'Rx_Torax_Correcta']);
-    addLine('Vacunación revisada', ['vacunacionRevisada', 'Vacunacion_Revisada']);
-    addLine('Vacunación OK', ['vacunacionOK', 'Vacunacion_OK']);
-    addLine('Vacunas pendientes', ['vacunasPendientes', 'Vacunas_Pendientes']);
-    addLine('Observaciones prebiológico', ['observacionesPrebiologico', 'Observaciones_Prebiologico']);
-    add('');
-
-    if (has(get(['comentariosAdicionales', 'Comentarios_Adicionales']))) {
-        addSection('COMENTARIOS ADICIONALES');
-        add(get(['comentariosAdicionales', 'Comentarios_Adicionales']));
-        add('');
-    }
-
-    add('═══════════════════════════════════════════════════');
-    add(`Generado el ${new Date().toLocaleString('es-ES')}`);
-    add('═══════════════════════════════════════════════════');
-
-    return lines.join('\n');
+    return lineas.join('\n');
 }
 
 /**

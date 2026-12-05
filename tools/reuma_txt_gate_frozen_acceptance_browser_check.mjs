@@ -129,7 +129,7 @@ const CSV_MODAL_TITLE_TOKEN = 'Copia manual de CSV';
 const TXT_MODAL_TITLE_TOKEN = 'Copia Manual';
 const FH_MODAL_TITLE_TOKEN = 'Solicitud a Farmacia Hospitalaria';
 const STORY8_MESSAGE = 'Los datos de la visita han cambiado desde el TXT. Vuelve a exportarlo y revisa que la historia cl\u00ednica refleje la versi\u00f3n actual antes de generar el CSV';
-const TXT_NOTE_HEADER_TOKEN = 'HISTORIA CL\u00cdNICA REUMATOL\u00d3GICA';
+const TXT_NOTE_HEADER_TOKEN = 'REUMATOLOG\u00cdA \u00b7 PRIMERA VISITA';
 const GATE_STORAGE_PREFIX = 'HubClinico_TxtExportDone_';
 
 // Visible text that would claim a TXT copy/registration success. Present in a
@@ -952,10 +952,10 @@ try {
 
             // W06 — TXT note invariants (same data => identical modulo timestamp).
             const stripTimestamp = (t) => String(t || '').split('\n').filter((line) => !line.startsWith('Generado el')).join('\n');
-            const txt1Ok = txt1.ok && txt1.text.includes(TXT_NOTE_HEADER_TOKEN) && txt1.text.includes(`CIP: ${cip}`);
+            const txt1Ok = txt1.ok && txt1.text.includes(TXT_NOTE_HEADER_TOKEN) && !txt1.text.includes(`CIP: ${cip}`);
             const txtStable = txt1.ok && txt2.ok && stripTimestamp(txt1.text) === stripTimestamp(txt2.text);
             if (txt1Ok && txtStable) {
-                witnessPass(W06, `TXT note keeps header/CIP invariants and is stable across exports (lengths ${txt1.text.length}/${txt2.text.length})`);
+                witnessPass(W06, `TXT note keeps header invariants (no CIP, #1068) and is stable across exports (lengths ${txt1.text.length}/${txt2.text.length})`);
             } else {
                 witnessFail(W06, `header/CIP ok=${txt1Ok} stable=${txtStable} txt1=${txt1.ok ? 'ok' : txt1.error} txt2=${txt2.ok ? 'ok' : txt2.error}`);
             }

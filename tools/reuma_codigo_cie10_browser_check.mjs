@@ -170,7 +170,7 @@ try {
         });
     }
 
-    await test('nota TXT: línea «Código CIE-10» justo tras el diagnóstico primario; sin diagnóstico no hay línea', async () => {
+    await test('nota TXT: «<nombre> (CIE-10 <código>)» en el apartado DIAGNÓSTICO; sin diagnóstico no hay código', async () => {
         await abrir('primera_visita.html');
         const notas = await page.evaluate(() => {
             const salida = {};
@@ -179,12 +179,12 @@ try {
             }
             return salida;
         });
-        for (const [p, [codigo, nombre]] of Object.entries(CODIGOS)) {
+        const NOMBRES_NOTA = { ar: 'Artritis reumatoide', aps: 'Artritis psoriásica', espa: 'Espondiloartritis axial', les: 'Lupus eritematoso sistémico', sjogren: 'Síndrome de Sjögren' };
+        for (const [p, [codigo]] of Object.entries(CODIGOS)) {
             const lineas = notas[p];
-            const i = lineas.findIndex((l) => l.startsWith('Diagnóstico primario:'));
-            assert.ok(i >= 0, 'falta el diagnóstico primario en ' + p);
-            assert.equal(lineas[i + 1].trim(), `Código CIE-10: ${codigo} (${nombre})`, p);
-            assert.ok(lineas[i + 2].startsWith('Diagnóstico secundario'), 'la línea de secundario sigue después, ' + p);
+            const i = lineas.indexOf('DIAGNÓSTICO');
+            assert.ok(i >= 0, 'falta el apartado DIAGNÓSTICO en ' + p);
+            assert.equal(lineas[i + 1], `${NOMBRES_NOTA[p]} (CIE-10 ${codigo}). Secundario: Otro sintetico.`, p);
         }
         assert.ok(!notas[''].some((l) => l.includes('CIE-10')), 'sin diagnóstico no hay línea de CIE-10');
     });
