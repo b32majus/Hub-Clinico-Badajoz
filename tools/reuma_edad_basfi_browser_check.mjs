@@ -2,7 +2,7 @@
 // Reuma: fecha de nacimiento (#1074) y BASFI (#1075).
 // Comprueba: campo Fecha de nacimiento y bloque BASFI (10 ítems 0-10 + resultado de solo lectura) en Primera visita
 // y Seguimiento; el resultado es la media de los 10 con 1 decimal y queda vacío si falta alguno; el recolector y
-// el Excel (592 columnas) llevan al final Fecha_Nacimiento + BASFI_P1..P10 + BASFI_Result; el lector calcula la
+// el Excel (594 columnas) llevan al final Fecha_Nacimiento + BASFI_P1..P10 + BASFI_Result; el lector calcula la
 // edad (filtro de Estadísticas) y el panel de EspA muestra edad y BASFI.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
@@ -191,7 +191,7 @@ async function visita(nombre, pagina) {
         assert.equal(await resultado(), '5.5');
     });
 
-    await test(`${nombre}: recolector y Excel (592 columnas, 12 al final)`, async () => {
+    await test(`${nombre}: recolector y Excel (594 columnas, 12 al final)`, async () => {
         await abrirSecciones('#fechaNacimiento');
         await page.fill('#fechaNacimiento', '1980-05-12');
         const r = await page.evaluate(([rec, fe, fa]) => {
@@ -200,14 +200,14 @@ async function visita(nombre, pagina) {
             const a = window[fa]({ ...d, diagnosticoPrimario: 'ar', basfiP1: '', basfiP2: '', basfiP3: '', basfiP4: '', basfiP5: '', basfiP6: '',
                 basfiP7: '', basfiP8: '', basfiP9: '', basfiP10: '', basfiResult: '' }).split('\t');
             return { d: { fn: d.fechaNacimiento, p: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => d['basfiP' + i]), res: d.basfiResult },
-                eLen: e.length, e: e.slice(580), aLen: a.length, a: a.slice(580), previa: e[579] };
+                eLen: e.length, e: e.slice(580, 592), aLen: a.length, a: a.slice(580, 592), previa: e[579] };
         }, [recolector, filaEspa, filaAr]);
         assert.equal(r.d.fn, '1980-05-12');
         assert.deepEqual(r.d.p, ITEMS.map(String));
         assert.equal(r.d.res, '5.5');
-        assert.equal(r.eLen, 592);
+        assert.equal(r.eLen, 594);
         assert.deepEqual(r.e, ['1980-05-12', ...ITEMS.map(String), '5.5']);
-        assert.equal(r.aLen, 592);
+        assert.equal(r.aLen, 594);
         assert.deepEqual(r.a, ['1980-05-12', ...Array(11).fill('')]);
     });
     await test(`${nombre}: nota TXT con la línea BASFI (EspA; 0 real sí sale; incompleto no)`, async () => {

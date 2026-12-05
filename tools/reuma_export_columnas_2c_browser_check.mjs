@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Qué comprueba (issue #1062, tramo 2c): 45 columnas nuevas al final de la fila de Reuma (534 → 580; desde #1074/#1075 la fila mide 592) con lo que
+// Qué comprueba (issue #1062, tramo 2c): 45 columnas nuevas al final de la fila de Reuma (534 → 580; desde #1074/#1075 la fila mide 594) con lo que
 // los formularios recogen y no llegaba al Excel: criterios ASAS/CASPAR sueltos, ayudas HAQ, psoriasis tópica y fototerapia,
 // unidad de PCR, flexión cervical, apofisalgia, piel y ojos, otras exploraciones, dolor periférico, categoría DAPSA, estados
 // prebiológicos, comorbilidades hidradenitis/esteatosis y «Sin cambios». Ausente ≠ NO. SLEDAI antiguo vacío (Sil, 04-12).
@@ -124,7 +124,7 @@ const NUEVAS = [
     'Estado_Prebiologico_Medicina_Preventiva', 'Comorbilidad_Hidradenitis', 'Comorbilidad_Esteatosis',
     'Sin_Cambios_Manifestaciones', 'Sin_Cambios_Comorbilidades'
 ];
-const TOTAL = 592;
+const TOTAL = 594;
 
 // Recoge con el recolector de la pantalla, genera la fila y devuelve {cabecera: celda} de las columnas nuevas
 // (más la longitud de la fila, la columna 366 de SLEDAI antiguo y las comorbilidades 115-122).
@@ -154,7 +154,7 @@ function soloVacias(celdas, salvo = {}) {
 const NA_ASAS_CASPAR = Object.fromEntries(NUEVAS.slice(0, 12).map((n) => [n, 'NA']));
 
 try {
-    await test('cabeceras: 592 columnas y las 45 nuevas al final, en este orden', async () => {
+    await test('cabeceras: 594 columnas y las 45 nuevas al final, en este orden', async () => {
         await abrir('primera_visita.html');
         const r = await page.evaluate(() => ({
             n: window.HubTools.export.FINAL_V2_EXPORT_COLUMN_COUNT,
@@ -162,12 +162,12 @@ try {
         }));
         assert.equal(r.n, TOTAL);
         assert.equal(r.h.length, TOTAL - 220);
-        assert.deepEqual(r.h.slice(-58, -13), NUEVAS);
-        assert.equal(r.h[r.h.length - 13], "Codigo_CIE10", "la 580 es Codigo_CIE10 (#1034); detrás van Fecha_Nacimiento y BASFI (#1074/#1075)");
+        assert.deepEqual(r.h.slice(-60, -15), NUEVAS);
+        assert.equal(r.h[r.h.length - 15], "Codigo_CIE10", "la 580 es Codigo_CIE10 (#1034); detrás van Fecha_Nacimiento y BASFI (#1074/#1075) y lípidos (#1064)");
         assert.equal(r.h[533 - 220], 'MDA_Criterios_Cumplidos', 'la 534 sigue siendo MDA');
     });
 
-    await test('Primera visita vacía: las nuevas salen vacías (ASAS/CASPAR «NA» fuera de EspA/APs), 592 en las 5 patologías', async () => {
+    await test('Primera visita vacía: las nuevas salen vacías (ASAS/CASPAR «NA» fuera de EspA/APs), 594 en las 5 patologías', async () => {
         await abrir('primera_visita.html');
         for (const p of ['espa', 'aps', 'ar', 'les', 'sjogren']) {
             await elegirPatologia(p);
