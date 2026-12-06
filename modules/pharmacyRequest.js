@@ -343,7 +343,10 @@
                                 dosis: (entry.dosis || '').toString().trim(),
                                 // Solo cadenas (valor de un select/input); cualquier otro tipo = no consta.
                                 pauta: typeof entry.pauta === 'string' ? entry.pauta : '',
-                                pautaOtro: typeof entry.pautaOtro === 'string' ? entry.pautaOtro : ''
+                                pautaOtro: typeof entry.pautaOtro === 'string' ? entry.pautaOtro : '',
+                                // #1069: vía e inducción consignadas en la línea ('' = no consta).
+                                via: typeof entry.via === 'string' ? entry.via : '',
+                                induccion: typeof entry.induccion === 'string' ? entry.induccion : ''
                             });
                         }
                     }
@@ -404,6 +407,25 @@
      * catálogo o con código desconocido, el valor guardado tal cual.
      * Sin pauta consignada devuelve '' (la línea no añade nada).
      */
+    /**
+     * Texto consignado de la vía (#1069). Solo la vía elegida en la línea;
+     * nunca se deduce del fármaco ni de la dosis. Sin vía no añade nada.
+     */
+    function formatViaConsignada(item) {
+        return String(item.via || '').trim();
+    }
+
+    /**
+     * Texto consignado de la inducción (#1069): Sí/No solo si consta en la
+     * línea; sin rellenar no añade nada y NUNCA se interpreta como «No».
+     */
+    function formatInduccionConsignada(item) {
+        var induccion = String(item.induccion || '').trim().toUpperCase();
+        if (induccion === 'SI') return 'Sí';
+        if (induccion === 'NO') return 'No';
+        return '';
+    }
+
     function formatPautaSolicitada(item) {
         var codigo = String(item.pauta || '').trim();
         if (!codigo) return '';
@@ -463,8 +485,12 @@
         items.forEach(function(item) {
             text += '- ' + item.farmaco;
             if (item.dosis) text += ' ' + item.dosis;
+            var viaLabel = formatViaConsignada(item);
+            if (viaLabel) text += ' · Vía: ' + viaLabel;
             var pautaLabel = formatPautaSolicitada(item);
             if (pautaLabel) text += ' · Pauta solicitada: ' + pautaLabel;
+            var induccionLabel = formatInduccionConsignada(item);
+            if (induccionLabel) text += ' · Inducción: ' + induccionLabel;
             text += '\n';
         });
         return text + '\n';
@@ -493,6 +519,10 @@
                     if (slot && slot.farmaco && slot.farmaco.toString().trim().toLowerCase() !== 'no') {
                         text += '  · ' + label + ': ' + slot.farmaco;
                         if (slot.dosis) text += ' ' + slot.dosis;
+                        var viaLabel = formatViaConsignada(slot);
+                        if (viaLabel) text += ' · Vía: ' + viaLabel;
+                        var induccionLabel = formatInduccionConsignada(slot);
+                        if (induccionLabel) text += ' · Inducción: ' + induccionLabel;
                         text += '\n';
                     }
                 }

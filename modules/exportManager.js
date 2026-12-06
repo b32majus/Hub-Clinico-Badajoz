@@ -39,7 +39,8 @@ const HISTORICAL_EXPORT_COLUMN_COUNT = 321;
 // Issue #1034: + 1 columna Codigo_CIE10 al final (579 + 1 = 580).
 // Issue #1074/#1075: + Fecha_Nacimiento + 11 de BASFI al final (580 + 12 = 592).
 // Issue #1064: + Colesterol_Total + Trigliceridos al final (592 + 2 = 594).
-const FINAL_V2_EXPORT_COLUMN_COUNT = 594;
+// Issue #1069: + 24 columnas de vía e inducción al final (594 + 24 = 618).
+const FINAL_V2_EXPORT_COLUMN_COUNT = 618;
 
 const LEGACY_EXTENSION_HEADERS_221_321 = [
     'Trat_Sistemico_2', 'Trat_Sistemico_Dosis_2', 'Trat_Sistemico_3', 'Trat_Sistemico_Dosis_3',
@@ -212,6 +213,24 @@ const EDAD_BASFI_HEADERS = ['Fecha_Nacimiento', 'BASFI_P1', 'BASFI_P2', 'BASFI_P
 // al final (592 + 2 = 594).
 const LIPIDOS_HEADERS = ['Colesterol_Total', 'Trigliceridos'];
 
+// Issue #1069 (Sil 06-12): 24 columnas al final (594 + 24 = 618). La vía de
+// cada tratamiento del plan y del cambio (18: `<Grupo>_Via_1..3`, en el mismo
+// orden y huecos que la pauta) y la inducción de los biológicos (6:
+// `Trat_Biologico_Induccion_1..3` y `Cambio_Biologico_Induccion_1..3`).
+// Ausente = vacío (no consta); nada se infiere del fármaco ni de la dosis.
+const VIA_INDUCCION_V2_HEADER_GROUPS = PAUTA_V2_HEADER_GROUPS;
+const VIA_INDUCCION_V2_HEADERS = [];
+VIA_INDUCCION_V2_HEADER_GROUPS.forEach(group => {
+    [1, 2, 3].forEach(slot => {
+        VIA_INDUCCION_V2_HEADERS.push(group + '_Via_' + slot);
+    });
+});
+['Trat_Biologico', 'Cambio_Biologico'].forEach(group => {
+    [1, 2, 3].forEach(slot => {
+        VIA_INDUCCION_V2_HEADERS.push(group + '_Induccion_' + slot);
+    });
+});
+
 // Cabeceras añadidas a las 220 columnas construidas inline por los generadores legacy.
 const FINAL_V2_EXPORT_HEADERS = [
     ...LEGACY_EXTENSION_HEADERS_221_321,
@@ -224,7 +243,8 @@ const FINAL_V2_EXPORT_HEADERS = [
     ...CAPTURA_2C_HEADERS,
     ...CODIGO_CIE10_HEADERS,
     ...EDAD_BASFI_HEADERS,
-    ...LIPIDOS_HEADERS
+    ...LIPIDOS_HEADERS,
+    ...VIA_INDUCCION_V2_HEADERS
 ];
 
 const EXTRA_EXPORT_HEADERS = FINAL_V2_EXPORT_HEADERS;
@@ -407,10 +427,10 @@ function buildLegacyExtensionColumns(datos, pathology) {
     return extra;
 }
 
-// Columnas de pauta (issue #919): mismos grupos y huecos que el bloque
-// histórico extendido (plan y cambio, huecos 0..2). El código se exporta
-// siempre; el texto libre solo cuando la pauta es OTRO. Hueco vacío = '', ''.
-function buildPautaV2Columns(datos) {
+// Los seis grupos de líneas del plan y del cambio, en el orden de
+// PAUTA_V2_HEADER_GROUPS: pauta (#919) y vía/inducción (#1069) comparten
+// grupos y huecos (0..2).
+function getPautaViaTreatmentGroups(datos) {
     const planSistemicos = getTreatmentEntriesExport(datos.planSistemicosEntries, datos.sistemicoSelect, datos.sistemicoDose);
     const planFames = getTreatmentEntriesExport(datos.planFamesEntries, datos.fameSelect, datos.fameDose);
     const planBiologicos = getTreatmentEntriesExport(datos.planBiologicosEntries, datos.biologicoSelect, datos.biologicoDose);
@@ -431,12 +451,40 @@ function buildPautaV2Columns(datos) {
         datos.tratamientoData?.cambio?.biologicos?.dosis
     );
 
+    return [planSistemicos, planFames, planBiologicos, cambioSistemicos, cambioFames, cambioBiologicos];
+}
+
+// Columnas de pauta (issue #919): mismos grupos y huecos que el bloque
+// histórico extendido (plan y cambio, huecos 0..2). El código se exporta
+// siempre; el texto libre solo cuando la pauta es OTRO. Hueco vacío = '', ''.
+function buildPautaV2Columns(datos) {
     const columns = [];
-    [planSistemicos, planFames, planBiologicos, cambioSistemicos, cambioFames, cambioBiologicos].forEach(group => {
+    getPautaViaTreatmentGroups(datos).forEach(group => {
         [0, 1, 2].forEach(slot => {
             const item = getTreatmentSlotExport(group, slot);
             columns.push(item.pauta || '');
             columns.push(item.pauta === 'OTRO' ? (item.pautaOtro || '') : '');
+        });
+    });
+    return columns;
+}
+
+// Columnas de vía e inducción (issue #1069): la vía de cada grupo y hueco,
+// detrás las tres de inducción de los biológicos del plan y las tres del
+// cambio. Lo que no consta queda vacío; la inducción nunca se pone «NO».
+function buildViaInduccionV2Columns(datos) {
+    const groups = getPautaViaTreatmentGroups(datos);
+    const columns = [];
+    groups.forEach(group => {
+        [0, 1, 2].forEach(slot => {
+            const item = getTreatmentSlotExport(group, slot);
+            columns.push(item.via || '');
+        });
+    });
+    [groups[2], groups[5]].forEach(group => {
+        [0, 1, 2].forEach(slot => {
+            const item = getTreatmentSlotExport(group, slot);
+            columns.push(item.induccion || '');
         });
     });
     return columns;
@@ -875,6 +923,11 @@ function buildExtendedColumns(datos, pathology) {
         console.warn('Export v2 invalido: bloque lipidos esperaba ' + LIPIDOS_HEADERS.length + ' columnas y genero ' + lipidos.length);
     }
 
+    const viaInduccionV2 = buildViaInduccionV2Columns(datos);
+    if (viaInduccionV2.length !== VIA_INDUCCION_V2_HEADERS.length) {
+        console.warn('Export v2 invalido: bloque via/induccion esperaba ' + VIA_INDUCCION_V2_HEADERS.length + ' columnas y genero ' + viaInduccionV2.length);
+    }
+
     return [
         ...legacy,
         ...commonV2,
@@ -886,7 +939,8 @@ function buildExtendedColumns(datos, pathology) {
         ...captura2c,
         ...codigoCie10,
         ...edadBasfi,
-        ...lipidos
+        ...lipidos,
+        ...viaInduccionV2
     ];
 }
 

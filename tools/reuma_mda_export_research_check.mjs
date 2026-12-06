@@ -279,8 +279,8 @@ console.log('H. Cabeceras');
   const ex = sandbox.HubTools.export;
   record('H1 FINAL_V2_EXPORT_COLUMN_COUNT === 618', ex.FINAL_V2_EXPORT_COLUMN_COUNT === COL_COUNT, String(ex.FINAL_V2_EXPORT_COLUMN_COUNT));
   const h = ex.FINAL_V2_EXPORT_HEADERS || [];
-  record('H2 FINAL_V2_EXPORT_HEADERS tiene 374 cabeceras (618 - 220), la columna 534 es MDA_Criterios_Cumplidos, Sin_Cambios_Comorbilidades es la 579, la 580 es Codigo_CIE10 y las 12 últimas son Fecha_Nacimiento y BASFI',
-    h.length === COL_COUNT - 220 && h[C534 - 221] === 'MDA_Criterios_Cumplidos' && h[h.length - 40] === "Sin_Cambios_Comorbilidades" && h[h.length - 15] === "Codigo_CIE10" && h[h.length - 14] === "Fecha_Nacimiento" && h[h.length - 3] === "BASFI_Result" && h[h.length - 1] === "Trigliceridos",
+  record('H2 FINAL_V2_EXPORT_HEADERS tiene 398 cabeceras (618 - 220), la columna 534 es MDA_Criterios_Cumplidos, Sin_Cambios_Comorbilidades es la 579, la 580 es Codigo_CIE10 Fecha_Nacimiento y BASFI en 581-592, lípidos 593-594 y vía/inducción 595-618 (#1069)',
+    h.length === COL_COUNT - 220 && h[C534 - 221] === 'MDA_Criterios_Cumplidos' && h[h.length - 40] === "Sin_Cambios_Comorbilidades" && h[h.length - 39] === "Codigo_CIE10" && h[h.length - 38] === "Fecha_Nacimiento" && h[h.length - 27] === "BASFI_Result" && h[h.length - 25] === "Trigliceridos" && h[h.length - 1] === "Cambio_Biologico_Induccion_3",
     `len=${h.length}, col534=${h[C534 - 221]}, last=${h[h.length - 1]}`);
   record('H3 la cabecera MDA_Criterios_Cumplidos aparece una sola vez', h.filter((x) => x === 'MDA_Criterios_Cumplidos').length === 1);
   record('H4 las 36 cabeceras de pauta siguen en 498-533', (ex.PAUTA_V2_HEADERS || []).every((x, i) => h[497 - 220 + i] === x), '');

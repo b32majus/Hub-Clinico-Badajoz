@@ -191,11 +191,17 @@
                 var dosis = extras[j].querySelector('.treatment-dose-input, .treatment-dose-input-improved, .dosis-input');
                 var pauta = extras[j].querySelector('select.treatment-pauta-select');
                 var pautaOtro = extras[j].querySelector('.treatment-pauta-otro');
+                // #1069: vía siempre en las líneas con pauta; la inducción solo
+                // en las de biológicos (vacía si la línea no tiene el control).
+                var via = extras[j].querySelector('select.treatment-via-select');
+                var induccion = extras[j].querySelector('select.treatment-induccion-select');
                 lineas.push({
                     select: select ? String(select.value == null ? '' : select.value) : '',
                     dosis: dosis ? String(dosis.value == null ? '' : dosis.value) : '',
                     pauta: pauta ? String(pauta.value == null ? '' : pauta.value) : '',
-                    pautaOtro: pautaOtro ? String(pautaOtro.value == null ? '' : pautaOtro.value) : ''
+                    pautaOtro: pautaOtro ? String(pautaOtro.value == null ? '' : pautaOtro.value) : '',
+                    via: via ? String(via.value == null ? '' : via.value) : '',
+                    induccion: induccion ? String(induccion.value == null ? '' : induccion.value) : ''
                 });
             }
             if (lineas.length) datos[id] = lineas;
@@ -304,6 +310,8 @@
                 var dosis = linea.querySelector('.treatment-dose-input, .treatment-dose-input-improved, .dosis-input');
                 var pauta = linea.querySelector('select.treatment-pauta-select');
                 var pautaOtro = linea.querySelector('.treatment-pauta-otro');
+                var via = linea.querySelector('select.treatment-via-select');
+                var induccion = linea.querySelector('select.treatment-induccion-select');
                 if (select) {
                     select.value = String(lineas[j].select == null ? '' : lineas[j].select);
                     emitir(select, 'change');
@@ -321,6 +329,14 @@
                     pautaOtro.value = String(lineas[j].pautaOtro == null ? '' : lineas[j].pautaOtro);
                     emitir(pautaOtro, 'input');
                     emitir(pautaOtro, 'change');
+                }
+                if (via) {
+                    via.value = String(lineas[j].via == null ? '' : lineas[j].via);
+                    emitir(via, 'change');
+                }
+                if (induccion) {
+                    induccion.value = String(lineas[j].induccion == null ? '' : lineas[j].induccion);
+                    emitir(induccion, 'change');
                 }
             }
         }

@@ -19,6 +19,13 @@
  *   avisoRespaldo, avisoSinNada (textos), maxCatalogo (10), max (15),
  *   esperaMs (250).
  *
+ * `viaParaSelect(valor)` y `debeAplicarPropuesta(actual, anterior)` son las
+ * reglas de Farmacia que Reuma reutiliza al elegir presentación (#1069): la
+ * vía de la AEMPS se traduce a las opciones del selector ('' sin vía, 'Otra'
+ * si no se reconoce) y una propuesta solo sobrescribe un campo vacío, «—» o
+ * que sigue con el valor propuesto la vez anterior (lo escrito a mano se
+ * respeta).
+ *
  * Namespace: window.NexusBuscadorFarmacos
  */
 (function () {
@@ -170,5 +177,52 @@
         return { buscar: buscar, cancelar: cancelar };
     }
 
-    window.NexusBuscadorFarmacos = { conectar: conectar };
+    function texto(valor) {
+        return valor === undefined || valor === null ? '' : String(valor).trim();
+    }
+
+    /**
+     * Copia de la regla de Farmacia (`normalizeCatalogVia`): reconoce SC, IV,
+     * oral e IM por su nombre o sigla; '' si no viene nada y el texto tal cual
+     * si no se reconoce.
+     */
+    function normalizarVia(valor) {
+        var raw = texto(valor);
+        var clave = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+        if (!clave) return '';
+        if (clave.indexOf('via_de_administracion_') === 0) clave = clave.slice('via_de_administracion_'.length);
+        else if (clave.indexOf('via_') === 0) clave = clave.slice('via_'.length);
+        else if (clave.indexOf('administracion_') === 0) clave = clave.slice('administracion_'.length);
+        if (clave === 'sc' || clave === 'subcutanea' || clave === 'subcutanea_subcutanea') return 'SC';
+        if (clave === 'iv' || clave === 'intravenosa') return 'IV';
+        if (clave === 'oral' || clave === 'vo' || clave === 'v_o') return 'Oral';
+        if (clave === 'im' || clave === 'intramuscular') return 'IM';
+        return raw;
+    }
+
+    /**
+     * Valor del selector de vía para la vía que da la AEMPS: una de las
+     * cuatro reconocidas, 'Otra' si hay texto que no se reconoce y '' si no
+     * viene vía. Nunca inventa una vía.
+     */
+    function viaParaSelect(valor) {
+        var via = normalizarVia(valor);
+        if (via === 'SC' || via === 'IV' || via === 'Oral' || via === 'IM') return via;
+        return via ? 'Otra' : '';
+    }
+
+    /**
+     * Regla de Farmacia: la propuesta de la presentación solo sobrescribe un
+     * campo vacío, «—» o que sigue con el valor propuesto la vez anterior.
+     */
+    function debeAplicarPropuesta(actual, anterior) {
+        var valor = texto(actual);
+        return !valor || valor === '—' || valor === texto(anterior);
+    }
+
+    window.NexusBuscadorFarmacos = {
+        conectar: conectar,
+        viaParaSelect: viaParaSelect,
+        debeAplicarPropuesta: debeAplicarPropuesta
+    };
 })();
