@@ -26,6 +26,7 @@ no se pudo comprobar en el repositorio, se dice expresamente.
 | `05-fronteras-exportacion.md` | Por qué Farmacia y Reuma exportan a través de una frontera. |
 | `06-borrador-y-datos-navegador.md` | Qué queda en el navegador y qué borra el borrador de Reuma. |
 | `07-decisiones.md` | Cómo leer decisiones y preguntas abiertas; invariantes clínicos. |
+| `08-modulo-nuevo.md` | Qué ficheros tocar para añadir un módulo, en qué orden. |
 
 ## Autoridad
 
