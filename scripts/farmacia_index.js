@@ -1087,12 +1087,40 @@
             search();
         });
         if (cipInput) {
+            /* #1115: un solo buscador en toda la app. Sugerencias por CIP y,
+               si el paciente tiene `nombreReal`, también por nombre (nunca por
+               el relleno `nombre`). La pieza va primero: si consume el Enter
+               de una sugerencia activa, el Enter escrito a mano no busca dos
+               veces. */
+            var buscador = window.NexusBuscadorPacientes;
+            if (buscador && typeof buscador.conectarCampo === 'function' &&
+                F && typeof F.getAvailablePatients === 'function') {
+                var controlador = buscador.conectarCampo(cipInput, {
+                    obtenerPacientes: function () {
+                        return F.getAvailablePatients().filter(function (patient) {
+                            return patient && patient.cip;
+                        }).map(function (patient) {
+                            return { id: patient.cip, nombre: patient.nombreReal || '' };
+                        });
+                    },
+                    id: function (patient) { return patient.id; },
+                    nombre: function (patient) { return patient.nombre; },
+                    alElegir: function (patient) {
+                        cipInput.value = String(patient.id || '');
+                        markUserSearchIntent();
+                        search();
+                    }
+                });
+                document.addEventListener('farmacia:data-imported', function () { controlador.refrescar(); });
+                /* Al cambiar el texto se cierra la lista: una sugerencia de la
+                   consulta anterior no debe poder elegirse. */
+                cipInput.addEventListener('input', function () { controlador.cerrar(); });
+            }
             cipInput.addEventListener('keydown', function (event) {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    markUserSearchIntent();
-                    search();
-                }
+                if (event.key !== 'Enter' || event.defaultPrevented) return;
+                event.preventDefault();
+                markUserSearchIntent();
+                search();
             });
             cipInput.addEventListener('input', markUserSearchIntent);
         }
