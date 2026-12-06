@@ -9,6 +9,9 @@
  *  - the catalogue may only identify/select a medicine name;
  *  - it NEVER returns or writes dose, route, schedule, presentation, induction,
  *    duration, therapeutic line, switch/add-on, renewal or validation outcome;
+ *    (única excepción, #1114: `buscarConDetalle` devuelve el detalle que trae
+ *    cada fila del catálogo —nº de registro, principio activo, dosis, vía y
+ *    CN— SOLO para enseñarlo en la lista; nunca se escribe en ningún campo);
  *  - it is fail-safe: without a loaded catalogue `search()` returns nothing and
  *    the UI must not invent options;
  *  - category-scoped search: medication controls MUST pass their declared
@@ -77,11 +80,33 @@
         return (hash >>> 0).toString(16).padStart(8, '0');
     }
 
+    var CAMPOS_DETALLE = ['nregistro', 'principio_activo', 'dosis', 'via', 'codigo_nacional'];
+
+    function textoRecortado(valor) {
+        return String(valor === undefined || valor === null ? '' : valor).trim();
+    }
+
+    /**
+     * Copia del detalle que trae la propia fila del catálogo (para ENSEÑARLO
+     * bajo el nombre). Nunca se inventa: lo que falta queda `''`.
+     */
+    function detalleDe(detalle) {
+        var copia = { nregistro: '', principio_activo: '', dosis: '', via: '', codigo_nacional: '' };
+        if (!detalle || typeof detalle !== 'object') return copia;
+        CAMPOS_DETALLE.forEach(function (campo) {
+            copia[campo] = textoRecortado(detalle[campo]);
+        });
+        return copia;
+    }
+
     /**
      * Builds an identity-only catalogue entry. `searchParts` feed the search
      * index (active ingredient, codes) but are never returned to callers.
+     * `detalle` is the row's own detail (registration number, active
+     * ingredient, dose, route, national code): it is stored only to be shown
+     * by `buscarConDetalle`, never to fill any dose/route/schedule field.
      */
-    function buildEntry(sourceType, nativeId, name, searchParts) {
+    function buildEntry(sourceType, nativeId, name, searchParts, detalle) {
         var cleanName = String(name === undefined || name === null ? '' : name).trim();
         if (!cleanName) return null;
         var id = nativeId === undefined || nativeId === null ? '' : String(nativeId).trim();
@@ -92,7 +117,8 @@
         return {
             id: sourceType + ':' + id,
             name: cleanName,
-            search: normalizeText([cleanName].concat(searchParts || []).join(' '))
+            search: normalizeText([cleanName].concat(searchParts || []).join(' ')),
+            detalle: detalleDe(detalle)
         };
     }
 
@@ -190,7 +216,14 @@
                 'CIMA',
                 row.drug_source_id || row.codigo_nacional,
                 row.nombre_comercial || row.nombre_presentacion,
-                [row.principio_activo, row.codigo_nacional, row.nregistro]
+                [row.principio_activo, row.codigo_nacional, row.nregistro],
+                {
+                    nregistro: row.nregistro,
+                    principio_activo: row.principio_activo,
+                    dosis: row.dosis_presentacion || row.dosis || '',
+                    via: row.via,
+                    codigo_nacional: row.codigo_nacional
+                }
             );
             if (entry) next.push(entry);
         });
@@ -200,7 +233,14 @@
                 'LOCAL',
                 row.local_drug_id,
                 row.display_name || row.nombre_comercial_si_existe,
-                [row.principio_activo_o_molecula]
+                [row.principio_activo_o_molecula],
+                {
+                    nregistro: '',
+                    principio_activo: row.principio_activo_o_molecula,
+                    dosis: row.dosis_texto,
+                    via: row.via,
+                    codigo_nacional: ''
+                }
             );
             if (entry) next.push(entry);
         });
@@ -300,6 +340,33 @@
             if (drugs[i].search.indexOf(q) !== -1) {
                 out.push({ id: drugs[i].id, name: drugs[i].name });
             }
+        }
+        return out;
+    }
+
+    /**
+     * Misma búsqueda no filtrada que `searchUnscoped`, pero cada fila lleva
+     * además el detalle de solo lectura que trae el catálogo (nº de registro,
+     * principio activo, dosis, vía y código nacional) para enseñarlo bajo el
+     * nombre en la lista. Nunca se escribe en ningún campo: son copias de
+     * texto y `''` cuando la entrada no tiene detalle.
+     */
+    function buscarConDetalle(query) {
+        var q = normalizeText(query);
+        if (q.length < MIN_QUERY) return [];
+        var out = [];
+        for (var i = 0; i < drugs.length && out.length < MAX_RESULTS; i++) {
+            if (drugs[i].search.indexOf(q) === -1) continue;
+            var detalle = detalleDe(drugs[i].detalle);
+            out.push({
+                id: drugs[i].id,
+                name: drugs[i].name,
+                nregistro: detalle.nregistro,
+                principio_activo: detalle.principio_activo,
+                dosis: detalle.dosis,
+                via: detalle.via,
+                codigo_nacional: detalle.codigo_nacional
+            });
         }
         return out;
     }
@@ -447,6 +514,7 @@
         loadCategories: loadCategories,
         failCategories: failCategories,
         search: search,
+        buscarConDetalle: buscarConDetalle,
         getState: getState,
         isLoaded: isLoaded,
         isUnavailable: isUnavailable,

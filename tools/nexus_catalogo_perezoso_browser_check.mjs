@@ -111,13 +111,15 @@ async function abrirCampoReuma() {
     }
     throw new Error('el campo de fármaco de Reuma no es visible');
 }
-async function buscarReuma(texto) {
+// #1114: la lista del catálogo sale al instante; `esperaAemps` da tiempo a que conteste la AEMPS.
+async function buscarReuma(texto, esperaAemps = 0) {
     const input = page.locator(R_INPUT);
     await input.click();
     await input.fill('');
     await input.fill(texto);
     await page.locator(R_ITEMS).first().waitFor({ state: 'visible', timeout: 20000 });
-    return (await page.locator(R_ITEMS).allTextContents()).map((t) => t.trim());
+    if (esperaAemps) await page.waitForTimeout(esperaAemps);
+    return (await page.locator(R_ITEMS + ' .drug-autocomplete__name').allTextContents()).map((t) => t.trim());
 }
 // Farmacia: fármaco principal de Primera visita.
 async function buscarFarmacia(texto) {
@@ -150,27 +152,32 @@ try {
         assert.deepEqual(culpables, []);
     });
 
-    await test('Reuma: con CIMA en directo busca sin leer el Excel', async () => {
+    await test('Reuma: al entrar en el campo se lee el catálogo una sola vez (#1114); catálogo primero y la AEMPS debajo', async () => {
         aemps = 'ok';
         await page.goto(base + 'primera_visita.html', { waitUntil: 'load' });
         await page.evaluate(() => sessionStorage.removeItem('nexusCimaEstado'));
         pedidasExcel = [];
         await abrirCampoReuma();
-        const nombres = await buscarReuma('adalimumab');
-        assert.deepEqual(nombres, ['HUMIRA 40 MG SINTETICO']);
-        assert.equal(pedidasExcel.length, 0, 'leyó el Excel con CIMA en directo');
+        const nombres = await buscarReuma('adalimumab', 1200);
+        assert.ok(nombres.length > 1, JSON.stringify(nombres));
+        assert.equal(nombres[nombres.length - 1], 'HUMIRA 40 MG SINTETICO', JSON.stringify(nombres));
+        assert.equal(pedidasExcel.length, 1, 'catálogo pedido ' + pedidasExcel.length + ' veces');
         assert.equal(await estadoSesion(), 'directo');
     });
 
-    await test('Reuma: si CIMA no responde lee el respaldo una sola vez y avisa', async () => {
+    await test('Reuma: si CIMA no responde mantiene el catálogo, avisa y no lo vuelve a leer', async () => {
         aemps = 'caida';
         pedidasExcel = [];
-        const nombres = await buscarReuma('metotrexato');
+        const nombres = await buscarReuma('metotrexato', 0);
         assert.ok(nombres.length > 0, 'el respaldo no dio resultados');
+        await page.waitForFunction(() => {
+            const n = document.querySelector('.drug-autocomplete:has(#previoSistemicoSelect) .drug-autocomplete__notice');
+            return !!(n && !n.hidden && /AEMPS/.test(n.textContent || ''));
+        }, null, { timeout: 8000 });
         const aviso = await page.locator('.drug-autocomplete:has(#previoSistemicoSelect) .drug-autocomplete__notice').first().textContent();
         assert.match(aviso || '', /Sin respuesta de la AEMPS: resultados del catálogo local\./);
-        await buscarReuma('leflunomida');
-        assert.equal(pedidasExcel.length, 1, 'Excel pedido ' + pedidasExcel.length + ' veces');
+        await buscarReuma('leflunomida', 0);
+        assert.equal(pedidasExcel.length, 0, 'catálogo pedido ' + pedidasExcel.length + ' veces');
         assert.equal(await estadoSesion(), 'respaldo');
     });
 

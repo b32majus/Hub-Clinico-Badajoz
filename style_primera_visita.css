@@ -2377,6 +2377,17 @@ body:has(.nx-marco) {
     font-style: italic;
 }
 
+.drug-autocomplete__name {
+    display: block;
+}
+
+.drug-autocomplete__detalle {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.78rem;
+    color: var(--nx-color-texto-suave);
+}
+
 /* Tramo 7 (#956): estilos que estaban en `style=` de primera_visita.html. */
 .pv-peso-titulo {
     margin-top: 12px;
