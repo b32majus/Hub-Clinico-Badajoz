@@ -1,23 +1,28 @@
 /**
- * drugAutocomplete.js — searchable combobox for the Reuma medicine fields,
- * backed by the common live searcher `HubTools.cimaSearch` (AEMPS CIMA REST
- * API) with the read-only published catalogue (`HubTools.catalog`) as
- * fallback when the AEMPS does not answer (decisión de Sil, 12-11).
+ * drugAutocomplete.js — buscador de fármacos de Reuma: adaptador de la pieza
+ * común `window.NexusBuscadorFarmacos` (#1114, decisión de Sil 06-12), como el
+ * buscador de Farmacia: al escribir sale AL INSTANTE el catálogo publicado
+ * (se empieza a leer al entrar en el campo, nunca al cargar la página) con el
+ * nombre y debajo «principio activo · dosis · vía · CN»; a los 250 ms se pide
+ * la AEMPS y sus filas se añaden DEBAJO sin repetir las del catálogo; si la
+ * AEMPS no responde, la lista del catálogo se mantiene y se avisa (una
+ * respuesta vacía de la AEMPS no avisa). La lista no se cierra con cada tecla.
  *
  * The native <select> stays in the DOM as the single value holder, so the
  * existing collection/export path (`collectTreatmentEntries`, export manager)
  * keeps working unchanged. Selecting a result writes ONLY the medicine name to
  * that select; it never writes dose, route, schedule, presentation, induction,
  * duration, therapeutic line, switch/add-on, renewal or validation outcome.
+ * Dosis, vía y CN solo se ENSEÑAN en la lista, tal como vienen en la fila.
  *
  * Sin filtro por categoría: any medicine can be offered in any field. The
- * `data-drug-category` attribute may remain in the HTML but is no longer
- * read. A visible notice (`.drug-autocomplete__notice`) reports when the
- * answer came from the local catalogue fallback or when no source is
- * available; an empty AEMPS response shows no notice and offers no options.
+ * `data-drug-category` attribute may remain in the HTML but is no longer read.
+ * The visible notice (`.drug-autocomplete__notice`) reports when the answer
+ * came from the local catalogue fallback or when no source is available; an
+ * empty AEMPS response shows no notice.
  *
- * When the searcher module is missing the input stays disabled and no option
- * is invented.
+ * When the common searcher module is missing the input stays disabled and no
+ * option is invented.
  *
  * Namespace: HubTools.ui.initDrugAutocomplete
  */
@@ -35,17 +40,19 @@
     var WRAPPER_CLASS = 'drug-autocomplete';
     var READY_FLAG = 'drugAutocompleteReady';
     var CLEAR_LABEL = 'Sin fármaco';
-    var SEARCH_DEBOUNCE_MS = 250;
     var SEARCH_MIN_QUERY_FALLBACK = 2;
+    var AVISO_RESPALDO = 'Sin respuesta de la AEMPS: resultados del catálogo local.';
+    var AVISO_SIN_NADA = 'Sin respuesta de la AEMPS y catálogo local no disponible.';
 
     /**
      * Sin filtro por categoría (decisión de Sil, 12-11): a control is usable
-     * whenever the common live searcher module is available. The published
-     * catalogue remains the fallback inside `HubTools.cimaSearch.search`, and
-     * `data-drug-category` is no longer read.
+     * whenever the common searcher piece and the live AEMPS presentation
+     * search are available. The published catalogue is the instant list and
+     * the fallback when the AEMPS does not answer.
      */
     function isUsable(state) {
-        return !!(HubTools.cimaSearch && typeof HubTools.cimaSearch.search === 'function');
+        return !!(window.NexusBuscadorFarmacos && typeof window.NexusBuscadorFarmacos.conectar === 'function'
+            && HubTools.cimaSearch && typeof HubTools.cimaSearch.searchPresentations === 'function');
     }
 
     function statusText() {
@@ -148,6 +155,7 @@
         state.input.setAttribute('aria-expanded', 'false');
         state.results = [];
         state.activeIndex = -1;
+        state.paintedKeys = [];
     }
 
     /**
@@ -158,18 +166,17 @@
     function hideNotice(state) {
         state.notice.hidden = true;
         state.notice.textContent = '';
+        state.paintedNoticeText = null;
     }
 
-    function showNoticeForSource(state, source) {
-        if (source === 'local') {
+    function showNotice(state, texto) {
+        if (typeof texto === 'string' && texto.length > 0) {
             state.notice.hidden = false;
-            state.notice.textContent = 'Sin respuesta de la AEMPS: resultados del catálogo local.';
-        } else if (source === 'none') {
-            state.notice.hidden = false;
-            state.notice.textContent = 'Sin respuesta de la AEMPS y catálogo local no disponible.';
-        } else {
-            hideNotice(state);
+            state.notice.textContent = texto;
+            state.paintedNoticeText = texto;
+            return;
         }
+        hideNotice(state);
     }
 
     function highlight(state) {
@@ -179,25 +186,94 @@
         });
     }
 
-    function renderResults(state, results) {
-        closeList(state);
-        if (!results || results.length === 0) return;
-        state.results = results.slice();
-        results.forEach(function (drug, index) {
-            var item = document.createElement('button');
-            item.type = 'button';
-            item.className = 'drug-autocomplete__item';
-            item.setAttribute('role', 'option');
-            item.dataset.index = String(index);
-            item.dataset.drugId = drug.id;
-            var name = document.createElement('span');
-            name.className = 'drug-autocomplete__name';
-            name.textContent = drug.name;
-            item.appendChild(name);
-            item.addEventListener('mousedown', function (event) { event.preventDefault(); });
-            item.addEventListener('click', function () { applySelection(state, drug); });
-            state.list.appendChild(item);
-        });
+    function filaKey(fila) {
+        return fila && fila.id !== undefined && fila.id !== null ? String(fila.id) : '';
+    }
+
+    function detalleTexto(fila) {
+        var partes = [];
+        var valores = [
+            fila ? fila.principio_activo : '',
+            fila ? fila.dosis : '',
+            fila ? fila.via : '',
+            fila && fila.codigo_nacional ? 'CN ' + fila.codigo_nacional : ''
+        ];
+        for (var i = 0; i < valores.length; i++) {
+            var texto = valores[i] === undefined || valores[i] === null ? '' : String(valores[i]).trim();
+            if (texto) partes.push(texto);
+        }
+        return partes.join(' · ');
+    }
+
+    function buildItem(state, fila) {
+        var item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'drug-autocomplete__item';
+        item.setAttribute('role', 'option');
+        item.dataset.index = String(state.list.querySelectorAll('.drug-autocomplete__item:not(.drug-autocomplete__item--clear)').length);
+        item.dataset.drugId = fila.id;
+        var name = document.createElement('span');
+        name.className = 'drug-autocomplete__name';
+        name.textContent = fila.name;
+        item.appendChild(name);
+        var detalle = detalleTexto(fila);
+        if (detalle) {
+            var detalleNode = document.createElement('span');
+            detalleNode.className = 'drug-autocomplete__detalle';
+            detalleNode.textContent = detalle;
+            item.appendChild(detalleNode);
+        }
+        item.addEventListener('mousedown', function (event) { event.preventDefault(); });
+        item.addEventListener('click', function () { applySelection(state, fila); });
+        return item;
+    }
+
+    /**
+     * Pinta la lista de la ronda: si lo nuevo conserva el prefijo ya pintado
+     * (misma lista, o la misma con las filas nuevas de la AEMPS debajo) los
+     * nodos ya pintados NO se recrean —un clic en curso no se pierde— y solo
+     * se añaden las filas nuevas y el aviso. Si no, se vacía y se repinta.
+     * Con 0 filas la lista se oculta; el aviso vive fuera de la lista.
+     */
+    function paint(state, filas, aviso) {
+        var lista = Array.isArray(filas) ? filas : [];
+        var texto = typeof aviso === 'string' ? aviso : '';
+        var hasAviso = texto.length > 0;
+        var clearItem = state.list.querySelector('.drug-autocomplete__item--clear');
+        if (clearItem) state.list.removeChild(clearItem);
+
+        var keys = [];
+        for (var k = 0; k < lista.length; k++) keys.push(filaKey(lista[k]));
+
+        var prefix = !clearItem && state.paintedKeys.length <= keys.length;
+        if (prefix) {
+            for (var c = 0; c < state.paintedKeys.length; c++) {
+                if (state.paintedKeys[c] !== keys[c]) { prefix = false; break; }
+            }
+        }
+        var avisoIgual = hasAviso
+            ? (state.paintedNoticeText === texto)
+            : (state.paintedNoticeText === null);
+        if (prefix && keys.length === state.paintedKeys.length && avisoIgual) return;
+
+        showNotice(state, texto);
+        if (prefix) {
+            for (var n = state.paintedKeys.length; n < lista.length; n++) {
+                state.list.appendChild(buildItem(state, lista[n]));
+            }
+            state.paintedKeys = keys;
+            state.results = lista.slice();
+        } else {
+            closeList(state);
+            for (var i = 0; i < lista.length; i++) state.list.appendChild(buildItem(state, lista[i]));
+            state.paintedKeys = keys;
+            state.results = lista.slice();
+        }
+        if (lista.length === 0) {
+            state.list.hidden = true;
+            state.input.setAttribute('aria-expanded', 'false');
+            return;
+        }
         state.list.hidden = false;
         placeList(state);
         state.input.setAttribute('aria-expanded', 'true');
@@ -220,6 +296,7 @@
 
     function applySelection(state, drug) {
         if (!drug || !drug.name) return;
+        if (state.buscador) state.buscador.cancelar();
         setSelectValue(state.select, drug.name);
         state.input.value = drug.name;
         closeList(state);
@@ -227,10 +304,44 @@
     }
 
     function clearSelection(state) {
+        if (state.buscador) state.buscador.cancelar();
         setSelectValue(state.select, 'No');
         state.input.value = '';
         closeList(state);
         state.input.focus();
+    }
+
+    /**
+     * Conecta la pieza común #1114 para este campo: catálogo al instante,
+     * AEMPS debajo sin repetir y aviso cuando la AEMPS no responde.
+     */
+    function crearBuscador(state) {
+        if (!isUsable(state)) return null;
+        return window.NexusBuscadorFarmacos.conectar({
+            buscarCatalogo: function (texto) {
+                return (HubTools.catalog && HubTools.catalog.isLoaded && HubTools.catalog.isLoaded()
+                    && typeof HubTools.catalog.buscarConDetalle === 'function')
+                    ? HubTools.catalog.buscarConDetalle(texto) : [];
+            },
+            catalogoListo: function () {
+                return !!(HubTools.catalog && HubTools.catalog.isLoaded && HubTools.catalog.isLoaded());
+            },
+            cargarCatalogo: function () {
+                return HubTools.catalog && HubTools.catalog.ensureLoaded
+                    ? Promise.resolve(HubTools.catalog.ensureLoaded()).catch(function () { return null; })
+                    : Promise.resolve(null);
+            },
+            buscarAemps: function (texto) { return HubTools.cimaSearch.searchPresentations(texto); },
+            clave: function (fila) { return fila && fila.nregistro ? fila.nregistro : ''; },
+            nombre: function (fila) { return fila ? fila.name : ''; },
+            avisoRespaldo: AVISO_RESPALDO,
+            avisoSinNada: AVISO_SIN_NADA,
+            alResultado: function (filas, aviso) {
+                // Una respuesta que ya no es del texto del campo no pinta.
+                if (state.input.value.trim() !== state.query) return;
+                paint(state, filas, aviso);
+            }
+        });
     }
 
     function bindEvents(state) {
@@ -238,11 +349,9 @@
             if (!isUsable(state)) return;
             var query = state.input.value.trim();
             var minQuery = (HubTools.cimaSearch && HubTools.cimaSearch.MIN_QUERY) || SEARCH_MIN_QUERY_FALLBACK;
+            state.query = query;
             if (query.length < minQuery) {
-                if (state.debounceTimer !== null) {
-                    clearTimeout(state.debounceTimer);
-                    state.debounceTimer = null;
-                }
+                if (state.buscador) state.buscador.cancelar();
                 if (!query && state.select.value && state.select.value !== 'No') {
                     renderClear(state);
                 } else {
@@ -251,26 +360,19 @@
                 hideNotice(state);
                 return;
             }
-            // Una consulta nueva válida cierra la lista de inmediato: ningún
-            // ítem obsoleto (p. ej. «Sin fármaco») queda pulsable mientras
-            // llega la respuesta.
-            closeList(state);
-            if (state.debounceTimer !== null) clearTimeout(state.debounceTimer);
-            state.debounceTimer = window.setTimeout(function () {
-                state.debounceTimer = null;
-                var token = ++state.requestSeq;
-                HubTools.cimaSearch.search(query).then(function (outcome) {
-                    // Una respuesta vieja y lenta no pisa la consulta actual.
-                    if (token !== state.requestSeq) return;
-                    if (state.input.value.trim() !== query) return;
-                    showNoticeForSource(state, outcome && outcome.source);
-                    renderResults(state, (outcome && outcome.results) || []);
-                });
-            }, SEARCH_DEBOUNCE_MS);
+            // La lista NO se cierra al teclear: la pieza común repinta al
+            // instante el catálogo y, después, añade la AEMPS debajo.
+            state.buscador.buscar(query);
         });
 
         state.input.addEventListener('focus', function () {
             if (!isUsable(state)) return;
+            // Carga perezosa (#956): el catálogo se empieza a leer al entrar
+            // en el campo, nunca al cargar la página (una sola vez por página).
+            if (HubTools.catalog && typeof HubTools.catalog.ensureLoaded === 'function') {
+                var carga = HubTools.catalog.ensureLoaded();
+                if (carga && typeof carga.catch === 'function') carga.catch(function () {});
+            }
             if (!state.input.value.trim() && state.select.value && state.select.value !== 'No') {
                 renderClear(state);
             }
@@ -377,10 +479,23 @@
         wrapper.appendChild(notice);
         wrapper.appendChild(select);
 
-        var state = { wrapper: wrapper, select: select, input: input, list: list, notice: notice, results: [], activeIndex: -1, requestSeq: 0, debounceTimer: null };
+        var state = {
+            wrapper: wrapper,
+            select: select,
+            input: input,
+            list: list,
+            notice: notice,
+            results: [],
+            activeIndex: -1,
+            query: '',
+            paintedKeys: [],
+            paintedNoticeText: null,
+            buscador: null
+        };
         select.__drugAutocompleteState = state;
         todos.push(state);
 
+        state.buscador = crearBuscador(state);
         ensureDefaultOption(select);
         bindEvents(state);
         refreshOne(state);

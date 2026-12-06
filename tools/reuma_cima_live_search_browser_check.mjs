@@ -1,12 +1,16 @@
 #!/usr/bin/env node
-// Check de navegador — buscador de fármacos en directo contra la AEMPS (CIMA)
-// con el catálogo publicado como respaldo (Reuma, tramo 1 del buscador común).
-// Qué comprueba: los campos de fármaco de Reuma buscan en la API REST de CIMA
-// (nombre comercial y principio activo en paralelo, sin duplicados), ya sin
-// filtro por categoría; si la AEMPS no responde (error o tiempo agotado) usan
-// el catálogo local y lo avisan; una respuesta vacía de la AEMPS NO cae al
-// catálogo; una respuesta lenta y vieja no pisa la consulta actual; a la AEMPS
-// solo se le envía el texto buscado; elegir un fármaco solo escribe el nombre.
+// Check de navegador — buscador de fármacos común de Reuma (#1114, Sil 06-12):
+// igual que Farmacia, «catálogo primero, AEMPS debajo, sin repetir».
+// Qué comprueba: el catálogo publicado NO se lee al cargar la página, sino al
+// entrar en el campo; al escribir salen AL INSTANTE las filas del catálogo
+// (nombre y debajo principio activo · dosis · vía · CN) sin esperar a la AEMPS;
+// la lista no se cierra con cada tecla; las filas de la AEMPS (nombre y
+// principio activo en paralelo, sin duplicados) se añaden debajo sin repetir
+// las del catálogo; si la AEMPS no responde (error o tiempo agotado) la lista
+// del catálogo se mantiene y se avisa; una respuesta vieja y lenta no pisa la
+// consulta actual; a la AEMPS solo se le envía el texto buscado; elegir un
+// fármaco solo escribe el nombre en el <select> (nunca dosis ni vía: #1069).
+// La pieza común es window.NexusBuscadorFarmacos (modules/buscadorFarmacos.js).
 // La AEMPS se simula con page.route: el check nunca sale a internet.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
@@ -90,31 +94,39 @@ async function test(name, fn) {
 
 // ---- AEMPS simulada -------------------------------------------------------
 // Respuestas sintéticas con la forma real de GET /cima/rest/medicamentos.
+// Consultas «zz…» no existen en el catálogo publicado: solo responde la AEMPS.
 const AEMPS = {
     nombre: {
-        humira: [{ nregistro: '99001', nombre: 'HUMIRA 40 MG SINTETICO' }],
+        zzhumira: [{ nregistro: '99001', nombre: 'HUMIRA 40 MG SINTETICO', dosis: '40 mg', viasAdministracion: [{ nombre: 'VÍA SUBCUTÁNEA' }] }],
         duplicado: [{ nregistro: '99003', nombre: 'DUPLICADO SINTETICO 10 MG' }],
-        hu: [{ nregistro: '99009', nombre: 'VIEJO SINTETICO' }],
+        zzh: [{ nregistro: '99009', nombre: 'VIEJO SINTETICO' }],
+        // Cosentyx: 114980010 ya está en el catálogo (no debe repetirse);
+        // 99020 es nuevo y debe salir DEBAJO de las filas del catálogo.
+        cosentyx: [
+            { nregistro: '114980010', nombre: 'COSENTYX 300 MG SOLUCION INYECTABLE EN PLUMA PRECARGADA' },
+            { nregistro: '99020', nombre: 'COSENTYX SINTETICO NUEVO AEMPS' },
+        ],
     },
     practiv1: {
-        adalimumab: [
+        zzadalim: [
             { nregistro: '99001', nombre: 'HUMIRA 40 MG SINTETICO' },
             { nregistro: '99002', nombre: 'AMGEVITA 40 MG SINTETICO' },
         ],
         duplicado: [{ nregistro: '99003', nombre: 'DUPLICADO SINTETICO 10 MG' }],
-        envases: [
+        zzenvases: [
             { nregistro: '99004', nombre: 'ENVASE SINTETICO 20 MG' },
             { nregistro: '99005', nombre: 'ENVASE SINTETICO 20 MG' },
         ],
     },
 };
-let aempsMode = 'ok'; // ok | abort | timeout
+let aempsMode = 'ok'; // ok | abort | timeout | empty | slow
+const catalogRequests = [];
 const aempsRequests = [];
 function aempsBody(url) {
     const params = url.searchParams;
     const key = params.has('nombre') ? 'nombre' : (params.has('practiv1') ? 'practiv1' : '');
     const q = String(params.get(key) || '').toLowerCase();
-    const rows = (AEMPS[key] && AEMPS[key][q]) || [];
+    const rows = aempsMode === 'empty' ? [] : ((AEMPS[key] && AEMPS[key][q]) || []);
     return JSON.stringify({ totalFilas: rows.length, pagina: 1, tamanioPagina: 25, resultados: rows });
 }
 
@@ -129,7 +141,8 @@ await context.route('https://cima.aemps.es/**', async (route) => {
         return route.fulfill({ status: 200, contentType: 'application/json', body: aempsBody(url) }).catch(() => {});
     }
     const q = String(url.searchParams.get('nombre') || url.searchParams.get('practiv1') || '').toLowerCase();
-    if (q === 'hu') await new Promise((resolve) => setTimeout(resolve, 1500));
+    if (aempsMode === 'slow') await new Promise((resolve) => setTimeout(resolve, 3000));
+    if (q === 'zzh') await new Promise((resolve) => setTimeout(resolve, 1500));
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: aempsBody(url) }).catch(() => {});
 });
 
@@ -151,6 +164,7 @@ await context.route('https://cima.aemps.es/**', async (route) => {
 
 const page = await context.newPage();
 page.on('dialog', (dialog) => dialog.accept());
+page.on('request', (request) => { if (/data\/catalogos\/farmacia\/hub_catalogo_farmacologico_cima\.(json|xlsx)/.test(request.url())) catalogRequests.push(request.url()); });
 const consoleErrors = [];
 page.on('console', (message) => { if (message.type() === 'error' && message.text().indexOf('Failed to load resource') === -1) consoleErrors.push(message.text()); });
 page.on('pageerror', (error) => consoleErrors.push(String(error)));
@@ -160,6 +174,7 @@ const DOSE_ID = 'previoSistemicoDose';
 const inputSel = `.drug-autocomplete:has(#${SELECT_ID}) .drug-autocomplete__input`;
 const itemsSel = `.drug-autocomplete:has(#${SELECT_ID}) .drug-autocomplete__item:not(.drug-autocomplete__item--clear)`;
 const noticeSel = `.drug-autocomplete:has(#${SELECT_ID}) .drug-autocomplete__notice`;
+const listSel = `.drug-autocomplete:has(#${SELECT_ID}) .drug-autocomplete__list`;
 
 async function openField() {
     // Abre las secciones plegables con clics reales en sus cabeceras.
@@ -194,8 +209,18 @@ async function typeQuery(query) {
     await input.fill('');
     await input.fill(query);
 }
+// Nombre de cada fila (sin la línea de detalle).
 async function itemTexts() {
-    return (await page.locator(itemsSel).allTextContents()).map((t) => t.trim());
+    return (await page.locator(itemsSel + ' .drug-autocomplete__name').allTextContents()).map((t) => t.trim());
+}
+async function detailTexts() {
+    return page.evaluate((sel) => Array.from(document.querySelectorAll(sel)).map((item) => {
+        const d = item.querySelector('.drug-autocomplete__detalle');
+        return d ? (d.textContent || '').trim() : '';
+    }), itemsSel);
+}
+async function waitCatalogLoaded() {
+    await page.waitForFunction(() => !!(window.HubTools && HubTools.catalog && HubTools.catalog.isLoaded && HubTools.catalog.isLoaded()), null, { timeout: 20000 });
 }
 async function noticeText() {
     const notice = page.locator(noticeSel);
@@ -209,23 +234,93 @@ try {
     // Carga perezosa (#956): el catálogo de respaldo ya no se lee al entrar.
     await page.waitForFunction(() => !!(window.HubTools && HubTools.catalog && HubTools.catalog.ensureLoaded), null, { timeout: 30000 });
     await page.waitForSelector(inputSel, { state: 'attached', timeout: 15000 });
+    await test('el catálogo no se lee al cargar la página', async () => {
+        await page.waitForTimeout(800);
+        assert.deepEqual(catalogRequests, []);
+    });
+
     await openField();
 
-    await test('el módulo común HubTools.cimaSearch existe', async () => {
-        const ok = await page.evaluate(() => !!(window.HubTools && HubTools.cimaSearch && typeof HubTools.cimaSearch.search === 'function'));
+    await test('la pieza común existe (NexusBuscadorFarmacos.conectar)', async () => {
+        const ok = await page.evaluate(() => !!(window.NexusBuscadorFarmacos && typeof window.NexusBuscadorFarmacos.conectar === 'function'
+            && window.HubTools && HubTools.cimaSearch && typeof HubTools.cimaSearch.searchPresentations === 'function'));
         assert.equal(ok, true);
+    });
+
+    await test('al entrar en el campo empieza a leer el catálogo', async () => {
+        await page.locator(inputSel).click();
+        await waitCatalogLoaded();
+        assert.ok(catalogRequests.length >= 1, 'no se pidió el catálogo al entrar en el campo');
+    });
+
+    await test('al escribir sale el catálogo al instante, sin esperar a la AEMPS', async () => {
+        aempsMode = 'slow';
+        await typeQuery('cosentyx');
+        const started = Date.now();
+        await page.locator(itemsSel).first().waitFor({ state: 'visible', timeout: 2000 });
+        const elapsed = Date.now() - started;
+        assert.ok(elapsed < 600, 'tardó ' + elapsed + ' ms');
+        const texts = await itemTexts();
+        assert.ok(texts.length >= 4 && texts.every((t) => /^COSENTYX \d+ MG/.test(t)), JSON.stringify(texts));
+        assert.equal(await noticeText(), '');
+    });
+
+    await test('cada fila del catálogo enseña principio activo · dosis · vía', async () => {
+        const details = await detailTexts();
+        assert.ok(details.length > 0, 'sin filas');
+        assert.ok(details.every((d) => /SECUKINUMAB/.test(d) && /VÍA SUBCUTÁNEA/.test(d) && / · /.test(d)), JSON.stringify(details));
+    });
+
+    await test('la lista no se cierra con cada tecla', async () => {
+        aempsMode = 'slow';
+        await typeQuery('cosen');
+        await page.locator(itemsSel).first().waitFor({ state: 'visible', timeout: 2000 });
+        await page.evaluate((sel) => {
+            window.__listaCerrada = false;
+            const list = document.querySelector(sel);
+            const obs = new MutationObserver(() => { if (list.hidden || list.querySelectorAll('.drug-autocomplete__item').length === 0) window.__listaCerrada = true; });
+            obs.observe(list, { attributes: true, childList: true, subtree: true });
+            window.__obsLista = obs;
+        }, listSel);
+        await page.locator(inputSel).press('t');
+        await page.locator(inputSel).press('y');
+        await page.waitForTimeout(150);
+        const closed = await page.evaluate(() => { window.__obsLista.disconnect(); return window.__listaCerrada; });
+        assert.equal(closed, false, 'la lista se cerró o se vació al teclear');
+        const texts = await itemTexts();
+        assert.ok(texts.length > 0 && texts.every((t) => /COSENTYX/.test(t)), JSON.stringify(texts));
+    });
+
+    await test('la AEMPS se añade debajo del catálogo sin repetir', async () => {
+        aempsMode = 'ok';
+        await typeQuery('cosentyx');
+        await page.waitForFunction((sel) => Array.from(document.querySelectorAll(sel)).some((n) => /SINTETICO NUEVO AEMPS/.test(n.textContent || '')), itemsSel + ' .drug-autocomplete__name', { timeout: 8000 });
+        const texts = await itemTexts();
+        assert.equal(texts[texts.length - 1], 'COSENTYX SINTETICO NUEVO AEMPS', JSON.stringify(texts));
+        assert.equal(texts.filter((t) => t === 'COSENTYX 300 MG SOLUCION INYECTABLE EN PLUMA PRECARGADA').length, 1, JSON.stringify(texts));
+        assert.equal(await noticeText(), '');
+    });
+
+    await test('elegir una fila del catálogo escribe solo el nombre y no toca la dosis', async () => {
+        await page.locator(itemsSel, { hasText: 'COSENTYX 300 MG' }).first().click();
+        await page.waitForTimeout(150);
+        const value = await page.evaluate((id) => document.getElementById(id).value, SELECT_ID);
+        assert.equal(value, 'COSENTYX 300 MG SOLUCION INYECTABLE EN PLUMA PRECARGADA');
+        assert.equal(await page.locator(inputSel).inputValue(), 'COSENTYX 300 MG SOLUCION INYECTABLE EN PLUMA PRECARGADA');
+        assert.equal(await page.locator('#' + DOSE_ID).inputValue(), '');
+        assert.equal(await page.locator(listSel).isVisible(), false, 'la lista sigue abierta tras elegir');
     });
 
     await test('busca en la AEMPS por nombre y por principio activo (en paralelo) y sin categoría', async () => {
         aempsMode = 'ok';
         aempsRequests.length = 0;
-        await typeQuery('adalimumab');
+        await typeQuery('zzadalim');
         await page.locator(itemsSel).first().waitFor({ state: 'visible', timeout: 8000 });
         const texts = await itemTexts();
         assert.deepEqual([...texts].sort(), ['AMGEVITA 40 MG SINTETICO', 'HUMIRA 40 MG SINTETICO']);
         const keys = aempsRequests.map((u) => (u.searchParams.has('nombre') ? 'nombre' : (u.searchParams.has('practiv1') ? 'practiv1' : 'otro')) + '=' + (u.searchParams.get('nombre') || u.searchParams.get('practiv1') || ''));
-        assert.ok(keys.includes('nombre=adalimumab'), JSON.stringify(keys));
-        assert.ok(keys.includes('practiv1=adalimumab'), JSON.stringify(keys));
+        assert.ok(keys.includes('nombre=zzadalim'), JSON.stringify(keys));
+        assert.ok(keys.includes('practiv1=zzadalim'), JSON.stringify(keys));
         assert.ok(aempsRequests.every((u) => u.pathname === '/cima/rest/medicamentos'), aempsRequests.map(String).join(' '));
         assert.equal(await noticeText(), '');
     });
@@ -237,7 +332,16 @@ try {
         assert.deepEqual(extra, []);
     });
 
-    await test('elegir un resultado escribe solo el nombre y no toca la dosis', async () => {
+    await test('una fila de la AEMPS enseña la dosis y la vía que da la AEMPS', async () => {
+        aempsMode = 'ok';
+        await typeQuery('zzhumira');
+        await page.locator(itemsSel).first().waitFor({ state: 'visible', timeout: 8000 });
+        assert.deepEqual(await itemTexts(), ['HUMIRA 40 MG SINTETICO']);
+        const details = await detailTexts();
+        assert.ok(/40 mg/.test(details[0]) && /VÍA SUBCUTÁNEA/.test(details[0]), JSON.stringify(details));
+    });
+
+    await test('elegir una fila de la AEMPS escribe solo el nombre y no toca la dosis', async () => {
         await page.locator(itemsSel, { hasText: 'HUMIRA 40 MG SINTETICO' }).first().click();
         await page.waitForTimeout(150);
         const value = await page.evaluate((id) => document.getElementById(id).value, SELECT_ID);
@@ -255,42 +359,45 @@ try {
 
     await test('dos registros con el mismo nombre se muestran una sola vez', async () => {
         aempsMode = 'ok';
-        await typeQuery('envases');
+        await typeQuery('zzenvases');
         await page.locator(itemsSel).first().waitFor({ state: 'visible', timeout: 8000 });
         await page.waitForTimeout(400);
         assert.deepEqual(await itemTexts(), ['ENVASE SINTETICO 20 MG']);
     });
 
-    await test('una respuesta vacía de la AEMPS no cae al catálogo local', async () => {
-        aempsMode = 'ok';
+    await test('una respuesta vacía de la AEMPS deja el catálogo sin aviso', async () => {
+        aempsMode = 'empty';
         aempsRequests.length = 0;
         await typeQuery('cosentyx');
         await page.waitForTimeout(1500);
         assert.ok(aempsRequests.length >= 2, 'no se consultó la AEMPS');
-        assert.deepEqual(await itemTexts(), []);
+        const texts = await itemTexts();
+        assert.ok(texts.length >= 4 && texts.every((t) => /^COSENTYX \d+ MG/.test(t)), JSON.stringify(texts));
         assert.equal(await noticeText(), '');
     });
 
     await test('una respuesta vieja y lenta no pisa la consulta actual', async () => {
         aempsMode = 'ok';
-        await typeQuery('hu');
+        await typeQuery('zzh');
         await page.waitForTimeout(450);
-        await page.locator(inputSel).fill('humira');
+        await page.locator(inputSel).fill('zzhumira');
         await page.waitForTimeout(2600);
         assert.deepEqual(await itemTexts(), ['HUMIRA 40 MG SINTETICO']);
     });
 
-    await test('sin red con la AEMPS usa el catálogo local y lo avisa', async () => {
+    await test('sin red con la AEMPS mantiene el catálogo y lo avisa', async () => {
         aempsMode = 'abort';
         await typeQuery('cosentyx');
-        await page.locator(itemsSel).first().waitFor({ state: 'visible', timeout: 8000 });
+        await page.waitForFunction((sel) => {
+            const notice = document.querySelector(sel);
+            return !!(notice && !notice.hidden && /catálogo local/i.test(notice.textContent || ''));
+        }, noticeSel, { timeout: 8000 });
         const texts = await itemTexts();
         assert.ok(texts.length > 0 && texts.every((t) => /COSENTYX/i.test(t)), JSON.stringify(texts));
-        assert.match(await noticeText(), /AEMPS/);
-        assert.match(await noticeText(), /catálogo local/i);
+        assert.equal(await noticeText(), 'Sin respuesta de la AEMPS: resultados del catálogo local.');
     });
 
-    await test('si la AEMPS tarda demasiado usa el catálogo local y lo avisa', async () => {
+    await test('si la AEMPS tarda demasiado mantiene el catálogo y lo avisa', async () => {
         aempsMode = 'timeout';
         const started = Date.now();
         await typeQuery('cosentyx');
@@ -307,12 +414,13 @@ try {
     await test('con la AEMPS y el catálogo local caídos no inventa opciones y avisa', async () => {
         aempsMode = 'abort';
         const forced = await page.evaluate(() => {
-            // Simula el catálogo local no disponible a través de su API pública de estado.
-            const original = HubTools.catalog.isLoaded;
-            HubTools.catalog.isLoaded = function () { return false; };
-            const originalSearch = HubTools.catalog.search;
-            HubTools.catalog.search = function () { return []; };
-            window.__restoreCatalog = function () { HubTools.catalog.isLoaded = original; HubTools.catalog.search = originalSearch; };
+            // Simula el catálogo local no disponible a través de su API pública.
+            const c = HubTools.catalog;
+            const saved = { isLoaded: c.isLoaded, search: c.search, buscarConDetalle: c.buscarConDetalle };
+            c.isLoaded = function () { return false; };
+            c.search = function () { return []; };
+            c.buscarConDetalle = function () { return []; };
+            window.__restoreCatalog = function () { Object.assign(c, saved); };
             return true;
         });
         assert.equal(forced, true);

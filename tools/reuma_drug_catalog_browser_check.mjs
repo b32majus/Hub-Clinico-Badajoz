@@ -239,8 +239,14 @@ async function selectDrug(page, selectId, query, expectSubstring) {
     // Sin categorías, una marca puede casar antes por principio activo
     // (p. ej. URBASON para «metilprednisolona»): se elige el primer resultado
     // que contiene el texto esperado, como haría el profesional.
-    const texts = (await items.allTextContents()).map((t) => t.trim());
+    let texts = (await items.locator('.drug-autocomplete__name').allTextContents()).map((t) => t.trim());
     let pick = expectSubstring ? texts.findIndex((t) => t.toUpperCase().includes(expectSubstring)) : 0;
+    if (pick < 0) {
+        // #1114: el catálogo sale al instante (10 filas); al responder (o fallar) la AEMPS la lista se completa.
+        await page.waitForTimeout(1500);
+        texts = (await items.locator('.drug-autocomplete__name').allTextContents()).map((t) => t.trim());
+        pick = expectSubstring ? texts.findIndex((t) => t.toUpperCase().includes(expectSubstring)) : 0;
+    }
     if (pick < 0) pick = 0;
     const firstText = texts[pick];
     await items.nth(pick).click();
@@ -322,7 +328,7 @@ async function runSuite(browser, label, pagePath, cfg) {
         await extraInput.fill(cfg.query1);
         const extraItems = page.locator(`#${cfg.extrasId} .drug-autocomplete__item`);
         await extraItems.first().waitFor({ state: 'visible', timeout: 10000 });
-        const extraName = (await extraItems.first().textContent()).trim();
+        const extraName = (await extraItems.first().locator('.drug-autocomplete__name').textContent()).trim();
         await extraItems.first().click();
         await page.waitForTimeout(120);
         const extraValue = await page.evaluate((containerId) => {
@@ -381,7 +387,7 @@ async function runSuite(browser, label, pagePath, cfg) {
         await crossInput.fill('cosentyx');
         const crossItems = page.locator(autocompleteInputSelector(cfg.crossCategorySelectId) + ' ~ .drug-autocomplete__list .drug-autocomplete__item');
         await crossItems.first().waitFor({ state: 'visible', timeout: 10000 });
-        const crossName = (await crossItems.first().textContent()).trim();
+        const crossName = (await crossItems.first().locator('.drug-autocomplete__name').textContent()).trim();
         record(`${label}: sin categorías, un biológico también se ofrece en el campo de sistémicos`, /COSENTYX/i.test(crossName), `first='${crossName}'`);
         await crossInput.press('Escape');
         const ownInput = page.locator(autocompleteInputSelector(cfg.ownCategorySelectId));
@@ -391,7 +397,7 @@ async function runSuite(browser, label, pagePath, cfg) {
         await ownInput.fill('cosentyx');
         const ownItems = page.locator(autocompleteInputSelector(cfg.ownCategorySelectId) + ' ~ .drug-autocomplete__list .drug-autocomplete__item');
         await ownItems.first().waitFor({ state: 'visible', timeout: 10000 });
-        const ownName = (await ownItems.first().textContent()).trim();
+        const ownName = (await ownItems.first().locator('.drug-autocomplete__name').textContent()).trim();
         record(`${label}: el mismo fármaco se ofrece en su campo habitual`, /COSENTYX/i.test(ownName), `first='${ownName}'`);
         await ownInput.press('Escape');
 

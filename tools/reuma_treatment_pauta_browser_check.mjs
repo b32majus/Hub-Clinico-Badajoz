@@ -180,10 +180,13 @@ async function pickDrug(scope, query, expect) {
     await input.fill(query);
     const items = page.locator(`${scope} .drug-autocomplete__item:not(.drug-autocomplete__item--clear)`);
     await items.first().waitFor({ state: 'visible', timeout: 8000 });
-    const texts = (await items.allTextContents()).map((t) => t.trim());
-    const pick = texts.findIndex((t) => t.includes(expect));
-    assert.ok(pick >= 0, `sin resultado ${expect}: ${JSON.stringify(texts)}`);
-    await items.nth(pick).click();
+    // #1114: el catálogo sale primero y la AEMPS debajo; se elige la fila sintética de la AEMPS.
+    const want = AEMPS[query];
+    const target = items.filter({ has: page.locator('.drug-autocomplete__name', { hasText: new RegExp('^' + want + '$') }) });
+    await target.first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+    const texts = (await page.locator(`${scope} .drug-autocomplete__name`).allTextContents()).map((t) => t.trim());
+    assert.ok(texts.includes(want) && want.includes(expect), `sin resultado ${want}: ${JSON.stringify(texts)}`);
+    await target.first().click();
     await page.waitForTimeout(150);
 }
 
