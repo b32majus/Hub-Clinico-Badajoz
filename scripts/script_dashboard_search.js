@@ -12,9 +12,8 @@
     const EMPTY_TERM = 'Introduce un ID o nombre de paciente.';
     const NO_MATCH = 'No hay coincidencias. Usa el formato ESP/APS/AR-AAAA-### o el nombre completo.';
 
-    // Monotonically increasing guards. The submit token is bumped on every submit and
+    // Monotonically increasing guard: the submit token is bumped on every submit and
     // on every edit, so a superseded or late response renders nothing and never navigates.
-    let listingToken = 0;
     let submitToken = 0;
 
     function getElements() {
@@ -22,8 +21,7 @@
             input: document.getElementById('dashboardSearchInput'),
             button: document.getElementById('dashboardSearchButton'),
             error: document.getElementById('searchErrorMsg'),
-            status: document.getElementById('searchStatusMsg'),
-            datalist: document.getElementById('patientIds')
+            status: document.getElementById('searchStatusMsg')
         };
     }
 
@@ -60,61 +58,6 @@
         }
     }
 
-    function foldId(value) {
-        return (value || '')
-            .toString()
-            .toLowerCase()
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .replace(/[^a-z0-9]/g, '');
-    }
-
-    function renderDatalist(patients, datalist) {
-        if (!datalist) return;
-        const seen = new Set();
-        const unique = [];
-        patients.forEach(entry => {
-            const key = foldId(entry && entry.id);
-            if (!key || seen.has(key)) return;
-            seen.add(key);
-            unique.push(entry);
-        });
-        datalist.innerHTML = '';
-        unique
-            .slice()
-            .sort((a, b) => a.id.localeCompare(b.id))
-            .forEach(entry => {
-                const option = document.createElement('option');
-                option.value = entry.id;
-                option.label = `${entry.id} · ${entry.nombre}`;
-                datalist.appendChild(option);
-            });
-    }
-
-    async function hydrateDatalist(elements) {
-        const token = ++listingToken;
-        setStatus(PENDING_LISTING, elements);
-        setBusy(true, elements);
-
-        const port = getPort();
-        let patients = [];
-        if (port) {
-            try {
-                const result = await port.listPatients();
-                if (result && result.status === 'ok' && Array.isArray(result.patients)) {
-                    patients = result.patients;
-                }
-            } catch (error) {
-                patients = [];
-            }
-        }
-
-        if (token !== listingToken) return;
-        renderDatalist(patients, elements.datalist);
-        setStatus('', elements);
-        setBusy(false, elements);
-    }
-
     function resolveNotFoundCopy(term, reason) {
         if (reason === 'id_not_found' || (reason !== 'no_match' && PATIENT_ID_REGEX.test(term))) {
             return `No se encontró el paciente ${term}. Verifica el ID.`;
@@ -134,6 +77,41 @@
         // #940: el CIP nunca va en la dirección; el paciente actual vive en
         // HubTools.currentPatient y la página se pide por su nombre.
         HubTools.currentPatient.goTo('dashboard_paciente.html', patient.id, patient.patologia || '');
+    }
+
+    // La lista de sugerencias se lee una sola vez por carga (y se rehace al
+    // cargar otra BD): mientras llega, la página lo dice en #searchStatusMsg.
+    let listingPromise = null;
+
+    function listPatientsForSuggestions() {
+        if (!listingPromise) {
+            const port = getPort();
+            listingPromise = !port ? Promise.resolve([]) : Promise.resolve()
+                .then(() => port.listPatients())
+                .then(result => (result && result.status === 'ok' && Array.isArray(result.patients)) ? result.patients : [])
+                .catch(() => []);
+        }
+        return listingPromise;
+    }
+
+    // Un solo buscador de pacientes (#1115): el mismo combobox de Reuma.
+    function connectSuggestions(elements) {
+        const input = document.getElementById('dashboardSearchInput');
+        const buscador = window.NexusBuscadorPacientes;
+        if (!input) return;
+        setStatus(PENDING_LISTING, elements);
+        listPatientsForSuggestions().then(() => {
+            if (elements.status && (elements.status.textContent || '').trim() === PENDING_LISTING) setStatus('', elements);
+        });
+        if (!buscador || typeof buscador.conectarCampo !== 'function') return;
+        buscador.conectarCampo(input, {
+            obtenerPacientes: listPatientsForSuggestions,
+            id: patient => patient.id,
+            nombre: patient => patient.nombre,
+            etiqueta: patient => patient.patologia || '',
+            alElegir: patient => navigateToDashboard(patient)
+        });
+        document.addEventListener('databaseLoaded', () => { listingPromise = null; });
     }
 
     function focusAndSelect(input) {
@@ -215,18 +193,17 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         const elements = getElements();
-        const { input, button, datalist } = elements;
+        const { input, button } = elements;
         if (!input || !button) {
             console.error('dashboard_search: elementos del formulario no encontrados.');
             return;
         }
 
-        hydrateDatalist(elements);
-        renderDatalist([], datalist);
+        connectSuggestions(elements);
 
         button.addEventListener('click', handleSearch);
         input.addEventListener('keydown', event => {
-            if (event.key === 'Enter') {
+            if (event.key === 'Enter' && !event.defaultPrevented) {
                 event.preventDefault();
                 handleSearch();
             }

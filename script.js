@@ -890,140 +890,6 @@ window.addEventListener('beforeunload', event => {
     }
 });
 
-// === Autocomplete de pacientes ===
-
-function PatientAutocomplete(inputEl, opts) {
-    var self = this;
-    var options = opts || {};
-    var onSelect = options.onSelect || function() {};
-    var isMain = !!options.mainTheme;
-    var MAX = 8;
-    var MIN_CHARS = 2;
-    var debounceTimer = null;
-    var highlighted = -1;
-    var currentResults = [];
-
-    var dropdown = document.createElement('div');
-    dropdown.className = 'patient-autocomplete' + (isMain ? ' patient-autocomplete--main' : '');
-    dropdown.setAttribute('role', 'listbox');
-    inputEl.parentElement.style.position = inputEl.parentElement.style.position || 'relative';
-    inputEl.parentElement.appendChild(dropdown);
-
-    function norm(str) {
-        return (str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\- ]/g, '');
-    }
-
-    function badgeInfo(path) {
-        var p = (path || '').toLowerCase();
-        if (p === 'espa') return { label: 'EspA', cls: 'espa' };
-        if (p === 'aps')  return { label: 'APs',  cls: 'aps' };
-        if (p === 'ar')   return { label: 'AR',   cls: 'ar' };
-        return { label: '', cls: 'unknown' };
-    }
-
-    function gatherAll() {
-        var list = []; var seen = {};
-        if (typeof HubTools !== 'undefined' && typeof HubTools.data !== 'undefined' && typeof HubTools.data.getAllPatients === 'function') {
-            HubTools.data.getAllPatients().forEach(function(p) {
-                var id = p.ID_Paciente || p.idPaciente || p.ID;
-                if (!id || seen[id]) return;
-                seen[id] = true;
-                list.push({ id: id, name: p.Nombre_Paciente || p.nombrePaciente || p.Nombre || '', pathology: (p.pathology || p.diagnosticoPrimario || p.Diagnostico_Principal || '').toLowerCase() });
-            });
-        }
-        if (typeof window.MockPatients !== 'undefined' && typeof window.MockPatients.list === 'function') {
-            window.MockPatients.list().forEach(function(m) {
-                if (!m.idPaciente || seen[m.idPaciente]) return;
-                seen[m.idPaciente] = true;
-                list.push({ id: m.idPaciente, name: m.nombre || '', pathology: (m.pathology || m.diagnosticoPrimario || '').toLowerCase() });
-            });
-        }
-        return list;
-    }
-
-    function search(term) {
-        var t = norm(term);
-        if (!t || t.length < MIN_CHARS) return [];
-        return gatherAll().filter(function(p) {
-            return norm(p.id).indexOf(t) === 0 || norm(p.name).indexOf(t) !== -1;
-        });
-    }
-
-    function escHtml(s) { var d = document.createElement('div'); d.appendChild(document.createTextNode(s)); return d.innerHTML; }
-
-    function render(matches, total) {
-        dropdown.innerHTML = '';
-        highlighted = -1;
-        currentResults = matches;
-        if (!matches.length) { dropdown.classList.remove('open'); return; }
-        matches.forEach(function(p, i) {
-            var b = badgeInfo(p.pathology);
-            var item = document.createElement('div');
-            item.className = 'patient-autocomplete__item';
-            item.setAttribute('role', 'option');
-            item.innerHTML =
-                '<span class="patient-autocomplete__id">' + escHtml(p.id) + '</span>' +
-                '<span class="patient-autocomplete__name">' + escHtml(p.name) + '</span>' +
-                (b.label ? '<span class="patient-autocomplete__badge patient-autocomplete__badge--' + b.cls + '">' + b.label + '</span>' : '');
-            item.addEventListener('click', (function(pat) { return function() { select(pat); }; })(p));
-            dropdown.appendChild(item);
-        });
-        if (total > MAX) {
-            var more = document.createElement('div');
-            more.className = 'patient-autocomplete__more';
-            more.textContent = '... y ' + (total - MAX) + ' resultados m\u00e1s';
-            dropdown.appendChild(more);
-        }
-        dropdown.classList.add('open');
-    }
-
-    function select(patient) {
-        inputEl.value = patient.id;
-        close();
-        onSelect(patient.id);
-    }
-
-    function close() {
-        dropdown.classList.remove('open');
-        dropdown.innerHTML = '';
-        currentResults = [];
-        highlighted = -1;
-    }
-
-    function updateHighlight() {
-        var items = dropdown.querySelectorAll('.patient-autocomplete__item');
-        items.forEach(function(el, i) { el.classList.toggle('highlighted', i === highlighted); });
-        if (highlighted >= 0 && items[highlighted]) items[highlighted].scrollIntoView({ block: 'nearest' });
-    }
-
-    inputEl.addEventListener('input', function() {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(function() {
-            var term = inputEl.value.trim();
-            if (term.length < MIN_CHARS) { close(); return; }
-            var all = search(term);
-            render(all.slice(0, MAX), all.length);
-        }, 200);
-    });
-
-    inputEl.addEventListener('keydown', function(e) {
-        if (!dropdown.classList.contains('open')) {
-            if (e.key === 'Enter') { e.preventDefault(); var v = inputEl.value.trim(); if (v) onSelect(v); }
-            return;
-        }
-        if (e.key === 'ArrowDown') { e.preventDefault(); highlighted = Math.min(highlighted + 1, currentResults.length - 1); updateHighlight(); }
-        else if (e.key === 'ArrowUp') { e.preventDefault(); highlighted = Math.max(highlighted - 1, 0); updateHighlight(); }
-        else if (e.key === 'Enter') { e.preventDefault(); if (highlighted >= 0 && currentResults[highlighted]) select(currentResults[highlighted]); else { var v = inputEl.value.trim(); if (v) { close(); onSelect(v); } } }
-        else if (e.key === 'Escape') close();
-    });
-
-    document.addEventListener('click', function(e) {
-        if (!inputEl.contains(e.target) && !dropdown.contains(e.target)) close();
-    });
-
-    self.close = close;
-}
-
 // --- Initialization on DOM Ready ---
 document.addEventListener('DOMContentLoaded', function() {
     console.log('\uD83D\uDE80 Iniciando Hub Cl\u00ednico...');
@@ -1117,14 +983,67 @@ document.addEventListener('DOMContentLoaded', function() {
     if (btnDash)  btnDash.addEventListener('click', function() { attemptNavigation('dashboard_search.html'); });
     if (btnStats) btnStats.addEventListener('click', function() { attemptNavigation('estadisticas.html'); });
 
-    // --- Autocomplete: b\u00fasqueda de pacientes ---
-    var sidebarSearch = document.getElementById('patientSearch');
-    if (sidebarSearch) {
-        new PatientAutocomplete(sidebarSearch, { onSelect: function(id) { showPatientResults(id); } });
+    // --- B\u00fasqueda de pacientes: una sola pieza com\u00fan (#1115) ---
+    // El \u00edndice se prepara una vez por lista; la pieza lo rehace al cargar otra BD.
+    function pacientesBuscables() {
+        var lista = [];
+        var vistos = {};
+        if (typeof HubTools !== 'undefined' && HubTools.data && typeof HubTools.data.getAllPatients === 'function') {
+            HubTools.data.getAllPatients().forEach(function (p) {
+                var id = p.ID_Paciente || p.idPaciente || p.ID;
+                if (!id || vistos[id]) return;
+                vistos[id] = true;
+                lista.push({
+                    id: id,
+                    name: p.Nombre_Paciente || p.nombrePaciente || p.Nombre || '',
+                    pathology: (p.pathology || p.diagnosticoPrimario || p.Diagnostico_Principal || '').toLowerCase()
+                });
+            });
+        }
+        if (typeof window.MockPatients !== 'undefined' && typeof window.MockPatients.list === 'function') {
+            window.MockPatients.list().forEach(function (m) {
+                if (!m.idPaciente || vistos[m.idPaciente]) return;
+                vistos[m.idPaciente] = true;
+                lista.push({
+                    id: m.idPaciente,
+                    name: m.nombre || '',
+                    pathology: (m.pathology || m.diagnosticoPrimario || '').toLowerCase()
+                });
+            });
+        }
+        return lista;
     }
-    var centralSearch = document.getElementById('patientId');
-    if (centralSearch) {
-        new PatientAutocomplete(centralSearch, { mainTheme: true, onSelect: function(id) { showPatientResults(id); } });
+
+    function etiquetaPaciente(p) {
+        if (p.pathology === 'espa') return 'EspA';
+        if (p.pathology === 'aps') return 'APs';
+        if (p.pathology === 'ar') return 'AR';
+        return '';
+    }
+
+    var buscadorPacientes = window.NexusBuscadorPacientes;
+    if (buscadorPacientes && typeof buscadorPacientes.conectarCampo === 'function') {
+        var sidebarSearch = document.getElementById('patientSearch');
+        if (sidebarSearch) {
+            buscadorPacientes.conectarCampo(sidebarSearch, {
+                obtenerPacientes: pacientesBuscables,
+                id: function (p) { return p.id; },
+                nombre: function (p) { return p.name; },
+                etiqueta: etiquetaPaciente,
+                alElegir: function (p) { showPatientResults(p.id); },
+                botonLimpiar: document.getElementById('clearPatientSearch')
+            });
+        }
+        var centralSearch = document.getElementById('patientId');
+        if (centralSearch) {
+            buscadorPacientes.conectarCampo(centralSearch, {
+                obtenerPacientes: pacientesBuscables,
+                id: function (p) { return p.id; },
+                nombre: function (p) { return p.name; },
+                etiqueta: etiquetaPaciente,
+                alElegir: function (p) { showPatientResults(p.id); }
+            });
+        }
     }
 
     console.log('\u2705 Hub Cl\u00ednico inicializado correctamente');
