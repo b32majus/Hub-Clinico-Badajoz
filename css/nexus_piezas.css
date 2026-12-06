@@ -339,6 +339,65 @@
     min-inline-size: 0;
   }
 
+  /* Sugerencias de un buscador (#1115): lista bajo el campo, la pinta modules/buscadorPacientes.js.
+     El campo lleva role=combobox; la opción activa se marca con aria-selected (fondo suave, como la página actual de la barra). */
+  .nx-sugerencias__ancla {
+    position: relative;
+  }
+
+  .nx-sugerencias {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    z-index: 2;
+    margin: var(--nx-espacio-1) 0 0;
+    padding: var(--nx-espacio-1);
+    list-style: none;
+    max-block-size: calc(var(--nx-control-alto) * 8);
+    overflow-y: auto;
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-md);
+    background: var(--nx-color-superficie);
+    box-shadow: var(--nx-sombra-md);
+  }
+
+  .nx-sugerencias__opcion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--nx-espacio-2);
+    padding: var(--nx-espacio-2) var(--nx-espacio-3);
+    border-radius: var(--nx-radio-sm);
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-sm);
+    cursor: pointer;
+  }
+
+  .nx-sugerencias__opcion:hover,
+  .nx-sugerencias__opcion[aria-selected="true"] {
+    background: var(--nx-color-principal-suave);
+  }
+
+  .nx-sugerencias__principal {
+    font-weight: var(--nx-peso-semi);
+    white-space: nowrap;
+  }
+
+  .nx-sugerencias__secundario {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--nx-color-texto-suave);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nx-sugerencias__mas {
+    padding: var(--nx-espacio-2) var(--nx-espacio-3);
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-xs);
+  }
+
   /* Un campo cabe en menos ancho que una tarjeta: 3/4 de su mínimo (unos 220 px, como los formularios de antes) */
   .nx-formulario {
     display: grid;

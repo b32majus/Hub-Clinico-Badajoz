@@ -279,11 +279,24 @@ try {
         !redirected && hasPort && ariaLive === 'polite',
         `url=${page.url()} port=${hasPort} ariaLive=${JSON.stringify(ariaLive)}`);
 
-      const options = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('#patientIds option')).map((option) => option.value).sort());
-      record('C4 search datalist hydrates through listPatients with every synthetic id',
-        JSON.stringify(options) === JSON.stringify(CORPUS_IDS),
-        `options=${JSON.stringify(options)} expected=${JSON.stringify(CORPUS_IDS)}`);
+      // #1115: la lista de sugerencias es la pieza común (sin datalist) y se alimenta de listPatients.
+      const options = [];
+      for (const id of CORPUS_IDS) {
+        await page.fill('#dashboardSearchInput', id);
+        await page.dispatchEvent('#dashboardSearchInput', 'input');
+        await page.waitForTimeout(300);
+        options.push(...await page.evaluate(() => {
+          const input = document.getElementById('dashboardSearchInput');
+          const list = document.getElementById(input.getAttribute('aria-controls') || '');
+          return list ? Array.from(list.querySelectorAll('[role="option"]')).map((o) => o.getAttribute('data-id') || '') : [];
+        }));
+      }
+      await page.fill('#dashboardSearchInput', '');
+      await page.keyboard.press('Escape').catch(() => {});
+      const unique = Array.from(new Set(options)).sort();
+      record('C4 search suggestions come from listPatients with every synthetic id',
+        JSON.stringify(unique) === JSON.stringify(CORPUS_IDS),
+        `options=${JSON.stringify(unique)} expected=${JSON.stringify(CORPUS_IDS)}`);
 
       // Unknown but ID-shaped term keeps today's exact not_found copy.
       await page.fill('#dashboardSearchInput', ABSENT_ID_SHAPED);
