@@ -760,3 +760,15 @@ function renderPrebiologicBadge(cip, visitData) {
         container.innerHTML = '';
     }
 }
+
+// Nuevo Paciente: olvida al paciente actual (y su borrador, ligado a él) antes de volver a la portada.
+(function () {
+    var boton = document.getElementById("btnNuevoPaciente");
+    if (!boton) return;
+    boton.addEventListener("click", function () {
+        if (window.HubTools && HubTools.currentPatient && typeof HubTools.currentPatient.clear === "function") {
+            HubTools.currentPatient.clear();
+        }
+        window.location.href = "reuma_index.html";
+    });
+})();
