@@ -2402,7 +2402,7 @@
                         Estructurar CSV (Excel)</button>
                     <button id="btnSolicitudFH" class="action-btn primary-btn"><i class="fas fa-file-prescription"></i>
                         Generar Solicitud FH</button>
-                    <button class="action-btn warning-btn" onclick="window.location.href='reuma_index.html'"><i
+                    <button id="btnNuevoPaciente" class="action-btn warning-btn" onclick="if (window.HubTools &amp;&amp; HubTools.currentPatient) HubTools.currentPatient.clear(); window.location.href='reuma_index.html'"><i
                             class="fas fa-user-plus"></i> Nuevo Paciente</button>
                 </div>
             </div>
