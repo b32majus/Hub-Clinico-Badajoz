@@ -163,7 +163,9 @@ VSG:                   [VSG]
 
 ```
 Fármaco solicitado:   [nombre]
-Dosis / pauta:        [dosis]
+Dosis:                [dosis]
+Vía:                  [vía]
+Pauta solicitada:     [pauta]
 Inducción:            [Sí / No]
 Justificación clínica:
 [texto libre con justificación según guía y situación del paciente]
@@ -189,3 +191,4 @@ Comentarios adicionales:
 - El bloque prebiológico solo se incluye si `Estado_Prebiologico_Ultimo` existe y no es `NO_EVALUADO`.
 - El bloque específico por patología se selecciona automáticamente según `Diagnostico_Primario`.
 - Si algún dato no está disponible, la línea correspondiente se omite (no se muestra vacía).
+- En la línea del plan y del cambio, «· Vía» e «· Inducción» solo salen si constan; la inducción es solo de biológicos y vacía = no consta (nunca «No»).

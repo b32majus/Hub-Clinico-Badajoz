@@ -19,7 +19,7 @@
     <link rel="modulepreload" href="modules/nexus/avisos.js">
     <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js">
     <link rel="stylesheet" href="style.css?v=20261206-bp">
-    <link rel="stylesheet" href="style_seguimiento.css?v=20261206-com">
+    <link rel="stylesheet" href="style_seguimiento.css?v=20261206-via">
 </head>
 
 <body class="nx-pagina">
@@ -2284,6 +2284,14 @@
                                             </select>
                                             <input type="text" id="cambioSistemicoDose" class="treatment-dose-input nx-campo__control"
                         placeholder="Dosis" disabled>
+                                            <select id="cambioSistemicoVia" class="treatment-via-select nx-campo__control" data-no-custom-select="true" aria-label="Vía" disabled>
+                                                <option value="">Vía</option>
+                                                <option value="SC">SC</option>
+                                                <option value="IV">IV</option>
+                                                <option value="Oral">Oral</option>
+                                                <option value="IM">IM</option>
+                                                <option value="Otra">Otra</option>
+                                            </select>
                                             <select id="cambioSistemicoPauta" class="treatment-pauta-select nx-campo__control" data-no-custom-select="true" aria-label="Pauta" disabled></select>
                                             <input type="text" id="cambioSistemicoPautaOtro" class="treatment-pauta-otro nx-campo__control" placeholder="Otra pauta" aria-label="Otra pauta" hidden>
                                             <button type="button" class="add-treatment-line-btn"
@@ -2301,6 +2309,14 @@
                                             </select>
                                             <input type="text" id="cambioFameDose" class="treatment-dose-input nx-campo__control"
                         placeholder="Dosis" disabled>
+                                            <select id="cambioFameVia" class="treatment-via-select nx-campo__control" data-no-custom-select="true" aria-label="Vía" disabled>
+                                                <option value="">Vía</option>
+                                                <option value="SC">SC</option>
+                                                <option value="IV">IV</option>
+                                                <option value="Oral">Oral</option>
+                                                <option value="IM">IM</option>
+                                                <option value="Otra">Otra</option>
+                                            </select>
                                             <select id="cambioFamePauta" class="treatment-pauta-select nx-campo__control" data-no-custom-select="true" aria-label="Pauta" disabled></select>
                                             <input type="text" id="cambioFamePautaOtro" class="treatment-pauta-otro nx-campo__control" placeholder="Otra pauta" aria-label="Otra pauta" hidden>
                                             <button type="button" class="add-treatment-line-btn" data-type="cambio-fame"
@@ -2317,8 +2333,21 @@
                                             </select>
                                             <input type="text" id="cambioBiologicoDose" class="treatment-dose-input nx-campo__control"
                         placeholder="Dosis" disabled>
+                                            <select id="cambioBiologicoVia" class="treatment-via-select nx-campo__control" data-no-custom-select="true" aria-label="Vía" disabled>
+                                                <option value="">Vía</option>
+                                                <option value="SC">SC</option>
+                                                <option value="IV">IV</option>
+                                                <option value="Oral">Oral</option>
+                                                <option value="IM">IM</option>
+                                                <option value="Otra">Otra</option>
+                                            </select>
                                             <select id="cambioBiologicoPauta" class="treatment-pauta-select nx-campo__control" data-no-custom-select="true" aria-label="Pauta" disabled></select>
                                             <input type="text" id="cambioBiologicoPautaOtro" class="treatment-pauta-otro nx-campo__control" placeholder="Otra pauta" aria-label="Otra pauta" hidden>
+                                            <select id="cambioBiologicoInduccion" class="treatment-induccion-select nx-campo__control" data-no-custom-select="true" aria-label="¿Con inducción?" disabled>
+                                                <option value="">¿Con inducción?</option>
+                                                <option value="SI">Sí</option>
+                                                <option value="NO">No</option>
+                                            </select>
                                             <button type="button" class="add-treatment-line-btn"
                                                 data-type="cambio-biologico" title="Añadir otro"><i
                                                     class="fas fa-plus-circle"></i></button>
@@ -2423,19 +2452,19 @@
     <script src="modules/homunculus.js?v=20260306l" defer></script>
     <script src="modules/dataManager.js?v=20261204-t3" defer></script>
     <script src="scripts/farmacia_codigos_patologia.js?v=20261205-cie10" defer></script>
-    <script src="modules/exportManager.js?v=20261205-borr" defer></script>
+    <script src="modules/exportManager.js?v=20261206-via" defer></script>
     <script src="modules/reuma_export_boundary.js?v=20260928a" defer></script>
     <script src="modules/reuma_act_contract.js?v=20260929a" defer></script>
     <script src="modules/reuma_legacy_export_adapter.js?v=20260929a" defer></script>
     <script src="scripts/farmacia_pautas_catalog.js?v=20261125-xl" defer></script>
-    <script src="modules/formController.js?v=20261205-lip" defer></script>
+    <script src="modules/formController.js?v=20261206-via" defer></script>
     <script src="modules/catalogoFarmacos.js?v=20261205-uno" defer></script>
     <script src="modules/drugCatalog.js?v=20261206-com" defer></script>
     <script src="modules/cimaSearch.js?v=20261125-bif" defer></script>
-    <script src="modules/buscadorFarmacos.js?v=20261206-com" defer></script>
-    <script src="modules/drugAutocomplete.js?v=20261206-com" defer></script>
+    <script src="modules/buscadorFarmacos.js?v=20261206-via" defer></script>
+    <script src="modules/drugAutocomplete.js?v=20261206-via" defer></script>
     <script src="modules/prebiologicManager.js?v=20261125-xl" defer></script>
-    <script src="modules/pharmacyRequest.js?v=20261113a" defer></script>
+    <script src="modules/pharmacyRequest.js?v=20261206-via" defer></script>
 
     <!-- Scripts globales y coordinadores -->
     <script src="modules/buscadorPacientes.js?v=20261206-bp" defer></script>
@@ -2443,7 +2472,7 @@
     <script src="scripts/reuma_patient_read_port.js?v=20260926a" defer></script>
     <script src="scripts/script_seguimiento.js?v=20261114a" defer></script>
     <script src="modules/bloqueNinguna.js?v=20261205-cero" defer></script>
-    <script src="modules/reumaBorrador.js?v=20261205-borr" defer></script>
+    <script src="modules/reumaBorrador.js?v=20261206-via" defer></script>
 <script type="module" src="modules/nexus/piezas/nx-ayuda.js"></script>
 </body>
 

@@ -23,8 +23,9 @@ El orden final es:
 9. Columna `580`: `Codigo_CIE10`, codigo CIE-10-ES del diagnostico principal (#1034, 05-12-2026). Seccion 3.8.
 10. Columnas `581-592`: `Fecha_Nacimiento`, `BASFI_P1`..`BASFI_P10`, `BASFI_Result` (#1074 y #1075, 05-12-2026). Seccion 3.9.
 11. Columnas `593-594`: `Colesterol_Total` y `Trigliceridos` (#1064, 05-12-2026). Seccion 3.10.
+12. Columnas `595-618`: `<Grupo>_Via_1..3` de los seis grupos del plan y del cambio y la induccion de los biologicos (#1069, 06-12-2026). Seccion 3.11.
 
-Total final vigente: `594` columnas por hoja clinica.
+Total final vigente: `618` columnas por hoja clinica.
 
 ## 2. Columnas 1-321: bloque historico
 
@@ -237,7 +238,7 @@ Las columnas `1-321` se copian exactamente desde `Hub_Clinico_Maestro.xlsx`, hoj
 
 ### 3.5 Pauta de las lineas de tratamiento (#919)
 
-Una pareja por hueco (1-3) y grupo: `..._Pauta_N` lleva el codigo del catalogo comun de pautas de Farmacia (`scripts/farmacia_pautas_catalog.js`, p. ej. `SEMANAL`, `CADA_2_SEMANAS`, `OTRO`); `..._Pauta_Otro_N` lleva el texto libre solo cuando la pauta es `OTRO`. Los huecos son los mismos que las columnas de farmaco y dosis (`Trat_*`, `Cambio_*`). Sin unidad ni via: la presentacion elegida en el buscador ya fija la via, y no se deduce. Vacio = no consta.
+Una pareja por hueco (1-3) y grupo: `..._Pauta_N` lleva el codigo del catalogo comun de pautas de Farmacia (`scripts/farmacia_pautas_catalog.js`, p. ej. `SEMANAL`, `CADA_2_SEMANAS`, `OTRO`); `..._Pauta_Otro_N` lleva el texto libre solo cuando la pauta es `OTRO`. Los huecos son los mismos que las columnas de farmaco y dosis (`Trat_*`, `Cambio_*`). Sin unidad de dosis. La via no va aqui: desde #1069 tiene su propio bloque al final (595-612), se propone desde la presentacion (solo si la AEMPS da una unica via) y se puede editar; no se deduce del farmaco. Vacio = no consta.
 
 | Posicion | Columna |
 |---:|---|
@@ -464,6 +465,42 @@ La demo v2 no debe generarse hasta que formulario/export/dashboard/FH esten alin
 
 - Decision de Sil (05-12-2026): colesterol total y trigliceridos de la analitica sanguinea, en `mg/dL`, sin selector de unidad (el analisis siempre los informa en `mg/dL`).
 - En Primera visita y Seguimiento, en las 5 patologias. El valor se exporta tal cual lo escribe el formulario; vacio si no se rellena. Ausente = vacio, nunca 0: no se calcula nada a partir de ellos (ni riesgo cardiovascular ni categorias).
+
+### 3.11 Via e induccion de las lineas de tratamiento (#1069)
+
+La via de cada linea del plan y del cambio va en su propio bloque, con los mismos grupos y huecos que la pauta de la seccion 3.5; detras van las tres de induccion de los biologicos del plan y las tres del cambio. Vacio = no consta: ni la via ni la induccion se deducen del farmaco ni de la dosis.
+
+| Posicion | Columna |
+|---:|---|
+| 595 | `Trat_Sistemico_Via_1` |
+| 596 | `Trat_Sistemico_Via_2` |
+| 597 | `Trat_Sistemico_Via_3` |
+| 598 | `Trat_FAME_Via_1` |
+| 599 | `Trat_FAME_Via_2` |
+| 600 | `Trat_FAME_Via_3` |
+| 601 | `Trat_Biologico_Via_1` |
+| 602 | `Trat_Biologico_Via_2` |
+| 603 | `Trat_Biologico_Via_3` |
+| 604 | `Cambio_Sistemico_Via_1` |
+| 605 | `Cambio_Sistemico_Via_2` |
+| 606 | `Cambio_Sistemico_Via_3` |
+| 607 | `Cambio_FAME_Via_1` |
+| 608 | `Cambio_FAME_Via_2` |
+| 609 | `Cambio_FAME_Via_3` |
+| 610 | `Cambio_Biologico_Via_1` |
+| 611 | `Cambio_Biologico_Via_2` |
+| 612 | `Cambio_Biologico_Via_3` |
+| 613 | `Trat_Biologico_Induccion_1` |
+| 614 | `Trat_Biologico_Induccion_2` |
+| 615 | `Trat_Biologico_Induccion_3` |
+| 616 | `Cambio_Biologico_Induccion_1` |
+| 617 | `Cambio_Biologico_Induccion_2` |
+| 618 | `Cambio_Biologico_Induccion_3` |
+
+- 595-612 (via): `SC`, `IV`, `Oral`, `IM` u `Otra`, la elegida en la linea y editable. Al elegir la presentacion se propone la via solo si la AEMPS da una unica (`NexusBuscadorFarmacos.viaParaSelect`); sin via o con varias queda vacia. Vacio = no consta.
+- 613-618 (induccion): `SI`, `NO` o vacio, solo en los biologicos del plan y del cambio. Vacio = no consta y NUNCA se interpreta como `NO`; se consigna a mano, no se propone.
+- La pauta y la induccion nunca se proponen desde la presentacion; los tratamientos previos y de psoriasis no llevan via ni induccion y no cambian.
+- El Excel pasa de 594 a 618 columnas; las 24 van al final.
 
 ## #1062 tramo 2c — datos de los formularios que no llegaban (04-12-2026)
 

@@ -2,7 +2,7 @@
 // tools/reuma_lipidos_browser_check.mjs
 // Qué comprueba (issue #1064, Sil 05-12): colesterol total y triglicéridos (mg/dL, sin selector de unidad) en la
 // analítica sanguínea de Primera visita y Seguimiento, junto a VSG; el recolector los devuelve como `colesterolTotal`
-// y `trigliceridos`; el Excel pasa de 592 a 594 columnas con Colesterol_Total (593) y Trigliceridos (594) al final,
+// y `trigliceridos`; el Excel pasa de 592 a 594 columnas con Colesterol_Total (593) y Trigliceridos (594) al final; desde #1069 la fila mide 618,
 // en todas las patologías; la nota TXT los enseña («Colesterol total 210 mg/dL», «Triglicéridos 150 mg/dL»).
 // Vacío = vacío (no se imputa 0). Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
@@ -119,7 +119,7 @@ async function abrirSecciones(sel) {
     }, sel);
     await page.waitForTimeout(700);
 }
-const TOTAL = 594;
+const TOTAL = 618;
 const FILAS = {
     primera: ['recopilarDatosFormulario', ['generarFilaCSV_EspA_PrimeraVisita', 'generarFilaCSV_AR_PrimeraVisita', 'generarFilaCSV_APs_PrimeraVisita',
         'generarFilaCSV_LES_PrimeraVisita', 'generarFilaCSV_SJOGREN_PrimeraVisita']],
@@ -170,8 +170,8 @@ async function visita(nombre, pagina) {
             const vacias = gens.map((g) => window[g]({ ...d, colesterolTotal: '', trigliceridos: '' }).split('\t'));
             const h = window.HubTools.export.FINAL_V2_EXPORT_HEADERS;
             return { d: [d.colesterolTotal, d.trigliceridos], n: window.HubTools.export.FINAL_V2_EXPORT_COLUMN_COUNT,
-                h: h.slice(-3), largos: filas.map((f) => f.length), fin: filas.map((f) => f.slice(592)), previa: filas[0][591],
-                finVacias: vacias.map((f) => f.slice(592)), largosVacias: vacias.map((f) => f.length) };
+                h: h.slice(371, 374), largos: filas.map((f) => f.length), fin: filas.map((f) => f.slice(592, 594)), previa: filas[0][591],
+                finVacias: vacias.map((f) => f.slice(592, 594)), largosVacias: vacias.map((f) => f.length) };
         }, [recolector, generadores]);
         assert.deepEqual(r.d, ['210', '150']);
         assert.equal(r.n, TOTAL);

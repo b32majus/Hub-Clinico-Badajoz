@@ -805,7 +805,7 @@ function collectTreatmentEntries(primarySelectId, primaryDoseId, extrasContainer
     const entries = [];
     const withPauta = typeof primaryPautaId === 'string' && primaryPautaId.length > 0;
 
-    const addEntry = (farmaco, dosis, pauta, pautaOtro) => {
+    const addEntry = (farmaco, dosis, pauta, pautaOtro, via, induccion, withInduccion) => {
         const drug = (farmaco || '').trim();
         if (!drug || drug.toLowerCase() === 'no') return;
         const entry = {
@@ -815,6 +815,10 @@ function collectTreatmentEntries(primarySelectId, primaryDoseId, extrasContainer
         if (withPauta) {
             entry.pauta = pauta || '';
             entry.pautaOtro = pauta === 'OTRO' ? (pautaOtro || '').trim() : '';
+            // Vía (issue #1069) en las líneas con pauta; la inducción solo en
+            // las que tienen el control (biológicos): vacía = no consta.
+            entry.via = via || '';
+            if (withInduccion) entry.induccion = induccion || '';
         }
         entries.push(entry);
     };
@@ -823,7 +827,12 @@ function collectTreatmentEntries(primarySelectId, primaryDoseId, extrasContainer
     const primaryDose = document.getElementById(primaryDoseId);
     const primaryPauta = withPauta ? document.getElementById(primaryPautaId) : null;
     const primaryPautaOtro = withPauta ? document.getElementById(primaryPautaId + 'Otro') : null;
-    addEntry(primarySelect?.value, primaryDose?.value, primaryPauta?.value, primaryPautaOtro?.value);
+    const primaryVia = withPauta ? document.getElementById(primaryPautaId.replace(/Pauta$/, 'Via')) : null;
+    const primaryInduccion = withPauta ? document.getElementById(primaryPautaId.replace(/Pauta$/, 'Induccion')) : null;
+    addEntry(
+        primarySelect?.value, primaryDose?.value, primaryPauta?.value, primaryPautaOtro?.value,
+        primaryVia?.value, primaryInduccion?.value, !!primaryInduccion
+    );
 
     const container = extrasContainerId ? document.getElementById(extrasContainerId) : null;
     if (container) {
@@ -832,7 +841,12 @@ function collectTreatmentEntries(primarySelectId, primaryDoseId, extrasContainer
             const dose = line.querySelector('.treatment-dose-input, .treatment-dose-input-improved');
             const pautaSelect = withPauta ? line.querySelector('select.treatment-pauta-select') : null;
             const pautaOtroInput = withPauta ? line.querySelector('.treatment-pauta-otro') : null;
-            addEntry(select?.value, dose?.value, pautaSelect?.value, pautaOtroInput?.value);
+            const viaSelect = withPauta ? line.querySelector('select.treatment-via-select') : null;
+            const induccionSelect = withPauta ? line.querySelector('select.treatment-induccion-select') : null;
+            addEntry(
+                select?.value, dose?.value, pautaSelect?.value, pautaOtroInput?.value,
+                viaSelect?.value, induccionSelect?.value, !!induccionSelect
+            );
         });
     }
 
@@ -929,6 +943,16 @@ function wirePautaControls(root) {
 
 function syncPautaStateForLine(container, inactive) {
     if (!container) return;
+    // #1069: vía e inducción acompañan a la pauta — sin fármaco quedan
+    // vacías y deshabilitadas; con fármaco, habilitadas y sin inferir nada.
+    container.querySelectorAll('.treatment-via-select, .treatment-induccion-select').forEach(select => {
+        if (inactive) {
+            select.value = '';
+            select.disabled = true;
+        } else {
+            select.disabled = false;
+        }
+    });
     const pautaSelect = container.querySelector('.treatment-pauta-select');
     if (!pautaSelect) return;
     if (inactive) {
@@ -1089,9 +1113,27 @@ function createTreatmentLine(type, options, improved = false, category = '') {
     input.placeholder = withPauta ? 'Dosis' : 'Dosis / frecuencia';
     input.disabled = true;
 
+    let viaSelect = null;
     let pautaSelect = null;
     let pautaOtroInput = null;
+    let induccionSelect = null;
     if (withPauta) {
+        // Vía (issue #1069): las mismas opciones que en Primera visita y
+        // Seguimiento; sin fármaco queda deshabilitada y vacía. La vía nunca
+        // se infiere: al elegir presentación solo se PROPONE (si la AEMPS da
+        // una única vía) y el médico la puede cambiar.
+        viaSelect = document.createElement('select');
+        viaSelect.classList.add('treatment-via-select');
+        viaSelect.setAttribute('data-no-custom-select', 'true');
+        viaSelect.setAttribute('aria-label', 'Vía');
+        viaSelect.disabled = true;
+        ['', 'SC', 'IV', 'Oral', 'IM', 'Otra'].forEach(valor => {
+            const option = document.createElement('option');
+            option.value = valor;
+            option.textContent = valor || 'Vía';
+            viaSelect.appendChild(option);
+        });
+
         pautaSelect = document.createElement('select');
         pautaSelect.classList.add('treatment-pauta-select');
         pautaSelect.setAttribute('data-no-custom-select', 'true');
@@ -1103,6 +1145,22 @@ function createTreatmentLine(type, options, improved = false, category = '') {
         pautaOtroInput.classList.add('treatment-pauta-otro');
         pautaOtroInput.placeholder = 'Otra pauta';
         pautaOtroInput.hidden = true;
+
+        // «¿Con inducción?» solo en biológicos (issue #1069): sin rellenar =
+        // no consta; nunca se marca «No» por defecto.
+        if (type === 'plan-biologico' || type === 'cambio-biologico') {
+            induccionSelect = document.createElement('select');
+            induccionSelect.classList.add('treatment-induccion-select');
+            induccionSelect.setAttribute('data-no-custom-select', 'true');
+            induccionSelect.setAttribute('aria-label', '¿Con inducción?');
+            induccionSelect.disabled = true;
+            [['', '¿Con inducción?'], ['SI', 'Sí'], ['NO', 'No']].forEach(par => {
+                const option = document.createElement('option');
+                option.value = par[0];
+                option.textContent = par[1];
+                induccionSelect.appendChild(option);
+            });
+        }
     }
 
     const removeBtn = document.createElement('button');
@@ -1119,10 +1177,12 @@ function createTreatmentLine(type, options, improved = false, category = '') {
     controls.classList.add(improved ? 'treatment-controls-improved' : 'treatment-controls');
     controls.appendChild(select);
     controls.appendChild(input);
+    if (viaSelect) controls.appendChild(viaSelect);
     if (pautaSelect) {
         controls.appendChild(pautaSelect);
         controls.appendChild(pautaOtroInput);
     }
+    if (induccionSelect) controls.appendChild(induccionSelect);
     controls.appendChild(removeBtn);
 
     line.appendChild(controls);
