@@ -9,7 +9,7 @@ Fuentes: `docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md`,
 ## 1. El contrato, en una frase
 
 Las cinco hojas clínicas (`ESPA`, `APS`, `AR`, `LES`, `SJOGREN`) comparten el
-mismo orden de columnas. El total vigente es **594 columnas por hoja**
+mismo orden de columnas. El total vigente es **618 columnas por hoja**
 (`docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md` §1). El flujo es: rellenar en Nexus,
 exportar una fila TSV y pegarla una sola vez en la hoja de la patología.
 
@@ -28,7 +28,7 @@ no se renombran, reordenan ni desplazan. Lo nuevo se añade **al final**.
 
 En `modules/exportManager.js`:
 
-- `FINAL_V2_EXPORT_COLUMN_COUNT` es el total (hoy `594`).
+- `FINAL_V2_EXPORT_COLUMN_COUNT` es el total (hoy `618`).
 - Las cabeceras se agrupan por bloques (`COMMON_V2_HEADERS`, `PAUTA_V2_HEADERS`,
   `CAPTURA_2C_HEADERS`, `CODIGO_CIE10_HEADERS`, `EDAD_BASFI_HEADERS`,
   `LIPIDOS_HEADERS`…).
@@ -45,6 +45,8 @@ La decisión está en `docs/DECISIONES.md` (05-12): dos campos junto a PCR y VSG
 en mg/dL, sin selector de unidad, en las 5 patologías y en Primera visita y
 Seguimiento. Vacío = celda vacía y nada en la nota TXT; no se calcula nada a
 partir de ellos. El Excel pasa de 592 a 594 columnas.
+
+Desde #1069: 618 columnas (via de las seis lineas del plan y del cambio e induccion de los biologicos).
 
 Ficheros que tocó:
 
@@ -101,7 +103,7 @@ Reuma que de verdad cuentan columnas suelen decir `FINAL_V2_EXPORT_COLUMN_COUNT`
 ## 6. Trampas
 
 - **Cabecera desactualizada:** `docs/CONTRATO_DATOS_REUMA_V2.md` empieza
-  diciendo «534 columnas». El cuerpo (punto 42) y `ORDEN_COLUMNAS` ya dicen 594.
+  diciendo «534 columnas». El cuerpo (punto 43) y `ORDEN_COLUMNAS` ya dicen 618.
   Para el orden exacto manda `ORDEN_COLUMNAS`; no copies la cabecera vieja.
 - **No muevas las columnas 322-364** aunque estén siempre a `ND`: quitarlas
   desplaza todo lo demás (`docs/DECISIONES.md`, 04-12).

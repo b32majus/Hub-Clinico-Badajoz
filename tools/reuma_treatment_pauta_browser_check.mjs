@@ -96,7 +96,7 @@ for (const group of GROUPS) {
         EXPECTED_PAUTA_HEADERS.push(`${group}_Pauta_${slot}`, `${group}_Pauta_Otro_${slot}`);
     }
 }
-const EXPECTED_COLUMNS = 594;
+const EXPECTED_COLUMNS = 618; // #1069: +24 de vía e inducción al final
 
 // ---- AEMPS simulada (una presentación sintética por consulta) ------------------
 const AEMPS = {
@@ -366,16 +366,16 @@ try {
 
         const datos = await page.evaluate(() => HubTools.form.recopilarDatosFormulario());
         assert.deepEqual(datos.planBiologicosEntries, [
-            { farmaco: 'HUMIRA 40 MG SINTETICO', dosis: '40 mg', pauta: 'CADA_2_SEMANAS', pautaOtro: '' },
-            { farmaco: 'METOTREXATO 25 MG SINTETICO', dosis: '15 mg', pauta: 'OTRO', pautaOtro: 'texto sintetico de pauta' },
+            { farmaco: 'HUMIRA 40 MG SINTETICO', dosis: '40 mg', pauta: 'CADA_2_SEMANAS', pautaOtro: '', via: '', induccion: '' },
+            { farmaco: 'METOTREXATO 25 MG SINTETICO', dosis: '15 mg', pauta: 'OTRO', pautaOtro: 'texto sintetico de pauta', via: '', induccion: '' },
         ]);
         assert.deepEqual(datos.planSistemicosEntries, [
-            { farmaco: 'PREDNISONA 5 MG SINTETICO', dosis: '', pauta: '', pautaOtro: '' },
+            { farmaco: 'PREDNISONA 5 MG SINTETICO', dosis: '', pauta: '', pautaOtro: '', via: '' },
         ]);
         assert.deepEqual(datos.planFamesEntries, []);
     });
 
-    await test('export: 594 columnas y las 36 cabeceras de pauta en 498-533, en orden (#942/#1062 2c: la columna 534 es MDA_Criterios_Cumplidos y la última es Sin_Cambios_Comorbilidades)', async () => {
+    await test('export: 618 columnas (#1069) y las 36 cabeceras de pauta en 498-533, en orden (#942/#1062 2c: la columna 534 es MDA_Criterios_Cumplidos y la última es Sin_Cambios_Comorbilidades)', async () => {
         const meta = await page.evaluate(() => ({
             count: HubTools.export.FINAL_V2_EXPORT_COLUMN_COUNT,
             tail: HubTools.export.FINAL_V2_EXPORT_HEADERS.slice(277, 313),
@@ -386,13 +386,13 @@ try {
         assert.deepEqual(meta.tail, EXPECTED_PAUTA_HEADERS);
     });
 
-    await test('export: sin columnas nuevas de vía ni de unidad', async () => {
+    await test('export: el bloque de pauta no lleva vía ni unidad (la vía va al final, #1069)', async () => {
         const offending = await page.evaluate(() => HubTools.export.FINAL_V2_EXPORT_HEADERS.slice(277, 313)
             .filter((h) => /via|unidad/i.test(h)));
         assert.deepEqual(offending, []);
     });
 
-    await test('export PV: la fila (594) lleva el código de pauta y el texto de «Otra pauta» en su hueco; lo demás vacío', async () => {
+    await test('export PV: la fila (618) lleva el código de pauta y el texto de «Otra pauta» en su hueco; lo demás vacío', async () => {
         const out = await exportRow('espa', 'primera', 'recopilarDatosFormulario');
         assert.equal(out.ok, true, 'frontera: ' + out.code);
         assert.equal(out.fields.length, EXPECTED_COLUMNS);
@@ -437,7 +437,7 @@ try {
         }
     });
 
-    await test('SEG: la recogida y la fila (594) llevan la pauta del cambio en las columnas Cambio_*', async () => {
+    await test('SEG: la recogida y la fila (618) llevan la pauta del cambio en las columnas Cambio_*', async () => {
         await pickDrug('.drug-autocomplete:has(#cambioFameSelect)', 'metotrexato', 'METOTREXATO');
         await page.fill('#cambioFameDose', '20 mg');
         await page.selectOption('#cambioFamePauta', 'SEMANAL');
@@ -451,8 +451,8 @@ try {
 
         const datos = await page.evaluate(() => HubTools.form.recopilarDatosFormularioSeguimiento());
         assert.deepEqual(datos.cambioFamesEntries, [
-            { farmaco: 'METOTREXATO 25 MG SINTETICO', dosis: '20 mg', pauta: 'SEMANAL', pautaOtro: '' },
-            { farmaco: 'LEFLUNOMIDA 20 MG SINTETICO', dosis: '', pauta: 'OTRO', pautaOtro: 'otra pauta sintetica' },
+            { farmaco: 'METOTREXATO 25 MG SINTETICO', dosis: '20 mg', pauta: 'SEMANAL', pautaOtro: '', via: '' },
+            { farmaco: 'LEFLUNOMIDA 20 MG SINTETICO', dosis: '', pauta: 'OTRO', pautaOtro: 'otra pauta sintetica', via: '' },
         ]);
 
         const out = await exportRow('espa', 'seguimiento', 'recopilarDatosFormularioSeguimiento');

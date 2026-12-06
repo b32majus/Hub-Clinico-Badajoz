@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * Acceptance oracle for the legacy Reuma 594-column export transport
+ * Acceptance oracle for the legacy Reuma 618-column export transport
  * (F1.3B WU-B, issue #396).
  *
  * Two visibly separated parts:
@@ -10,7 +10,7 @@
  *   function `violationsFor(result)` over the harness output:
  *
  *     A1 exact length: every one of the 10 supported journeys produces exactly
- *        FINAL_V2_EXPORT_COLUMN_COUNT (594) fields, counted by the oracle
+ *        FINAL_V2_EXPORT_COLUMN_COUNT (618) fields, counted by the oracle
  *        itself by splitting the TSV row on '\t'. The legacy in-band
  *        `validateExportRowLength` console.warn is NEVER a PASS source; it is
  *        characterization evidence only (PART B).
@@ -59,7 +59,7 @@
  * Planted negatives (each must produce >= 1 violation of the expected class;
  * mutations live in memory only, never in files):
  *   N1 length drift   - all ten valid journeys are kept and ONLY the target
- *                        row is altered from 594 to 593 fields, so the sole
+ *                        row is altered from 618 to 617 fields, so the sole
  *                        possible A1 source is the length check itself
  *                        (isolated, non-vacuous; issue #434 / NEXUS-DEBT-007)
  *   N2 journey mix    - two journeys' rows swapped violate A2
@@ -146,11 +146,11 @@ function deriveExportAuthority() {
   const legacyBase = readConstant('LEGACY_BASE_COLUMN_COUNT');
   const historical = readConstant('HISTORICAL_EXPORT_COLUMN_COUNT');
   const finalCount = exp?.FINAL_V2_EXPORT_COLUMN_COUNT;
-  if (legacyBase !== 220 || historical !== 321 || finalCount !== 594) {
+  if (legacyBase !== 220 || historical !== 321 || finalCount !== 618) {
     throw new Error(
       `production authority mismatch: LEGACY_BASE_COLUMN_COUNT=${legacyBase} ` +
       `(expect 220), HISTORICAL_EXPORT_COLUMN_COUNT=${historical} (expect 321), ` +
-      `FINAL_V2_EXPORT_COLUMN_COUNT=${finalCount} (expect 594)`
+      `FINAL_V2_EXPORT_COLUMN_COUNT=${finalCount} (expect 618)`
     );
   }
 
@@ -170,7 +170,7 @@ function deriveExportAuthority() {
     }
   }
 
-  // Block offsets (0-based field indexes into a 594-field row):
+  // Block offsets (0-based field indexes into a 618-field row):
   //   [0 .. 219]                 legacy base block (inline in the generators,
   //                              block size backed by LEGACY_BASE_COLUMN_COUNT=220)
   //   [220 .. 320]               LEGACY_EXTENSION_HEADERS_221_321 (101 columns)
@@ -184,7 +184,7 @@ function deriveExportAuthority() {
   //   [579]                      Codigo_CIE10 (1 column, #1034, fuera de los arrays expuestos por bloque)
   //   [580 .. 591]               Fecha_Nacimiento + BASFI_P1..P10 + BASFI_Result (12 columns, #1074/#1075, idem)
   //   [592 .. 593]               Colesterol_Total + Trigliceridos (2 columns, #1064, idem)
-  //   [594 .. 593]               Colesterol_Total + Trigliceridos (2 columns, #1064, idem)
+  //   [618 .. 617]               Colesterol_Total + Trigliceridos (2 columns, #1064, idem)
   const extStart = legacyBase;
   const commonStart = extStart + headers.legacyExtension.length;
   const lesStart = commonStart + headers.common.length;
@@ -193,7 +193,7 @@ function deriveExportAuthority() {
   const pautaStart = apsStart + headers.apsDapsa.length;
   const mdaResearchStart = pautaStart + headers.pauta.length;
   const captura2cStart = mdaResearchStart + headers.mdaResearch.length;
-  if (commonStart !== historical || captura2cStart + headers.captura2c.length + 15 !== finalCount) {
+  if (commonStart !== historical || captura2cStart + headers.captura2c.length + 39 !== finalCount) {
     throw new Error(
       `production block arithmetic mismatch: commonStart=${commonStart} (expect ${historical}), ` +
       `final=${captura2cStart + headers.captura2c.length} (expect ${finalCount})`
@@ -375,8 +375,8 @@ async function main() {
   const record = makeRecord(acceptanceResults);
   const recordChar = makeRecord(characterizationResults, { ok: 'CHAR', drift: 'DRIFT' });
   record(
-    'production authority derivable and consistent (LEGACY_BASE=220, HISTORICAL=321, FINAL=594, six exposed header blocks)',
-    authority.finalCount === 594 && authority.legacyBase === 220 && authority.historical === 321,
+    'production authority derivable and consistent (LEGACY_BASE=220, HISTORICAL=321, FINAL=618, six exposed header blocks)',
+    authority.finalCount === 618 && authority.legacyBase === 220 && authority.historical === 321,
     'authority derivation failed closed'
   );
 
@@ -385,7 +385,7 @@ async function main() {
   const frozenViolations = violationsFor(frozen);
 
   const a1 = violationsOf(frozenViolations, 'A1');
-  record('A1 frozen corpus: all 10 journeys produce exactly 594 fields (counted by the oracle itself)', a1.length === 0, a1.join('; ') || 'all journeys OK');
+  record('A1 frozen corpus: all 10 journeys produce exactly 618 fields (counted by the oracle itself)', a1.length === 0, a1.join('; ') || 'all journeys OK');
 
   const a2 = violationsOf(frozenViolations, 'A2');
   record('A2 frozen corpus: identity/visit/pathology markers correct, no foreign journey marker', a2.length === 0, a2.join('; ') || 'all journeys OK');
@@ -410,7 +410,7 @@ async function main() {
   }
 
   // N1 length drift, isolated: keep ALL ten valid journeys and alter ONLY the
-  // target row from 594 to 593 fields. Because no journey is absent, the only
+  // target row from 618 to 617 fields. Because no journey is absent, the only
   // possible A1 source is the length check on the target row (issue #434 /
   // NEXUS-DEBT-007); the previous single-journey form failed A1 mainly for the
   // nine absent journeys, not for the declared length falsification.
@@ -425,18 +425,18 @@ async function main() {
     n1A1[0].startsWith(`A1 ${n1TargetKey}:`) &&
     n1A1[0].includes(`row has ${authority.finalCount - 1} fields`);
   record(
-    'N1 length drift isolated (all 10 journeys present; only the target row is 593 fields and only it violates A1)',
+    'N1 length drift isolated (all 10 journeys present; only the target row is 617 fields and only it violates A1)',
     n1Isolated,
     `A1 violations: ${n1A1.length} -> ${n1A1.join('; ') || 'none'}`
   );
 
-  // N1 non-vacuity: with the 593-length detection removed, the SAME isolated
+  // N1 non-vacuity: with the 617-length detection removed, the SAME isolated
   // mutation produces zero A1 violations. If it still failed, the planted
   // negative would be proving something other than the length check.
   const violationsForWithoutLength = makeViolationsFor(authority, { detectLength: false });
   const n1WithoutLengthA1 = violationsOf(violationsForWithoutLength({ journeys: n1Journeys }), 'A1');
   record(
-    'N1 falsification non-vacuous (removing 593-length detection leaves zero A1 violations for the same mutation)',
+    'N1 falsification non-vacuous (removing 617-length detection leaves zero A1 violations for the same mutation)',
     n1WithoutLengthA1.length === 0,
     `A1 violations with length detection disabled: ${n1WithoutLengthA1.length} -> ${n1WithoutLengthA1.join('; ') || 'none'}`
   );
@@ -497,10 +497,10 @@ async function main() {
   // --- Planted gating self-test G1: acceptance failure drives the gate ---
   // Fabricate an acceptance result set containing one failure, built from the
   // SAME isolated N1 mutation (all ten journeys present, only the target row
-  // at 593 fields) through the pure evaluation path, and assert the gate
+  // at 617 fields) through the pure evaluation path, and assert the gate
   // reports failure / would exit non-zero.
   const fabricatedAcceptanceFailure = {
-    name: 'planted fabricated A1 acceptance violation (isolated 593-field row via violationsFor)',
+    name: 'planted fabricated A1 acceptance violation (isolated 617-field row via violationsFor)',
     pass: violationsOf(n1Violations, 'A1').length === 0,
     detail: `${violationsOf(n1Violations, 'A1').length} A1 violation(s) from the fabricated row`,
   };
@@ -523,7 +523,7 @@ async function main() {
   );
 
   // (1) Length enforcement is warn-only: validateExportRowLength returns
-  // undefined and can never block or fail; demonstrated on a 593-field row.
+  // undefined and can never block or fail; demonstrated on a 617-field row.
   const probe = createLegacySandbox();
   const logsBefore = probe.sink.logs.length;
   const driftedRow = Array(authority.finalCount - 1).fill('X');
@@ -575,7 +575,7 @@ async function main() {
 
   console.log('');
   console.log('Classification summary (details in docs/engineering/REUMA_EXPORT_KNOWN_LEGACY.md):');
-  console.log('  ACCEPTANCE (golden): A1 exact 594 length; A2 identity/visit/pathology at legacy fields 1/5/7 + marker isolation;');
+  console.log('  ACCEPTANCE (golden): A1 exact 618 length; A2 identity/visit/pathology at legacy fields 1/5/7 + marker isolation;');
   console.log('  A3 sentinels at production-derived positions (Hemograma_Fecha_Solicitud, ANA, Decision_Clinica_Manual,');
   console.log('  ExtraAR_Anemia, Estado_Prebiologico_Final, Hemograma_Observaciones, Observaciones_Prebiologico, comorbilidad.hta');
   console.log('  legacy col 115); A4 synthetic-only identifiers.');

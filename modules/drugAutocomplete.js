@@ -10,10 +10,15 @@
  *
  * The native <select> stays in the DOM as the single value holder, so the
  * existing collection/export path (`collectTreatmentEntries`, export manager)
- * keeps working unchanged. Selecting a result writes ONLY the medicine name to
- * that select; it never writes dose, route, schedule, presentation, induction,
- * duration, therapeutic line, switch/add-on, renewal or validation outcome.
- * Dosis, vía y CN solo se ENSEÑAN en la lista, tal como vienen en la fila.
+ * keeps working unchanged. Selecting a result writes the medicine name to that
+ * select and, desde #1069, PROPONE en su misma línea la dosis y la vía que trae
+ * la presentación (la vía solo si la AEMPS da una única): son propuestas
+ * editables y nunca se imponen — con la regla de Farmacia
+ * (`NexusBuscadorFarmacos.debeAplicarPropuesta`) solo se sobrescribe un campo
+ * vacío, «—» o que sigue con la propuesta anterior. Pauta, inducción,
+ * presentación, duración, línea terapéutica, cambio/asociación, renovación y
+ * resultado de validación NUNCA se escriben. Dosis, vía y CN se ENSEÑAN en la
+ * lista tal como vienen en la fila.
  *
  * Sin filtro por categoría: any medicine can be offered in any field. The
  * `data-drug-category` attribute may remain in the HTML but is no longer read.
@@ -294,10 +299,62 @@
         state.input.setAttribute('aria-expanded', 'true');
     }
 
+    function propuestaTexto(valor) {
+        return valor === undefined || valor === null ? '' : String(valor).trim();
+    }
+
+    /**
+     * Propone dosis y vía de la presentación elegida (#1069) en la MISMA línea
+     * del control: dosis = la de la fila; vía = la única de la AEMPS traducida
+     * a las opciones del selector (sin vía o con varias, vacía). Solo en las
+     * líneas del plan y del cambio (las que llevan selector de vía): los
+     * tratamientos previos y de psoriasis no llevan vía y siguen escribiendo
+     * solo el nombre, como hasta ahora (#1069 no los toca). Se respeta lo
+     * escrito a mano: solo se sobrescribe un campo vacío, «—» o que sigue con
+     * la propuesta anterior (`debeAplicarPropuesta`). Pauta e inducción no se
+     * tocan nunca.
+     */
+    function proponerDesdePresentacion(state, drug) {
+        var controls = state.select.closest('.treatment-controls, .treatment-controls-improved');
+        var buscador = window.NexusBuscadorFarmacos;
+        if (!controls || !buscador || typeof buscador.debeAplicarPropuesta !== 'function'
+            || typeof buscador.viaParaSelect !== 'function') return;
+
+        var viaSelect = controls.querySelector('.treatment-via-select');
+        if (!viaSelect) return;
+
+        var campos = [
+            {
+                campo: controls.querySelector('.treatment-dose-input, .treatment-dose-input-improved, .dosis-input'),
+                propuesta: propuestaTexto(drug.dosis),
+                eventos: ['input', 'change']
+            },
+            {
+                campo: viaSelect,
+                propuesta: buscador.viaParaSelect(drug.via),
+                eventos: ['change']
+            }
+        ];
+
+        campos.forEach(function (item) {
+            var campo = item.campo;
+            if (!campo) return;
+            var anterior = campo.dataset.propuesta || '';
+            if (buscador.debeAplicarPropuesta(campo.value, anterior)) {
+                campo.value = item.propuesta;
+                item.eventos.forEach(function (tipo) {
+                    campo.dispatchEvent(new Event(tipo, { bubbles: true }));
+                });
+            }
+            campo.dataset.propuesta = item.propuesta;
+        });
+    }
+
     function applySelection(state, drug) {
         if (!drug || !drug.name) return;
         if (state.buscador) state.buscador.cancelar();
         setSelectValue(state.select, drug.name);
+        proponerDesdePresentacion(state, drug);
         state.input.value = drug.name;
         closeList(state);
         state.input.focus();

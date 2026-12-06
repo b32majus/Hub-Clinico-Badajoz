@@ -1055,10 +1055,12 @@ body:has(.nx-marco) {
     color: var(--nx-color-texto-suave);
 }
 
-/* Pauta de tratamiento (issue #919): mismo alto/borde que .treatment-dose-input. */
-.treatment-pauta-select {
-    flex: 0 1 170px;
-    min-width: 130px;
+/* Pauta de tratamiento (issue #919): mismo alto/borde que .treatment-dose-input.
+   Vía e inducción (issue #1069) usan el mismo borde, radio, relleno, fondo,
+   letra y estado :disabled; solo cambia el ancho. */
+.treatment-pauta-select,
+.treatment-via-select,
+.treatment-induccion-select {
     padding: 8px 10px;
     border-radius: 10px;
     border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 35%, transparent);
@@ -1067,7 +1069,24 @@ body:has(.nx-marco) {
     color: var(--nx-color-texto);
 }
 
-.treatment-pauta-select:disabled {
+.treatment-pauta-select {
+    flex: 0 1 170px;
+    min-width: 130px;
+}
+
+.treatment-via-select {
+    flex: 0 1 110px;
+    min-width: 90px;
+}
+
+.treatment-induccion-select {
+    flex: 0 1 150px;
+    min-width: 130px;
+}
+
+.treatment-pauta-select:disabled,
+.treatment-via-select:disabled,
+.treatment-induccion-select:disabled {
     background: var(--nx-color-superficie-suave);
     color: var(--nx-color-texto-suave);
 }
