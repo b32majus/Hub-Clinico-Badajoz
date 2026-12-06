@@ -32,7 +32,7 @@ Obligatorios: `eventId`, `sourceEventId`, `visitId`, `patientId`, `occurredAt`, 
 
 ### `context`
 
-Campos admitidos: `identifierValue`, `serviceCode`, `serviceLabel`, `pathologyCode`, `pathologyCie10Code`, `pathologyLabel` y `professionalDisplay`. Los códigos provienen del input técnico si viene; si no, de la tabla fija `FarmaciaCodigosPatologia` con la patología visible; nunca se infieren. `identifierValue` es el CIP del paciente del acto y nunca se convierte en `patient_id`.
+Campos admitidos: `identifierValue`, `serviceCode`, `serviceLabel`, `pathologyCode`, `pathologyCie10Code`, `pathologyLabel`, `professionalDisplay` y `patientName`. Los códigos provienen del input técnico si viene; si no, de la tabla fija `FarmaciaCodigosPatologia` con la patología visible; nunca se infieren. `identifierValue` es el CIP del paciente del acto y nunca se convierte en `patient_id`. `patientName` es opcional y solo lleva el nombre real del mismo CIP que se exporta (`FarmaciaExportBoundary.patientName`); el relleno «Paciente importado <CIP>» y el nombre de otro paciente quedan vacíos.
 
 ### `visit`
 

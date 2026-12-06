@@ -402,6 +402,7 @@
     "adverse_event_action",
     "adverse_event_suspects_json",
     "causality_assessments_json",
+    "patient_name",
     "fh_act_id",
     "fh_patient_ref",
     "ea_present",
@@ -899,6 +900,9 @@
     },
     "causality_assessments_json": {
       "$ref": "#/$defs/njson"
+    },
+    "patient_name": {
+      "$ref": "#/$defs/nstring"
     },
     "fh_act_id": {
       "type": "string",

@@ -57,7 +57,7 @@ const runtimeModule = global.FarmaciaPatientFlowRuntime;
 const sessionModule = global.FarmaciaCurrentPatientSession;
 const screen = global.HubTools.farmaciaEaScreenModel;
 const fixture = name => JSON.parse(fs.readFileSync(path.join(ROOT, 'data/demo/farmacia/export_v2', name), 'utf8'));
-const EXTRA = v21.ROW_COLUMNS.slice(153);
+const EXTRA = v21.ROW_COLUMNS.slice(154);
 
 // --- Libro mixto sintético (mismo diseño que el check D2) -------------------
 const PID = 'patient-mixed-001';

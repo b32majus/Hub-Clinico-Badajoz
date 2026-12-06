@@ -8,9 +8,10 @@
         '01_DERMA': 'tblBridgeDermaInput',
         '03_DIGESTIVO': 'tblBridgeDigestivoInput'
     };
-    // Adenda C1 (29-10-2026): the mixed header is the V2 prefix (153 columns)
-    // plus the 14 typed columns published by the Bridge 167 core.
-    var MIXED_HEADER_COLUMN_COUNT = 167;
+    // Adenda C1 (29-10-2026): the mixed header is the V2 prefix (154 columns)
+    // plus the 14 typed columns published by the Bridge 168 core. The count is
+    // derived from the V2 core (+14) or from the typed core when it is loaded.
+    var EA_TYPED_COLUMN_COUNT = 14;
 
     function BridgeReaderError(code, message, details) {
         this.name = 'FarmaciaBridgeV2ReaderError';
@@ -32,7 +33,7 @@
         return {
             core: requireDependency(settings.core || root.FarmaciaExportV2Core, 'FarmaciaExportV2Core'),
             xlsx: requireDependency(settings.xlsx || root.XLSX, 'SheetJS (XLSX)'),
-            // Optional: only a 167-column header needs the typed 167 core.
+            // Optional: only a mixed (168-column) header needs the typed 168 core.
             typedCore: settings.typedCore || root.FarmaciaBridgeRawEaV21Core || null
         };
     }
@@ -87,6 +88,52 @@
         return null;
     }
 
+    // Mixed header count: the published typed core when it is loaded, else the
+    // V2 prefix plus the 14 typed columns the Bridge publishes.
+    function mixedHeaderColumnCount(dependencies) {
+        if (dependencies.typedCore && Array.isArray(dependencies.typedCore.ROW_COLUMNS)) {
+            return dependencies.typedCore.ROW_COLUMNS.length;
+        }
+        return dependencies.core.ROW_COLUMNS.length + EA_TYPED_COLUMN_COUNT;
+    }
+
+    function headerMatches(header, columns) {
+        if (!Array.isArray(header) || !Array.isArray(columns) || header.length !== columns.length) return false;
+        for (var index = 0; index < columns.length; index++) {
+            if (header[index] !== columns[index]) return false;
+        }
+        return true;
+    }
+
+    // The previous header is exactly the current one without `patient_name`
+    // (#1119): same names, same order. Anything else is not a previous header.
+    function headerWithoutPatientName(columns) {
+        var index = Array.isArray(columns) ? columns.indexOf('patient_name') : -1;
+        if (index === -1) return null;
+        return columns.slice(0, index).concat(columns.slice(index + 1));
+    }
+
+    /* #1119: a previous-header sheet (153 V2 / 167 mixed, without
+       `patient_name`) is normalized in place before any other validation:
+       `patient_name` is written back in the header and every physical row gets
+       an empty cell at its position, so the rest of the reader sees the
+       current format. */
+    function normalizePreviousHeaderSheet(sheet, xlsx, insertIndex) {
+        var range = getRange(sheet, xlsx);
+        var hasRange = !!sheet['!ref'];
+        for (var row = range.e.r; row >= range.s.r; row--) {
+            for (var column = range.e.c; column >= insertIndex; column--) {
+                var from = xlsx.utils.encode_cell({ r: row, c: column });
+                var to = xlsx.utils.encode_cell({ r: row, c: column + 1 });
+                if (sheet[from]) sheet[to] = sheet[from];
+                else delete sheet[to];
+                delete sheet[from];
+            }
+        }
+        sheet[xlsx.utils.encode_cell({ r: 0, c: insertIndex })] = { t: 's', v: 'patient_name' };
+        if (hasRange) sheet['!ref'] = xlsx.utils.encode_range({ s: range.s, e: { r: range.e.r, c: range.e.c + 1 } });
+    }
+
     function inspectWorkbook(workbook, options) {
         var dependencies = getDependencies(options);
         var core = dependencies.core;
@@ -112,13 +159,35 @@
             }
             headers[sheetName] = getHeader(sheet, xlsx);
         });
+        // #1119: a previous header (current header without `patient_name`) is
+        // normalized in place before any other check, so the rest of the reader
+        // always sees the current format.
+        var typedColumns = dependencies.typedCore && Array.isArray(dependencies.typedCore.ROW_COLUMNS)
+            ? dependencies.typedCore.ROW_COLUMNS : null;
+        var previousHeaders = [];
+        var v2PreviousHeader = headerWithoutPatientName(core.ROW_COLUMNS);
+        if (v2PreviousHeader) previousHeaders.push({ previous: v2PreviousHeader, columns: core.ROW_COLUMNS });
+        var mixedPreviousHeader = headerWithoutPatientName(typedColumns);
+        if (mixedPreviousHeader) previousHeaders.push({ previous: mixedPreviousHeader, columns: typedColumns });
+        REQUIRED_SHEETS.forEach(function (sheetName) {
+            var sheet = workbook.Sheets[sheetName];
+            if (!sheet || !headers[sheetName]) return;
+            for (var candidateIndex = 0; candidateIndex < previousHeaders.length; candidateIndex++) {
+                var candidate = previousHeaders[candidateIndex];
+                if (!headerMatches(headers[sheetName], candidate.previous)) continue;
+                normalizePreviousHeaderSheet(sheet, xlsx, candidate.columns.indexOf('patient_name'));
+                headers[sheetName] = getHeader(sheet, xlsx);
+                break;
+            }
+        });
+        var mixedCount = mixedHeaderColumnCount(dependencies);
         REQUIRED_SHEETS.forEach(function (sheetName) {
             var header = headers[sheetName];
             if (!header) return;
             // The typed core is mandatory as soon as one required sheet
-            // declares the 167-column header, even when nothing is read yet.
+            // declares the mixed header, even when nothing is read yet.
             if (header.length !== core.ROW_COLUMNS.length && !dependencies.typedCore
-                && header.length === MIXED_HEADER_COLUMN_COUNT) {
+                && header.length === mixedCount) {
                 requireDependency(dependencies.typedCore, 'FarmaciaBridgeRawEaV21Core');
             }
             if (headerColumnCount === null) {
@@ -305,8 +374,8 @@
             if (!rowHasValue) continue;
             if (rowInvalid) continue;
 
-            // A V2 row is always its published 153-cell prefix, also inside a
-            // mixed header; a typed row keeps all 167 physical cells.
+            // A V2 row is always its published 154-cell prefix, also inside a
+            // mixed header; a typed row keeps all 168 physical cells.
             var v2Tsv = cells.slice(0, core.ROW_COLUMNS.length).map(function (value) {
                 return value === undefined ? '' : value;
             }).join('\t');
@@ -519,7 +588,7 @@
         var patientRefsByPatient = Object.create(null);
         var patientsByRef = Object.create(null);
 
-        // Declared identity of a 167 row, never inferred from CIP or patient_id.
+        // Declared identity of a mixed row, never inferred from CIP or patient_id.
         function registerPatientRef(patientId, patientRef) {
             var previousRef = patientRefsByPatient[patientId];
             if (previousRef !== undefined && previousRef !== patientRef) {
@@ -659,7 +728,7 @@
         var dependencies = getDependencies(settings);
         var inspection = inspectWorkbook(workbook, settings);
         if (inspection.kind === 'legacy') return null;
-        if (!inspection.valid) throwErrors(inspection.errors, headerMismatchMessage(inspection.errors, [dependencies.core.ROW_COLUMNS.length, MIXED_HEADER_COLUMN_COUNT]) || 'La estructura Bridge está incompleta o alterada.');
+        if (!inspection.valid) throwErrors(inspection.errors, headerMismatchMessage(inspection.errors, [dependencies.core.ROW_COLUMNS.length, mixedHeaderColumnCount(dependencies)]) || 'La estructura Bridge está incompleta o alterada.');
 
         var entries = [];
         var errors = [];

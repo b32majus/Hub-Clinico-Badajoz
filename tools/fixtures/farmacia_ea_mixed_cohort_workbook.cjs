@@ -73,7 +73,7 @@ const refOf = o => ({ patientRef: o.patientRef, actId: o.actId, episode_id: o.ep
 function rows(options = {}) {
     const v2 = global.FarmaciaExportV2Core;
     const v21 = global.FarmaciaBridgeRawEaV21Core;
-    const EXTRA = v21.ROW_COLUMNS.slice(153);
+    const EXTRA = v21.ROW_COLUMNS.slice(154);
     const validation = fixture('validation_event_v2.json');
     Object.assign(validation.event, { patient_id: P1.pid, identifier_system: IDSYS, identifier_value: P1.cip });
     const legacy = fixture('followup_event_v2.json');

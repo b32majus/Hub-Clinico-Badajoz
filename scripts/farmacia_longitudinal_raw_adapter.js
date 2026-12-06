@@ -329,12 +329,25 @@
                 break;
             }
         }
+        // #1119: el nombre guardado en el libro vuelve al longitudinal; manda
+        // el último `patient_name` no vacío de los eventos, en su orden.
+        var declaredName = '';
+        (explicit.events || []).forEach(function (event) {
+            var eventRows = event && Array.isArray(event.rows) ? event.rows : [];
+            eventRows.forEach(function (row) {
+                var value = row && row.canonical_row ? row.canonical_row.patient_name : null;
+                if (typeof value !== 'string') return;
+                var name = value.trim();
+                if (name) declaredName = name;
+            });
+        });
+
         var adapted = {
             __farmaciaRawPatient: true,
             source_mode: 'raw',
             patient_id: envelope.patient_id,
             cip: envelope.identifier.identifier_value,
-            nombre_demo: '',
+            nombre_demo: declaredName,
             servicios_origen: [],
             patologias: [],
             tratamientos: (visitsAndLines.lines || []).map(currentTreatment),

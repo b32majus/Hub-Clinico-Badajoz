@@ -218,8 +218,8 @@ function main() {
     }
 
     // 9. Filas heredadas de 152 columnas: contadas, no leídas como EA, no atribuidas a P.
-    const legacyRow = Object.fromEntries(Object.entries(rowsQ[0]).slice(0, 153));
-    assert.equal(Object.keys(legacyRow).length, 153);
+    const legacyRow = Object.fromEntries(Object.entries(rowsQ[0]).slice(0, 154));
+    assert.equal(Object.keys(legacyRow).length, 154);
     const withLegacy = read(P, [...rowsP, legacyRow]);
     assert.equal(withLegacy.ok, true);
     assert.equal(withLegacy.legacyRowCount, 1);

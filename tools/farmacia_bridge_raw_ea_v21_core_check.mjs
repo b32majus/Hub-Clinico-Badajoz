@@ -62,14 +62,14 @@ function richInput(){
  return x;
 }
 test('schema preserves 152 originals and appends exactly 14',()=>{
- assert.equal(newSchema['x-column-order'].length,167);
- assert.deepEqual(Array.from(newSchema['x-column-order'].slice(0,153)),baseSchema['x-column-order']);
- assert.deepEqual(Array.from(newSchema['x-column-order'].slice(153)),EA_FIELDS);
+ assert.equal(newSchema['x-column-order'].length,168);
+ assert.deepEqual(Array.from(newSchema['x-column-order'].slice(0,154)),baseSchema['x-column-order']);
+ assert.deepEqual(Array.from(newSchema['x-column-order'].slice(154)),EA_FIELDS);
  assert.equal(newSchema.properties.row_schema_version.const,'2.1.0-draft.1');
  assert.equal(newSchema.additionalProperties,false);
 });
 test('core column order and role definitions',()=>{
- assert.equal(core.ROW_COLUMNS.length,167);
+ assert.equal(core.ROW_COLUMNS.length,168);
  assert.deepEqual(Array.from(core.ROW_COLUMNS),newSchema['x-column-order']);
  for(const role of ['followup_act','followup_line','ea_observation','ea_suspicion','ea_evaluation'])
   assert.ok(core.ROW_ROLES.includes(role),role);
@@ -182,7 +182,7 @@ test('formula-like text is encoded with quote as first cell character',()=>{
 });
 test('legacy 152-column row and version are not silently reinterpreted',()=>{
  const x=input();const tsv=core.serializeRowsToTsv(core.buildFollowupRows(x));
- const broken=tsv.split('\n').map(s=>s.split('\t').slice(0,153).join('\t')).join('\n');
+ const broken=tsv.split('\n').map(s=>s.split('\t').slice(0,154).join('\t')).join('\n');
  reject('INVALID_TSV_COLUMN_COUNT',()=>core.parseTsvRows(broken));
 });
 // Adenda C1, ampliación 31-10-2026 (Sil): la visita viaja UNA vez, en la fila

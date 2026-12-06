@@ -421,7 +421,7 @@
       identifier_value: context.identifierValue,
       visit_date: context.visitDate
     };
-    ['identifier_system', 'hospital_code', 'service_code', 'service_label', 'pathology_code', 'pathology_cie10_code',
+    ['identifier_system', 'hospital_code', 'service_code', 'service_label', 'pathology_code', 'pathology_cie10_code', 'patient_name',
       'pathology_label', 'professional_ref', 'professional_display'].forEach(function (field) {
       if (own(context, field) && context[field] !== undefined) event[field] = context[field];
     });

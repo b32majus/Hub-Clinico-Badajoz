@@ -1203,6 +1203,8 @@
         var servicioSlug = slugifyService(servicioRaw);
         var candidate = {
             nombre: mapping.nombre ? String(row[mapping.nombre] || '').trim() || ('Paciente importado ' + cip) : ('Paciente importado ' + cip),
+            /* #1119: solo el nombre importado de verdad; el relleno visible se queda en `nombre`. */
+            nombreReal: mapping.nombre ? String(row[mapping.nombre] || '').trim() : '',
             cip: cip,
             edad: '',
             sexo: '',
@@ -1501,7 +1503,10 @@
         var orderedMergeKeys = [];
 
         Object.keys(patients).forEach(function (cip) {
-            var base = mergePatientRecord({}, Object.assign({ importSource: 'demo' }, patients[cip]));
+            var demo = Object.assign({ importSource: 'demo' }, patients[cip]);
+            /* #1119: el nombre sintético del paciente de demostración es su nombre real. */
+            if (typeof demo.nombreReal === 'undefined' && typeof demo.nombre === 'string') demo.nombreReal = demo.nombre;
+            var base = mergePatientRecord({}, demo);
             mergedByCip[cip] = base;
             ordered.push(base);
             orderedMergeKeys.push(cip);

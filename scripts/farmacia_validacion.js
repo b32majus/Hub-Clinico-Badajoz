@@ -2368,6 +2368,11 @@
         var pathologyCodes = window.FarmaciaExportBoundary && typeof window.FarmaciaExportBoundary.pathologyCodes === "function"
             ? window.FarmaciaExportBoundary.pathologyCodes(visiblePatologiaForExport() || null, technicalContext)
             : null;
+        /* #1119: el nombre real sale del paciente actual con el CIP exportado;
+           sin frontera o sin nombre real queda null. */
+        var patientNameValue = window.FarmaciaExportBoundary && typeof window.FarmaciaExportBoundary.patientName === "function"
+            ? window.FarmaciaExportBoundary.patientName(currentPatient, visibleCipForExport() || "")
+            : null;
         var result = visibleElementValue("fhValEstado") || null;
         return {
             technical: technical,
@@ -2378,6 +2383,7 @@
                 pathologyCode: pathologyCodes ? pathologyCodes.pathologyCode : null,
                 pathologyCie10Code: pathologyCodes ? pathologyCodes.pathologyCie10Code : null,
                 pathologyLabel: visiblePatologiaForExport() || null,
+                patientName: patientNameValue,
                 professionalDisplay: visibleElementValue("fhValFarmaceutico") || null
             },
             request: {
