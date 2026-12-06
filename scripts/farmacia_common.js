@@ -2007,22 +2007,50 @@
         }, true);
     })();
 
+    /* #1115: sugerencias de la barra lateral. Solo `nombreReal`: `nombre`
+       puede ser el relleno «Paciente importado <CIP>» y no debe buscarse ni
+       mostrarse. Datos locales y síncronos; no se exporta. */
+    function listPatientsForSuggestions() {
+        return getAvailablePatients().filter(function (patient) {
+            return patient && patient.cip;
+        }).map(function (patient) {
+            return { id: patient.cip, nombre: patient.nombreReal || '' };
+        });
+    }
+
     function initSidebarSearch() {
         const input = qs('#patientSearch');
         if (!input) return;
-        input.addEventListener('keydown', event => {
-            if (event.key !== 'Enter') return;
-            const cip = input.value.trim();
-            if (cip) {
-                try { sessionStorage.setItem(PENDING_SEARCH_KEY, '1'); } catch (problem) { /* sin aviso: Inicio no abre la ficha */ }
-                goToPatient('farmacia_index.html', { cip: cip });
-            }
-        });
+        function openSidebarPatient(cip) {
+            if (!cip) return;
+            try { sessionStorage.setItem(PENDING_SEARCH_KEY, '1'); } catch (problem) { /* sin aviso: Inicio no abre la ficha */ }
+            goToPatient('farmacia_index.html', { cip: cip });
+        }
         const clearBtn = qs('#clearPatientSearch');
         if (clearBtn) {
             input.addEventListener('input', () => clearBtn.classList.toggle('hidden', !input.value));
             clearBtn.addEventListener('click', () => { input.value = ''; clearBtn.classList.add('hidden'); input.focus(); });
         }
+        /* #1115: un solo buscador en toda la app (misma pieza que Reuma). La
+           pieza va primero: si consume el Enter de una sugerencia activa, el
+           Enter escrito a mano no navega dos veces. Sin pieza no pasa nada. */
+        const buscador = window.NexusBuscadorPacientes;
+        if (buscador && typeof buscador.conectarCampo === 'function') {
+            const controlador = buscador.conectarCampo(input, {
+                obtenerPacientes: listPatientsForSuggestions,
+                id: patient => patient.id,
+                nombre: patient => patient.nombre,
+                alElegir: patient => openSidebarPatient(String(patient.id || '').trim())
+            });
+            document.addEventListener('farmacia:data-imported', () => controlador.refrescar());
+            /* Al cambiar el texto se cierra la lista: una sugerencia de la
+               consulta anterior no debe poder elegirse. */
+            input.addEventListener('input', () => controlador.cerrar());
+        }
+        input.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' || event.defaultPrevented) return;
+            openSidebarPatient(input.value.trim());
+        });
     }
 
     function initContextSummary() {
