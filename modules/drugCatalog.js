@@ -1,7 +1,9 @@
 /**
  * drugCatalog.js — read-only search seam over the published pharmacological
- * catalogue already versioned in the repository
- * (`data/catalogos/farmacia/hub_catalogo_farmacologico_cima.xlsx`).
+ * catalogue already versioned in the repository. Las filas del catálogo las
+ * entrega el único lector (`modules/catalogoFarmacos.js`,
+ * window.NexusCatalogoFarmacos): primero el JSON ligero y, solo si falla, el
+ * Excel completo. Este módulo solo identifica y busca.
  *
  * Scope (TRAIN-NEXUS-CLINICAL-SAFETY-REUMA-06 / tickets #444 + #447):
  *  - the catalogue may only identify/select a medicine name;
@@ -38,7 +40,11 @@
 
     HubTools.catalog = HubTools.catalog || {};
 
-    var CATALOG_PATH = 'data/catalogos/farmacia/hub_catalogo_farmacologico_cima.xlsx';
+    // Único lector del catálogo (#1058): se busca al usarlo, nunca al cargar
+    // este script.
+    function nucleoCatalogo() {
+        return typeof window !== 'undefined' && window.NexusCatalogoFarmacos ? window.NexusCatalogoFarmacos : null;
+    }
     var CIMA_SHEET = 'CATALOGO_CIMA';
     var LOCAL_SHEET = 'CATALOGO_LOCAL_ESPECIAL';
     var CATEGORIES_PATH = 'data/catalogos/reuma/reuma_medication_categories.v1.json';
@@ -177,20 +183,7 @@
         });
     }
 
-    function parseWorkbook(workbook) {
-        if (!workbook || !workbook.Sheets) {
-            throw new Error('drugCatalog: workbook inválido.');
-        }
-        if (typeof XLSX === 'undefined' || !XLSX.utils || typeof XLSX.utils.sheet_to_json !== 'function') {
-            throw new Error('drugCatalog: SheetJS (XLSX) no disponible.');
-        }
-        var cimaSheet = workbook.Sheets[CIMA_SHEET];
-        var localSheet = workbook.Sheets[LOCAL_SHEET];
-        if (!cimaSheet || !localSheet) {
-            throw new Error('drugCatalog: faltan las hojas ' + CIMA_SHEET + ' / ' + LOCAL_SHEET + '.');
-        }
-        var cimaRows = XLSX.utils.sheet_to_json(cimaSheet, { defval: '' });
-        var localRows = XLSX.utils.sheet_to_json(localSheet, { defval: '' });
+    function parseRows(cimaRows, localRows) {
         var next = [];
         cimaRows.forEach(function (row) {
             var entry = buildEntry(
@@ -214,6 +207,31 @@
         return { drugs: next, cima: cimaCount, local: next.length - cimaCount };
     }
 
+    function parseWorkbook(workbook) {
+        if (!workbook || !workbook.Sheets) {
+            throw new Error('drugCatalog: workbook inválido.');
+        }
+        var nucleo = nucleoCatalogo();
+        if (nucleo) {
+            var filas = nucleo.filasDesdeLibro(workbook);
+            return parseRows(filas.cima, filas.local);
+        }
+        // Sin el núcleo (oráculos que evalúan este módulo solo, sin navegador)
+        // se mantiene la lectura local de las dos hojas con SheetJS.
+        if (typeof XLSX === 'undefined' || !XLSX.utils || typeof XLSX.utils.sheet_to_json !== 'function') {
+            throw new Error('drugCatalog: SheetJS (XLSX) no disponible.');
+        }
+        var cimaSheet = workbook.Sheets[CIMA_SHEET];
+        var localSheet = workbook.Sheets[LOCAL_SHEET];
+        if (!cimaSheet || !localSheet) {
+            throw new Error('drugCatalog: faltan las hojas ' + CIMA_SHEET + ' / ' + LOCAL_SHEET + '.');
+        }
+        return parseRows(
+            XLSX.utils.sheet_to_json(cimaSheet, { defval: '' }),
+            XLSX.utils.sheet_to_json(localSheet, { defval: '' })
+        );
+    }
+
     function emit() {
         if (typeof document !== 'undefined' && typeof document.dispatchEvent === 'function') {
             var detail = getState();
@@ -230,8 +248,8 @@
         emit();
     }
 
-    function loadFromWorkbook(workbook) {
-        var parsed = parseWorkbook(workbook);
+    // Aplica filas ya parseadas: el único punto que deja el catálogo cargado.
+    function applyParsed(parsed) {
         drugs = parsed.drugs;
         counts = { cima: parsed.cima, local: parsed.local };
         state = 'loaded';
@@ -239,6 +257,10 @@
         recomputeMembership();
         emit();
         return { total: drugs.length, cima: counts.cima, local: counts.local };
+    }
+
+    function loadFromWorkbook(workbook) {
+        return applyParsed(parseWorkbook(workbook));
     }
 
     function loadCategories(data) {
@@ -335,30 +357,6 @@
         return state === 'missing' || state === 'error';
     }
 
-    function ensureXLSX(callback, onError) {
-        if (typeof XLSX !== 'undefined') {
-            callback();
-            return;
-        }
-        if (typeof window !== 'undefined' && window.NexusExcel && typeof window.NexusExcel.cargar === 'function') {
-            window.NexusExcel.cargar().then(function () { callback(); }, function (err) {
-                if (typeof onError === 'function') onError(err && err.message ? err.message : 'No se pudo cargar la librería de Excel.');
-            });
-            return;
-        }
-        if (typeof document === 'undefined') {
-            if (onError) onError('SheetJS no disponible.');
-            return;
-        }
-        var script = document.createElement('script');
-        script.src = 'vendor/sheetjs/xlsx.full.min.js';
-        script.onload = callback;
-        script.onerror = function () {
-            if (onError) onError('No se pudo cargar SheetJS.');
-        };
-        document.head.appendChild(script);
-    }
-
     // Carga perezosa (#956, decisión de Sil 25-11): NADA se descarga al
     // entrar en una pantalla. `ensureLoaded()` pide el Excel una sola vez por
     // página y devuelve una promesa que SIEMPRE se resuelve (nunca rechaza)
@@ -391,30 +389,21 @@
 
     function startLoad() {
         setState('loading', 'Catálogo farmacológico: cargando…');
-        ensureXLSX(function () {
-            if (typeof fetch !== 'function') {
-                fail('missing', 'Catálogo farmacológico no disponible.');
-                return;
-            }
-            fetch(CATALOG_PATH)
-                .then(function (response) {
-                    if (!response.ok) throw new Error('HTTP ' + response.status);
-                    return response.arrayBuffer();
-                })
-                .then(function (buffer) {
-                    try {
-                        var workbook = XLSX.read(new Uint8Array(buffer), { type: 'array' });
-                        loadFromWorkbook(workbook);
-                    } catch (error) {
-                        fail('missing', 'Catálogo farmacológico no disponible.');
-                    }
-                })
-                .catch(function () {
-                    fail('missing', 'Catálogo farmacológico no disponible.');
-                });
-        }, function () {
+        var nucleo = nucleoCatalogo();
+        if (!nucleo || typeof nucleo.cargarFilas !== 'function') {
             fail('error', 'Catálogo farmacológico no disponible.');
-        });
+            autoLoadCategories();
+            return;
+        }
+        try {
+            nucleo.cargarFilas().then(function (filas) {
+                applyParsed(parseRows(filas.cima, filas.local));
+            }).catch(function () {
+                fail('missing', 'Catálogo farmacológico no disponible.');
+            });
+        } catch (error) {
+            fail('error', 'Catálogo farmacológico no disponible.');
+        }
         autoLoadCategories();
     }
 
@@ -443,7 +432,10 @@
     }
 
     HubTools.catalog = {
-        CATALOG_PATH: CATALOG_PATH,
+        get CATALOG_PATH() {
+            var nucleo = nucleoCatalogo();
+            return nucleo && nucleo.RUTA_JSON ? nucleo.RUTA_JSON : '';
+        },
         CATEGORIES_PATH: CATEGORIES_PATH,
         EXPECTED_CATEGORIES: EXPECTED_CATEGORIES,
         MIN_QUERY: MIN_QUERY,
@@ -462,7 +454,7 @@
         ensureLoaded: ensureLoaded
     };
 
-    // Sin arranque automático (#956): el Excel se lee solo cuando alguien
+    // Sin arranque automático (#956): el catálogo se lee solo cuando alguien
     // llama a `ensureLoaded()` (hoy, el respaldo de `HubTools.cimaSearch`
     // cuando la AEMPS no responde).
 })();

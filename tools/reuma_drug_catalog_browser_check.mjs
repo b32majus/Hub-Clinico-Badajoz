@@ -406,6 +406,8 @@ async function runSuite(browser, label, pagePath, cfg) {
 async function runUnavailableSuite(browser) {
     console.log('\n=== catálogo no disponible (primera_visita.html) ===');
     const context = await passSupportedGate(browser);
+    // #1058: Reuma lee primero el JSON; sin él, el Excel (aquí, roto).
+    await context.route('**/hub_catalogo_farmacologico_cima.json', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
     await context.route('**/hub_catalogo_farmacologico_cima.xlsx', (route) => {
         route.fulfill({
             status: 200,
