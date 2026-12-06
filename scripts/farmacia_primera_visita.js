@@ -1594,6 +1594,18 @@
         var pathologyCodes = window.FarmaciaExportBoundary && typeof window.FarmaciaExportBoundary.pathologyCodes === 'function'
             ? window.FarmaciaExportBoundary.pathologyCodes(visiblePathologyLabel, {})
             : null;
+        /* #1119: el nombre real sale del paciente leído por el CIP que se
+           exporta; sin frontera o sin nombre real queda null. */
+        var exportedCip = explicitV2Value(fv('fhPvCip'));
+        var exportedRead = F && typeof F.readPatientByCipSync === 'function' ? F.readPatientByCipSync(exportedCip) : null;
+        var exportedPatient = exportedRead && exportedRead.status === 'loaded' ? exportedRead.patient : null;
+        if (!exportedPatient) {
+            var exportedContext = getCurrentContext();
+            exportedPatient = exportedContext && exportedContext.patient ? exportedContext.patient : null;
+        }
+        var patientNameValue = window.FarmaciaExportBoundary && typeof window.FarmaciaExportBoundary.patientName === 'function'
+            ? window.FarmaciaExportBoundary.patientName(exportedPatient, exportedCip)
+            : null;
         return {
             technical: technical,
             context: {
@@ -1603,6 +1615,7 @@
                 pathologyCode: pathologyCodes ? pathologyCodes.pathologyCode : null,
                 pathologyCie10Code: pathologyCodes ? pathologyCodes.pathologyCie10Code : null,
                 pathologyLabel: visiblePathologyLabel,
+                patientName: patientNameValue,
                 professionalDisplay: explicitV2Value(document.getElementById('currentProfessional') && document.getElementById('currentProfessional').textContent)
             },
             visit: {

@@ -15,7 +15,7 @@ buildRowId            stableStringify      serializeRowToTsv
 serializeRowsToTsv    parseTsvRow          parseTsvRows
 ```
 
-The event and row versions are independently fixed to `2.0.0-draft.1`. `ROW_COLUMNS` is the ordered 153-column candidate: the 152 WO1 columns plus `pathology_cie10_code` (issue #1033) immediately behind `pathology_code`. `FIELD_DEFINITIONS`, the row schema properties, and `x-column-order` have the same names and order.
+The event and row versions are independently fixed to `2.0.0-draft.1`. `ROW_COLUMNS` is the ordered 154-column candidate: the 153 columns plus `patient_name` (issue #1119) as the last appendix, behind `causality_assessments_json`. `FIELD_DEFINITIONS`, the row schema properties, and `x-column-order` have the same names and order.
 
 ## Event and projection model
 
@@ -64,7 +64,7 @@ This encoding distinguishes and recovers:
 - nested arrays and objects, with object keys sorted deterministically;
 - 1:N related treatments, PROMs, adherence answers, suspects, and causality assessments.
 
-`parseTsvRow` requires exactly 153 cells, maps empty cells to `null` and uppercase boolean tokens to booleans, then validates the reconstructed typed row. `parseTsvRows` additionally validates row-set consistency. Browser and Excel-runtime QA are N/A for this unwired core.
+`parseTsvRow` requires exactly 154 cells, maps empty cells to `null` and uppercase boolean tokens to booleans, then validates the reconstructed typed row. `parseTsvRows` additionally validates row-set consistency. Browser and Excel-runtime QA are N/A for this unwired core.
 
 ## Event and bridge ownership
 

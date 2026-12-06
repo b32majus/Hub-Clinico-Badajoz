@@ -122,17 +122,18 @@ async function copyAndAssertExact({ button, status, expectedRows, expectedLineId
   assert.equal(clipboard, capture.expectedTsv, 'clipboard contains projection.tsv verbatim');
   const physicalRows = clipboard.split('\n');
   assert.equal(physicalRows.length, expectedRows, 'TSV has the expected physical row count without a trailing LF');
-  physicalRows.forEach(row => assert.equal(row.split('\t').length, 153, 'every TSV row has exactly 153 cells'));
+  physicalRows.forEach(row => assert.equal(row.split('\t').length, 154, 'every TSV row has exactly 154 cells'));
   const parsed = await page.evaluate(tsv => {
     const rows = window.FarmaciaExportV2Core.parseTsvRows(tsv);
     return {
       lineIds: rows.map(row => row.line_id),
+      names: rows.map(row => row.patient_name),
       identities: rows.map(row => ({ eventId: row.event_id, sourceEventId: row.source_event_id, rowId: row.row_id, lineId: row.line_id }))
     };
   }, clipboard);
   assert.deepEqual(parsed.lineIds, expectedLineIds);
   assert.notEqual(physicalRows[0], await page.evaluate(() => window.FarmaciaExportV2Core.ROW_COLUMNS.join('\t')), 'TSV has no header');
-  return { clipboard, identities: parsed.identities };
+  return { clipboard, identities: parsed.identities, names: parsed.names };
 }
 
 async function repeatAndAssertStable(options, first) {
@@ -156,6 +157,8 @@ try {
   const validationFirst = await copyAndAssertExact({
     button: '#fhValExportV2Btn', status: '#fhValExportV2Status', expectedRows: 1, expectedLineIds: [null], doubleClick: true
   });
+  // #1119: el nombre real del paciente viaja en patient_name (demo FH-001 = su nombre sintético).
+  assert.deepEqual(validationFirst.names, ['Paciente Demo FH-001'], 'Validación guarda el nombre del paciente');
   await repeatAndAssertStable({ button: '#fhValExportV2Btn', status: '#fhValExportV2Status', expectedRows: 1, expectedLineIds: [null] }, validationFirst);
   assert.deepEqual(await disabledStates(validationV1), validationV1Before, 'Validation v1 controls are unaffected by v2 copies');
 
@@ -170,6 +173,7 @@ try {
   const firstVisitFirst = await copyAndAssertExact({
     button: '#fhPvExportV2Btn', status: '#fhPvExportV2Status', expectedRows: 1, expectedLineIds: ['BIO-FH-001-L1'], doubleClick: true
   });
+  assert.deepEqual(firstVisitFirst.names, ['Paciente Demo FH-001'], 'Primera visita guarda el nombre del paciente');
   await repeatAndAssertStable({ button: '#fhPvExportV2Btn', status: '#fhPvExportV2Status', expectedRows: 1, expectedLineIds: ['BIO-FH-001-L1'] }, firstVisitFirst);
   assert.deepEqual(await disabledStates(firstVisitV1), firstVisitV1Before, 'First Visit v1 controls are unaffected by v2 copies');
   await page.evaluate(() => {

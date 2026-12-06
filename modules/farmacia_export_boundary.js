@@ -32,6 +32,11 @@
  * propia) manda campo a campo; si no, se leen de la tabla fija
  * `FarmaciaCodigosPatologia` con la patología visible. Sin tabla, sin patología
  * o fuera de la tabla -> null; nunca se infiere ni se inventa un código.
+ *
+ * Contrato de `patientName(patient, cip)`: devuelve el nombre real del paciente
+ * (recortado) solo cuando es del mismo CIP que se exporta; si no consta o es
+ * otro paciente -> null. Nunca usa `nombre`, que puede ser el relleno visible
+ * «Paciente importado <CIP>»; ausente no se rellena ni se inventa (#1119).
  */
 (function () {
     'use strict';
@@ -137,6 +142,17 @@
         return codes;
     }
 
+    /* #1119: nombre real del paciente para el export. Solo se guarda un nombre
+       que llegó de verdad (`nombreReal`) y del mismo CIP que se exporta; el
+       relleno visible (`nombre`) nunca cruza la frontera ni se infiere. */
+    function patientName(patient, cip) {
+        if (!patient || typeof patient !== 'object' || Array.isArray(patient)) return null;
+        if (typeof cip !== 'string' || !cip.trim()) return null;
+        if (String(patient.cip).trim().toUpperCase() !== cip.trim().toUpperCase()) return null;
+        var real = typeof patient.nombreReal === 'string' ? patient.nombreReal.trim() : '';
+        return real ? real : null;
+    }
+
     function deliverManualCopy(result) {
         if (!result || result.ok !== true) {
             return boundaryError('NOT_DELIVERABLE', 'Frontera export Farmacia: solo se entrega una fila construida con éxito.');
@@ -155,6 +171,7 @@
         columns: columns,
         buildRow: buildRow,
         pathologyCodes: pathologyCodes,
+        patientName: patientName,
         deliverManualCopy: deliverManualCopy
     });
 })();

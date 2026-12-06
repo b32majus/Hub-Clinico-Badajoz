@@ -5235,7 +5235,7 @@
     var FOLLOWUP_V2_TECHNICAL_CONTEXT_FIELDS = [
         'eventId', 'sourceEventId', 'visitId', 'patientId', 'occurredAt', 'recordedAt', 'demoFlag', 'eventStatus',
         'hospitalCode', 'professionalRef', 'identifierSystem', 'serviceCode', 'serviceLabel', 'pathologyCode',
-        'pathologyCie10Code', 'pathologyLabel', 'professionalDisplay', 'identifierValue', 'visitDate', 'activeLines'
+        'pathologyCie10Code', 'pathologyLabel', 'professionalDisplay', 'identifierValue', 'visitDate', 'activeLines', 'patientName'
     ];
 
     function FollowupV2BridgeError(code, message, details) {
@@ -5301,6 +5301,21 @@
         });
     }
 
+    /* #1119: paciente de la pantalla para el nombre real; primero el del
+       runtime, que puede traerlo del libro, y si no el de la sesión. */
+    function followupNamePatient() {
+        var patient = currentSegPatient;
+        var runtime = window.FarmaciaPatientFlowRuntime;
+        try {
+            if (runtime && typeof runtime.getCurrentPatient === 'function') {
+                patient = runtime.getCurrentPatient() || patient;
+            }
+        } catch (error) {
+            patient = currentSegPatient;
+        }
+        return patient || null;
+    }
+
     function buildFollowupV2Input(technicalContext) {
         guardFollowupV2TechnicalContext(technicalContext);
         var technical = {};
@@ -5316,6 +5331,11 @@
         var pathologyCodes = window.FarmaciaExportBoundary && typeof window.FarmaciaExportBoundary.pathologyCodes === 'function'
             ? window.FarmaciaExportBoundary.pathologyCodes(followupV2NullableString(technicalContext.pathologyLabel), technicalContext)
             : null;
+        /* #1119: nombre real del paciente con el CIP técnico; sin frontera o
+           sin nombre real queda null. */
+        var patientNameValue = window.FarmaciaExportBoundary && typeof window.FarmaciaExportBoundary.patientName === 'function'
+            ? window.FarmaciaExportBoundary.patientName(followupNamePatient(), technicalContext.identifierValue)
+            : null;
         return {
             technical: technical,
             context: {
@@ -5325,6 +5345,7 @@
                 pathologyCode: pathologyCodes ? followupV2NullableString(pathologyCodes.pathologyCode) : null,
                 pathologyCie10Code: pathologyCodes ? followupV2NullableString(pathologyCodes.pathologyCie10Code) : null,
                 pathologyLabel: followupV2NullableString(technicalContext.pathologyLabel),
+                patientName: followupV2NullableString(patientNameValue),
                 professionalDisplay: followupV2NullableString(technicalContext.professionalDisplay)
             },
             visit: { visitDate: technicalContext.visitDate },
@@ -5410,6 +5431,11 @@
         var professionalEl = byId('currentProfessional');
         var professional = professionalEl ? cleanExportToken(professionalEl.textContent) : '';
         if (professional) context.professional_display = professional;
+        /* #1119: nombre real del paciente del acto (null si no consta); nunca
+           el relleno visible ni un nombre de otro CIP. */
+        context.patient_name = window.FarmaciaExportBoundary && typeof window.FarmaciaExportBoundary.patientName === 'function'
+            ? window.FarmaciaExportBoundary.patientName(followupNamePatient(), context.identifier_value || '')
+            : null;
         return context;
     }
 

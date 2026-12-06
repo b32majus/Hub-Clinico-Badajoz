@@ -81,9 +81,9 @@ assert.equal(rowSchema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(eventSchema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(rowSchema.additionalProperties, false);
 assert.equal(eventSchema.additionalProperties, false);
-assert.equal(core.ROW_COLUMNS.length, 153, 'candidate must have 153 columns (#1033: pathology_cie10_code)');
+assert.equal(core.ROW_COLUMNS.length, 154, 'candidate must have 154 columns (#1119: patient_name)');
 assert.equal(core.ROW_COLUMNS.indexOf('pathology_cie10_code'), core.ROW_COLUMNS.indexOf('pathology_code') + 1, 'pathology_cie10_code va justo detrás de pathology_code');
-assert.equal(new Set(core.ROW_COLUMNS).size, 153, 'candidate columns must be unique');
+assert.equal(new Set(core.ROW_COLUMNS).size, 154, 'candidate columns must be unique');
 assert.deepEqual([...core.ROW_COLUMNS], rowSchema['x-column-order'], 'x-column-order parity');
 assert.deepEqual(Object.keys(rowSchema.properties), [...core.ROW_COLUMNS], 'schema property order parity');
 assert.deepEqual([...core.FIELD_DEFINITIONS].map((item) => item.name), [...core.ROW_COLUMNS], 'FIELD_DEFINITIONS parity');
@@ -214,7 +214,7 @@ const transportRow = core.createRow({ ...projected[0][0], ...transportStrings })
 const transportTsv = core.serializeRowToTsv(transportRow);
 assert.equal(transportTsv.split('\n').length, 1, 'transport row has one physical line');
 const transportCells = transportTsv.split('\t');
-assert.equal(transportCells.length, 153, 'escaped text introduces no physical TSV delimiters');
+assert.equal(transportCells.length, 154, 'escaped text introduces no physical TSV delimiters');
 for (const [field, value] of Object.entries(transportStrings)) {
   const cell = transportCells[core.ROW_COLUMNS.indexOf(field)];
   if (typeof value === 'string') {

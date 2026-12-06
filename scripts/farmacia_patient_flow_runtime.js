@@ -319,10 +319,24 @@
             }
         }
 
+        // #1119: el nombre guardado en el libro vuelve al paciente; manda el
+        // último `patient_name` no vacío de los eventos, en su orden.
+        var declaredName = '';
+        (explicit.events || []).forEach(function (event) {
+            var eventRows = event && Array.isArray(event.rows) ? event.rows : [];
+            eventRows.forEach(function (row) {
+                var value = row && row.canonical_row ? row.canonical_row.patient_name : null;
+                if (typeof value !== 'string') return;
+                var name = value.trim();
+                if (name) declaredName = name;
+            });
+        });
+
         return {
             __farmaciaRawPatient: true,
             patient_id: projection.patient_id,
-            nombre: '',
+            nombre: declaredName,
+            nombreReal: declaredName,
             cip: identifier.identifier_value,
             edad: '',
             sexo: '',

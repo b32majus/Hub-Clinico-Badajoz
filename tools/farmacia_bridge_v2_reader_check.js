@@ -461,8 +461,8 @@ test('integration source keeps Bridge in runtime memory and makes rejection stat
 
 test('cache busters identify the repaired reader and common scripts', () => {
     const html = fs.readFileSync(path.join(ROOT, 'farmacia_index.html'), 'utf8');
-    assert(html.includes('scripts/farmacia_bridge_v2_reader.js?v=20261205-aviso-libro'));
-    assert(html.includes('scripts/farmacia_common.js?v=20261205-uno'));
+    assert(html.includes('scripts/farmacia_bridge_v2_reader.js?v=20261206-nombre'));
+    assert(html.includes('scripts/farmacia_common.js?v=20261206-nombre'));
     assert(!html.includes('scripts/farmacia_common.js?v=20260614-wo6-b'));
 });
 

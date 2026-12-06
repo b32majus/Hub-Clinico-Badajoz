@@ -56,9 +56,9 @@ const screen = global.HubTools.farmaciaEaScreenModel;
 const fixture = name => require(path.join(ROOT, 'data/demo/farmacia/export_v2', name));
 const clone = value => JSON.parse(JSON.stringify(value));
 
-assert.equal(v21.ROW_COLUMNS.length, 167);
-assert.deepEqual(v21.ROW_COLUMNS.slice(0, 153), v2.ROW_COLUMNS.slice(), 'prefijo V2 intacto');
-const EXTRA = v21.ROW_COLUMNS.slice(153);
+assert.equal(v21.ROW_COLUMNS.length, 168);
+assert.deepEqual(v21.ROW_COLUMNS.slice(0, 154), v2.ROW_COLUMNS.slice(), 'prefijo V2 intacto');
+const EXTRA = v21.ROW_COLUMNS.slice(154);
 
 // --- Filas sintéticas -------------------------------------------------------
 const PID = 'patient-mixed-001';
@@ -215,7 +215,7 @@ test('cabecera 166 solo con filas V2', () => {
 test('rechazos', () => {
     // Fila V2 con una columna nueva rellena.
     const dirty = validationRows().map(v2Cells);
-    dirty[0][153] = JSON.stringify(REF);
+    dirty[0][154] = JSON.stringify(REF);
     expectCode('BRIDGE_V2_ROW_EXTRA_COLUMNS', () => read(workbook(dirty)));
 
     // Versión de fila desconocida.
@@ -241,7 +241,7 @@ test('rechazos', () => {
 
     // Cabecera 166 en otro orden.
     const swapped = v21.ROW_COLUMNS.slice();
-    [swapped[152], swapped[153]] = [swapped[153], swapped[152]];
+    [swapped[153], swapped[154]] = [swapped[154], swapped[153]];
     expectCode('BRIDGE_HEADER_MISMATCH', () => read(workbook(mixedCells(), [], swapped)));
 
     // Cabecera 166 sin el core 166 cargado.

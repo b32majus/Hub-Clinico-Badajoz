@@ -120,7 +120,7 @@ test('0 EA no/no_consta con 0 líneas produce solo la fila de acto', () => {
     assert.equal(projection.rows[0].row_role, 'followup_act');
     assert.equal(projection.rows[0].ea_present, present);
     assert.equal(projection.tsv.split('\n').length, 1);
-    assert.equal(projection.tsv.split('\t').length, 167);
+    assert.equal(projection.tsv.split('\t').length, 168);
     assert.equal(core.validateRowSet(projection.rows).valid, true);
   }
 });
@@ -147,7 +147,7 @@ test('1 acto + 2 líneas + 3 EA con sospechosos propios y externo', () => {
   );
   assert.equal(core.validateRowSet(projection.rows).valid, true);
   assert.equal(projection.tsv.split('\n').length, projection.rows.length);
-  for (const count of cellCount(projection.tsv)) assert.equal(count, 167);
+  for (const count of cellCount(projection.tsv)) assert.equal(count, 168);
   assert.equal(
     JSON.stringify(core.parseTsvRows(projection.tsv).map((row) => row.row_id)),
     JSON.stringify(projection.rows.map((row) => row.row_id))
@@ -232,8 +232,8 @@ test('línea no activa, historia no representable y datos no soportados fallan c
 
 test('regresión C2a/V2: núcleo y contrato físico intactos', () => {
   assert.equal(core.VERSION, '2.1.0-draft.1');
-  assert.equal(core.ROW_COLUMNS.length, 167);
-  assert.equal(v2Core.ROW_COLUMNS.length, 153);
+  assert.equal(core.ROW_COLUMNS.length, 168);
+  assert.equal(v2Core.ROW_COLUMNS.length, 154);
   assert.equal(adapter.ADAPTER_VERSION, '1.0.0-draft.1');
 });
 
