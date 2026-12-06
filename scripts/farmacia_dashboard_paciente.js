@@ -943,6 +943,35 @@
             patient.biologicos = patient.biologicos || [];
             patient.visitas_fh = patient.visitas_fh || [];
             // No se muta patient.proms: se conserva la forma original (array/string/null).
+            // Ficha demo sin dataset longitudinal ni visitas: los índices de la
+            // SOLICITUD se muestran marcados como tales. No se inventan visitas
+            // ni se clasifica la gravedad; ausente no es 0.
+            if (!patient.__farmaciaRawPatient && patient.actividad_clinica.length === 0) {
+                var fechaSolicitud = patient.fechaSolicitud || '';
+                var fechaTexto = '';
+                if (/^\d{4}-\d{2}-\d{2}$/.test(fechaSolicitud)) {
+                    var fechaPartes = fechaSolicitud.split('-');
+                    fechaTexto = ' (' + fechaPartes[2] + '-' + fechaPartes[1] + '-' + fechaPartes[0] + ')';
+                }
+                if (patient.ihs4 !== null && patient.ihs4 !== undefined && patient.ihs4 !== '') {
+                    patient.actividad_clinica.push({
+                        tipo_indice: 'IHS4',
+                        valor: String(patient.ihs4),
+                        fecha: fechaSolicitud,
+                        interpretacion: 'Dato de la solicitud' + fechaTexto,
+                        fuente: 'solicitud'
+                    });
+                }
+                if (patient.hurley !== null && patient.hurley !== undefined && String(patient.hurley).trim() !== '') {
+                    patient.actividad_clinica.push({
+                        tipo_indice: 'Hurley',
+                        valor: String(patient.hurley).trim().replace(/^Hurley\s+/i, ''),
+                        fecha: fechaSolicitud,
+                        interpretacion: 'Dato de la solicitud' + fechaTexto,
+                        fuente: 'solicitud'
+                    });
+                }
+            }
         }
 
         renderClinicalActivity(patient);
@@ -1820,13 +1849,19 @@
             var axisLegend = document.createElement('div');
             axisLegend.className = 'longitudinal-axis-legend';
 
+            // Si la variable clínica y el PROM comparten nombre (p. ej. HAQ),
+            // la leyenda distingue la fuente para no repetir el mismo texto.
+            var sameScaleName = hasClinical && hasProm && clinicalType === promType;
+
             if (hasClinical) {
                 var clinItem = document.createElement('span');
                 clinItem.className = 'longitudinal-axis-legend__item';
                 var clinSwatch = document.createElement('span');
                 clinSwatch.className = 'longitudinal-axis-legend__swatch longitudinal-axis-legend__swatch--clinical';
                 clinItem.appendChild(clinSwatch);
-                clinItem.appendChild(document.createTextNode(clinicalType + ' (eje izq. 0-' + clinicalMax + ')'));
+                clinItem.appendChild(document.createTextNode(sameScaleName
+                    ? clinicalType + ' \u00B7 actividad cl\u00EDnica (eje izq. 0-' + clinicalMax + ')'
+                    : clinicalType + ' (eje izq. 0-' + clinicalMax + ')'));
                 axisLegend.appendChild(clinItem);
             }
 
@@ -1836,7 +1871,9 @@
                 var promSwatch = document.createElement('span');
                 promSwatch.className = 'longitudinal-axis-legend__swatch longitudinal-axis-legend__swatch--prom';
                 promItem.appendChild(promSwatch);
-                promItem.appendChild(document.createTextNode(promType + ' (eje der. 0-' + promMax + ')'));
+                promItem.appendChild(document.createTextNode(sameScaleName
+                    ? promType + ' \u00B7 PROM (eje der. 0-' + promMax + ')'
+                    : promType + ' (eje der. 0-' + promMax + ')'));
                 axisLegend.appendChild(promItem);
             }
 

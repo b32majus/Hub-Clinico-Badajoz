@@ -455,7 +455,11 @@
         if (origen === "derma" || origen === "reuma" || origen === "digestivo") return origen;
         if (origen === "excel_enfermeria") return "reuma";
         if (origen === "manual_farmacia") return byId("fhServicioManual") ? byId("fhServicioManual").value || "" : "";
-        if (origen === "demo_formacion") return "derma";
+        if (origen === "demo_formacion") {
+            // El paciente demo trae su servicio: FH-004 abre Reuma, no Dermatología.
+            // Sin paciente resoluble se conserva el comportamiento previo ("derma").
+            return mapServiceToken(currentPatient && (currentPatient.servicioSlug || currentPatient.servicio)) || "derma";
+        }
         return "derma";
     }
 
