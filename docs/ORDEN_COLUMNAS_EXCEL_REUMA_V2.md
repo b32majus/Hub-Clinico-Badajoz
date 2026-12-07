@@ -24,8 +24,9 @@ El orden final es:
 10. Columnas `581-592`: `Fecha_Nacimiento`, `BASFI_P1`..`BASFI_P10`, `BASFI_Result` (#1074 y #1075, 05-12-2026). Seccion 3.9.
 11. Columnas `593-594`: `Colesterol_Total` y `Trigliceridos` (#1064, 05-12-2026). Seccion 3.10.
 12. Columnas `595-618`: `<Grupo>_Via_1..3` de los seis grupos del plan y del cambio y la induccion de los biologicos (#1069, 06-12-2026). Seccion 3.11.
+13. Columna `619`: `Codigo_Consulta`, codigo de la consulta monografica del centro (#1063, 07-12-2026). Seccion 3.12.
 
-Total final vigente: `618` columnas por hoja clinica.
+Total final vigente: `619` columnas por hoja clinica.
 
 ## 2. Columnas 1-321: bloque historico
 
@@ -501,6 +502,17 @@ La via de cada linea del plan y del cambio va en su propio bloque, con los mismo
 - 613-618 (induccion): `SI`, `NO` o vacio, solo en los biologicos del plan y del cambio. Vacio = no consta y NUNCA se interpreta como `NO`; se consigna a mano, no se propone.
 - La pauta y la induccion nunca se proponen desde la presentacion; los tratamientos previos y de psoriasis no llevan via ni induccion y no cambian.
 - El Excel pasa de 594 a 618 columnas; las 24 van al final.
+
+### 3.12 Codigo de la consulta monografica (#1063)
+
+| Posicion | Columna |
+|---:|---|
+| 619 | `Codigo_Consulta` |
+
+- Lo da la casilla «Consulta monografica (<codigo>)» bajo el diagnostico primario (Primera visita y Seguimiento). Solo aparece si el centro tiene codigo en `modules/centroConfig.js` (Candelaria: `X-REU-SPA`; Extremadura: ninguno, la casilla no aparece) y el diagnostico es EspA o APs.
+- Se marca sola al entrar en EspA/APs y el profesional puede desmarcarla (consulta general).
+- EspA/APs: el codigo si esta marcada; vacio si no (o sin codigo de centro). Nunca `NO`. AR, LES y Sjogren: `NA`.
+- No sale en la nota TXT. El Excel pasa de 618 a 619 columnas.
 
 ## #1062 tramo 2c — datos de los formularios que no llegaban (04-12-2026)
 
