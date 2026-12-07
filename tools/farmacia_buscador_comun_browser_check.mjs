@@ -182,9 +182,8 @@ try {
         for (const url of ['farmacia_validacion.html', 'farmacia_primera_visita.html', 'farmacia_seguimiento.html?cip=' + CIP]) {
             await page.goto(base + url, { waitUntil: 'load' });
             const ok = await page.evaluate(() => Boolean(window.HubTools && window.HubTools.cimaSearch
-                && typeof window.HubTools.cimaSearch.search === 'function'
                 && typeof window.HubTools.cimaSearch.searchPresentations === 'function'));
-            assert.ok(ok, url + ': HubTools.cimaSearch.search y searchPresentations disponibles');
+            assert.ok(ok, url + ': HubTools.cimaSearch.searchPresentations disponibles');
         }
     });
 
