@@ -1,6 +1,6 @@
 # Contrato de Datos Reuma v2
 
-> Revisión 2026-05-04, AUDIT-FIX-2. Contrato vigente Reuma v2: 5 hojas clínicas con 534 columnas cada una (497 + 36 de pauta, #919, 12-11-2026, + 1 recuento MDA, #942, 14-11-2026). El bloque prebiológico/vacunación va embebido por visita. La Solicitud FH es una salida derivada de texto y no se persiste como hoja ni columna.
+> Revisión 2026-05-04, AUDIT-FIX-2. Contrato vigente Reuma v2: 5 hojas clínicas con 618 columnas cada una (497 + 36 de pauta, #919, + 1 recuento MDA, #942, + 2 de lípidos, #1064, + 24 de vía e inducción, #1069; el detalle de cada ampliación está en los puntos 37-43). El bloque prebiológico/vacunación va embebido por visita. La Solicitud FH es una salida derivada de texto y no se persiste como hoja ni columna.
 
 ---
 
@@ -22,7 +22,7 @@ No existen hojas clínicas obligatorias separadas para `Prebiologico`, `Solicitu
 
 ## 2. Columnas comunes a todas las hojas clínicas
 
-Todas las hojas de patología (ESPA, APS, AR, LES, SJOGREN) tienen **534 columnas**. Las primeras 321 columnas preservan el contrato histórico; las columnas v2 añaden bloque prebiológico/vacunación, LES, Sjögren y APs/DAPSA sin crear hojas clínicas adicionales.
+Todas las hojas de patología (ESPA, APS, AR, LES, SJOGREN) tienen **618 columnas** (las primeras 534 son las de #942; las 84 siguientes se detallan en los puntos 42 y 43). Las primeras 321 columnas preservan el contrato histórico; las columnas v2 añaden bloque prebiológico/vacunación, LES, Sjögren y APs/DAPSA sin crear hojas clínicas adicionales.
 
 El identificador visible canónico es `CIP`, pero el contrato Excel histórico conserva `ID_Paciente` como cabecera física compatible. El loader normaliza ambos.
 

@@ -111,7 +111,9 @@ npx --yes --package=playwright node tools/nexus_datos_navegador_browser_check.mj
 - Cerrar la pestaña borra el borrador; no es un guardado clínico.
 - Si el check de datos falla, no lo ajustes para que pase: primero averigua qué
   código escribió el dato y dónde.
-- En este HEAD no hay fila de #1037 en `docs/DECISIONES.md`; la auditoría consta
-  en la cabecera del check. Pendiente de confirmar si hubo conclusión escrita.
+- La conclusión de #1037 (05-12) está en la PR #1088, no en `docs/DECISIONES.md`:
+  ningún dato de paciente en `localStorage`, IndexedDB ni Cache Storage (solo
+  `hubSelectedProfessional`, que no es de paciente); el paciente vive en
+  `sessionStorage` mientras la pestaña está abierta y una pestaña nueva no lo ve.
 
 Siguiente: `07-decisiones.md`.
