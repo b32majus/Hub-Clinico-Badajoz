@@ -1,31 +1,24 @@
 /**
- * cimaSearch.js — live drug search against the AEMPS CIMA REST API for the
- * Reuma medication fields, with the published catalogue as fallback.
+ * cimaSearch.js — live drug search against the AEMPS CIMA REST API, shared by
+ * Farmacia and Reuma. The published catalogue is NOT searched here: whoever
+ * calls decides the fallback (see `modules/buscadorFarmacos.js`).
  *
  * Decision (Sil, 12-11):
  *  - searches live against the CIMA REST API by commercial name (`nombre`)
  *    AND active ingredient (`practiv1`), in parallel, deduplicated by
  *    registration number (`nregistro`);
- *  - if the AEMPS does not answer (network error, abort/timeout, non-2xx or
- *    invalid JSON), falls back to the published catalogue
- *    (`HubTools.catalog`, unscoped single-argument search) and the UI reports
- *    it; an EMPTY valid AEMPS response does NOT fall back to the catalogue;
  *  - no category filter: any medicine can be offered in any field;
  *  - to the AEMPS goes ONLY the searched text (no patient, clinical or
  *    session data, no extra parameters or headers); results carry identity
  *    only: the medicine name is stored, never dose, route, schedule,
  *    presentation or any other therapeutic data.
  *
- * `search(query)` resolves `{ source, results }` and NEVER rejects:
- *   source is 'aemps' | 'local' | 'none', results are `[{ id, name }]`.
- *
- * `searchPresentations(query)` (decisión de Sil 12-11, tramo 3) es SOLO para
- * Farmacia: mismo flujo que `search` (dos peticiones en paralelo con
- * `&pagesize=15`, timeout, dedupe, máx. 15, nunca rechaza) pero cada fila es
- * `{ id, name, nregistro, dosis, via }`, con la vía solo si la AEMPS da
- * exactamente UNA. SIN respaldo de catálogo: si la AEMPS no responde resuelve
- * `{ source: 'none', results: [] }` y el respaldo lo pone Farmacia (catálogo
- * entero + aviso en pantalla); una respuesta válida (aunque vacía) es
+ * `searchPresentations(query)` resolves `{ source, results }` and NEVER
+ * rejects: dos peticiones en paralelo con `&pagesize=15`, timeout, dedupe,
+ * máx. 15; cada fila es `{ id, name, nregistro, dosis, via }`, con la vía solo
+ * si la AEMPS da exactamente UNA. SIN respaldo de catálogo: si la AEMPS no
+ * responde resuelve `{ source: 'none', results: [] }` y el respaldo lo pone
+ * quien llama; una respuesta válida (aunque vacía) es
  * `{ source: 'aemps', results }`.
  *
  * `combinarCatalogoPrimero(catalogo, aemps, opciones)` (#1031) es pura:
@@ -176,70 +169,9 @@
     }
 
     /**
-     * Local fallback when BOTH AEMPS requests failed. Lazy (#956 carga):
-     * nothing is downloaded on page load; the published catalogue is fetched
-     * ONLY here, once per page, through `HubTools.catalog.ensureLoaded()`.
-     * Returns a promise resolving `{ source: 'local', results }` when the
-     * catalogue ends up loaded (its unscoped `search(query)` form, one
-     * argument, is the sanctioned fallback path) or `{ source: 'none',
-     * results: [] }` otherwise. Any error degrades to 'none'; the promise
-     * never rejects.
-     */
-    function localFallback(q) {
-        var catalog = HubTools.catalog;
-        if (!catalog || typeof catalog.ensureLoaded !== 'function') {
-            return Promise.resolve({ source: 'none', results: [] });
-        }
-        try {
-            return Promise.resolve(catalog.ensureLoaded()).then(function () {
-                if (typeof catalog.isLoaded === 'function' && catalog.isLoaded()) {
-                    return { source: 'local', results: catalog.search(q) };
-                }
-                return { source: 'none', results: [] };
-            }).catch(function () {
-                return { source: 'none', results: [] };
-            });
-        } catch (error) {
-            return Promise.resolve({ source: 'none', results: [] });
-        }
-    }
-
-    /**
-     * Live search. Short queries resolve immediately without network.
-     * Otherwise two parallel AEMPS requests are issued; at least one usable
-     * response answers with source 'aemps' (even with zero rows, without
-     * falling back). Every error path ends in the local fallback, and the
-     * returned promise never rejects.
-     */
-    function search(query) {
-        var q = String(query === undefined || query === null ? '' : query).trim();
-        if (q.length < MIN_QUERY) {
-            return Promise.resolve({ source: 'aemps', results: [] });
-        }
-        var nombreUrl = ENDPOINT + '?nombre=' + encodeURIComponent(q) + '&pagesize=' + MAX_RESULTS;
-        var practivUrl = ENDPOINT + '?practiv1=' + encodeURIComponent(q) + '&pagesize=' + MAX_RESULTS;
-        return Promise.all([requestOnce(nombreUrl), requestOnce(practivUrl)])
-            .then(function (outcomes) {
-                if (outcomes[0].valid || outcomes[1].valid) {
-                    marcarEstado('directo');
-                    return {
-                        source: 'aemps',
-                        results: unionRows(outcomes[0].rows || [], outcomes[1].rows || [])
-                    };
-                }
-                marcarEstado('respaldo');
-                return localFallback(q);
-            })
-            .catch(function () {
-                marcarEstado('respaldo');
-                return localFallback(q);
-            });
-    }
-
-    /**
-     * Presentation search for the Farmacia common drug search (tramo 3).
-     * Same flow and guarantees as `search`, but each row carries dosis and
-     * the single route when available, and there is NO catalogue fallback:
+     * Presentation search shared by Farmacia and Reuma. Two parallel AEMPS
+     * requests; each row carries dosis and the single route when available,
+     * and there is NO catalogue fallback:
      * `source: 'none'` leaves the fallback decision to Farmacia. Never
      * rejects.
      */
@@ -371,7 +303,6 @@
     }
 
     HubTools.cimaSearch = {
-        search: search,
         searchPresentations: searchPresentations,
         combinarCatalogoPrimero: combinarCatalogoPrimero,
         presentations: presentations,
