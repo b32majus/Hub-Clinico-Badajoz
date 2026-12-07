@@ -1,17 +1,14 @@
 'use strict';
 
 /* Widget común de búsqueda de fármaco (catálogo) para los formularios de
-   Farmacia. Tramo 2a: Seguimiento (primer fármaco y otros fármacos);
-   Validación y Primera visita lo adoptan desde el 2b con el mismo widget.
-   Tramo 3 (decisión de Sil 12-11) y #1031 (Sil 04-12): si el buscador común
-   de la AEMPS está disponible (`HubTools.cimaSearch.searchPresentations`), al
-   escribir sale AL INSTANTE el catálogo de Farmacia (CIMA + locales) y debajo
-   se añaden las filas de la AEMPS que el catálogo no tiene (a la AEMPS solo va
-   el texto buscado); si la AEMPS no responde, la lista del catálogo se
-   mantiene y se avisa. Al entrar en el campo (focus) se empieza a leer el
-   catálogo completo, nunca al cargar la página. Sin el módulo común (p. ej.
-   checks de Node con DOM de mentira), el comportamiento síncrono de catálogo
-   no cambia.
+   Farmacia (Seguimiento, Validación y Primera visita). La lógica «catálogo al
+   instante + AEMPS debajo sin repetir + aviso si la AEMPS falla» (tramo 3,
+   #1031) es la pieza común `window.NexusBuscadorFarmacos`
+   (modules/buscadorFarmacos.js, #1058): aquí solo se conectan las fuentes de
+   Farmacia y se pinta lo que llega. Al entrar en el campo (focus) se empieza a
+   leer el catálogo completo, nunca al cargar la página. Sin el módulo común
+   (p. ej. checks de Node con DOM de mentira) el comportamiento síncrono de
+   catálogo no cambia.
    Publica `window.FarmaciaDrugAutocomplete = { attach, hasWrittenData,
    replacementDecision, confirmReplacement, MESSAGES }`. El DOM se construye con
    createElement/textContent. Sin estilos en línea. */
@@ -34,12 +31,8 @@
         confirm: 'Este medicamento tiene datos escritos (dosis, vía, pauta o datos de la visita). Si selecciona otro medicamento, se borrarán. ¿Continuar?'
     };
 
-    /* Buscador común (tramo 3): aviso literal del respaldo y debounce de la
-       búsqueda en directo en la AEMPS. */
+    /* Buscador común (tramo 3): aviso literal del respaldo. */
     var AEMPS_FALLBACK_NOTICE = 'Sin respuesta de la AEMPS: resultados del catálogo de Farmacia.';
-    var CIMA_DEBOUNCE_MS = 250;
-    /* #1031: cuántas filas del catálogo salen antes de las de la AEMPS. */
-    var MAX_CATALOGO_PRIMERO = 10;
 
     function replacementDecision(state) {
         state = state || {};
@@ -181,18 +174,13 @@
         if (!input || !dropdown) return { clear: function () {} };
 
         var activeIndex = -1;
-        var debounceTimer = null;
         var requestSeq = 0;
 
-        /* Vaciar/cerrar el desplegable también cancela la búsqueda con
-           debounce pendiente e invalida la respuesta en curso (sube
-           `requestSeq`): tras elegir un fármaco el desplegable no se reabre
-           solo, y ninguna respuesta vieja vuelve a pintar. */
+        /* Vaciar/cerrar el desplegable cancela la búsqueda de la pieza común e
+           invalida la respuesta en curso (sube `requestSeq`): tras elegir un
+           fármaco el desplegable no se reabre solo. */
         function clear() {
-            if (debounceTimer !== null) {
-                window.clearTimeout(debounceTimer);
-                debounceTimer = null;
-            }
+            if (conector) conector.cancelar();
             requestSeq += 1;
             emptyNode(dropdown);
             paintedKeys = [];
@@ -321,35 +309,12 @@
             return results || [];
         }
 
-        /* #1031: la ronda viva del buscador común. Guarda el texto, el token
-           de petición, lo que ya llegó de la AEMPS y si el catálogo completo
-           se está leyendo, para que una respuesta o una carga vieja nunca
-           pinten. */
-        var rondaActual = null;
-
         function claveFarmacia(drug) {
             return drug && drug.nregistro != null ? String(drug.nregistro).trim() : '';
         }
 
         function nombreFarmacia(drug) {
             return drug ? (drug.display_name || drug.nombre_comercial || '') : '';
-        }
-
-        /* Primero el catálogo de Farmacia (como mucho MAX_CATALOGO_PRIMERO) y
-           debajo solo las filas de la AEMPS cuya clave de identidad y nombre
-           no estén ya en la lista (máximo maxResults en total). */
-        function combinarFarmacia(catalog, query, aemps) {
-            var catalogo = catalogResults(catalog, query);
-            var cima = window.HubTools && window.HubTools.cimaSearch;
-            if (cima && typeof cima.combinarCatalogoPrimero === 'function') {
-                return cima.combinarCatalogoPrimero(catalogo, aemps || [], {
-                    clave: claveFarmacia,
-                    nombre: nombreFarmacia,
-                    maxCatalogo: MAX_CATALOGO_PRIMERO,
-                    max: maxResults
-                });
-            }
-            return catalogo.slice(0, Math.min(MAX_CATALOGO_PRIMERO, maxResults)).concat(aemps || []);
         }
 
         function aempsDrugs(outcome) {
@@ -362,16 +327,53 @@
             return drugs;
         }
 
-        function catalogSlice(catalog, query) {
-            return catalogResults(catalog, query).slice(0, Math.min(MAX_CATALOGO_PRIMERO, maxResults));
-        }
+        /* #1058: el buscador es la pieza común; aquí solo se conectan sus
+           fuentes de Farmacia. `getCatalog()` se lee en cada llamada (el objeto
+           puede cambiar) y `consultaViva` evita pintar otro texto. */
+        var consultaViva = '';
+        var conector = commonSearchAvailable() && window.NexusBuscadorFarmacos
+            && typeof window.NexusBuscadorFarmacos.conectar === 'function'
+            ? window.NexusBuscadorFarmacos.conectar({
+                buscarCatalogo: function (texto) {
+                    return catalogResults(getCatalog ? getCatalog() : null, texto);
+                },
+                catalogoListo: function () {
+                    var catalog = getCatalog ? getCatalog() : null;
+                    return !!catalog && catalog.nivel === 'completo';
+                },
+                cargarCatalogo: function () {
+                    var catalog = getCatalog ? getCatalog() : null;
+                    return catalog && typeof catalog.cargarRespaldo === 'function'
+                        ? catalog.cargarRespaldo() : null;
+                },
+                buscarAemps: function (texto) {
+                    return window.HubTools.cimaSearch.searchPresentations(texto).then(function (outcome) {
+                        return {
+                            source: outcome && outcome.source ? outcome.source : 'none',
+                            results: aempsDrugs(outcome)
+                        };
+                    });
+                },
+                clave: claveFarmacia,
+                nombre: nombreFarmacia,
+                alResultado: function (filas, aviso) {
+                    if (String(input.value == null ? '' : input.value).trim() !== consultaViva) return;
+                    paint(filas, aviso);
+                },
+                avisoRespaldo: AEMPS_FALLBACK_NOTICE,
+                avisoSinNada: AEMPS_FALLBACK_NOTICE,
+                maxCatalogo: 10,
+                max: maxResults,
+                esperaMs: 250
+            })
+            : null;
 
-        /* Respaldo cuando la AEMPS no responde: catálogo de Farmacia entero
-           (CIMA + locales) con aviso en pantalla, como hasta ahora. Con carga
-           perezosa (#956): el catálogo completo se lee UNA vez, solo aquí; se
-           espera `cargarRespaldo()` y antes de pintar se comprueba que sigue
-           siendo la petición viva (mismo texto y misma ronda) — si el campo
-           cambió o llegó otra petición, no se pinta nada. */
+        /* Respaldo cuando la AEMPS no responde (rama SIN la pieza común):
+           catálogo de Farmacia entero (CIMA + locales) con aviso en pantalla,
+           como hasta ahora. Con carga perezosa (#956): el catálogo completo se
+           lee UNA vez y antes de pintar se comprueba que sigue siendo la
+           petición viva (mismo token y mismo texto) — si el campo cambió o
+           llegó otra petición, no se pinta nada. */
         function pintarConRespaldo(catalog, query, notice) {
             // Respaldo ya leído en esta página: se pinta al momento, como antes.
             if (catalog.nivel === 'completo') {
@@ -384,85 +386,6 @@
                 if (String(input.value == null ? '' : input.value).trim() !== query) return;
                 paint(catalogResults(catalog, query), notice);
             });
-        }
-
-        /* #1031 (d): la lista del catálogo se mantiene y se añade el aviso de
-           siempre; la carga del respaldo y su repintado los lleva
-           `whenFullCatalogLoads`. */
-        function paintCatalogFallback(catalog, query) {
-            paint(catalogResults(catalog, query), AEMPS_FALLBACK_NOTICE);
-        }
-
-        /* Tramo 3 / #1031 (c): con respuesta de la AEMPS, primero el catálogo
-           de Farmacia y debajo solo sus filas nuevas; sin respuesta ('none'),
-           la lista del catálogo se mantiene y se avisa. */
-        function paintCommonResults(catalog, query, outcome) {
-            var source = outcome && outcome.source ? outcome.source : 'none';
-            if (source !== 'aemps') {
-                paintCatalogFallback(catalog, query);
-                return;
-            }
-            paint(combinarFarmacia(catalog, query, aempsDrugs(outcome)), '');
-        }
-
-        /* Repinta la ronda viva si sigue siendo la misma (mismo token y mismo
-           texto): catálogo solo, catálogo + AEMPS o catálogo + aviso. */
-        function repaintRound(round) {
-            if (!round || round !== rondaActual) return;
-            if (round.token !== requestSeq) return;
-            if (String(input.value == null ? '' : input.value).trim() !== round.query) return;
-            if (round.outcome) {
-                paintCommonResults(round.catalog, round.query, round.outcome);
-                return;
-            }
-            paint(catalogSlice(round.catalog, round.query), '');
-        }
-
-        /* #1031 (e): si el catálogo completo termina de cargar mientras hay
-           una consulta viva (mismo texto y misma ronda), se repinta con el
-           catálogo nuevo y lo que ya haya llegado de la AEMPS.
-           `cargarRespaldo()` está protegida contra repeticiones: pedirla aquí
-           no vuelve a leer el Excel. */
-        function whenFullCatalogLoads(round) {
-            if (!round || round.catalogLoadedRequested) return;
-            var catalog = round.catalog;
-            if (!catalog || typeof catalog.cargarRespaldo !== 'function') return;
-            if (catalog.nivel === 'completo') return;
-            round.catalogLoadedRequested = true;
-            catalog.cargarRespaldo().then(function () {
-                repaintRound(round);
-            });
-        }
-
-        /* Búsqueda común (tramo 3 / #1031): al escribir se pinta AL INSTANTE
-           el catálogo de Farmacia (sin debounce ni aviso) y la AEMPS se pide
-           con el debounce de siempre; una respuesta vieja, o con el texto del
-           campo ya distinto, se ignora. La petición nunca rechaza y las
-           opciones salen de `paintDrugItem`/`fromAempsRow`: no se inventa
-           nada. */
-        function searchCommon(catalog, query) {
-            clear();
-            var round = {
-                token: ++requestSeq,
-                query: query,
-                catalog: catalog,
-                outcome: null,
-                catalogLoadedRequested: false
-            };
-            rondaActual = round;
-            paint(catalogSlice(catalog, query), '');
-            whenFullCatalogLoads(round);
-            debounceTimer = window.setTimeout(function () {
-                debounceTimer = null;
-                if (round.token !== requestSeq) return;
-                window.HubTools.cimaSearch.searchPresentations(query).then(function (outcome) {
-                    if (round.token !== requestSeq) return;
-                    if (String(input.value == null ? '' : input.value).trim() !== query) return;
-                    round.outcome = outcome;
-                    paintCommonResults(catalog, query, outcome);
-                    if (!outcome || outcome.source !== 'aemps') whenFullCatalogLoads(round);
-                });
-            }, CIMA_DEBOUNCE_MS);
         }
 
         /* El clic en un ítem hacía perder el foco y el blur cerraba el
@@ -493,11 +416,13 @@
                 clear();
                 return;
             }
-            if (commonSearchAvailable()) {
-                searchCommon(catalog, query);
+            if (conector) {
+                consultaViva = query;
+                clear();
+                conector.buscar(query);
                 return;
             }
-            if (catalog && typeof catalog.cargarRespaldo === 'function') {
+            if (typeof catalog.cargarRespaldo === 'function') {
                 pintarConRespaldo(catalog, query, '');
                 return;
             }
