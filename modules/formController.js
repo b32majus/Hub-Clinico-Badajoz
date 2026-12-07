@@ -80,6 +80,9 @@ let currentPathology = ''; // Patología activa actual
 let asasInitialized = false; // Control de inicialización ASAS
 let casparInitialized = false; // Control de inicialización CASPAR
 let acrEularInitialized = false; // Control de inicialización ACR/EULAR
+// Issue #1063 (Sil 07-12): la consulta monográfica solo se marca sola al
+// ENTRAR en EspA/APs; dentro de EspA/APs se respeta lo que elija el profesional.
+let consultaMonograficaAplicaba = false;
 
 // =====================================
 // FUNCIÓN DE ADAPTACIÓN DEL FORMULARIO (CORREGIDA)
@@ -97,8 +100,40 @@ function actualizarCodigoCie10(diagnostico) {
         : '';
 }
 
+// Código de la consulta si la casilla se ve y está marcada; si no, ''.
+function leerCodigoConsulta() {
+    const cfg = typeof window !== 'undefined' && window.NexusCentro ? window.NexusCentro.consultaMonografica : null;
+    const campo = document.getElementById('consultaMonograficaCampo');
+    const casilla = document.getElementById('consultaMonografica');
+    if (!cfg || !cfg.codigo || !campo || !casilla || campo.hidden || !casilla.checked) return '';
+    return String(cfg.codigo);
+}
+
+// Issue #1063 (Sil 07-12): casilla «Consulta monográfica» bajo el diagnóstico
+// primario. Solo existe si el centro tiene código configurado (centroConfig.js)
+// y el diagnóstico es EspA o APs; en el resto de patologías no se ve.
+function actualizarConsultaMonografica(diagnostico) {
+    const cfg = typeof window !== 'undefined' && window.NexusCentro ? window.NexusCentro.consultaMonografica : null;
+    const codigo = cfg && cfg.codigo ? String(cfg.codigo) : '';
+    const campo = document.getElementById('consultaMonograficaCampo');
+    const casilla = document.getElementById('consultaMonografica');
+    if (!campo || !casilla) return;
+    const dx = String(diagnostico || '').toLowerCase();
+    const aplica = !!codigo && (dx === 'espa' || dx === 'aps');
+    const texto = document.getElementById('consultaMonograficaTexto');
+    if (texto) {
+        texto.textContent = codigo ? 'Consulta monográfica (' + codigo + ')' : 'Consulta monográfica';
+    }
+    campo.hidden = !aplica;
+    if (aplica && !consultaMonograficaAplicaba) {
+        casilla.checked = true;
+    }
+    consultaMonograficaAplicaba = aplica;
+}
+
 function adaptarFormulario(diagnostico) {
     actualizarCodigoCie10(diagnostico);
+    actualizarConsultaMonografica(diagnostico);
     currentPathology = diagnostico;
 
     // Ocultar todos los elementos específicos primero
@@ -1550,6 +1585,7 @@ function recopilarDatosFormulario() {
 
     const diagnosticoPrimario = document.getElementById('diagnosticoPrimario').value;
     const diagnosticoSecundario = document.getElementById('diagnosticoSecundario').value;
+    const codigoConsulta = leerCodigoConsulta();
 
     const hlaB27Btn = document.querySelector('.hla-btn.active:not(.fr-btn):not(.apcc-btn)');
     const hlaB27 = hlaB27Btn ? hlaB27Btn.dataset.value : 'no-analizado';
@@ -1986,7 +2022,7 @@ function recopilarDatosFormulario() {
 
     const datosCompletos = {
         idPaciente, nombrePaciente, fechaVisita, sexoPaciente, fechaNacimiento, tipoVisita, profesional,
-        diagnosticoPrimario, diagnosticoSecundario,
+        diagnosticoPrimario, diagnosticoSecundario, codigoConsulta,
         hlaB27: normalizarEstado(hlaB27),
         fr: normalizarEstado(fr),
         apcc: normalizarEstado(apcc),
@@ -2255,6 +2291,7 @@ function recopilarDatosFormularioSeguimiento() {
 
     const diagnosticoPrimario = getValue('diagnosticoPrimario');
     const diagnosticoSecundario = getValue('diagnosticoSecundario');
+    const codigoConsulta = leerCodigoConsulta();
 
     const hlaB27 = normalizarEstado(document.querySelector('.hla-btn.active:not(.fr-btn):not(.apcc-btn)')?.dataset?.value || 'no-analizado');
     const fr = normalizarEstado(document.querySelector('.fr-btn.active')?.dataset?.value || 'no-analizado');
@@ -2558,7 +2595,7 @@ function recopilarDatosFormularioSeguimiento() {
         // T22-02: explicit preexisting-treatment baseline (optional; verbatim
         // typed values or '').
         tratamientoActual, fechaInicioTratamiento,
-        diagnosticoPrimario, diagnosticoSecundario,
+        diagnosticoPrimario, diagnosticoSecundario, codigoConsulta,
         hlaB27, fr, apcc, ana,
         peso, talla, imc, ta,
         nad, nat, dactilitis,
@@ -3542,6 +3579,10 @@ if (typeof HubTools !== 'undefined' && HubTools.form) {
     HubTools.form.initScoreWiring = initScoreWiring;
 
     debugLog('✅ Módulo formController cargado');
+
+    // Issue #1063: con código de centro, la etiqueta ya lleva el código aunque
+    // todavía no se haya elegido diagnóstico (la casilla sigue oculta).
+    actualizarConsultaMonografica(document.getElementById('diagnosticoPrimario')?.value || '');
 } else {
     console.error('❌ Error: HubTools namespace no encontrado. Asegúrate de cargar hubTools.js primero.');
 }

@@ -96,7 +96,7 @@ for (const group of GROUPS) {
         EXPECTED_PAUTA_HEADERS.push(`${group}_Pauta_${slot}`, `${group}_Pauta_Otro_${slot}`);
     }
 }
-const EXPECTED_COLUMNS = 618; // #1069: +24 de vía e inducción al final
+const EXPECTED_COLUMNS = 619; // #1069: +24 de vía e inducción al final
 
 // ---- AEMPS simulada (una presentación sintética por consulta) ------------------
 const AEMPS = {
@@ -375,7 +375,7 @@ try {
         assert.deepEqual(datos.planFamesEntries, []);
     });
 
-    await test('export: 618 columnas (#1069) y las 36 cabeceras de pauta en 498-533, en orden (#942/#1062 2c: la columna 534 es MDA_Criterios_Cumplidos y la última es Sin_Cambios_Comorbilidades)', async () => {
+    await test('export: 619 columnas (#1069) y las 36 cabeceras de pauta en 498-533, en orden (#942/#1062 2c: la columna 534 es MDA_Criterios_Cumplidos y la última es Sin_Cambios_Comorbilidades)', async () => {
         const meta = await page.evaluate(() => ({
             count: HubTools.export.FINAL_V2_EXPORT_COLUMN_COUNT,
             tail: HubTools.export.FINAL_V2_EXPORT_HEADERS.slice(277, 313),
@@ -392,7 +392,7 @@ try {
         assert.deepEqual(offending, []);
     });
 
-    await test('export PV: la fila (618) lleva el código de pauta y el texto de «Otra pauta» en su hueco; lo demás vacío', async () => {
+    await test('export PV: la fila (619) lleva el código de pauta y el texto de «Otra pauta» en su hueco; lo demás vacío', async () => {
         const out = await exportRow('espa', 'primera', 'recopilarDatosFormulario');
         assert.equal(out.ok, true, 'frontera: ' + out.code);
         assert.equal(out.fields.length, EXPECTED_COLUMNS);
@@ -437,7 +437,7 @@ try {
         }
     });
 
-    await test('SEG: la recogida y la fila (618) llevan la pauta del cambio en las columnas Cambio_*', async () => {
+    await test('SEG: la recogida y la fila (619) llevan la pauta del cambio en las columnas Cambio_*', async () => {
         await pickDrug('.drug-autocomplete:has(#cambioFameSelect)', 'metotrexato', 'METOTREXATO');
         await page.fill('#cambioFameDose', '20 mg');
         await page.selectOption('#cambioFamePauta', 'SEMANAL');

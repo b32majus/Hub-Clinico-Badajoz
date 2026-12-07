@@ -9,7 +9,7 @@
 //   con la propuesta anterior (regla `shouldApplyCatalogProposal` de Farmacia,
 //   ahora en la pieza común `NexusBuscadorFarmacos`). La pauta NO se propone.
 // - Export: 24 columnas al final (18 `<Grupo>_Via_N` + 6 `<Biologico>_Induccion_N`),
-//   594 → 618. Solicitud FH: «· Vía: X» y «· Inducción: Sí/No» solo si constan.
+//   594 → 619. Solicitud FH: «· Vía: X» y «· Inducción: Sí/No» solo si constan.
 // La AEMPS se simula con context.route. Solo datos sintéticos.
 
 import assert from 'node:assert/strict';
@@ -94,7 +94,7 @@ const GROUPS = ['Trat_Sistemico', 'Trat_FAME', 'Trat_Biologico', 'Cambio_Sistemi
 const EXPECTED_NEW_HEADERS = [];
 GROUPS.forEach((group) => [1, 2, 3].forEach((slot) => EXPECTED_NEW_HEADERS.push(`${group}_Via_${slot}`)));
 ['Trat_Biologico', 'Cambio_Biologico'].forEach((group) => [1, 2, 3].forEach((slot) => EXPECTED_NEW_HEADERS.push(`${group}_Induccion_${slot}`)));
-const EXPECTED_COLUMNS = 618;
+const EXPECTED_COLUMNS = 619;
 const VIA_OPTIONS = ['', 'SC', 'IV', 'Oral', 'IM', 'Otra'];
 
 // ---- AEMPS simulada: una presentación sintética por consulta, con dosis y vías ----
@@ -373,15 +373,15 @@ try {
         ]);
     });
 
-    await test('export: 618 columnas; las 24 nuevas al final, en orden, tras Trigliceridos', async () => {
+    await test('export: 619 columnas; las 24 nuevas al final, en orden, tras Trigliceridos', async () => {
         const list = await page.evaluate(() => HubTools.export.FINAL_V2_EXPORT_HEADERS.slice());
         assert.equal(220 + list.length, EXPECTED_COLUMNS);
-        assert.deepEqual(list.slice(-24), EXPECTED_NEW_HEADERS);
-        assert.equal(list[list.length - 25], 'Trigliceridos');
+        assert.deepEqual(list.slice(-25, -1), EXPECTED_NEW_HEADERS);
+        assert.equal(list[list.length - 26], 'Trigliceridos');
         assert.equal(await page.evaluate(() => HubTools.export.FINAL_V2_EXPORT_COLUMN_COUNT), EXPECTED_COLUMNS);
     });
 
-    await test('export PV: la fila (618) lleva vía e inducción en su hueco; lo que no consta, vacío', async () => {
+    await test('export PV: la fila (619) lleva vía e inducción en su hueco; lo que no consta, vacío', async () => {
         const out = await exportRow('espa', 'primera', 'recopilarDatosFormulario');
         assert.equal(out.ok, true, 'frontera: ' + out.code);
         assert.equal(out.fields.length, EXPECTED_COLUMNS);
@@ -429,7 +429,7 @@ try {
         assert.equal(await selectState('cambioFameInduccion'), null);
     });
 
-    await test('SEG: propuesta, recogida, fila (618) y Solicitud FH del cambio a biológico', async () => {
+    await test('SEG: propuesta, recogida, fila (619) y Solicitud FH del cambio a biológico', async () => {
         await pickDrug('.drug-autocomplete:has(#cambioBiologicoSelect)', 'infliximab');
         assert.equal(await lineValue('#cambioBiologicoDose'), '100 mg');
         assert.equal((await selectState('cambioBiologicoVia')).value, 'IV');

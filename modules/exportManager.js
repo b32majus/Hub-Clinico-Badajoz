@@ -40,7 +40,8 @@ const HISTORICAL_EXPORT_COLUMN_COUNT = 321;
 // Issue #1074/#1075: + Fecha_Nacimiento + 11 de BASFI al final (580 + 12 = 592).
 // Issue #1064: + Colesterol_Total + Trigliceridos al final (592 + 2 = 594).
 // Issue #1069: + 24 columnas de vía e inducción al final (594 + 24 = 618).
-const FINAL_V2_EXPORT_COLUMN_COUNT = 618;
+// Issue #1063 (Sil 07-12): + Codigo_Consulta al final (618 + 1 = 619).
+const FINAL_V2_EXPORT_COLUMN_COUNT = 619;
 
 const LEGACY_EXTENSION_HEADERS_221_321 = [
     'Trat_Sistemico_2', 'Trat_Sistemico_Dosis_2', 'Trat_Sistemico_3', 'Trat_Sistemico_Dosis_3',
@@ -231,6 +232,10 @@ VIA_INDUCCION_V2_HEADER_GROUPS.forEach(group => {
     });
 });
 
+// Issue #1063 (Sil 07-12): código de la consulta monográfica del centro (solo
+// cuando el diagnóstico es EspA/APs; vacío o NA en el resto).
+const CODIGO_CONSULTA_HEADERS = ['Codigo_Consulta'];
+
 // Cabeceras añadidas a las 220 columnas construidas inline por los generadores legacy.
 const FINAL_V2_EXPORT_HEADERS = [
     ...LEGACY_EXTENSION_HEADERS_221_321,
@@ -244,7 +249,8 @@ const FINAL_V2_EXPORT_HEADERS = [
     ...CODIGO_CIE10_HEADERS,
     ...EDAD_BASFI_HEADERS,
     ...LIPIDOS_HEADERS,
-    ...VIA_INDUCCION_V2_HEADERS
+    ...VIA_INDUCCION_V2_HEADERS,
+    ...CODIGO_CONSULTA_HEADERS
 ];
 
 const EXTRA_EXPORT_HEADERS = FINAL_V2_EXPORT_HEADERS;
@@ -848,6 +854,14 @@ function buildCodigoCie10Columns(pathology) {
     return [codigos ? codigos.cie10 : ''];
 }
 
+// Issue #1063 (Sil 07-12): código de consulta monográfica al final. Mismo
+// criterio que ASAS/CASPAR: solo EspA/APs; vacío = vacío (nunca NO), NA en el resto.
+function buildCodigoConsultaColumns(datos, pathology) {
+    const aplicaEspaAps = pathology === 'espa' || pathology === 'aps';
+    if (!aplicaEspaAps) return ['NA'];
+    return [String((datos && datos.codigoConsulta) || '').trim()];
+}
+
 // Issue #1074/#1075: fecha de nacimiento y BASFI al final. Para patologías
 // que no son EspA el recolector deja los ítems vacíos: no se imputa nada.
 function buildEdadBasfiColumns(datos) {
@@ -928,6 +942,11 @@ function buildExtendedColumns(datos, pathology) {
         console.warn('Export v2 invalido: bloque via/induccion esperaba ' + VIA_INDUCCION_V2_HEADERS.length + ' columnas y genero ' + viaInduccionV2.length);
     }
 
+    const codigoConsulta = buildCodigoConsultaColumns(datos, normalizedPathology);
+    if (codigoConsulta.length !== CODIGO_CONSULTA_HEADERS.length) {
+        console.warn('Export v2 invalido: bloque codigo consulta esperaba ' + CODIGO_CONSULTA_HEADERS.length + ' columnas y genero ' + codigoConsulta.length);
+    }
+
     return [
         ...legacy,
         ...commonV2,
@@ -940,7 +959,8 @@ function buildExtendedColumns(datos, pathology) {
         ...codigoCie10,
         ...edadBasfi,
         ...lipidos,
-        ...viaInduccionV2
+        ...viaInduccionV2,
+        ...codigoConsulta
     ];
 }
 

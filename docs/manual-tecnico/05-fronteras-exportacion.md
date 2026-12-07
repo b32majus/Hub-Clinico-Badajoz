@@ -54,7 +54,7 @@ cambia de forma, la frontera falla; no adapta la fila por su cuenta.
   `COLUMN_CONTRACT_UNAVAILABLE`, `GENERATOR_ERROR`, `ROW_NOT_STRING`,
   `ROW_LENGTH_INVALID`.
 - El número esperado sale de `FINAL_V2_EXPORT_COLUMN_COUNT` en
-  `modules/exportManager.js`. Hoy son **618** columnas (594 hasta #1069); el nombre
+  `modules/exportManager.js`. Hoy son **619** columnas (618 hasta #1063); el nombre
   `generateLegacyRow497` es histórico y no debe leerse como «497 columnas».
 
 El productor son los generadores `generarFilaCSV_*` de

@@ -248,7 +248,7 @@ function buildRow(sandbox, pathology, visit, datos) {
 }
 
 
-const COL_COUNT = 618;
+const COL_COUNT = 619;
 const C193 = 193;
 const C534 = 534;
 const VALUE_COLS = [186, 187, 188, 189, 190, 191, 192];
@@ -277,10 +277,10 @@ console.log('H. Cabeceras');
 {
   const { sandbox } = loadScenario('seguimiento.html');
   const ex = sandbox.HubTools.export;
-  record('H1 FINAL_V2_EXPORT_COLUMN_COUNT === 618', ex.FINAL_V2_EXPORT_COLUMN_COUNT === COL_COUNT, String(ex.FINAL_V2_EXPORT_COLUMN_COUNT));
+  record('H1 FINAL_V2_EXPORT_COLUMN_COUNT === 619', ex.FINAL_V2_EXPORT_COLUMN_COUNT === COL_COUNT, String(ex.FINAL_V2_EXPORT_COLUMN_COUNT));
   const h = ex.FINAL_V2_EXPORT_HEADERS || [];
-  record('H2 FINAL_V2_EXPORT_HEADERS tiene 398 cabeceras (618 - 220), la columna 534 es MDA_Criterios_Cumplidos, Sin_Cambios_Comorbilidades es la 579, la 580 es Codigo_CIE10 Fecha_Nacimiento y BASFI en 581-592, lípidos 593-594 y vía/inducción 595-618 (#1069)',
-    h.length === COL_COUNT - 220 && h[C534 - 221] === 'MDA_Criterios_Cumplidos' && h[h.length - 40] === "Sin_Cambios_Comorbilidades" && h[h.length - 39] === "Codigo_CIE10" && h[h.length - 38] === "Fecha_Nacimiento" && h[h.length - 27] === "BASFI_Result" && h[h.length - 25] === "Trigliceridos" && h[h.length - 1] === "Cambio_Biologico_Induccion_3",
+  record('H2 FINAL_V2_EXPORT_HEADERS tiene 399 cabeceras (619 - 220), la columna 534 es MDA_Criterios_Cumplidos, Sin_Cambios_Comorbilidades es la 579, la 580 es Codigo_CIE10, Fecha_Nacimiento y BASFI en 581-592, lípidos 593-594, vía/inducción 595-618 y Codigo_Consulta 619 (#1069/#1063)',
+    h.length === COL_COUNT - 220 && h[C534 - 221] === 'MDA_Criterios_Cumplidos' && h[h.length - 41] === "Sin_Cambios_Comorbilidades" && h[h.length - 40] === "Codigo_CIE10" && h[h.length - 39] === "Fecha_Nacimiento" && h[h.length - 28] === "BASFI_Result" && h[h.length - 26] === "Trigliceridos" && h[h.length - 2] === "Cambio_Biologico_Induccion_3" && h[h.length - 1] === "Codigo_Consulta",
     `len=${h.length}, col534=${h[C534 - 221]}, last=${h[h.length - 1]}`);
   record('H3 la cabecera MDA_Criterios_Cumplidos aparece una sola vez', h.filter((x) => x === 'MDA_Criterios_Cumplidos').length === 1);
   record('H4 las 36 cabeceras de pauta siguen en 498-533', (ex.PAUTA_V2_HEADERS || []).every((x, i) => h[497 - 220 + i] === x), '');
@@ -294,7 +294,7 @@ for (const page of PAGES) {
 
   {
     const { datos, row } = collectRow(page, ctx, 'aps', 'MDA ALCANZADO ✓', '6', SPAN_VALUES);
-    record(`E1 ${tag} alcanzado 6/7: 618 columnas`, row.length === COL_COUNT, `len=${row.length}`);
+    record(`E1 ${tag} alcanzado 6/7: 619 columnas`, row.length === COL_COUNT, `len=${row.length}`);
     record(`E1 ${tag} alcanzado 6/7: col 193 'SI' y col 534 '6'`, col(row, C193) === 'SI' && col(row, C534) === '6',
       JSON.stringify([col(row, C193), col(row, C534)]));
     record(`E1 ${tag} alcanzado: cols 186-192 llevan los 7 valores de pantalla (0 incluido)`,
@@ -321,7 +321,7 @@ for (const page of PAGES) {
     const { row } = collectRow(page, ctx, 'aps', verdict, count, SPAN_VALUES);
     record(`${name} ${tag}: col 193 '' y col 534 '' (nunca 'NO' ni un recuento)`, col(row, C193) === '' && col(row, C534) === '',
       JSON.stringify([col(row, C193), col(row, C534)]));
-    record(`${name} ${tag}: 618 columnas`, row.length === COL_COUNT, `len=${row.length}`);
+    record(`${name} ${tag}: 619 columnas`, row.length === COL_COUNT, `len=${row.length}`);
   }
   for (const bad of ['—', '', 'abc', '8', '-1', '5.5', '6 / 7']) {
     const { row } = collectRow(page, ctx, 'aps', 'MDA ALCANZADO ✓', bad, SPAN_VALUES);
@@ -336,7 +336,7 @@ for (const page of PAGES) {
   console.log(`N. Patologías sin MDA ${page}`);
   for (const pathology of ['espa', 'ar', 'les', 'sjogren']) {
     const { row } = collectRow(page, ctx, pathology, 'MDA ALCANZADO ✓', '6', SPAN_VALUES);
-    record(`N1 ${tag} ${pathology}: 618 columnas, col 193 '' y col 534 'NA'`,
+    record(`N1 ${tag} ${pathology}: 619 columnas, col 193 '' y col 534 'NA'`,
       row.length === COL_COUNT && col(row, C193) === '' && col(row, C534) === 'NA',
       JSON.stringify({ len: row.length, c193: col(row, C193), c534: col(row, C534) }));
   }
@@ -353,7 +353,7 @@ console.log('L. Payload sin veredicto (datos antiguos): ausente ≠ NO');
   record("L2 mdaCumple false sin veredicto -> '' (no se sabe si no se alcanzó)", col(rowFalse, C193) === '', JSON.stringify(col(rowFalse, C193)));
   record("L3 sin nada -> col 193 '' y col 534 ''", col(rowNone, C193) === '' && col(rowNone, C534) === '',
     JSON.stringify([col(rowNone, C193), col(rowNone, C534)]));
-  record('L4 filas de 618 columnas', [rowTrue, rowFalse, rowNone].every((r) => r.length === COL_COUNT), '');
+  record('L4 filas de 619 columnas', [rowTrue, rowFalse, rowNone].every((r) => r.length === COL_COUNT), '');
 }
 
 const failed = results.filter((x) => !x).length;
