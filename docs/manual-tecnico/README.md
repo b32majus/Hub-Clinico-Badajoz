@@ -6,7 +6,7 @@ pieza, cómo se comprueba y qué reglas no se pueden romper.
 
 ## Cómo usarlo
 
-1. Lee `01-mapa.md` antes de tocar nada. Sitúa páginas, carpetas y datos.
+1. Lee `00-arquitectura.md` (una página) y después `01-mapa.md` antes de tocar nada. Sitúa páginas, carpetas y datos.
 2. Consulta el capítulo del área que vayas a cambiar.
 3. Antes de publicar, pasa por `03-comprobaciones.md`.
 4. Si una decisión clínica o de producto no está escrita, no la deduzcas:
@@ -19,6 +19,7 @@ no se pudo comprobar en el repositorio, se dice expresamente.
 
 | Capítulo | Qué resuelve |
 |---|---|
+| `00-arquitectura.md` | Cómo está pensado Nexus: módulos, el Excel como adaptador, reglas clínicas fijas. |
 | `01-mapa.md` | Qué es Nexus, las 19 páginas y el papel de cada carpeta. |
 | `02-publicacion.md` | Cómo llega el sitio a GitHub Pages, versión del sitio y `?v=`. |
 | `03-comprobaciones.md` | Qué checks hay, cómo se ejecutan y qué no cubre la CI. |
@@ -52,12 +53,7 @@ cita. Si el código cambia, el capítulo afectado se actualiza en la misma PR.
   navegador se lanzan con `npx --yes --package=playwright` y buscan Chromium en
   la caché local; el procedimiento para un equipo nuevo no está en un único
   documento. Pendiente de confirmar y de escribir si se repite.
-- **Auditoría #1037.** `tools/nexus_datos_navegador_browser_check.mjs` la
-  documenta en su cabecera, pero en este HEAD no hay fila de #1037 en
-  `docs/DECISIONES.md`. Pendiente de confirmar si hubo conclusión escrita.
-- **Cabecera de `docs/CONTRATO_DATOS_REUMA_V2.md`.** Sigue diciendo «534
-  columnas»; el punto 42 y `docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md` ya dicen
-  594. Pendiente de corregir la cabecera.
+
 - **Servidor del hospital.** Es el objetivo de ADR-009, todavía no autorizado.
   Este manual solo cubre la publicación actual en Pages.
 - **Validación clínica y piloto.** Fuera de alcance. Que un check pase no

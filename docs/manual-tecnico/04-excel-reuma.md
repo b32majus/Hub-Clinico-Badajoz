@@ -102,9 +102,10 @@ Reuma que de verdad cuentan columnas suelen decir `FINAL_V2_EXPORT_COLUMN_COUNT`
 
 ## 6. Trampas
 
-- **Cabecera desactualizada:** `docs/CONTRATO_DATOS_REUMA_V2.md` empieza
-  diciendo «534 columnas». El cuerpo (punto 43) y `ORDEN_COLUMNAS` ya dicen 618.
-  Para el orden exacto manda `ORDEN_COLUMNAS`; no copies la cabecera vieja.
+- **Cabecera del contrato:** corregida el 07-12 (decía «534 columnas»; son 618).
+  Si añades columnas, actualiza la cabecera y el punto 25 de
+  `docs/CONTRATO_DATOS_REUMA_V2.md` además del punto numerado nuevo.
+  Para el orden exacto manda `ORDEN_COLUMNAS`.
 - **No muevas las columnas 322-364** aunque estén siempre a `ND`: quitarlas
   desplaza todo lo demás (`docs/DECISIONES.md`, 04-12).
 - **El aviso de longitud no es un test:** `validateExportRowLength` solo escribe
