@@ -230,12 +230,21 @@
         Object.keys(patients).forEach(function (key) { delete patients[key]; });
     }
 
-    const profesionales = [
-        { id: 'PRO-FH-01', nombre: 'Profesional FH-01', rol: 'Farmacéutico/a Hospitalario/a', especialidad: 'Dermatología; Reumatología', estado: 'Activo' },
-        { id: 'PRO-FH-02', nombre: 'Profesional FH-02', rol: 'Farmacéutico/a Hospitalario/a', especialidad: 'Digestivo; Oncología', estado: 'Activo' },
-        { id: 'PRO-FH-03', nombre: 'Profesional FH-03', rol: 'Residente Farmacia', especialidad: 'Rotación Farmacia Hospitalaria', estado: 'Activo' },
-        { id: 'PRO-FH-04', nombre: 'Profesional FH-04', rol: 'Farmacéutico/a Hospitalario/a', especialidad: 'Hematología; soporte demo', estado: 'Activo' }
-    ];
+    /* #1054/#1063: una entrada por nombre de la lista central de profesionales
+       de prueba; sin la lista, el array queda vacío. */
+    const nombresProfesionalesPrueba = typeof window !== 'undefined' && Array.isArray(window.NexusProfesionales)
+        ? window.NexusProfesionales
+        : [];
+    const profesionales = nombresProfesionalesPrueba.map(function (nombre, indice) {
+        const numero = indice + 1;
+        return {
+            id: 'PRO-' + (numero < 10 ? '0' : '') + numero,
+            nombre: nombre,
+            rol: 'Profesional de prueba',
+            especialidad: '',
+            estado: 'Activo'
+        };
+    });
 
     const patologiaPorServicio = {
         dermatologia: ['Hidradenitis supurativa', 'Psoriasis', 'Dermatitis atópica', 'Vitíligo', 'Alopecia areata', 'Eczema crónico de manos'],
@@ -3498,4 +3507,28 @@
             return findAvailablePatientByCip(cip);
         }
     };
+
+    /* #1054/#1063: la tabla de la página de profesionales se rellena con la
+       lista central (no con filas fijas en el HTML). Solo actúa si la página
+       trae el tbody; solo con createElement y textContent. */
+    (function rellenarTablaProfesionales() {
+        const tbody = document.getElementById('tbodyProfesionales');
+        if (!tbody) return;
+        clearChildren(tbody);
+        profesionales.forEach(function (profesional) {
+            const fila = document.createElement('tr');
+            [profesional.id, profesional.nombre, profesional.rol, profesional.especialidad || '—'].forEach(function (valor) {
+                const celda = document.createElement('td');
+                celda.textContent = valor;
+                fila.appendChild(celda);
+            });
+            const celdaEstado = document.createElement('td');
+            const etiqueta = document.createElement('span');
+            etiqueta.className = 'nx-etiqueta nx-etiqueta--ok';
+            etiqueta.textContent = profesional.estado;
+            celdaEstado.appendChild(etiqueta);
+            fila.appendChild(celdaEstado);
+            tbody.appendChild(fila);
+        });
+    })();
 })();

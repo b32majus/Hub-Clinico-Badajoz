@@ -409,12 +409,51 @@ async function loadDatabase(file) {
 }
 
 /**
- * Devuelve la lista de profesionales.
+ * Normaliza un nombre de profesional para comparar sin mayúsculas, tildes
+ * ni espacios sobrantes.
+ * @param {*} nombre - Nombre a normalizar.
+ * @returns {string} Clave de comparación.
+ */
+function claveNombreProfesional(nombre) {
+    return String(nombre || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+}
+
+/**
+ * Suma los profesionales de prueba (#1054/#1063) a la lista del Excel.
+ * Los del Excel van primero y conservan sus campos; después, los de
+ * window.NexusProfesionales que aún no estén, como { Nombre_Completo }.
+ * Sin repetidos, comparando sin mayúsculas, tildes ni espacios sobrantes.
+ * @param {Array} delExcel - Profesionales de la hoja Profesionales.
+ * @returns {Array} Lista unida de profesionales.
+ */
+function unirProfesionales(delExcel) {
+    const lista = Array.isArray(delExcel) ? delExcel.slice() : [];
+    const prueba = typeof window !== 'undefined' && Array.isArray(window.NexusProfesionales)
+        ? window.NexusProfesionales
+        : [];
+    if (!prueba.length) return lista;
+    const vistos = new Set(lista.map((p) => claveNombreProfesional(p && p.Nombre_Completo)));
+    prueba.forEach((nombre) => {
+        const clave = claveNombreProfesional(nombre);
+        if (vistos.has(clave)) return;
+        vistos.add(clave);
+        lista.push({ Nombre_Completo: nombre });
+    });
+    return lista;
+}
+
+/**
+ * Devuelve la lista de profesionales: la del Excel más la lista central de
+ * profesionales de prueba.
  * @returns {Array} Array de objetos de profesionales.
  */
 function getProfesionales() {
-    if (!appState.isLoaded) return [];
-    return appState.db?.Profesionales || [];
+    return unirProfesionales(appState.isLoaded ? appState.db?.Profesionales || [] : []);
 }
 
 /**
@@ -2096,6 +2135,8 @@ if (typeof HubTools !== 'undefined') {
     HubTools.data.loadDatabase = loadDatabase;
 
     HubTools.data.getProfesionales = getProfesionales;
+
+    HubTools.data.unirProfesionales = unirProfesionales;
 
     HubTools.data.getAllPatients = getAllPatients;
 

@@ -23,7 +23,7 @@
         <body class="nx-pagina">
             <div class="nx-marco">
 <nx-shell modulo="farmacia" raiz="" pagina="farmacia_profesionales.html">
-<p class="nx-profesional"><i class="fas fa-user-circle" aria-hidden="true"></i> <span id="currentProfessional">Profesional FH-01</span></p>
+<p class="nx-profesional"><i class="fas fa-user-circle" aria-hidden="true"></i> <span id="currentProfessional">Sin identificar</span></p>
 <div class="nx-buscador" role="search">
 <div class="nx-campo">
 <label class="nx-campo__etiqueta" for="patientSearch">Buscar paciente</label>
@@ -66,12 +66,7 @@
                             <table class="nx-tabla">
                                 <caption class="nx-solo-lector">Profesionales de la demo, con su rol, especialidad y estado</caption>
                                 <thead><tr><th scope="col">ID</th><th scope="col">Nombre</th><th scope="col">Rol</th><th scope="col">Especialidad</th><th scope="col">Estado</th></tr></thead>
-                                <tbody>
-                                <tr><td>PRO-FH-01</td><td>Profesional FH-01</td><td>Farmacéutico/a Hospitalario/a</td><td>Dermatología; Reumatología</td><td><span class="nx-etiqueta nx-etiqueta--ok">Activo</span></td></tr>
-                                <tr><td>PRO-FH-02</td><td>Profesional FH-02</td><td>Farmacéutico/a Hospitalario/a</td><td>Digestivo; Oncología</td><td><span class="nx-etiqueta nx-etiqueta--ok">Activo</span></td></tr>
-                                <tr><td>PRO-FH-03</td><td>Profesional FH-03</td><td>Residente Farmacia</td><td>Rotación Farmacia Hospitalaria</td><td><span class="nx-etiqueta nx-etiqueta--ok">Activo</span></td></tr>
-                                <tr><td>PRO-FH-04</td><td>Profesional FH-04</td><td>Farmacéutico/a Hospitalario/a</td><td>Hematología; soporte demo</td><td><span class="nx-etiqueta nx-etiqueta--ok">Activo</span></td></tr>
-                                </tbody>
+                                <tbody id="tbodyProfesionales"></tbody>
                             </table>
                         </div>
                     </section>
@@ -79,10 +74,12 @@
             </div>
             <script type="module" src="scripts/farmacia_pautas_catalog.js?v=20261125-xl"></script>
             <script src="modules/cargadorExcel.js?v=20261125-xl" defer></script>
+            <script src="modules/profesionalesPrueba.js?v=20261209-pro" defer></script>
             <script defer src="scripts/farmacia_modo.js"></script>
+            <script src="scripts/farmacia_selector_profesional.js?v=20261209-pro" defer></script>
             <script src="modules/catalogoFarmacos.js?v=20261205-uno" defer></script>
             <script src="modules/buscadorPacientes.js?v=20261206-bp" defer></script>
-            <script type="module" src="scripts/farmacia_common.js?v=20261206-bp"></script>
+            <script type="module" src="scripts/farmacia_common.js?v=20261209-pro"></script>
 
         </body>
         </html>
