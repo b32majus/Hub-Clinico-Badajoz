@@ -11,7 +11,7 @@
       "pattern": "^[a-z0-9][a-z0-9-]{3,39}$"
     },
     "siteId": {
-      "enum": ["CAC", "BAD", "MER"]
+      "enum": ["CAC", "BAD", "MER", "CAN"]
     },
     "modules": {
       "type": "array",
