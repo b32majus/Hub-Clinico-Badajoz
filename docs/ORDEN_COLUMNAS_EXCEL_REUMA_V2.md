@@ -519,3 +519,10 @@ La via de cada linea del plan y del cambio va en su propio bloque, con los mismo
 - El contrato pasa de `534` a `579` columnas; las 45 nuevas van al final (seccion 3.7). `MDA_Criterios_Cumplidos` sigue en la 534.
 - Comorbilidades nuevas en Primera visita y Seguimiento: hidradenitis supurativa y esteatosis hepatica (Sil, lista unica A5).
 - La demo `data/Hub_Clinico_Maestro_V2_DEMO.xlsx` incorpora las 45 cabeceras.
+
+## Excel de demo a 619 columnas, Badajoz y Candelaria (09-12-2026)
+
+- Sil 09-12: la demo del 04-12 es correcta; solo se le añaden al final las columnas 580-619. Las 579 primeras no cambian (huellas en `tools/fixtures/reuma_excel_demo/base_20261204.json`).
+- Se genera con `node scripts/generar_excel_demo_reuma.mjs` (determinista; cabeceras = 220 de `Hub_Clinico_Maestro.xlsx` + `FINAL_V2_EXPORT_HEADERS`). Sale `data/Hub_Clinico_Maestro_V2_DEMO.xlsx` (Extremadura, `Codigo_Consulta` vacio en EspA/APs) y `data/Hub_Clinico_Maestro_V2_DEMO_Candelaria.xlsx` (`X-REU-SPA`, con una visita desmarcada por hoja). `scripts/generate_demo_db.py` queda desfasado (497 columnas): no usarlo.
+- Datos nuevos inventados: CIE-10 por hoja, fecha de nacimiento por paciente, BASFI solo en EspA, colesterol y trigliceridos en la 1.a y 3.a visita. Via e induccion vacias: la demo no tiene farmacos en las lineas estructuradas y nunca se deducen del texto.
+- `tools/reuma_excel_demo_check.mjs` (en CI) falla si el exportador gana columnas y la demo no se regenera.
