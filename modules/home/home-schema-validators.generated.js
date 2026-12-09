@@ -85,7 +85,8 @@
         "enum": [
           "CAC",
           "BAD",
-          "MER"
+          "MER",
+          "CAN"
         ]
       },
       "display": {
@@ -179,7 +180,8 @@
         "enum": [
           "CAC",
           "BAD",
-          "MER"
+          "MER",
+          "CAN"
         ]
       },
       "display": {
@@ -328,7 +330,8 @@
         "enum": [
           "CAC",
           "BAD",
-          "MER"
+          "MER",
+          "CAN"
         ]
       },
       "modules": {
