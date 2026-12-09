@@ -26,7 +26,7 @@
     var otherDrugRowSeq = 0;
     // Envase (código nacional) del tratamiento validado y enlace a BIFIMED
     // (decisión de Sil 25-11, #954): el CN solo llega de CIMA, nunca se inventa.
-    var BIFIMED_BUSCADOR_URL = "https://www.sanidad.gob.es/profesionales/medicamentos.do";
+    var BIFIMED_BUSCADOR_URL = "https://www.sanidad.gob.es/farmacia/medicamentos.do";
     var envaseRequestSeq = 0;
     var ENVASE_AYUDA = {
         sinFarmaco: "Elige un fármaco de CIMA para ver sus envases y su ficha en BIFIMED.",

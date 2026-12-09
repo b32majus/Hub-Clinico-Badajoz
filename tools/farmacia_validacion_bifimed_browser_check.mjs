@@ -27,8 +27,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MANUAL_CIP = 'CIP-SYN-BIFIMED-01';
 const QUERY = 'sintet';
-const BIFIMED_GENERAL = 'https://www.sanidad.gob.es/profesionales/medicamentos.do';
-const bifimedFicha = (cn) => `https://www.sanidad.gob.es/profesionales/medicamentos.do?cn=${cn}&metodo=verDetalle`;
+const BIFIMED_GENERAL = 'https://www.sanidad.gob.es/farmacia/medicamentos.do';
+const bifimedFicha = (cn) => `https://www.sanidad.gob.es/farmacia/medicamentos.do?cn=${cn}&metodo=verDetalle`;
 
 function loadPlaywrightFromNpx() {
     for (const binDirectory of String(process.env.PATH || '').split(path.delimiter)) {
