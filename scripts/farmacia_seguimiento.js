@@ -4866,7 +4866,7 @@
         return {
             common_visit: {
                 visit_id: currentFollowupVisit.visit_id, cip: fv('fhSegCip'), servicio: fv('fhSegServicio'),
-                patologia: fv('fhSegPatologia'), fecha: fv('fhSegFecha'), profesional: (byId('currentProfessional') || {}).textContent || '',
+                patologia: fv('fhSegPatologia'), fecha: fv('fhSegFecha'), profesional: ((byId('currentProfessional') || {}).textContent || '').replace(/^Sin identificar$/, ''),
                 generated_at: currentFollowupVisit.created_at,
                 proms_selection: fv('fhSegProms'),
                 dlqi: promsArea === 'dermatologia' && promsEnabled && dlqiAnswered ? getDLQITotal() : '',
@@ -5430,7 +5430,7 @@
         }
         var professionalEl = byId('currentProfessional');
         var professional = professionalEl ? cleanExportToken(professionalEl.textContent) : '';
-        if (professional) context.professional_display = professional;
+        if (professional && professional !== 'Sin identificar') context.professional_display = professional;
         /* #1119: nombre real del paciente del acto (null si no consta); nunca
            el relleno visible ni un nombre de otro CIP. */
         context.patient_name = window.FarmaciaExportBoundary && typeof window.FarmaciaExportBoundary.patientName === 'function'

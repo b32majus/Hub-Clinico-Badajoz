@@ -1616,7 +1616,7 @@
                 pathologyCie10Code: pathologyCodes ? pathologyCodes.pathologyCie10Code : null,
                 pathologyLabel: visiblePathologyLabel,
                 patientName: patientNameValue,
-                professionalDisplay: explicitV2Value(document.getElementById('currentProfessional') && document.getElementById('currentProfessional').textContent)
+                professionalDisplay: explicitV2Value(document.getElementById('currentProfessional') && document.getElementById('currentProfessional').textContent === 'Sin identificar' ? '' : document.getElementById('currentProfessional') && document.getElementById('currentProfessional').textContent)
             },
             visit: {
                 firstVisitDate: explicitV2Value(fv('fhPvFecha')),

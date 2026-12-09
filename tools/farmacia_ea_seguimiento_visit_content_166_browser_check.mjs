@@ -172,7 +172,7 @@ try {
             'adherence_instrument', 'adherence_result', 'adherence_answers_json'].forEach((field) => {
             assert.equal(line[field], null, field + ' vacío');
         });
-        assert.equal(act.professional_display, 'Profesional FH-01', 'profesional del acto');
+        assert.equal(act.professional_display, null, 'sin nombre elegido no viaja el relleno «Sin identificar»');
         const service = (await page.inputValue('#fhSegServicio')).trim() || null;
         const pathology = (await page.inputValue('#fhSegPatologia')).trim() || null;
         rows.forEach((row) => {
