@@ -3510,7 +3510,7 @@
 
     /* #1054/#1063: la tabla de la página de profesionales se rellena con la
        lista central (no con filas fijas en el HTML). Solo actúa si la página
-       trae el tbody; nunca innerHTML (createElement/textContent). */
+       trae el tbody; solo con createElement y textContent. */
     (function rellenarTablaProfesionales() {
         const tbody = document.getElementById('tbodyProfesionales');
         if (!tbody) return;
