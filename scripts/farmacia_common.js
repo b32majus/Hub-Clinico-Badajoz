@@ -1765,9 +1765,11 @@
         /* #714 tramo 1: tras el runtime, el puntero de sessionStorage puede
            llevar el paciente cuando la dirección ya está limpia. */
         var pointerNow = window.FarmaciaPatientPointer ? window.FarmaciaPatientPointer.read() : null;
-        var cip = (restarted ? '' : (params.get('cip') || params.get('id') || (pointerNow && pointerNow.cip) || (runtimePatient && runtimePatient.cip) || '')).trim();
-        var hasExplicitCip = !!cip;
         var sid = restarted ? '' : String(params.get('solicitud_id') || '').trim();
+        /* #1141: con solicitud_id en la dirección, el puntero guardado (último
+           paciente abierto) no cuenta: la solicitud manda. */
+        var cip = (restarted ? '' : (params.get('cip') || params.get('id') || (!sid && pointerNow && pointerNow.cip) || (runtimePatient && runtimePatient.cip) || '')).trim();
+        var hasExplicitCip = !!cip;
         var patient = null;
         if (sid) {
             /* N4: una solicitud_id explícita resuelve SU PROPIO registro. Si
@@ -1778,6 +1780,8 @@
             if (patient && cip && String(patient.cip || '').trim().toUpperCase() !== String(cip).trim().toUpperCase()) {
                 patient = null;
             }
+            /* #1141: la solicitud encontrada aporta su CIP. */
+            if (patient && !cip) cip = String(patient.cip || '').trim();
         } else if (cip) {
             patient = findAvailablePatientByCip(cip);
         }
@@ -3497,9 +3501,11 @@
         /* #714 tramo 1: tras el runtime, el puntero de sessionStorage puede
            llevar el paciente cuando la dirección ya está limpia. */
         var pointerNow = window.FarmaciaPatientPointer ? window.FarmaciaPatientPointer.read() : null;
-        var cip = (restarted ? '' : (params.get('cip') || params.get('id') || (pointerNow && pointerNow.cip) || (runtimePatient && runtimePatient.cip) || '')).trim();
-        var hasExplicitCip = !!cip;
         var sid = restarted ? '' : String(params.get('solicitud_id') || '').trim();
+        /* #1141: con solicitud_id en la dirección, el puntero guardado (último
+           paciente abierto) no cuenta: la solicitud manda. */
+        var cip = (restarted ? '' : (params.get('cip') || params.get('id') || (!sid && pointerNow && pointerNow.cip) || (runtimePatient && runtimePatient.cip) || '')).trim();
+        var hasExplicitCip = !!cip;
         var resolved = { status: 'no_cip', patient: null, source: null, patient_id: null, errorCode: null };
         if (sid) {
             /* N4 identity rule preserved: a solicitud_id resolves exactly its
@@ -3508,6 +3514,8 @@
             if (sidPatient && cip && String(sidPatient.cip || '').trim().toUpperCase() !== String(cip).trim().toUpperCase()) {
                 sidPatient = null;
             }
+            /* #1141: la solicitud encontrada aporta su CIP. */
+            if (sidPatient && !cip) cip = String(sidPatient.cip || '').trim();
             resolved = sidPatient
                 ? { status: 'loaded', patient: sidPatient, source: 'legacy_coexistence', patient_id: null, errorCode: null }
                 : { status: 'not_found', patient: null, source: null, patient_id: null, errorCode: null };
