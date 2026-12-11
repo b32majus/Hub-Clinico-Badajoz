@@ -1114,7 +1114,9 @@
             if (flowRuntime && typeof flowRuntime.bootstrap === 'function') flowRuntime.bootstrap();
             var pointerNow = window.FarmaciaPatientPointer ? window.FarmaciaPatientPointer.read() : null;
             var cipParam = (pointerNow && pointerNow.cip) || null;
-            var initialCip = cipParam || (dataset && dataset.pacientes && dataset.pacientes.length > 0 ? dataset.pacientes[0].cip : null);
+            // #1098 / #1141: sin paciente en sesión NO se elige ninguno por su
+            // cuenta; el selector se queda en «Seleccionar paciente…».
+            var initialCip = cipParam || null;
 
             if (initialCip && patientSel) {
                 patientSel.value = initialCip;

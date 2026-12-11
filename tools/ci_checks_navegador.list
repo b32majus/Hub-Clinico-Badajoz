@@ -1,0 +1,11 @@
+# Checks de navegador (Playwright) que corre verify:nexus, también en GitHub (#1141).
+# Solo los que pasan hoy; los demás se revisan aparte.
+nexus_pantallas_datos_prueba_browser_check.mjs
+farmacia_dashboard_demo_proms_browser_check.mjs
+farmacia_modo_demo_browser_check.mjs
+farmacia_qa681_demo_import_recarga_browser_check.mjs
+farmacia_cosentyx_informe_browser_check.mjs
+farmacia_kisqali_informe_browser_check.mjs
+farmacia_libro_compartido_browser_check.mjs
+farmacia_pendientes_queue_browser_check.mjs
+reuma_seguimiento_nuevo_paciente_browser_check.mjs
