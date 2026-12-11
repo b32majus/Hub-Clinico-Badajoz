@@ -45,15 +45,6 @@ cita. Si el código cambia, el capítulo afectado se actualiza en la misma PR.
 
 ## Pendiente
 
-- **Configuración exacta de GitHub Pages.** El repositorio no contiene el
-  workflow de despliegue; la publicación desde `promueve/nexus-v4` se deduce de
-  `AGENTS.md` y de los runs de Pages enlazados en `docs/INDEX.md`. Pendiente de
-  confirmar en la configuración del repositorio si alguien la cambia.
-- **Preparación de Playwright.** No está en `package.json`. Los checks de
-  navegador se lanzan con `npx --yes --package=playwright` y buscan Chromium en
-  la caché local; el procedimiento para un equipo nuevo no está en un único
-  documento. Pendiente de confirmar y de escribir si se repite.
-
 - **Servidor del hospital.** Es el objetivo de ADR-009, todavía no autorizado.
   Este manual solo cubre la publicación actual en Pages.
 - **Validación clínica y piloto.** Fuera de alcance. Que un check pase no
