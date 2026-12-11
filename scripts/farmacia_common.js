@@ -1765,9 +1765,11 @@
         /* #714 tramo 1: tras el runtime, el puntero de sessionStorage puede
            llevar el paciente cuando la dirección ya está limpia. */
         var pointerNow = window.FarmaciaPatientPointer ? window.FarmaciaPatientPointer.read() : null;
-        var cip = (restarted ? '' : (params.get('cip') || params.get('id') || (pointerNow && pointerNow.cip) || (runtimePatient && runtimePatient.cip) || '')).trim();
-        var hasExplicitCip = !!cip;
         var sid = restarted ? '' : String(params.get('solicitud_id') || '').trim();
+        /* #1141: con solicitud_id en la dirección, el puntero guardado (último
+           paciente abierto) no cuenta: la solicitud manda. */
+        var cip = (restarted ? '' : (params.get('cip') || params.get('id') || (!sid && pointerNow && pointerNow.cip) || (runtimePatient && runtimePatient.cip) || '')).trim();
+        var hasExplicitCip = !!cip;
         var patient = null;
         if (sid) {
             /* N4: una solicitud_id explícita resuelve SU PROPIO registro. Si
@@ -1778,6 +1780,8 @@
             if (patient && cip && String(patient.cip || '').trim().toUpperCase() !== String(cip).trim().toUpperCase()) {
                 patient = null;
             }
+            /* #1141: la solicitud encontrada aporta su CIP. */
+            if (patient && !cip) cip = String(patient.cip || '').trim();
         } else if (cip) {
             patient = findAvailablePatientByCip(cip);
         }
@@ -2020,12 +2024,55 @@
     /* #1115: sugerencias de la barra lateral. Solo `nombreReal`: `nombre`
        puede ser el relleno «Paciente importado <CIP>» y no debe buscarse ni
        mostrarse. Datos locales y síncronos; no se exporta. */
+
+    /* #1141: pacientes del libro compartido (#1139). Su identidad es la
+       declarada en el libro (`identifier_value`) y el nombre solo se muestra
+       si el libro trae uno real (`patient_name`), así que aquí va vacío. La
+       identidad la publica FarmaciaDataImports también en las páginas que no
+       cargan el lector del libro. */
+    function bridgeBookSuggestion(identifiers) {
+        var list = Array.isArray(identifiers) ? identifiers : [];
+        for (var i = 0; i < list.length; i++) {
+            var value = list[i] && list[i].identifier_value;
+            if (typeof value === 'string' && value.trim()) return { id: value.trim(), nombre: '' };
+        }
+        return null;
+    }
+
+    function listBridgeBookPatients() {
+        var imports = window.FarmaciaDataImports;
+        if (!imports || typeof imports.getSharedBookIdentities !== 'function') return [];
+        var identities = [];
+        try {
+            identities = imports.getSharedBookIdentities();
+        } catch (problem) {
+            identities = [];
+        }
+        if (!Array.isArray(identities)) return [];
+        return identities.map(function (identity) {
+            return bridgeBookSuggestion(identity && identity.identifiers);
+        }).filter(Boolean).sort(function (left, right) {
+            return String(left.id).localeCompare(String(right.id));
+        });
+    }
+
     function listPatientsForSuggestions() {
-        return getAvailablePatients().filter(function (patient) {
+        var suggestions = getAvailablePatients().filter(function (patient) {
             return patient && patient.cip;
         }).map(function (patient) {
             return { id: patient.cip, nombre: patient.nombreReal || '' };
         });
+        var seen = Object.create(null);
+        suggestions.forEach(function (patient) {
+            seen[String(patient.id).trim().toUpperCase()] = true;
+        });
+        listBridgeBookPatients().forEach(function (patient) {
+            var key = String(patient.id).trim().toUpperCase();
+            if (seen[key]) return;
+            seen[key] = true;
+            suggestions.push(patient);
+        });
+        return suggestions;
     }
 
     function initSidebarSearch() {
@@ -2742,13 +2789,35 @@
            antigua; nunca en localStorage. */
         var LIBRO_COMPARTIDO_KEY = 'HubClinico_LibroFarmacia';
 
-        function guardarLibroCompartido(workbook, fileName, importedAt) {
+        /* #1141: identidad declarada por el libro (paciente e identificadores),
+           sin datos clínicos. Viaja con la copia compartida para que el
+           buscador lateral la use también en las páginas que no cargan el
+           lector del libro. */
+        function declaredBookIdentities(bridgeReadModel) {
+            if (!bridgeReadModel || !bridgeReadModel.patients) return [];
+            return Object.keys(bridgeReadModel.patients).sort().map(function (patientId) {
+                var patient = bridgeReadModel.patients[patientId];
+                var identifiers = Array.isArray(patient && patient.identifiers) ? patient.identifiers : [];
+                return {
+                    patient_id: patientId,
+                    identifiers: identifiers.map(function (identifier) {
+                        return {
+                            identifier_system: identifier ? identifier.identifier_system : null,
+                            identifier_value: identifier ? identifier.identifier_value : null
+                        };
+                    })
+                };
+            });
+        }
+
+        function guardarLibroCompartido(workbook, fileName, importedAt, bridgeReadModel) {
             var payload;
             try {
                 payload = JSON.stringify({
                     snapshot: window.FarmaciaBridgeV2Reader.snapshotWorkbook(workbook),
                     file_name: fileName || '',
-                    imported_at: importedAt
+                    imported_at: importedAt,
+                    identities: declaredBookIdentities(bridgeReadModel)
                 });
             } catch (error) {
                 return false;
@@ -3034,7 +3103,7 @@
                     importedAt: importedAt
                 });
                 if (bridgeReadModel) {
-                    var libroCompartido = guardarLibroCompartido(workbook, fileName || '', importedAt);
+                    var libroCompartido = guardarLibroCompartido(workbook, fileName || '', importedAt, bridgeReadModel);
                     var dataPort = null;
                     if (window.FarmaciaRawExcelDataSource && typeof window.FarmaciaRawExcelDataSource.create === 'function'
                         && window.FarmaciaPatientFlowRuntime && typeof window.FarmaciaPatientFlowRuntime.setDataPort === 'function') {
@@ -3211,6 +3280,23 @@
             return state && state.format === 'farmacia_bridge_v2_raw' ? state.bridgeReadModel || null : null;
         }
 
+        /* #1141: identidad declarada del libro compartido. Con lector, sale del
+           read model activo; sin lector (páginas que no lo cargan), de la copia
+           guardada con el mismo libro. Solo identidad: nunca datos clínicos. */
+        function getSharedBookIdentities() {
+            restaurarLibroCompartido();
+            var state = importStates.farmacia;
+            if (state && state.format === 'farmacia_bridge_v2_raw' && state.bridgeReadModel) {
+                return declaredBookIdentities(state.bridgeReadModel);
+            }
+            var raw = null;
+            try { raw = window.sessionStorage.getItem(LIBRO_COMPARTIDO_KEY); } catch (error) { raw = null; }
+            if (!raw) return [];
+            var copia = null;
+            try { copia = JSON.parse(raw); } catch (error) { copia = null; }
+            return copia && Array.isArray(copia.identities) ? copia.identities : [];
+        }
+
         function clearTransientPatientImports() {
             importStates.enfermeria = null;
             delete SESSION_STORAGE_FALLBACK.enfermeria;
@@ -3233,6 +3319,7 @@
             },
             getImportedPatients: getImportedPatients,
             getBridgeReadModel: getBridgeReadModel,
+            getSharedBookIdentities: getSharedBookIdentities,
             hasImportData: hasImportData,
             restaurarLibroCompartido: restaurarLibroCompartido,
             quitarLibroFarmacia: quitarLibroFarmacia,
@@ -3431,9 +3518,51 @@
         };
     }
 
+    /* #1141: el libro Bridge compartido (#1139) no forma parte de la
+       población legacy, y su única proyección de paciente es la del runtime
+       (la misma que usa la búsqueda de la portada). Abrir por puntero o
+       enlace un paciente del libro ES seleccionarlo: se reutiliza el único
+       sitio de construcción del paciente (runtime.selectByCip), nunca una
+       segunda copia clínica. Sin libro cargado, sin runtime o con una sesión
+       de paciente ya abierta no se toca nada. */
+    function readBridgeBookPatient(cip) {
+        var imports = window.FarmaciaDataImports;
+        if (!imports || typeof imports.getBridgeReadModel !== 'function') return null;
+        var readModel = null;
+        try {
+            readModel = imports.getBridgeReadModel();
+        } catch (problem) {
+            readModel = null;
+        }
+        if (!readModel) return null;
+        var runtime = window.FarmaciaPatientFlowRuntime;
+        if (!runtime || typeof runtime.selectByCip !== 'function') return null;
+        if (sessionEnvelopePatient()) return null;
+        var selected = null;
+        try {
+            selected = runtime.selectByCip(cip);
+        } catch (problem) {
+            selected = null;
+        }
+        if (!selected) return null;
+        if (selected.status === 'ambiguous') {
+            return { status: 'ambiguous', patient: null, source: 'v2_facade', patient_id: null, errorCode: 'IDENTIFIER_AMBIGUOUS' };
+        }
+        if (selected.status !== 'selected' || !selected.patient) return null;
+        return {
+            status: 'loaded',
+            patient: selected.patient,
+            source: 'bridge_book',
+            patient_id: selected.envelope ? selected.envelope.patient_id : null,
+            errorCode: null
+        };
+    }
+
     /* F4.3 (TRAIN 09 #472): async read of ONE patient by an explicit CIP
-       value. Same commit-free resolution order and typed statuses as
-       readPatientContext; page coordinators use this for supported in-page
+       value. Same resolution order and typed statuses as readPatientContext,
+       except #1141: a patient of the shared Bridge book is opened through
+       runtime.selectByCip (that one commits the selection).
+       Page coordinators use this for supported in-page
        CIP-search interactions instead of direct population lookups. */
     async function readPatientByCip(cip) {
         var target = String(cip || '').trim();
@@ -3451,6 +3580,8 @@
                 errorCode: null
             };
         }
+        var bridgeBook = readBridgeBookPatient(target);
+        if (bridgeBook) return bridgeBook;
         return await classifyUnresolvedCip(target);
     }
 
@@ -3497,9 +3628,11 @@
         /* #714 tramo 1: tras el runtime, el puntero de sessionStorage puede
            llevar el paciente cuando la dirección ya está limpia. */
         var pointerNow = window.FarmaciaPatientPointer ? window.FarmaciaPatientPointer.read() : null;
-        var cip = (restarted ? '' : (params.get('cip') || params.get('id') || (pointerNow && pointerNow.cip) || (runtimePatient && runtimePatient.cip) || '')).trim();
-        var hasExplicitCip = !!cip;
         var sid = restarted ? '' : String(params.get('solicitud_id') || '').trim();
+        /* #1141: con solicitud_id en la dirección, el puntero guardado (último
+           paciente abierto) no cuenta: la solicitud manda. */
+        var cip = (restarted ? '' : (params.get('cip') || params.get('id') || (!sid && pointerNow && pointerNow.cip) || (runtimePatient && runtimePatient.cip) || '')).trim();
+        var hasExplicitCip = !!cip;
         var resolved = { status: 'no_cip', patient: null, source: null, patient_id: null, errorCode: null };
         if (sid) {
             /* N4 identity rule preserved: a solicitud_id resolves exactly its
@@ -3508,6 +3641,8 @@
             if (sidPatient && cip && String(sidPatient.cip || '').trim().toUpperCase() !== String(cip).trim().toUpperCase()) {
                 sidPatient = null;
             }
+            /* #1141: la solicitud encontrada aporta su CIP. */
+            if (sidPatient && !cip) cip = String(sidPatient.cip || '').trim();
             resolved = sidPatient
                 ? { status: 'loaded', patient: sidPatient, source: 'legacy_coexistence', patient_id: null, errorCode: null }
                 : { status: 'not_found', patient: null, source: null, patient_id: null, errorCode: null };

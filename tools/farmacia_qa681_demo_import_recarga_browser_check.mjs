@@ -293,6 +293,7 @@ endPaso();
 beginPaso('paso5_recargas');
 try {
   // 5a: recarga del paciente de SOL-DER-000002
+  page.once('dialog', (d) => d.accept()); // #714: «¿continuar con el paciente?» → Aceptar
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => {
     const badge = document.querySelector('#patientIdBadge');
@@ -315,6 +316,7 @@ try {
     return badge && badge.textContent.trim() === 'CIP-DEMO-ENF-001'
       && status && status.textContent.trim() === 'En vigilancia';
   }, null, { timeout: 15000 });
+  page.once('dialog', (d) => d.accept()); // #714: «¿continuar con el paciente?» → Aceptar
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => {
     const badge = document.querySelector('#patientIdBadge');
@@ -335,6 +337,7 @@ try {
     const badge = document.querySelector('#patientIdBadge');
     return badge && badge.textContent.trim() === 'CIP-DEMO-FH-001';
   }, null, { timeout: 15000 });
+  page.once('dialog', (d) => d.accept()); // #714: «¿continuar con el paciente?» → Aceptar
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => {
     const badge = document.querySelector('#patientIdBadge');
@@ -344,6 +347,12 @@ try {
   check(identity.badge === 'CIP-DEMO-FH-001' && identity.name === 'Paciente Demo FH-001', 'recarga demo: identidad demo conservada');
   check((await sessionEnvelopeRaw(page)) === null, 'sin envelope de sesión resucitado tras las recargas');
   info('recargas completadas (solicitud 2, solicitud 1, demo)');
+  // 5d (#1141): recargar y elegir «Cancelar» (empezar de cero) → ningún paciente
+  page.once('dialog', (d) => d.dismiss());
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(1200);
+  identity = await readIdentity(page);
+  check(identity.badge.trim() === '—' && !identity.name.startsWith('Paciente Demo'), 'recarga con Cancelar: empieza de cero, sin paciente');
   await shot(page, 'paso5_recarga_demo');
 } catch (error) { check(false, 'excepción: ' + error.message); }
 endPaso();
@@ -357,8 +366,8 @@ try {
   check(identity.badge.trim() === '—', 'sin identidad de paciente: badge permanece vacío ("—"), nunca un CIP');
   check(!identity.name.startsWith('Paciente Demo FH') && !identity.name.startsWith('Paciente Demo ENF'),
     'sin nombre de ningún paciente (demo ni importado)');
-  const summaryChildren = await page.locator('#dashboardSummaryGrid > *').count();
-  check(summaryChildren === 0, 'sin datos de resumen (panel de resumen vacío)');
+  const summaryChildren = await page.locator('#dashboardSummaryGrid > *:not(.empty-state)').count();
+  check(summaryChildren === 0, 'sin datos de resumen (solo el aviso vacío)');
   const bodyText = await page.locator('body').innerText();
   assertNoDemoData(bodyText, 'paso6');
   check(bodyText.indexOf('CIP-DEMO-ENF-00') === -1 && bodyText.indexOf('SOL-DER-') === -1

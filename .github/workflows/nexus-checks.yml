@@ -50,5 +50,10 @@ jobs:
       - name: Install openpyxl
         run: python3 -m pip install openpyxl==3.1.5
 
+      # Navegador para los checks de tools/ci_checks_navegador.list (#1141). Misma
+      # versión que en el VPS; --no-save no toca package.json ni el lock.
+      - name: Install Playwright Chromium
+        run: npm install --no-save playwright@1.62.1 && npx playwright install --with-deps chromium
+
       - name: Deterministic suite (fast gates + deployment/platform/Reuma checks)
         run: npm run verify:nexus

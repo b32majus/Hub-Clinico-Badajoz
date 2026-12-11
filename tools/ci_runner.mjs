@@ -1,13 +1,16 @@
 // Ejecuta los checks listados en tools/ci_checks.list (uno por línea), 4 a la vez.
-// Sale con 1 si alguno falla e imprime el final de su salida. Solo checks sin navegador.
+// Sale con 1 si alguno falla e imprime el final de su salida.
+// Con un argumento usa otra lista: tools/ci_checks_navegador.list = checks de navegador
+// (Playwright), 2 a la vez (#1141).
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const list = readFileSync(new URL('./ci_checks.list', import.meta.url), 'utf8')
+const listFile = process.argv[2] ? new URL('../' + process.argv[2], import.meta.url) : new URL('./ci_checks.list', import.meta.url);
+const list = readFileSync(listFile, 'utf8')
   .split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
-const LIMIT = Number(process.env.CI_RUNNER_CONCURRENCY || 4);
+const LIMIT = Number(process.env.CI_RUNNER_CONCURRENCY || (process.argv[2] ? 2 : 4));
 const TIMEOUT_MS = Number(process.env.CI_RUNNER_TIMEOUT_MS || 180000);
 const failed = [];
 let next = 0;
