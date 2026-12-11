@@ -455,14 +455,17 @@ test('integration source keeps Bridge in runtime memory and makes rejection stat
     assert(!bridgeBlock.includes('localStorage'));
     assert(source.includes('Nuevo archivo rechazado: '));
     assert(source.includes('Sigue activo el Excel anterior: '));
-    assert(source.includes('Read model disponible en esta página. Al recargar deberá volver a seleccionar el Excel.'));
+    // #1139: el libro acompaña por las páginas de Farmacia (copia en sessionStorage, aparte de la clave antigua).
+    assert(source.includes('Disponible en todas las páginas de Farmacia de esta pestaña hasta que lo quites o cierres la pestaña.'));
+    assert(source.includes('Disponible solo en esta página: el libro es demasiado grande para pasar a las demás. Al cambiar de página habrá que volver a cargarlo.'));
+    assert(!source.includes('Read model disponible en esta página'));
     assert(source.includes("emitImportEvent(kind, { format: bridgeState.format, state: bridgeState })"));
 });
 
 test('cache busters identify the repaired reader and common scripts', () => {
     const html = fs.readFileSync(path.join(ROOT, 'farmacia_index.html'), 'utf8');
-    assert(html.includes('scripts/farmacia_bridge_v2_reader.js?v=20261206-nombre'));
-    assert(html.includes('scripts/farmacia_common.js?v=20261209-pro'));
+    assert(html.includes('scripts/farmacia_bridge_v2_reader.js?v=20261211-libro'));
+    assert(html.includes('scripts/farmacia_common.js?v=20261211-libro'));
     assert(!html.includes('scripts/farmacia_common.js?v=20260614-wo6-b'));
 });
 

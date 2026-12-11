@@ -1410,8 +1410,9 @@
        pestaña para que la página destino (Inicio → Validación) resuelva el
        paciente importado con su identidad completa. La sobreescritura ocurre
        al importar otro Excel y el descarte explícito sigue en
-       clearTransientPatientImports. El formato bridge_v2_raw NO se persiste:
-       sigue siendo runtime_memory con su regla existente. */
+       clearTransientPatientImports. El formato bridge_v2_raw no usa esta
+       clave: desde #1139 su copia va aparte (HubClinico_LibroFarmacia, ver
+       guardarLibroCompartido) y el modelo sigue en runtime_memory. */
     function persistImportedDataset(kind, dataset) {
         if (!dataset || dataset.format === 'farmacia_bridge_v2_raw') return false;
         try {
@@ -2735,6 +2736,101 @@
             return kind === 'enfermeria' ? 'Enfermería' : 'Farmacia';
         }
 
+        /* #1139 (decisión de Sil, 11-12-2026): mientras se usa, el libro
+           Bridge acompaña por las páginas de Farmacia de la pestaña. Se guarda
+           una copia de texto plano en sessionStorage, aparte de la clave
+           antigua; nunca en localStorage. */
+        var LIBRO_COMPARTIDO_KEY = 'HubClinico_LibroFarmacia';
+
+        function guardarLibroCompartido(workbook, fileName, importedAt) {
+            var payload;
+            try {
+                payload = JSON.stringify({
+                    snapshot: window.FarmaciaBridgeV2Reader.snapshotWorkbook(workbook),
+                    file_name: fileName || '',
+                    imported_at: importedAt
+                });
+            } catch (error) {
+                return false;
+            }
+            try {
+                window.sessionStorage.setItem(LIBRO_COMPARTIDO_KEY, payload);
+                return true;
+            } catch (error) {
+                try { window.sessionStorage.removeItem(LIBRO_COMPARTIDO_KEY); } catch (ignored) {}
+                return false;
+            }
+        }
+
+        function removeLibroCompartido() {
+            try { window.sessionStorage.removeItem(LIBRO_COMPARTIDO_KEY); } catch (error) {}
+        }
+
+        /* Recupera la copia del libro al abrir cada página. Idempotente: si ya
+           hay libro de Farmacia activo, no hace nada. Sin lector cargado no
+           marca nada (se reintenta en la siguiente llamada). */
+        function restaurarLibroCompartido() {
+            var current = importStates.farmacia;
+            if (current) return current;
+            var lector = window.FarmaciaBridgeV2Reader;
+            if (!lector || typeof lector.readSnapshot !== 'function') return null;
+            var raw = null;
+            try { raw = window.sessionStorage.getItem(LIBRO_COMPARTIDO_KEY); } catch (error) { raw = null; }
+            if (!raw) return null;
+            var copia = null;
+            try { copia = JSON.parse(raw); } catch (error) { copia = null; }
+            var modelo = null;
+            if (copia && copia.snapshot) {
+                try {
+                    modelo = lector.readSnapshot(copia.snapshot, {
+                        fileName: copia.file_name || '',
+                        importedAt: copia.imported_at
+                    });
+                } catch (error) {
+                    console.warn('[Farmacia] copia del libro compartido descartada', error);
+                    modelo = null;
+                }
+            }
+            if (!modelo) {
+                removeLibroCompartido();
+                return null;
+            }
+            var dataPort = null;
+            if (window.FarmaciaRawExcelDataSource && typeof window.FarmaciaRawExcelDataSource.create === 'function'
+                && window.FarmaciaPatientFlowRuntime && typeof window.FarmaciaPatientFlowRuntime.setDataPort === 'function') {
+                dataPort = window.FarmaciaRawExcelDataSource.create(modelo);
+                window.FarmaciaPatientFlowRuntime.setDataPort(dataPort);
+            }
+            var state = {
+                kind: 'farmacia',
+                format: 'farmacia_bridge_v2_raw',
+                sourceLabel: 'Farmacia',
+                fileName: copia.file_name || '',
+                importedAt: modelo.metadata.imported_at,
+                rowCount: modelo.metadata.row_count,
+                eventCount: modelo.metadata.event_count,
+                patientCount: modelo.metadata.patient_count,
+                bridgeReadModel: modelo,
+                dataPort: dataPort,
+                storage: 'runtime_memory',
+                shared: true
+            };
+            importStates.farmacia = state;
+            updateAllImportUi();
+            emitImportEvent('farmacia', { format: state.format, state: state, restored: true });
+            return state;
+        }
+
+        function quitarLibroFarmacia() {
+            removeLibroCompartido();
+            importStates.farmacia = null;
+            if (window.FarmaciaPatientFlowRuntime && typeof window.FarmaciaPatientFlowRuntime.setDataPort === 'function') {
+                window.FarmaciaPatientFlowRuntime.setDataPort(null);
+            }
+            updateAllImportUi();
+            emitImportEvent('farmacia', { cleared: true });
+        }
+
         /* N5 (issue #368): an import that needs cross-page persistence cannot
            be declared active until that persistence is confirmed. The
            candidate is written to sessionStorage BEFORE it becomes the active
@@ -2752,6 +2848,8 @@
             }
             importStates[kind] = candidate;
             SESSION_STORAGE_FALLBACK[kind] = candidate;
+            // #1139: un Excel de Farmacia de otro formato sustituye al libro compartido.
+            if (kind === 'farmacia') removeLibroCompartido();
             return candidate;
         }
 
@@ -2767,6 +2865,7 @@
         }
 
         function hasImportData(kind) {
+            if (kind === 'farmacia') restaurarLibroCompartido();
             var state = importStates[kind];
             return !!(state && ((Array.isArray(state.rows) && state.rows.length) || (state.format === 'farmacia_bridge_v2_raw' && state.bridgeReadModel)));
         }
@@ -2802,9 +2901,21 @@
                 if (!hasImportData(kind)) {
                     detailsEl.textContent = 'Sin importación local almacenada.';
                 } else if (state.format === 'farmacia_bridge_v2_raw') {
-                    detailsEl.textContent = 'Read model disponible en esta página. Al recargar deberá volver a seleccionar el Excel.';
+                    detailsEl.textContent = state.shared === false
+                        ? 'Disponible solo en esta página: el libro es demasiado grande para pasar a las demás. Al cambiar de página habrá que volver a cargarlo.'
+                        : 'Disponible en todas las páginas de Farmacia de esta pestaña hasta que lo quites o cierres la pestaña.';
                 } else {
                     detailsEl.textContent = '';
+                }
+            }
+            if (kind === 'farmacia') {
+                var clearButton = document.getElementById('btnQuitarLibroFarmacia');
+                if (clearButton) {
+                    var hayLibro = hasImportData('farmacia');
+                    clearButton.hidden = !hayLibro;
+                    // .nx-boton declara display, que gana al atributo hidden:
+                    // la clase .hidden (display:none) es la que lo oculta de verdad.
+                    clearButton.classList.toggle('hidden', !hayLibro);
                 }
             }
             updateDbStatusIndicator();
@@ -2923,6 +3034,7 @@
                     importedAt: importedAt
                 });
                 if (bridgeReadModel) {
+                    var libroCompartido = guardarLibroCompartido(workbook, fileName || '', importedAt);
                     var dataPort = null;
                     if (window.FarmaciaRawExcelDataSource && typeof window.FarmaciaRawExcelDataSource.create === 'function'
                         && window.FarmaciaPatientFlowRuntime && typeof window.FarmaciaPatientFlowRuntime.setDataPort === 'function') {
@@ -2940,7 +3052,8 @@
                         patientCount: bridgeReadModel.metadata.patient_count,
                         bridgeReadModel: bridgeReadModel,
                         dataPort: dataPort,
-                        storage: 'runtime_memory'
+                        storage: 'runtime_memory',
+                        shared: libroCompartido
                     };
                     safeRemoveSessionStorage(IMPORT_STORAGE_KEYS[kind]);
                     importStates[kind] = bridgeState;
@@ -3064,6 +3177,8 @@
                         });
                 });
             });
+            var clearButton = document.getElementById('btnQuitarLibroFarmacia');
+            if (clearButton) clearButton.addEventListener('click', quitarLibroFarmacia);
             updateAllImportUi();
         }
 
@@ -3091,6 +3206,7 @@
         }
 
         function getBridgeReadModel() {
+            restaurarLibroCompartido();
             var state = importStates.farmacia;
             return state && state.format === 'farmacia_bridge_v2_raw' ? state.bridgeReadModel || null : null;
         }
@@ -3103,6 +3219,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', function () {
+            restaurarLibroCompartido();
             initImportPanel();
             if (window.FarmaciaPatientFlowRuntime && typeof window.FarmaciaPatientFlowRuntime.decorateLinks === 'function') {
                 window.FarmaciaPatientFlowRuntime.decorateLinks(document);
@@ -3110,9 +3227,15 @@
         });
 
         return {
-            getState: function (kind) { return importStates[kind] || null; },
+            getState: function (kind) {
+                if (kind === 'farmacia') restaurarLibroCompartido();
+                return importStates[kind] || null;
+            },
             getImportedPatients: getImportedPatients,
             getBridgeReadModel: getBridgeReadModel,
+            hasImportData: hasImportData,
+            restaurarLibroCompartido: restaurarLibroCompartido,
+            quitarLibroFarmacia: quitarLibroFarmacia,
             clearTransientPatientImports: clearTransientPatientImports,
             findImportedPatientByCip: findImportedPatientByCip,
             parseWorkbook: parseWorkbook,
@@ -3238,6 +3361,9 @@
        visible states; `read_status`/`read_source`/`read_error_code` carry the
        finer typed statuses for governance and tests. */
     function readFacadeCapability() {
+        if (window.FarmaciaDataImports && typeof window.FarmaciaDataImports.restaurarLibroCompartido === 'function') {
+            window.FarmaciaDataImports.restaurarLibroCompartido();
+        }
         var runtime = window.FarmaciaPatientFlowRuntime;
         if (!runtime || typeof runtime.getDataPort !== 'function' || typeof runtime.createPatientReadFacade !== 'function') return null;
         var dataPort = runtime.getDataPort();
