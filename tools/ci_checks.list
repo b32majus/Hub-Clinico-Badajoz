@@ -128,3 +128,4 @@ nexus_scripts_paralelo_check.mjs
 farmacia_catalogo_locales_check.mjs
 reuma_excel_demo_check.mjs
 manual_mapa_check.mjs
+ci_listas_navegador_check.mjs
