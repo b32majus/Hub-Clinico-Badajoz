@@ -644,6 +644,18 @@
     color: var(--nx-color-info);
   }
 
+  .nx-etiqueta--plazo-1 {
+    border-color: var(--nx-color-plazo-1-borde);
+    background: var(--nx-color-plazo-1-fondo);
+    color: var(--nx-color-plazo-1);
+  }
+
+  .nx-etiqueta--plazo-2 {
+    border-color: var(--nx-color-plazo-2-borde);
+    background: var(--nx-color-plazo-2-fondo);
+    color: var(--nx-color-plazo-2);
+  }
+
   /* ---------- Cifra (tramo 7): un recuento con su nombre ---------- */
   .nx-cifras {
     display: grid;

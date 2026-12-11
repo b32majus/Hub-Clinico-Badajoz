@@ -117,6 +117,13 @@
     --nx-color-aviso-borde: #f0d49e;
     --nx-color-error-borde: #eebcbe;
     --nx-color-info-borde: #b8cff0;
+    /* Plazo de renovación (#1044, Sil 11-12): siempre con los días escritos */
+    --nx-color-plazo-1: #5e4a00;            /* amarillo, 60-31 días: 8,6; 7,5 sobre su fondo */
+    --nx-color-plazo-1-fondo: #fbf1c7;
+    --nx-color-plazo-1-borde: #e6d27a;
+    --nx-color-plazo-2: #8a3b00;            /* naranja, 30-16 días: 7,8; 6,3 sobre su fondo */
+    --nx-color-plazo-2-fondo: #fde4cf;
+    --nx-color-plazo-2-borde: #f0b17f;
     --nx-color-farmacia-suave: #e6f4f1;     /* fondo claro del acento */
     --nx-color-reuma-suave: #fce7f3;
     --nx-color-derma-suave: #fdebe8;
