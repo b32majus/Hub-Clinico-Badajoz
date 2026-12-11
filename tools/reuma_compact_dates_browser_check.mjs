@@ -9,8 +9,8 @@
  *    formato, almacenamiento o exportación."
  *
  * Scope (authority-listed date inputs only):
- *   primera_visita.html  -> #fechaVisita #inicioSintomas #inicioPsoriasis #fechaProximaRevision
- *   seguimiento.html     -> #fechaVisita #fechaInicioTratamiento(readonly) #fechaProximaRevision
+ *   primera_visita.html  -> #fechaVisita #fechaNacimiento #inicioSintomas #inicioPsoriasis #fechaProximaRevision
+ *   seguimiento.html     -> #fechaVisita #fechaNacimiento #fechaInicioTratamiento(readonly) #fechaProximaRevision
  *
  * The fix is presentational only (style_primera_visita.css, imported by
  * style_seguimiento.css): date inputs keep width:100% for narrow containers but
@@ -52,8 +52,8 @@ const XLSX = require(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
 
 const PV_FILE = 'primera_visita.html';
 const SEG_FILE = 'seguimiento.html';
-const PV_DATES = ['fechaVisita', 'inicioSintomas', 'inicioPsoriasis', 'fechaProximaRevision'];
-const SEG_DATES = ['fechaVisita', 'fechaInicioTratamiento', 'fechaProximaRevision'];
+const PV_DATES = ['fechaVisita', 'fechaNacimiento', 'inicioSintomas', 'inicioPsoriasis', 'fechaProximaRevision'];
+const SEG_DATES = ['fechaVisita', 'fechaNacimiento', 'fechaInicioTratamiento', 'fechaProximaRevision'];
 const READONLY_ID = 'fechaInicioTratamiento';
 const COMPACT_MAX = 240; // contained ceiling (implementation target is 200)
 const LEGIBLE_MIN = 120;

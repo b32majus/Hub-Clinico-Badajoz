@@ -12,8 +12,10 @@
  *
  * Scenarios on BOTH pages:
  *   S1  partial search + selection scoped to the field's category writes only
- *       the medicine name to the value holder and leaves the therapeutic dose
- *       field empty (no side write);
+ *       the medicine name to the value holder. #1069: on a line with a via
+ *       selector (plan/cambio) the selection PROPOSES that presentation's dose
+ *       (editable, still hand-editable); on a line without a via selector
+ *       (treatments previos) the dose field stays empty (no side write);
  *   S2  changing the selected medicine does NOT overwrite an existing dose;
  *   S3  an additional treatment line exposes a working autocomplete without
  *       touching the primary line;
@@ -46,6 +48,25 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const XLSX = require(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
+
+// #1069: al elegir la presentación, la app PROPONE la dosis de esa fila del
+// catálogo publicado (solo en las líneas del plan/cambio, las que llevan
+// selector de vía). Se lee el mismo JSON que carga la app para comprobar la
+// propuesta contra su fuente, no contra el valor que ella misma acaba de escribir.
+const CATALOGO_CIMA = JSON.parse(fs.readFileSync(
+    path.join(ROOT, 'data', 'catalogos', 'farmacia', 'hub_catalogo_farmacologico_cima.json'), 'utf8'));
+const DOSIS_POR_FARMACO = new Map();
+for (const row of CATALOGO_CIMA.CATALOGO_CIMA || []) {
+    const nombre = String(row.nombre_comercial || row.nombre_presentacion || '').trim();
+    if (!nombre) continue;
+    const dosis = String(row.dosis_presentacion || row.dosis || '').trim();
+    if (!DOSIS_POR_FARMACO.has(nombre)) DOSIS_POR_FARMACO.set(nombre, new Set());
+    DOSIS_POR_FARMACO.get(nombre).add(dosis);
+}
+function dosisDeCatalogo(nombre) {
+    const dosis = DOSIS_POR_FARMACO.get(String(nombre || '').trim());
+    return dosis ? Array.from(dosis) : [];
+}
 
 const results = [];
 function record(name, pass, detail) {
@@ -298,7 +319,21 @@ async function runSuite(browser, label, pagePath, cfg) {
         record(`${label}: búsqueda parcial + selección escribe el nombre esperado`, s1.ok, JSON.stringify(s1));
         const doseAfterS1 = await page.locator(`#${cfg.doseId}`).inputValue();
         const doseEnabledS1 = await page.locator(`#${cfg.doseId}`).isEnabled();
-        record(`${label}: la selección no escribe dosis (campo vacío, habilitado)`, doseAfterS1 === '' && doseEnabledS1, `dose='${doseAfterS1}' enabled=${doseEnabledS1}`);
+        // #1069: la propuesta de dosis solo existe en las líneas con selector de
+        // vía (plan y cambio). Se detecta esa pieza en la MISMA línea del control.
+        const lineHasVia = await page.evaluate((id) => {
+            const select = document.getElementById(id);
+            const controls = select ? select.closest('.treatment-controls, .treatment-controls-improved') : null;
+            return !!controls && !!controls.querySelector('.treatment-via-select');
+        }, cfg.selectId);
+        if (lineHasVia) {
+            const dosisEsperadas = dosisDeCatalogo(s1.value);
+            record(`${label}: la selección PROPONE la dosis de la presentación elegida (editable)`,
+                dosisEsperadas.length > 0 && dosisEsperadas.includes(doseAfterS1) && doseEnabledS1,
+                `dose='${doseAfterS1}' catálogo=${JSON.stringify(dosisEsperadas)} enabled=${doseEnabledS1} selected='${s1.value}'`);
+        } else {
+            record(`${label}: la selección no escribe dosis (campo vacío, habilitado)`, doseAfterS1 === '' && doseEnabledS1, `dose='${doseAfterS1}' enabled=${doseEnabledS1}`);
+        }
 
         // S2 — changing the selected medicine keeps an existing dose.
         await page.locator(`#${cfg.doseId}`).fill('40 mg / 2 sem');
@@ -640,8 +675,8 @@ try {
         addType: 'cambio-sistemico',
         extrasId: 'cambioSistemicosExtras',
         collectFnName: 'recopilarDatosFormularioSeguimiento',
-        query1: 'prednisona',
-        query1Expect: 'PREDNISONA',
+        query1: 'PREDNISONA CINFA 10',
+        query1Expect: 'PREDNISONA CINFA 10',
         query2: 'metilprednisolona',
         query2Expect: 'METILPREDNISOLONA',
         crossCategorySelectId: 'cambioSistemicoSelect',

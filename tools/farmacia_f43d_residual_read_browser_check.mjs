@@ -2,9 +2,10 @@
 // tools/farmacia_f43d_residual_read_browser_check.mjs
 // TRAIN-NEXUS-FARMACIA-F4.3-CLOSEOUT-09.1 — T1/F4.3D supported browser QA (#476).
 // Synthetic data only. Supported interactions on the three migrated surfaces:
-//   Inicio (farmacia_index.html): init-time read restores the transported CIP
-//   and runs the guarded search through the seam; supported CIP search finds
-//   the demo patient; unknown CIP opens the guided intake panel.
+//   Inicio (farmacia_index.html): #714 tramo 1 — a legacy ?cip= address is
+//   accepted and cleaned but no longer opens the record by itself; the patient
+//   arrives through the supported search (fill + search button) and the seam
+//   renders the found patient; unknown CIP opens the guided intake panel.
 //   Pendientes (farmacia_actividad_servicio.html): the single Pendientes
 //   queue renders through the published sync population read (summary plus
 //   always-visible queue rows).
@@ -94,23 +95,31 @@ function filterRealErrors(consoleErrors) {
     return consoleErrors.filter((text) => text.indexOf('Failed to load resource') === -1);
 }
 
-// ─── 1. Inicio: init read restores the transported CIP and finds the patient ─
+// ─── 1. Inicio: legacy ?cip= address is cleaned; the patient arrives through
+//        the supported search (fill + search button) and the seam renders it ─
 
 {
     const { context, page, consoleErrors, pageErrors } = await newPage();
     try {
+        // #714 tramo 1: la dirección antigua con ?cip= se acepta y se limpia,
+        // pero ya no abre sola la ficha; el paciente llega como lo hace un
+        // usuario: escribe el CIP y pulsa Buscar.
         await page.goto(base + 'farmacia_index.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => !!window.FarmaciaDemo && typeof window.FarmaciaDemo.readPatientByCipSync === 'function' && !!document.getElementById('fhSearchBtn'), null, { timeout: 15000 });
+        await page.fill('#fhCipInput', 'CIP-DEMO-FH-001');
+        await page.click('#fhSearchBtn');
         await page.waitForFunction(() => (document.getElementById('fhSearchStatus') || {}).textContent === 'Paciente encontrado.', null, { timeout: 15000 });
+        assert.equal(new URL(page.url()).searchParams.get('cip'), null, `la dirección queda sin cip: ${page.url()}`);
         const input = await page.evaluate(() => (document.getElementById('fhCipInput') || {}).value || '');
-        assert.equal(input, 'CIP-DEMO-FH-001', `cip input restored by the init read: ${JSON.stringify(input)}`);
+        assert.equal(input, 'CIP-DEMO-FH-001', `cip input carries the supported search: ${JSON.stringify(input)}`);
         await page.waitForFunction(() => !!document.querySelector('.fh-overlay-card .patient-name'), null, { timeout: 10000 });
         const quickViewName = await page.evaluate(() => (document.querySelector('.fh-overlay-card .patient-name') || {}).textContent || '');
         assert.ok(quickViewName.trim().length > 0, `quick view renders the found patient: ${JSON.stringify(quickViewName)}`);
         assert.deepEqual(pageErrors, [], 'pageerror');
         assert.deepEqual(filterRealErrors(consoleErrors), [], 'console.error');
-        ok('inicio init read restores transported cip and renders the found patient through the seam');
+        ok('inicio legacy cip address is cleaned and the supported search renders the found patient through the seam');
     } catch (error) {
-        bad('inicio init read restores transported cip and renders the found patient through the seam', error && error.message);
+        bad('inicio legacy cip address is cleaned and the supported search renders the found patient through the seam', error && error.message);
     } finally {
         await context.close();
     }
@@ -323,8 +332,10 @@ function withGatedInitRead() {
 }
 
 {
-    // Scenario 5b (control): delayed init A, no user interaction; normal init
-    // restore and guarded search behave exactly as before the correction.
+    // Scenario 5b (control): delayed init A without user interaction no longer
+    // launches the automatic search (#714 tramo 1: the legacy ?cip= address is
+    // cleaned and does not open the record by itself); the patient then arrives
+    // through the supported interaction and the late init stays a no-op.
     const gate = withGatedInitRead();
     const { context, page, consoleErrors, pageErrors } = await newPage();
     await page.addInitScript(gate.initScript);
@@ -332,15 +343,25 @@ function withGatedInitRead() {
         await page.goto(base + 'farmacia_index.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => !!window.FarmaciaDemo && typeof window.FarmaciaDemo.readPatientByCipSync === 'function' && !!document.getElementById('fhSearchBtn'), null, { timeout: 15000 });
         await gate.release(page);
+        await page.waitForTimeout(500);
+        const afterLateInit = await page.evaluate(() => ({
+            input: (document.getElementById('fhCipInput') || {}).value || '',
+            status: (document.getElementById('fhSearchStatus') || {}).textContent || ''
+        }));
+        assert.equal(afterLateInit.input, '', 'la dirección antigua no rellena sola el campo CIP');
+        assert.notEqual(afterLateInit.status, 'Paciente encontrado.', `la dirección antigua no abre sola la ficha: ${JSON.stringify(afterLateInit.status)}`);
+        // Supported interaction: the professional types the CIP and presses search.
+        await page.fill('#fhCipInput', 'CIP-DEMO-FH-001');
+        await page.click('#fhSearchBtn');
         await page.waitForFunction(() => (document.getElementById('fhSearchStatus') || {}).textContent === 'Paciente encontrado.', null, { timeout: 15000 });
         const input = await page.evaluate(() => (document.getElementById('fhCipInput') || {}).value || '');
-        assert.equal(input, 'CIP-DEMO-FH-001', 'normal init restore still works through the guarded path');
+        assert.equal(input, 'CIP-DEMO-FH-001', 'the supported search keeps its CIP through the guarded init path');
         await page.waitForFunction(() => !!document.querySelector('.fh-overlay-card .patient-name'), null, { timeout: 10000 });
         assert.deepEqual(pageErrors, [], 'pageerror');
         assert.deepEqual(filterRealErrors(consoleErrors), [], 'console.error');
-        ok('delayed init A without user interaction still restores and searches normally');
+        ok('delayed legacy init A does not open the record by itself; the supported search does');
     } catch (error) {
-        bad('delayed init A without user interaction still restores and searches normally', error && error.message);
+        bad('delayed legacy init A does not open the record by itself; the supported search does', error && error.message);
     } finally {
         await context.close();
     }
