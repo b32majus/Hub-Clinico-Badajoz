@@ -20,7 +20,7 @@ no se pudo comprobar en el repositorio, se dice expresamente.
 | Capítulo | Qué resuelve |
 |---|---|
 | `00-arquitectura.md` | Cómo está pensado Nexus: módulos, el Excel como adaptador, reglas clínicas fijas. |
-| `01-mapa.md` | Qué es Nexus, las 19 páginas y el papel de cada carpeta. |
+| `01-mapa.md` | Qué es Nexus, sus páginas y el papel de cada carpeta (lista y recuentos generados). |
 | `02-publicacion.md` | Cómo llega el sitio a GitHub Pages, versión del sitio y `?v=`. |
 | `03-comprobaciones.md` | Qué checks hay, cómo se ejecutan y qué no cubre la CI. |
 | `04-excel-reuma.md` | Cómo se añade una columna al Excel de Reuma, con el caso #1064. |

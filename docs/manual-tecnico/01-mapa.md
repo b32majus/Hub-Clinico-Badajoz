@@ -34,14 +34,17 @@ ADR-010 lo dice sin adornos: son tres aplicaciones hechas en épocas distintas.
 | Estilo | `nexus_home.css` y tokens | `style.css` + un CSS por página | `style.css` + `farmacia_style.css` |
 
 La Home no lleva barra lateral (decisión de Sil, 23-11, en
-`docs/DECISIONES.md`). Las otras 17 páginas usan `<nx-shell>`
+`docs/DECISIONES.md`). Las demás páginas usan `<nx-shell>`
 (`modules/nexus/piezas/nx-shell.js`) y el menú de `modules/nexus/menus.js`.
 
 `index.html` y `nexus_home.html` son idénticos byte a byte a propósito; lo
 exige `tools/nexus_home_root_equivalence_check.mjs`.
 
-## 3. Las 19 páginas
+## 3. Páginas
 
+Lista generada por `scripts/generar_mapa_manual.mjs`; las descripciones se escriben a mano. Una página nueva entra sin descripción: descríbela en la misma PR.
+
+<!-- mapa:paginas:inicio -->
 Home (2):
 
 | Página | Para qué |
@@ -75,23 +78,38 @@ Farmacia (10):
 | `farmacia_estadisticas.html` | Estadísticas del servicio. |
 | `farmacia_farmacos.html` | Catálogo de fármacos. |
 | `farmacia_profesionales.html` | Profesionales. |
+<!-- mapa:paginas:fin -->
 
 ## 4. Carpetas
 
 | Ruta | Qué contiene |
 |---|---|
-| `scripts/` | 72 ficheros: lógica de Farmacia, puentes de Excel, parsers de intake, cálculos de Reuma. |
-| `modules/` | 33 módulos en la raíz (`exportManager.js`, `dataManager.js`, `reumaBorrador.js`, fronteras de exportación…) más subcarpetas. |
+| `scripts/` | lógica de Farmacia, puentes de Excel, parsers de intake, cálculos de Reuma. |
+| `modules/` | módulos en la raíz (`exportManager.js`, `dataManager.js`, `reumaBorrador.js`, fronteras de exportación…) más subcarpetas. |
 | `modules/nexus/` | Piezas del sistema de diseño: `version.js`, `menus.js`, `avisos.js`, `fechas.js`, `texto.js` y `piezas/` (`nx-shell`, `nx-pestanas`, `nx-aviso`, `nx-ayuda`). |
 | `modules/home/` y `modules/platform/` | Home: bootstrap, renderer, página y contexto de plataforma. |
 | `css/` | Tokens, base, paletas y catálogo de piezas (`nexus_tokens.css`, `nexus_base.css`, `nexus_piezas.css`, `nexus_paletas.css`). |
 | `data/` | Datos de plataforma (manifiesto, perfil, readiness), catálogos y CSV sintéticos de demo. |
 | `vendor/` | Librerías copiadas: SheetJS, Chart.js, Font Awesome, Inter. |
-| `tools/` | 339 ficheros: checks deterministas y de navegador, fixtures, constructores de manifiestos. |
+| `tools/` | checks deterministas y de navegador, fixtures, constructores de manifiestos. |
 | `docs/` | Contratos, arquitectura, decisiones, preguntas, operaciones y este manual. |
 | `schemas/` | JSON Schema de manifiestos, Export V2, Bridge raw y renovaciones. |
 | `muestra/` | Página de muestra del catálogo de piezas; ninguna pantalla la usa todavía. |
 | `previews/caceres-fh/` | Snapshot congelado de Cáceres. No se actualiza solo; no tocar por rutina. |
+
+Recuento de ficheros (generado):
+
+<!-- mapa:recuentos:inicio -->
+| Carpeta | Ficheros |
+|---|---|
+| `scripts/` | 75 |
+| `modules/` (solo la raíz) | 39 |
+| `modules/nexus/` | 10 |
+| `css/` | 4 |
+| `tools/` | 424 |
+| `docs/` | 303 |
+| `schemas/` | 10 |
+<!-- mapa:recuentos:fin -->
 
 ## 5. Datos de plataforma y configuración
 
