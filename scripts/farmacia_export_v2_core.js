@@ -23,8 +23,8 @@
 
   var ENUMS = {
     bridge_status: ['PENDIENTE', 'PROCESADA', 'ERROR'],
-    event_type: ['pharmacy_validation', 'pharmacy_first_visit', 'pharmacy_followup'],
-    row_role: ['validation', 'first_visit_line', 'followup_line'],
+    event_type: ['pharmacy_validation', 'pharmacy_first_visit', 'pharmacy_followup', 'pharmacy_worklist_action'],
+    row_role: ['validation', 'first_visit_line', 'followup_line', 'renewal_done', 'renewal_declined', 'pickup_missed', 'pickup_cleared'],
     validation_result: ['pending', 'validated', 'denied', 'not_recorded'],
     validated_treatment_relation: ['same_as_requested', 'modified_from_requested', 'no_treatment_validated', 'not_recorded'],
     line_creation_status: ['created', 'updated', 'not_created', 'not_applicable', 'not_recorded'],
@@ -41,6 +41,13 @@
   };
   var TRISTATE_FIELDS = ['requested_induction_status', 'validated_induction_status', 'prebiologic_required', 'analysis_recent_status', 'recurrent_infections_status', 'cardiovascular_risk_status', 'neurologic_disorder_status', 'neoplasia_history_or_risk_status', 'induction_performed_status', 'baseline_proms_collection_status', 'stratification_review_status', 'followup_proms_collection_status', 'suspension_status', 'adherence_collection_status'];
   TRISTATE_FIELDS.forEach(function (name) { ENUMS[name] = ['yes', 'no', 'not_recorded']; });
+
+  var EVENT_ROLE_BY_TYPE = {
+    pharmacy_validation: ['validation'],
+    pharmacy_first_visit: ['first_visit_line'],
+    pharmacy_followup: ['followup_line'],
+    pharmacy_worklist_action: ['renewal_done', 'renewal_declined', 'pickup_missed', 'pickup_cleared']
+  };
 
   var INTEGER_FIELDS = ['row_index', 'row_count'];
   var BOOLEAN_FIELDS = ['demo_flag', 'hemogram_verified', 'biochemistry_verified', 'is_primary_line', 'active_at_event'];
@@ -192,8 +199,8 @@
         if (own(row, 'row_index') && row.row_index < 1) result.errors.push({ code: 'INVALID_ROW_INDEX', field: 'row_index' });
         if (own(row, 'row_count') && row.row_count < 1) result.errors.push({ code: 'INVALID_ROW_COUNT', field: 'row_count' });
         if (own(row, 'row_index') && own(row, 'row_count') && row.row_index > row.row_count) result.errors.push({ code: 'ROW_INDEX_OUT_OF_RANGE', field: 'row_index' });
-        var expectedRole = { pharmacy_validation: 'validation', pharmacy_first_visit: 'first_visit_line', pharmacy_followup: 'followup_line' }[row.event_type];
-        if (expectedRole && row.row_role !== expectedRole) result.errors.push({ code: 'ROW_ROLE_EVENT_MISMATCH', field: 'row_role' });
+        var expectedRoles = EVENT_ROLE_BY_TYPE[row.event_type];
+        if (expectedRoles && expectedRoles.indexOf(row.row_role) === -1) result.errors.push({ code: 'ROW_ROLE_EVENT_MISMATCH', field: 'row_role' });
       }
       result.valid = result.errors.length === 0;
       return result;
@@ -240,7 +247,7 @@
         if (isPlainObject(row)) {
           if (ids[row.row_id]) errors.push({ code: 'DUPLICATE_ROW_ID', row: index + 1, field: 'row_id' });
           ids[row.row_id] = true;
-          if (row.row_role !== 'validation') {
+          if (row.row_role === 'first_visit_line' || row.row_role === 'followup_line') {
             if (!isNonEmptyString(row.line_id)) errors.push({ code: 'MISSING_LINE_ID', row: index + 1, field: 'line_id' });
             else if (lineIds[row.line_id]) errors.push({ code: 'DUPLICATE_LINE_ID', row: index + 1, field: 'line_id' });
             lineIds[row.line_id] = true;
@@ -262,7 +269,9 @@
     var canonicalEvent = createEventEnvelope(event);
     if (!Array.isArray(rowPayloads) || rowPayloads.length < 1) fail('EMPTY_ROW_PAYLOADS', 'At least one explicit row payload is required.');
     var seenKeys = Object.create(null);
-    var role = { pharmacy_validation: 'validation', pharmacy_first_visit: 'first_visit_line', pharmacy_followup: 'followup_line' }[canonicalEvent.event_type];
+    var projectedRoles = EVENT_ROLE_BY_TYPE[canonicalEvent.event_type];
+    var role = projectedRoles && projectedRoles.length === 1 ? projectedRoles[0] : null;
+    if (!role) fail('UNSUPPORTED_EVENT_TYPE', 'Event type has no row projection.', { event_type: canonicalEvent.event_type });
     var rows = rowPayloads.map(function (payload, index) {
       if (!isPlainObject(payload)) fail('INVALID_ROW_PAYLOAD', 'Every row payload must be a plain object.', { index: index });
       if (!isNonEmptyString(payload.rowKey)) fail('MISSING_ROW_KEY', 'Every row payload requires an explicit stable rowKey.', { index: index });
