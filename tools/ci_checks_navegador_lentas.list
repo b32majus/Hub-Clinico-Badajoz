@@ -1,0 +1,57 @@
+# Checks de navegador lentos (Playwright): más de 20 s en el VPS (#1142, tanda 2).
+# NO corren en cada push: los lanza cada noche .github/workflows/pruebas-lentas.yml
+# (y a mano desde la pestaña Actions). Los rápidos están en ci_checks_navegador.list.
+# Toda prueba *browser_check* de tools/ debe estar en una de las dos listas
+# (lo vigila tools/ci_listas_navegador_check.mjs).
+catalogo_lector_unico_browser_check.mjs
+farmacia_buscador_comun_browser_check.mjs
+farmacia_cima_autocomplete_selection_browser_check.mjs
+farmacia_cip_fuera_url_browser_check.mjs
+farmacia_drug_autocomplete_replace_2b_browser_check.mjs
+farmacia_f43d_residual_read_browser_check.mjs
+farmacia_panel_qa1098_browser_check.mjs
+farmacia_patient_flow_cutover_browser_check.mjs
+farmacia_proms_servicio_browser_check.mjs
+farmacia_qa676_superficies_browser_check.mjs
+farmacia_qa680_morisky_browser_check.mjs
+farmacia_statistics_cutover_browser_check.mjs
+farmacia_statistics_time_window_browser_check.mjs
+nexus_ayuda_browser_check.mjs
+nexus_catalogo_perezoso_browser_check.mjs
+nexus_datos_navegador_browser_check.mjs
+nexus_excel_perezoso_browser_check.mjs
+nexus_home_hosted_prefix_browser_check.mjs
+nexus_letras_pronto_browser_check.mjs
+nexus_piezas_browser_check.mjs
+nexus_shell_browser_check.mjs
+nexus_shell_paginas_browser_check.mjs
+nexus_sin_externos_browser_check.mjs
+reuma_act_cutover_browser_check.mjs
+reuma_asdas_eva_browser_check.mjs
+reuma_borrador_f5_browser_check.mjs
+reuma_cero_real_browser_check.mjs
+reuma_cima_live_search_browser_check.mjs
+reuma_cip_navegador_browser_check.mjs
+reuma_collapsible_dynamic_height_browser_check.mjs
+reuma_compact_dates_browser_check.mjs
+reuma_dapsa_category_feedback_browser_check.mjs
+reuma_drug_catalog_browser_check.mjs
+reuma_estadisticas_csv_filtered_cohort_browser_check.mjs
+reuma_export_boundary_browser_check.mjs
+reuma_fh_request_handoff_browser_check.mjs
+reuma_fh_request_handoff_dashboard_browser_check.mjs
+reuma_mda_browser_check.mjs
+reuma_mda_cumple_browser_check.mjs
+reuma_mda_verdict_browser_check.mjs
+reuma_nota_txt_estructura_browser_check.mjs
+reuma_pcr_units_browser_check.mjs
+reuma_pending_retirement_browser_check.mjs
+reuma_prebiologic_states_browser_check.mjs
+reuma_read_vertical_browser_check.mjs
+reuma_reuma_ux17_chips_browser_check.mjs
+reuma_seguimiento_read_browser_check.mjs
+reuma_shared_modal_copy_truth_browser_check.mjs
+reuma_txt_gate_frozen_acceptance_browser_check.mjs
+reuma_txt_gate_integrity_browser_check.mjs
+reuma_txt_gate_memory_browser_check.mjs
+reuma_via_induccion_browser_check.mjs

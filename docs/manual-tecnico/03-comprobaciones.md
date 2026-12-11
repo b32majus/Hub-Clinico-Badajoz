@@ -51,14 +51,27 @@ vez y termina con error si alguno falla. Se puede ajustar con
 1. **Fast gates**: `npm run verify:fast`, sin `npm install` porque no tiene
    dependencias.
 2. **Deterministic suite**: `npm ci`, instala `openpyxl==3.1.5` (lo usan los
-   checks que abren plantillas Excel) y ejecuta `npm run verify:nexus`.
+   checks que abren plantillas Excel) y Chromium (Playwright 1.62.1), y ejecuta
+   `npm run verify:nexus`.
 
-La CI **no abre navegador**. Su propia cabecera lo dice: el QA de navegador es
-otra categoría y pasar esta suite no acredita piloto ni producción.
+Pasar esta suite no acredita piloto ni producción.
 
 ## 4. Checks de navegador
 
-No están en `package.json` ni en la CI. Se lanzan a mano, por ejemplo:
+Hay dos listas (#1141, #1142):
+
+- `tools/ci_checks_navegador.list`: las rápidas (20 s o menos en el VPS).
+  Corren en cada push y PR dentro de `verify:nexus` (`npm run check:navegador`,
+  2 a la vez).
+- `tools/ci_checks_navegador_lentas.list`: las lentas. Corren cada noche con
+  `.github/workflows/pruebas-lentas.yml` (`npm run check:navegador-lentas`,
+  hasta 10 min por prueba). Se puede lanzar a mano desde la pestaña Actions.
+
+Toda prueba `tools/*browser_check*.mjs` tiene que estar en una de las dos;
+`tools/ci_listas_navegador_check.mjs` (en `ci_checks.list`) falla si una nueva
+se queda fuera. Si tarda más de 20 s, va a la lista lenta.
+
+Una sola prueba se lanza a mano, por ejemplo:
 
 ```bash
 npx --yes --package=playwright node tools/reuma_export_boundary_browser_check.mjs
