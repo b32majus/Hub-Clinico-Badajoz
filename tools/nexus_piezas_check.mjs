@@ -216,5 +216,23 @@ await test('S13 pantallas migradas: body nx-pagina, cabecera nx-cabecera con un 
     }
 });
 
+await test('S14 plazo de renovación (#1044, maqueta aprobada por Sil 11-12): nx-etiqueta--plazo-1 (amarillo) y --plazo-2 (naranja)', async () => {
+    const tokens = read('css/nexus_tokens.css');
+    const esperado = { 'plazo-1': '#5e4a00', 'plazo-1-fondo': '#fbf1c7', 'plazo-1-borde': '#e6d27a',
+        'plazo-2': '#8a3b00', 'plazo-2-fondo': '#fde4cf', 'plazo-2-borde': '#f0b17f' };
+    for (const [n, v] of Object.entries(esperado)) assert.match(tokens, new RegExp(`--nx-color-${n}:\\s*${v};`, 'i'), `nexus_tokens.css sin --nx-color-${n}: ${v}`);
+    const css = sinComentarios(read(PIEZAS));
+    for (const n of ['plazo-1', 'plazo-2']) {
+        const regla = css.match(new RegExp(`\\.nx-etiqueta--${n}\\s*\\{([^}]*)\\}`));
+        assert.ok(regla, `falta .nx-etiqueta--${n} en ${PIEZAS}`);
+        for (const prop of [`color: var(--nx-color-${n})`, `background: var(--nx-color-${n}-fondo)`, `border-color: var(--nx-color-${n}-borde)`])
+            assert.ok(regla[1].includes(prop), `.nx-etiqueta--${n} sin «${prop}»`);
+    }
+    const fila = read('DESIGN.md').split('\n').find((l) => l.startsWith('| Etiqueta |'));
+    assert.ok(fila && fila.includes('--plazo-1') && fila.includes('--plazo-2'), 'DESIGN.md §4, fila Etiqueta: faltan --plazo-1/--plazo-2');
+    const muestra = read(MUESTRA);
+    for (const n of ['plazo-1', 'plazo-2']) assert.match(muestra, new RegExp(`class="nx-etiqueta nx-etiqueta--${n}"[^>]*>[^<]*\\d+ días`), `${MUESTRA} sin ejemplo nx-etiqueta--${n} con los días escritos`);
+});
+
 console.log(`\n${passed} PASS, ${failures.length} FAIL`);
 if (failures.length) process.exit(1);
