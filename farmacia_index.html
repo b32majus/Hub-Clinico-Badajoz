@@ -173,7 +173,7 @@
                         <h3 class="nx-tarjeta__titulo">Excel de Farmacia</h3>
                         <p id="estadoCargaFarmacia">No se ha cargado Excel de Farmacia</p>
                         <p class="nx-campo__ayuda" id="detalleCargaFarmacia">Sin importación local almacenada.</p>
-                        <div><button type="button" class="nx-boton nx-boton--principal" id="btnCargarExcelFarmacia"><i class="fas fa-upload" aria-hidden="true"></i> Cargar Excel de Farmacia</button></div>
+                        <div><button type="button" class="nx-boton nx-boton--principal" id="btnCargarExcelFarmacia"><i class="fas fa-upload" aria-hidden="true"></i> Cargar Excel de Farmacia</button><button type="button" class="nx-boton nx-boton--secundario" id="btnQuitarLibroFarmacia" hidden><i class="fas fa-times" aria-hidden="true"></i> Quitar libro</button></div>
                         <input type="file" id="inputExcelFarmacia" class="hidden" accept=".xlsx,.xls">
                     </section>
                 </div>
@@ -194,7 +194,7 @@
             <script type="module" src="modules/farmacia_ea_episode_state.js?v=20261029-ea-v1-demo"></script>
             <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_reader.js?v=20261029-ea-v1-demo"></script>
             <script type="module" src="modules/farmacia_ea_screen_model.js?v=20261029-ea-v1-demo"></script>
-            <script type="module" src="scripts/farmacia_bridge_v2_reader.js?v=20261206-nombre"></script>
+            <script type="module" src="scripts/farmacia_bridge_v2_reader.js?v=20261211-libro"></script>
             <script type="module" src="scripts/farmacia_bridge_v2_patient_selectors.js?v=20260805-bridge-selectors-qv-r1"></script>
             <script type="module" src="scripts/farmacia_application_data_port.js?v=20260806-patient-flow-r1"></script>
             <script type="module" src="scripts/farmacia_raw_excel_data_source.js?v=20260806-patient-flow-r1"></script>
@@ -206,7 +206,7 @@
              <script src="scripts/farmacia_selector_profesional.js?v=20261209-pro" defer></script>
              <script src="modules/catalogoFarmacos.js?v=20261205-uno" defer></script>
              <script src="modules/buscadorPacientes.js?v=20261206-bp" defer></script>
-             <script type="module" src="scripts/farmacia_common.js?v=20261209-pro"></script>
+             <script type="module" src="scripts/farmacia_common.js?v=20261211-libro"></script>
 
     <script type="module" src="scripts/farmacia_statistics_cohort.js?v=20260806-raw-statistics-r1"></script>
     <script type="module" src="scripts/farmacia_statistics_handoff.js?v=20260806-raw-statistics-r1"></script>

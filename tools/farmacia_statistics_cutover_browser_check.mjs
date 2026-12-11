@@ -378,10 +378,11 @@ try {
 
   for (const page of [parent, child, second, third]) {
     const residue = await page.evaluate(async () => {
-      const storageText = [...Object.keys(sessionStorage).map(key => `${key}:${sessionStorage.getItem(key)}`), ...Object.keys(localStorage).map(key => `${key}:${localStorage.getItem(key)}`)].join('\n');
+      const storageText = [...Object.keys(sessionStorage).filter(key => key !== 'HubClinico_LibroFarmacia').map(key => `${key}:${sessionStorage.getItem(key)}`), ...Object.keys(localStorage).map(key => `${key}:${localStorage.getItem(key)}`)].join('\n');
       const databases = indexedDB.databases ? await indexedDB.databases() : [];
       return { storageText, databases: databases.map(database => database.name), url: location.href };
     });
+    // #1139 (Sil 11-12): la copia del libro en sessionStorage (HubClinico_LibroFarmacia) está permitida mientras la pestaña está abierta; nada más.
     assert.doesNotMatch(residue.storageText, /CIP-STAT-|patient-stat-|stats-raw-sintetico|source-stat-|event-stat-/);
     assert.doesNotMatch(residue.url, /CIP-STAT-|patient-stat-|stats-raw-sintetico|source-stat-|event-stat-|fh_stats_handoff/);
     assert.deepEqual(residue.databases, []);

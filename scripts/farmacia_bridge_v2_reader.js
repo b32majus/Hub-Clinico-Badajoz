@@ -758,11 +758,149 @@
         }, dependencies.core, dependencies.typedCore);
     }
 
+    /* #1139: copia de texto plano del libro para compartirlo entre las
+       páginas de Farmacia de la pestaña. Solo las hojas del libro, celdas como
+       texto, sin celdas vacías al final de cada fila. */
+    var SNAPSHOT_VERSION = 'farmacia_libro_sesion_v1';
+
+    function miniDecodeCell(address) {
+        var column = 0;
+        var row = 0;
+        for (var index = 0; index < address.length; index++) {
+            var code = address.charCodeAt(index);
+            if (code >= 65 && code <= 90) column = column * 26 + (code - 64);
+            else if (code >= 97 && code <= 122) column = column * 26 + (code - 96);
+            else if (code >= 48 && code <= 57) row = row * 10 + (code - 48);
+        }
+        return { r: row - 1, c: column - 1 };
+    }
+
+    function miniDecodeRange(reference) {
+        var range = { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
+        if (!reference || typeof reference !== 'string') return range;
+        var parts = reference.split(':');
+        range.s = miniDecodeCell(parts[0]);
+        range.e = parts.length > 1 ? miniDecodeCell(parts[1]) : range.s;
+        return range;
+    }
+
+    function miniEncodeColumn(column) {
+        var name = '';
+        var value = column;
+        while (value >= 0) {
+            name = String.fromCharCode((value % 26) + 65) + name;
+            value = Math.floor(value / 26) - 1;
+        }
+        return name;
+    }
+
+    function miniEncodeCell(address) {
+        return miniEncodeColumn(address.c) + (address.r + 1);
+    }
+
+    function miniEncodeRange(range) {
+        var start = miniEncodeCell(range.s);
+        var end = miniEncodeCell(range.e);
+        return start === end ? start : start + ':' + end;
+    }
+
+    // Lo único que usa el lector de SheetJS; reconstruir la copia no depende
+    // de que window.XLSX esté cargado.
+    var MINI_XLSX = {
+        utils: {
+            decode_range: miniDecodeRange,
+            encode_cell: miniEncodeCell,
+            encode_range: miniEncodeRange
+        }
+    };
+
+    function snapshotWorkbook(workbook) {
+        if (!workbook || !Array.isArray(workbook.SheetNames) || !workbook.Sheets) {
+            throw new BridgeReaderError('BRIDGE_INVALID_WORKBOOK', 'El workbook no tiene una estructura SheetJS válida.');
+        }
+        var sheets = {};
+        REQUIRED_SHEETS.forEach(function (sheetName) {
+            var sheet = workbook.Sheets[sheetName];
+            if (!sheet) {
+                throw new BridgeReaderError('BRIDGE_REQUIRED_SHEET_MISSING', 'Falta la hoja ' + sheetName + '.', { source_sheet: sheetName });
+            }
+            var range = miniDecodeRange(sheet['!ref']);
+            var rows = [];
+            for (var rowIndex = 0; rowIndex <= range.e.r; rowIndex++) {
+                var row = [];
+                for (var column = 0; column <= range.e.c; column++) {
+                    var cell = sheet[miniEncodeCell({ r: rowIndex, c: column })];
+                    if (!cell || cell.v === undefined || cell.v === null) {
+                        row.push('');
+                        continue;
+                    }
+                    if (typeof cell.v !== 'string') {
+                        throw new BridgeReaderError('BRIDGE_CELL_COERCED', 'La copia del libro solo admite celdas de texto.', {
+                            source_sheet: sheetName,
+                            physical_row_number: rowIndex + 1,
+                            column_number: column + 1,
+                            excel_type: typeof cell.v
+                        });
+                    }
+                    row.push(cell.v);
+                }
+                while (row.length && row[row.length - 1] === '') row.pop();
+                rows.push(row);
+            }
+            sheets[sheetName] = rows;
+        });
+        return {
+            version: SNAPSHOT_VERSION,
+            sheet_names: workbook.SheetNames.slice(),
+            sheets: sheets
+        };
+    }
+
+    function readSnapshot(snapshot, options) {
+        if (!snapshot || typeof snapshot !== 'object' || snapshot.version !== SNAPSHOT_VERSION
+            || !snapshot.sheets || typeof snapshot.sheets !== 'object') {
+            throw new BridgeReaderError('BRIDGE_INVALID_SNAPSHOT', 'La copia del libro no tiene la forma esperada.');
+        }
+        var sheetNames = Array.isArray(snapshot.sheet_names) ? snapshot.sheet_names.slice() : REQUIRED_SHEETS.slice();
+        var workbook = { SheetNames: sheetNames, Sheets: {} };
+        REQUIRED_SHEETS.forEach(function (sheetName) {
+            var rows = snapshot.sheets[sheetName];
+            if (!Array.isArray(rows) || rows.length === 0) {
+                throw new BridgeReaderError('BRIDGE_INVALID_SNAPSHOT', 'La copia del libro no trae la hoja ' + sheetName + '.', { source_sheet: sheetName });
+            }
+            var sheet = {};
+            var width = 0;
+            rows.forEach(function (row, rowIndex) {
+                if (!Array.isArray(row)) {
+                    throw new BridgeReaderError('BRIDGE_INVALID_SNAPSHOT', 'La copia del libro no trae filas de celdas.', { source_sheet: sheetName, physical_row_number: rowIndex + 1 });
+                }
+                if (row.length > width) width = row.length;
+                row.forEach(function (value, column) {
+                    if (typeof value !== 'string') {
+                        throw new BridgeReaderError('BRIDGE_INVALID_SNAPSHOT', 'La copia del libro solo admite celdas de texto.', { source_sheet: sheetName, physical_row_number: rowIndex + 1, column_number: column + 1 });
+                    }
+                    if (value === '') return;
+                    sheet[miniEncodeCell({ r: rowIndex, c: column })] = { t: 's', v: value };
+                });
+            });
+            sheet['!ref'] = miniEncodeRange({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: Math.max(width - 1, 0) } });
+            workbook.Sheets[sheetName] = sheet;
+        });
+        // Hojas no requeridas: presentes como hojas vacías, sin !ref.
+        sheetNames.forEach(function (sheetName) {
+            if (workbook.Sheets[sheetName]) return;
+            workbook.Sheets[sheetName] = {};
+        });
+        return readWorkbook(workbook, Object.assign({}, options || {}, { xlsx: MINI_XLSX }));
+    }
+
     root.FarmaciaBridgeV2Reader = Object.freeze({
         READER_VERSION: READER_VERSION,
         REQUIRED_SHEETS: Object.freeze(REQUIRED_SHEETS.slice()),
         BridgeReaderError: BridgeReaderError,
         inspectWorkbook: inspectWorkbook,
-        readWorkbook: readWorkbook
+        readWorkbook: readWorkbook,
+        snapshotWorkbook: snapshotWorkbook,
+        readSnapshot: readSnapshot
     });
 })(typeof window !== 'undefined' ? window : globalThis);
