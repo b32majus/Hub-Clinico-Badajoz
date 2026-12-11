@@ -2649,7 +2649,11 @@ try {
         }
     }
     {
-        const writeViolations = allStorageDiffs.filter((d) => !sentinelKeysInPlay.has(d.key));
+        // #1076 (Sil 05-12): el borrador del formulario se guarda en sessionStorage
+        // (nunca localStorage) con estas dos claves; no es memoria de la puerta TXT→CSV.
+        const DRAFT_SESSION_KEYS = new Set(['HubClinico_BorradorPrimeraVisita', 'HubClinico_BorradorSeguimiento']);
+        const isDraftWrite = (d) => d.store === 'session' && DRAFT_SESSION_KEYS.has(d.key);
+        const writeViolations = allStorageDiffs.filter((d) => !sentinelKeysInPlay.has(d.key) && !isDraftWrite(d));
         if (writeViolations.length === 0) {
             witnessPass(D4, 'no new Web Storage writes by the TXT\u2192CSV flow in any journey');
         } else {

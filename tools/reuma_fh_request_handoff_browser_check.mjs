@@ -361,7 +361,7 @@ function excerptPrebio(artifact) {
     return lines.length ? lines.join(' | ') : '(sin líneas prebiológicas en el artefacto)';
 }
 
-async function assertCommonPreservation(label, artifact) {
+async function assertCommonPreservation(label, artifact, isSeguimiento) {
     record(`${label}: sección DIAGNÓSTICO preservada (espa + secundario sintético)`,
         artifact.includes('DIAGNÓSTICO') && artifact.includes('espa') && artifact.includes('Lumbalgia inflamatoria sintética'),
         artifact.slice(0, 600));
@@ -372,10 +372,21 @@ async function assertCommonPreservation(label, artifact) {
         artifact.includes('COMORBILIDADES ACTIVAS'), 'sección ausente');
     record(`${label}: sección TRATAMIENTO preservada`,
         artifact.includes('TRATAMIENTO ACTUAL'), 'sección ausente');
-    record(`${label}: decisión preservada sin inferencia (Mantener, sin START/SWITCH/ADD_ON)`,
-        artifact.includes('DECISIÓN TERAPÉUTICA') && artifact.includes('Mantener tratamiento actual') &&
-        !artifact.includes('START') && !artifact.includes('SWITCH') && !artifact.includes('ADD_ON'),
-        artifact.slice(0, 2000));
+    if (isSeguimiento) {
+        record(`${label}: decisión preservada sin inferencia (Mantener, sin START/SWITCH/ADD_ON)`,
+            artifact.includes('DECISIÓN TERAPÉUTICA') && artifact.includes('Mantener tratamiento actual') &&
+            !artifact.includes('START') && !artifact.includes('SWITCH') && !artifact.includes('ADD_ON'),
+            artifact.slice(0, 2000));
+    } else {
+        // #1062: Primera visita ya no tiene botones Continuar/Cambiar y la
+        // solicitud a Farmacia no inventa «Mantener tratamiento actual»: si
+        // nadie eligió decisión, la sección DECISIÓN TERAPÉUTICA está ausente
+        // (ausente ≠ NO; nada de inferir).
+        record(`${label}: sin decisión inventada (sin sección DECISIÓN, sin START/SWITCH/ADD_ON)`,
+            !artifact.includes('DECISIÓN TERAPÉUTICA') && !artifact.includes('Mantener tratamiento actual') &&
+            !artifact.includes('START') && !artifact.includes('SWITCH') && !artifact.includes('ADD_ON'),
+            artifact.slice(0, 2000));
+    }
 }
 
 async function assertBlacklist(label, artifact) {
@@ -395,7 +406,8 @@ async function runJourney(browser, label, urlPath, cip, analitica, preventiva, e
                 return el && el.value;
             }, null, { timeout: 15000 });
         }
-        await fillClinicalBase(page, label, cip, urlPath.startsWith('/seguimiento.html'));
+        const isSeguimiento = urlPath.startsWith('/seguimiento.html');
+        await fillClinicalBase(page, label, cip, isSeguimiento);
         const selected = await setBlockStates(page, analitica, preventiva);
         record(`${label}: selects reales reflejan lo elegido`, selected.analitica === (analitica || '') && selected.preventiva === (preventiva || ''), JSON.stringify(selected));
 
@@ -419,7 +431,7 @@ async function runJourney(browser, label, urlPath, cip, analitica, preventiva, e
         }
 
         await assertBlacklist(label, artifact);
-        await assertCommonPreservation(label, artifact);
+        await assertCommonPreservation(label, artifact, isSeguimiento);
 
         // Tratamiento: ningún recorrido introduce un fármaco por una vía
         // soportada que llegue al recolector (los desplegables de plan/cambio
@@ -549,8 +561,9 @@ async function runPlanWitnessJourney(browser, label, urlPath, cip, isSeguimiento
                 !artifact.includes('START') && !artifact.includes('SWITCH') && !artifact.includes('ADD_ON'),
                 artifact.slice(0, 2000));
         } else {
-            record(`${label}: decisión preservada sin inferencia (Mantener, sin START/SWITCH/ADD_ON)`,
-                artifact.includes('DECISIÓN TERAPÉUTICA') && artifact.includes('Mantener tratamiento actual') &&
+            // #1062: Primera visita no inventa «Mantener tratamiento actual».
+            record(`${label}: sin decisión inventada (sin sección DECISIÓN, sin START/SWITCH/ADD_ON)`,
+                !artifact.includes('DECISIÓN TERAPÉUTICA') && !artifact.includes('Mantener tratamiento actual') &&
                 !artifact.includes('START') && !artifact.includes('SWITCH') && !artifact.includes('ADD_ON'),
                 artifact.slice(0, 2000));
         }

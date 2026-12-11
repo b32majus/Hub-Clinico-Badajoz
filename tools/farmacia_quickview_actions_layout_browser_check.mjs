@@ -89,6 +89,7 @@ function actionGeometry() {
       return {
         label: button.textContent.trim(),
         href: button.getAttribute('href'),
+        dataFhCip: button.getAttribute('data-fh-cip'),
         top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right,
         fullyInsidePanel: rect.top >= panel.top - 0.5 && rect.bottom <= panel.bottom + 0.5
           && rect.left >= panel.left - 0.5 && rect.right <= panel.right + 0.5,
@@ -110,9 +111,12 @@ try {
     await page.goto(`${BASE}farmacia_index.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.FarmaciaPatientFlowRuntime);
 
-    // Supported interaction: real CIP search opens the Quick View.
+    // Supported interaction: real CIP search opens the Quick View. Enter en el
+    // campo es la búsqueda documentada del buscador (#1115); se usa en vez del
+    // clic en #fhSearchBtn porque la lista de sugerencias de pacientes se abre
+    // sobre el botón y su clic quedaría interceptado.
     await page.locator('#fhCipInput').fill(CIP);
-    await page.locator('#fhSearchBtn').click();
+    await page.locator('#fhCipInput').press('Enter');
     await page.waitForFunction(expected => {
       const overlay = document.querySelector('#fhQuickViewOverlay');
       return overlay && !overlay.classList.contains('hidden')
@@ -128,7 +132,9 @@ try {
       const href = geometryAtOpen.actions[index].href;
       assert.ok(href.startsWith(`${expected.page}?`), `${viewport.name}: ${expected.label} must target ${expected.page}, got ${href}`);
       const params = new URL(href, 'http://127.0.0.1').searchParams;
-      assert.equal(params.get('cip'), CIP, `${viewport.name}: ${expected.label} must keep the CIP context`);
+      // #714 tramo 1: la dirección ya no lleva cip; el contexto va en data-fh-cip.
+      assert.equal(params.get('cip'), null, `${viewport.name}: ${expected.label} must not carry the cip in the address`);
+      assert.equal(geometryAtOpen.actions[index].dataFhCip, CIP, `${viewport.name}: ${expected.label} must keep the CIP context in data-fh-cip`);
       assert.equal(params.get('entrada'), expected.entrada, `${viewport.name}: ${expected.label} must keep the entrada context`);
     }
 
