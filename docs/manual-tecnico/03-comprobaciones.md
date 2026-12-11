@@ -68,12 +68,31 @@ Notas:
 
 - Cada check suele arrancar su propio servidor estático y su propio Chromium;
   no necesita que levantes la aplicación aparte.
-- Playwright se busca en la caché local de `npx`; si no aparece, el check falla
-  con un mensaje explícito. Algunos aceptan `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
+- Cada check busca el paquete `playwright` en las carpetas del `PATH`; así lo
+  encuentra `npx --yes --package=playwright`. Si no está, falla con un
+  mensaje que da esa orden.
+- Para Chromium, el orden es: la variable `PLAYWRIGHT_CHROMIUM_EXECUTABLE`;
+  el Chromium que trae Playwright; si no existe, el `chromium_headless_shell-*`
+  más reciente de la caché (`PLAYWRIGHT_BROWSERS_PATH` o
+  `~/.cache/ms-playwright`).
 - Usan fixtures sintéticos (`tools/fixtures/...`) y datos con identificadores
   `SYN-*`. No metas datos reales.
 - Una captura o un DOM manipulado no valen como prueba de una interacción
   soportada: el check debe recorrer la pantalla como lo haría el profesional.
+
+### Preparar un equipo nuevo
+
+Pasos para Linux con Node 20 (sacados del código de los checks; aún sin probar en un equipo limpio):
+
+1. `npm ci`
+2. `npx --yes playwright install --with-deps chromium` (descarga Chromium y
+   su shell sin cabeza a la caché).
+3. Probar con
+   `npx --yes --package=playwright node tools/nexus_piezas_browser_check.mjs`;
+   debe terminar con código 0.
+
+Si la versión de Chromium de la caché no coincide con la que baja `npx`,
+repetir el paso 2.
 
 ## 5. Qué ejecutar según el cambio
 

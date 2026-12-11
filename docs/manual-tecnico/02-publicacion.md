@@ -25,9 +25,29 @@ En `.github/workflows/` solo hay dos workflows:
   hace commit y push **directo** a `promueve/nexus-v4` (sin PR), según su
   propia cabecera.
 
-No hay un workflow propio de despliegue en el repositorio. Pages se genera
-desde la rama; los runs de Pages que enlazan `docs/INDEX.md` y
-`docs/ops/WORK_ORDER_STATUS.md` son la evidencia de cada publicación.
+### Configuración de GitHub Pages
+
+Comprobado el 11-12-2026 con
+`gh api repos/b32majus/Hub-Clinico-Badajoz/pages`:
+
+- Tipo de publicación: **desde una rama** (`build_type: legacy`), no un
+  workflow propio del repositorio.
+- Rama: `promueve/nexus-v4`; carpeta: la raíz `/`.
+- URL: `https://b32majus.github.io/Hub-Clinico-Badajoz/`. HTTPS
+  obligatorio activado; sin dominio propio (CNAME vacío).
+- Cada push a `promueve/nexus-v4` lanza el workflow automático de GitHub
+  `pages-build-deployment`; el último correcto es del 11-12-2026. Las PR
+  no se publican: solo lo fusionado.
+
+Para volver a comprobarlo:
+
+```bash
+gh api repos/b32majus/Hub-Clinico-Badajoz/pages
+gh run list --repo b32majus/Hub-Clinico-Badajoz --workflow pages-build-deployment --limit 3
+```
+
+Si alguien cambia la rama en Ajustes → Pages, el sitio deja de reflejar
+`promueve/nexus-v4`.
 
 ## 2. Qué se publica y qué no
 
