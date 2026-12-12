@@ -1,6 +1,6 @@
 # Contrato de Datos Reuma v2
 
-> Revisión 2026-05-04, AUDIT-FIX-2. Contrato vigente Reuma v2: 5 hojas clínicas con 619 columnas cada una (497 + 36 de pauta, #919, + 1 recuento MDA, #942, + 2 de lípidos, #1064, + 24 de vía e inducción, #1069, + 1 de código de consulta, #1063; el detalle de cada ampliación está en los puntos 37-44). El bloque prebiológico/vacunación va embebido por visita. La Solicitud FH es una salida derivada de texto y no se persiste como hoja ni columna.
+> Revisión 2026-05-04, AUDIT-FIX-2. Contrato vigente Reuma v2: 5 hojas clínicas con 646 columnas cada una (497 + 36 de pauta, #919, + 1 recuento MDA, #942, + 2 de lípidos, #1064, + 24 de vía e inducción, #1069, + 1 de código de consulta, #1063, + 27 de vía y pauta de los tratamientos previos, #1146; el detalle de cada ampliación está en los puntos 37-45). El bloque prebiológico/vacunación va embebido por visita. La Solicitud FH es una salida derivada de texto y no se persiste como hoja ni columna.
 
 ---
 
@@ -22,7 +22,7 @@ No existen hojas clínicas obligatorias separadas para `Prebiologico`, `Solicitu
 
 ## 2. Columnas comunes a todas las hojas clínicas
 
-Todas las hojas de patología (ESPA, APS, AR, LES, SJOGREN) tienen **619 columnas** (las primeras 534 son las de #942; las 85 siguientes se detallan en los puntos 42 a 44). Las primeras 321 columnas preservan el contrato histórico; las columnas v2 añaden bloque prebiológico/vacunación, LES, Sjögren y APs/DAPSA sin crear hojas clínicas adicionales.
+Todas las hojas de patología (ESPA, APS, AR, LES, SJOGREN) tienen **646 columnas** (las primeras 534 son las de #942; las 112 siguientes se detallan en los puntos 42 a 45). Las primeras 321 columnas preservan el contrato histórico; las columnas v2 añaden bloque prebiológico/vacunación, LES, Sjögren y APs/DAPSA sin crear hojas clínicas adicionales.
 
 El identificador visible canónico es `CIP`, pero el contrato Excel histórico conserva `ID_Paciente` como cabecera física compatible. El loader normaliza ambos.
 
@@ -72,6 +72,7 @@ Cabeceras base históricas de referencia:
 42. Columnas 593-594 (#1064, Sil 05-12): `Colesterol_Total` y `Trigliceridos`, de la analitica sanguinea de Primera visita y Seguimiento, en `mg/dL` y sin selector de unidad; en las 5 patologias. Vacío si no se rellena (ausente = vacío, nunca 0); no se calcula nada a partir de ellos. Orden exacto en `docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md` §3.10. El Excel pasa de 592 a 594 columnas.
 43. Columnas 595-618 (#1069, Sil 06-12): 18 de via y 6 de induccion. 595-612: `<grupo>_Via_1..3` para `Trat_Sistemico`, `Trat_FAME`, `Trat_Biologico`, `Cambio_Sistemico`, `Cambio_FAME` y `Cambio_Biologico` (en ese orden); `SC`, `IV`, `Oral`, `IM` u `Otra`, la elegida en la linea. 613-618: `Trat_Biologico_Induccion_1..3` y `Cambio_Biologico_Induccion_1..3` (`SI`/`NO`/vacio), solo en los biologicos del plan y del cambio. Vacio = no consta: ni la via ni la induccion se deducen del farmaco ni de la dosis, y una induccion vacia NUNCA es `NO`. Al elegir la presentacion se proponen dosis y via editables (la via solo si la AEMPS da una unica); la pauta y la induccion no se proponen. Orden exacto en `docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md` §3.11. El Excel pasa de 594 a 618 columnas.
 44. Columna 619 (#1063, Sil 07-12): `Codigo_Consulta`, código de la consulta monográfica del centro. Casilla «Consulta monográfica (<código>)» bajo el diagnóstico primario, solo si el centro tiene código en `modules/centroConfig.js` (Candelaria `X-REU-SPA`; Extremadura ninguno) y el diagnóstico es EspA o APs; se marca sola al entrar en EspA/APs y se puede desmarcar. EspA/APs: el código o vacío (nunca `NO`); AR, LES y Sjögren: `NA`. No sale en la nota TXT. Orden exacto en `docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md` §3.12. El Excel pasa de 618 a 619 columnas.
+45. Columnas 620-646 (#1146, Sil 12-12): vía y pauta de los tratamientos previos de Primera visita, que llevan la misma línea que el plan (dosis, vía, pauta del catálogo común con «Otra pauta») pero **sin inducción**. Por grupo (`Previo_Sistemico`, `Previo_FAME`, `Previo_Biologico`, en ese orden) y hueco 1..3: `<grupo>_Via_<n>`, `<grupo>_Pauta_<n>` y `<grupo>_Pauta_Otro_<n>` (este, solo si la pauta es `OTRO`). Mismas reglas que el plan: dosis y vía se proponen al elegir la presentación (la vía solo si la AEMPS da una única), editables; la pauta nunca se propone; vacío = no consta. Las 18 columnas `Previo_*` antiguas (fármaco y dosis) no se mueven. En Seguimiento (sin previos) salen vacías. Orden exacto en `docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md` §3.13. El Excel pasa de 619 a 646 columnas.
 
 > **Nota de compatibilidad**: Las hojas ESPA/APS/AR existentes usan `ID_Paciente` en lugar de `CIP`. El loader normaliza ambos campos mediante `HubTools.normalizer.getPatientCIP()`.
 

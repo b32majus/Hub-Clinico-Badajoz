@@ -25,8 +25,9 @@ El orden final es:
 11. Columnas `593-594`: `Colesterol_Total` y `Trigliceridos` (#1064, 05-12-2026). Seccion 3.10.
 12. Columnas `595-618`: `<Grupo>_Via_1..3` de los seis grupos del plan y del cambio y la induccion de los biologicos (#1069, 06-12-2026). Seccion 3.11.
 13. Columna `619`: `Codigo_Consulta`, codigo de la consulta monografica del centro (#1063, 07-12-2026). Seccion 3.12.
+14. Columnas `620-646`: via, pauta y «otra pauta» de los tratamientos previos (#1146, 12-12-2026). Seccion 3.13.
 
-Total final vigente: `619` columnas por hoja clinica.
+Total final vigente: `646` columnas por hoja clinica.
 
 ## 2. Columnas 1-321: bloque historico
 
@@ -500,7 +501,7 @@ La via de cada linea del plan y del cambio va en su propio bloque, con los mismo
 
 - 595-612 (via): `SC`, `IV`, `Oral`, `IM` u `Otra`, la elegida en la linea y editable. Al elegir la presentacion se propone la via solo si la AEMPS da una unica (`NexusBuscadorFarmacos.viaParaSelect`); sin via o con varias queda vacia. Vacio = no consta.
 - 613-618 (induccion): `SI`, `NO` o vacio, solo en los biologicos del plan y del cambio. Vacio = no consta y NUNCA se interpreta como `NO`; se consigna a mano, no se propone.
-- La pauta y la induccion nunca se proponen desde la presentacion; los tratamientos previos y de psoriasis no llevan via ni induccion y no cambian.
+- La pauta y la induccion nunca se proponen desde la presentacion; los tratamientos de psoriasis no llevan via ni induccion y no cambian. Desde #1146 los tratamientos previos llevan via y pauta (seccion 3.13), nunca induccion.
 - El Excel pasa de 594 a 618 columnas; las 24 van al final.
 
 ### 3.12 Codigo de la consulta monografica (#1063)
@@ -513,6 +514,43 @@ La via de cada linea del plan y del cambio va en su propio bloque, con los mismo
 - Se marca sola al entrar en EspA/APs y el profesional puede desmarcarla (consulta general).
 - EspA/APs: el codigo si esta marcada; vacio si no (o sin codigo de centro). Nunca `NO`. AR, LES y Sjogren: `NA`.
 - No sale en la nota TXT. El Excel pasa de 618 a 619 columnas.
+
+### 3.13 Via y pauta de los tratamientos previos (#1146)
+
+| Posicion | Columna |
+|---:|---|
+| 620 | `Previo_Sistemico_Via_1` |
+| 621 | `Previo_Sistemico_Pauta_1` |
+| 622 | `Previo_Sistemico_Pauta_Otro_1` |
+| 623 | `Previo_Sistemico_Via_2` |
+| 624 | `Previo_Sistemico_Pauta_2` |
+| 625 | `Previo_Sistemico_Pauta_Otro_2` |
+| 626 | `Previo_Sistemico_Via_3` |
+| 627 | `Previo_Sistemico_Pauta_3` |
+| 628 | `Previo_Sistemico_Pauta_Otro_3` |
+| 629 | `Previo_FAME_Via_1` |
+| 630 | `Previo_FAME_Pauta_1` |
+| 631 | `Previo_FAME_Pauta_Otro_1` |
+| 632 | `Previo_FAME_Via_2` |
+| 633 | `Previo_FAME_Pauta_2` |
+| 634 | `Previo_FAME_Pauta_Otro_2` |
+| 635 | `Previo_FAME_Via_3` |
+| 636 | `Previo_FAME_Pauta_3` |
+| 637 | `Previo_FAME_Pauta_Otro_3` |
+| 638 | `Previo_Biologico_Via_1` |
+| 639 | `Previo_Biologico_Pauta_1` |
+| 640 | `Previo_Biologico_Pauta_Otro_1` |
+| 641 | `Previo_Biologico_Via_2` |
+| 642 | `Previo_Biologico_Pauta_2` |
+| 643 | `Previo_Biologico_Pauta_Otro_2` |
+| 644 | `Previo_Biologico_Via_3` |
+| 645 | `Previo_Biologico_Pauta_3` |
+| 646 | `Previo_Biologico_Pauta_Otro_3` |
+
+- Sil 12-12: los tratamientos previos de Primera visita llevan la misma linea que el plan (dosis, via, pauta del catalogo comun con «Otra pauta»), sin induccion.
+- Via: `SC`, `IV`, `Oral`, `IM` u `Otra`; se propone al elegir la presentacion solo si la AEMPS da una unica via; editable. Pauta: el codigo del catalogo comun; `Pauta_Otro` solo si la pauta es `OTRO`. Nunca se propone la pauta. Vacio = no consta.
+- Las 18 columnas `Previo_*` antiguas (farmaco y dosis) no se mueven. En Seguimiento no hay previos: las 27 salen vacias.
+- La nota TXT escribe la pauta del previo como la del plan. El Excel pasa de 619 a 646 columnas; la demo se regenera con `node scripts/generar_excel_demo_reuma.mjs` (las 27, vacias).
 
 ## #1062 tramo 2c — datos de los formularios que no llegaban (04-12-2026)
 
