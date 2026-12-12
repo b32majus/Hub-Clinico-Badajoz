@@ -18,11 +18,9 @@ Una PR abierta **no** está publicada. Lo que se ve en el sitio es el último
 contenido de la rama canónica. Publicar es fusionar en `promueve/nexus-v4`
 (`AGENTS.md`, «Repository / Git authority»).
 
-En `.github/workflows/` hay tres workflows:
+En `.github/workflows/` hay dos workflows:
 
 - `nexus-checks.yml`: checks deterministas en push y PR. No despliega.
-- `pruebas-lentas.yml`: cada noche (02:30 UTC, y a mano) las pruebas de
-  navegador lentas. No despliega ni escribe en el repo.
 - `update-cima-catalog.yml`: actualización programada del catálogo CIMA;
   hace commit y push **directo** a `promueve/nexus-v4` (sin PR), según su
   propia cabecera.

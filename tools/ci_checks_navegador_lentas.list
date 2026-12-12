@@ -1,6 +1,6 @@
 # Checks de navegador lentos (Playwright): más de 20 s en el VPS (#1142, tanda 2).
-# NO corren en cada push: los lanza cada noche .github/workflows/pruebas-lentas.yml
-# (y a mano desde la pestaña Actions). Los rápidos están en ci_checks_navegador.list.
+# NO corren en GitHub: cada noche las pasa el VPS de trabajo (npm run check:navegador-lentas;
+# decisión de Sil 12-12, GitHub retrasaba o saltaba la hora programada). Los rápidos están en ci_checks_navegador.list.
 # Toda prueba *browser_check* de tools/ debe estar en una de las dos listas
 # (lo vigila tools/ci_listas_navegador_check.mjs).
 catalogo_lector_unico_browser_check.mjs
