@@ -120,8 +120,6 @@ check('stale Actividad/Indicadores copy is gone from Inicio',
 check('page script never touches the renewal/recogida cards (they have their own script)',
   indexSrc.indexOf('inicioRenovaciones') === -1
   && indexSrc.indexOf('inicioRecogidas') === -1
-  && indexSrc.indexOf('Renovaci') === -1
-  && indexSrc.indexOf('Recogida') === -1
   && indexSrc.indexOf('PENDIENTE_RECOGIDA') === -1);
 const indexSrcCode = indexSrc
   .replace(/\/\*[\s\S]*?\*\//g, '')

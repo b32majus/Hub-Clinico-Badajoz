@@ -562,7 +562,8 @@
             var sessionKey = sessionModule.STORAGE_KEY;
             for (var index = storage.length - 1; index >= 0; index -= 1) {
                 var key = storage.key(index);
-                if (!key || key === sessionKey) continue;
+                // El libro compartido (#1139) lleva todos los CIP y no es residuo de un paciente: se queda.
+                if (!key || key === sessionKey || key === 'HubClinico_LibroFarmacia') continue;
                 var value = storage.getItem(key);
                 if ((value && value.indexOf(identifierValue) !== -1)
                     || key === 'farmaciaDemo.farmaciaImport' || key === 'farmaciaDemo.enfermeriaImport') {

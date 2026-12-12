@@ -479,6 +479,12 @@
         grid.id = 'fhQvGrid';
         mount.content.appendChild(grid);
 
+        var renovacionesDiv = document.createElement('div');
+        renovacionesDiv.id = 'fhQvRenovaciones';
+        renovacionesDiv.className = 'fh-qv-renovaciones';
+        mount.content.appendChild(renovacionesDiv);
+        if (window.FarmaciaAvisoRenovacion) window.FarmaciaAvisoRenovacion.pintar(renovacionesDiv, patient.cip);
+
         var actionsDiv = document.createElement('div');
         actionsDiv.id = 'fhQvActions';
         actionsDiv.className = 'fh-overlay-card__actions';

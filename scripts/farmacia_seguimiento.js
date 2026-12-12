@@ -3715,6 +3715,7 @@
             F.setValue('fhSegOrigenCatalogo', label);
         })();
         syncBiologicControls(ctx.patient || null);
+        paintRenovacionAviso(ctx.cip || (ctx.patient && ctx.patient.cip) || '');
 
         const fhSegFecha = document.getElementById('fhSegFecha');
         if (fhSegFecha && !fhSegFecha.value) {
@@ -3775,6 +3776,15 @@
         if (fg) fg.insertAdjacentElement('afterend', div);
     }
 
+    /* Aviso «Pendiente de renovación» (#1044, tramo 3): sale del libro
+       compartido, así que se pinta aunque Seguimiento no encuentre al
+       paciente en su demo. */
+    function paintRenovacionAviso(cip) {
+        var caja = document.getElementById('fhSegRenovaciones');
+        if (!caja || !window.FarmaciaAvisoRenovacion) return;
+        window.FarmaciaAvisoRenovacion.pintar(caja, cip || '');
+    }
+
     function searchCIP() {
         var cipInput = document.getElementById('fhSegCip');
         if (!cipInput) return;
@@ -3804,6 +3814,7 @@
         var searchResult = F && typeof F.readPatientByCipSync === 'function' ? F.readPatientByCipSync(cip) : null;
         var patient = searchResult && searchResult.status === 'loaded' ? searchResult.patient : null;
         resetPatientContext(cip);
+        paintRenovacionAviso(cip);
         if (!patient) {
             currentSegPatient = { cip: cip };
             showSegDrugAutocomplete();

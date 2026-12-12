@@ -8,6 +8,7 @@
 'use strict';
 
 const avisos = window.FarmaciaAvisosPaciente;
+const aviso = window.FarmaciaAvisoRenovacion;
 
 const estado = { renovServicio: null, recogServicio: null };
 let filasModelo = [];
@@ -18,7 +19,6 @@ let casillas = [];
 let listaRenovaciones = [];
 let listaRecogidas = [];
 let ultimaAccion = null;
-let contadorAccion = 0;
 
 function dosDigitos(numero) {
     return String(numero).padStart(2, '0');
@@ -45,31 +45,12 @@ function lunesDeLaSemana(hoy) {
     return fechaLocal(fecha);
 }
 
-function normalizar(valor) {
-    return String(valor === null || valor === undefined ? '' : valor)
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .trim();
-}
-
 function normalizarCip(valor) {
     return String(valor === null || valor === undefined ? '' : valor).replace(/\s+/g, '').toLowerCase();
 }
 
 function textoPaciente(nombre) {
     return typeof nombre === 'string' && nombre.trim() !== '' ? nombre : '—';
-}
-
-function textoFarmaco(item) {
-    const principio = typeof item.validated_active_ingredient === 'string' && item.validated_active_ingredient.trim() !== ''
-        ? item.validated_active_ingredient : null;
-    const marca = typeof item.validated_drug_name === 'string' && item.validated_drug_name.trim() !== ''
-        ? item.validated_drug_name : null;
-    if (principio && marca) return normalizar(principio) === normalizar(marca) ? principio : principio + ' (' + marca + ')';
-    if (principio) return principio;
-    if (marca) return marca;
-    return '—';
 }
 
 function textoPlazo(dias) {
@@ -79,12 +60,6 @@ function textoPlazo(dias) {
     }
     if (dias === 0) return 'Caduca hoy';
     return dias + (dias === 1 ? ' día' : ' días');
-}
-
-function clasePlazo(tramo) {
-    if (tramo === 'caducada' || tramo === 'error') return 'nx-etiqueta--error';
-    if (tramo === 'plazo-2') return 'nx-etiqueta--plazo-2';
-    return 'nx-etiqueta--plazo-1';
 }
 
 function textoEstado(estadoRecogida) {
@@ -127,76 +102,10 @@ function mostrar(elemento, visible) {
     elemento.classList.toggle('hidden', !visible);
 }
 
-function profesionalActual() {
-    const nodo = document.getElementById('currentProfessional');
-    const texto = nodo ? nodo.textContent.trim() : '';
-    if (!texto || texto === 'Sin identificar') return { ref: null, display: null };
-    return { ref: null, display: texto };
-}
-
-function pacienteDe(item) {
-    return {
-        patient_id: item.patient_id,
-        identifier_system: item.identifier_system,
-        identifier_value: item.identifier_value,
-        service_code: item.service_code,
-        service_label: item.service_label,
-        patient_name: item.patient_name === undefined ? null : item.patient_name
-    };
-}
-
-function nuevaFila(accion, paciente, opciones) {
-    contadorAccion += 1;
-    const sourceEventId = 'WL-' + Date.now().toString(36).toUpperCase() + '-' + contadorAccion;
-    return avisos.filaAccion({
-        accion: accion,
-        sourceEventId: sourceEventId,
-        eventId: sourceEventId + '-EV',
-        occurredAt: opciones.occurredAt,
-        recordedAt: new Date().toISOString(),
-        demoFlag: true,
-        paciente: paciente,
-        profesional: profesionalActual(),
-        renovacion: opciones.renovacion,
-        citaPerdida: opciones.citaPerdida
-    });
-}
-
-async function copiarTexto(texto) {
-    if (typeof texto !== 'string') throw new Error('No hay texto que copiar.');
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        try {
-            await navigator.clipboard.writeText(texto);
-            return;
-        } catch (error) {
-            /* Sigue la copia local. */
-        }
-    }
-    const area = document.createElement('textarea');
-    area.value = texto;
-    area.setAttribute('readonly', '');
-    area.setAttribute('aria-hidden', 'true');
-    area.style.position = 'fixed';
-    area.style.left = '-9999px';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    area.setSelectionRange(0, area.value.length);
-    let copiado = false;
-    try {
-        copiado = typeof document.execCommand === 'function' && document.execCommand('copy') === true;
-    } catch (error) {
-        copiado = false;
-    } finally {
-        document.body.removeChild(area);
-    }
-    if (!copiado) throw new Error('No se pudo copiar al portapapeles.');
-}
-
 // Copia con aviso breve: el profesional ve que se copió (o que no) sin mirar el portapapeles.
 function copiarConAviso(texto, hecho) {
     const estadoCopia = document.getElementById('avisosEstadoCopia');
-    return copiarTexto(texto)
+    return aviso.copiarTexto(texto)
         .then(function () { if (estadoCopia) estadoCopia.textContent = hecho; })
         .catch(function () { if (estadoCopia) estadoCopia.textContent = 'Error: no se pudo copiar; el navegador no deja usar el portapapeles.'; });
 }
@@ -304,11 +213,7 @@ function registrar(accion, items, hojaDe) {
         ? hoyLocal()
         : (fechaRenovacion && fechaRenovacion.value ? fechaRenovacion.value : hoyLocal());
     const generadas = items.map(function (item) {
-        return nuevaFila(accion, pacienteDe(item), {
-            occurredAt: occurredAt,
-            renovacion: item,
-            citaPerdida: item.cita_perdida
-        });
+        return aviso.generarFila(accion, item, { occurredAt: occurredAt });
     });
     generadas.forEach(function (generada) { filasGeneradas.push(generada.row); });
     pintar();
@@ -360,12 +265,12 @@ function pintarRenovaciones() {
 
         fila.append(crearCelda(textoPaciente(item.patient_name)));
         fila.append(crearCelda(item.identifier_value || '—'));
-        fila.append(crearCelda(textoFarmaco(item)));
+        fila.append(crearCelda(aviso.textoFarmaco(item)));
         fila.append(crearCelda(formatearFecha(item.inicio), true));
         fila.append(crearCelda(formatearFecha(item.caduca), true));
 
         const celdaPlazo = document.createElement('td');
-        celdaPlazo.append(crearEtiqueta(textoPlazo(item.dias), clasePlazo(item.tramo)));
+        celdaPlazo.append(crearEtiqueta(textoPlazo(item.dias), aviso.clasePlazo(item.tramo)));
         fila.append(celdaPlazo);
 
         const celdaAcciones = document.createElement('td');
@@ -462,7 +367,7 @@ function copiarExcelRenovaciones() {
     const filas = filasDeServicio(listaRenovaciones, estado.renovServicio);
     const lineas = ['CIP\tFármaco\tCaduca el\tDías'];
     filas.forEach(function (item) {
-        lineas.push([item.identifier_value || '', textoFarmaco(item), formatearFecha(item.caduca), item.dias < 0 ? 'Caducada' : String(item.dias)].join('\t'));
+        lineas.push([item.identifier_value || '', aviso.textoFarmaco(item), formatearFecha(item.caduca), item.dias < 0 ? 'Caducada' : String(item.dias)].join('\t'));
     });
     return copiarConAviso(lineas.join('\n'), 'Copiado para Excel: pégalo en la primera celda.');
 }
@@ -473,10 +378,10 @@ function copiarTextoRenovaciones() {
     const lineas = ['Renovaciones de receta · ' + servicio + ' · semana del ' + formatearFecha(lunesDeLaSemana(hoyLocal()))];
     filas.forEach(function (item) {
         if (item.dias < 0) {
-            lineas.push('- ' + (item.identifier_value || '') + ' · ' + textoFarmaco(item) + ' · caducada el ' + formatearFecha(item.caduca));
+            lineas.push('- ' + (item.identifier_value || '') + ' · ' + aviso.textoFarmaco(item) + ' · caducada el ' + formatearFecha(item.caduca));
         } else {
             const plazo = item.dias === 0 ? 'hoy' : item.dias + (item.dias === 1 ? ' día' : ' días');
-            lineas.push('- ' + (item.identifier_value || '') + ' · ' + textoFarmaco(item) + ' · caduca el ' + formatearFecha(item.caduca) + ' (' + plazo + ')');
+            lineas.push('- ' + (item.identifier_value || '') + ' · ' + aviso.textoFarmaco(item) + ' · caduca el ' + formatearFecha(item.caduca) + ' (' + plazo + ')');
         }
     });
     return copiarConAviso(lineas.join('\n'), 'Texto copiado: pégalo en el correo.');
@@ -547,10 +452,10 @@ async function guardarRecogida() {
         if (errorCita) errorCita.textContent = 'Error: falta la fecha de la cita perdida.';
         return;
     }
-    const generada = nuevaFila('pickup_missed', encontrado.paciente, { occurredAt: hoyLocal(), citaPerdida: cita });
+    const generada = aviso.generarFila('pickup_missed', encontrado.paciente, { occurredAt: hoyLocal(), citaPerdida: cita });
     filasGeneradas.push(generada.row);
     try {
-        await copiarTexto(generada.tsv);
+        await aviso.copiarTexto(generada.tsv);
     } catch (error) {
         /* La fila queda preparada aunque el portapapeles falle. */
     }
