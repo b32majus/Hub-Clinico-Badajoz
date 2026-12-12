@@ -41,7 +41,9 @@ const HISTORICAL_EXPORT_COLUMN_COUNT = 321;
 // Issue #1064: + Colesterol_Total + Trigliceridos al final (592 + 2 = 594).
 // Issue #1069: + 24 columnas de vía e inducción al final (594 + 24 = 618).
 // Issue #1063 (Sil 07-12): + Codigo_Consulta al final (618 + 1 = 619).
-const FINAL_V2_EXPORT_COLUMN_COUNT = 619;
+// Issue #1146 (Sil 12-12): + 27 columnas de vía/pauta de los previos al final
+// (619 + 27 = 646).
+const FINAL_V2_EXPORT_COLUMN_COUNT = 646;
 
 const LEGACY_EXTENSION_HEADERS_221_321 = [
     'Trat_Sistemico_2', 'Trat_Sistemico_Dosis_2', 'Trat_Sistemico_3', 'Trat_Sistemico_Dosis_3',
@@ -236,6 +238,18 @@ VIA_INDUCCION_V2_HEADER_GROUPS.forEach(group => {
 // cuando el diagnóstico es EspA/APs; vacío o NA en el resto).
 const CODIGO_CONSULTA_HEADERS = ['Codigo_Consulta'];
 
+// Issue #1146 (Sil 12-12): 27 columnas al final (619 + 27 = 646). La vía y la
+// pauta (con «Otra pauta») de cada tratamiento previo, por grupo en el orden
+// Sistemico/FAME/Biologico y hueco 1..3. Las 18 columnas Previo_* antiguas no
+// se mueven. Ausente = vacío (no consta); nada se infiere.
+const PREVIO_VIA_PAUTA_HEADER_GROUPS = ['Previo_Sistemico', 'Previo_FAME', 'Previo_Biologico'];
+const PREVIO_VIA_PAUTA_HEADERS = [];
+PREVIO_VIA_PAUTA_HEADER_GROUPS.forEach(group => {
+    [1, 2, 3].forEach(slot => {
+        PREVIO_VIA_PAUTA_HEADERS.push(group + '_Via_' + slot, group + '_Pauta_' + slot, group + '_Pauta_Otro_' + slot);
+    });
+});
+
 // Cabeceras añadidas a las 220 columnas construidas inline por los generadores legacy.
 const FINAL_V2_EXPORT_HEADERS = [
     ...LEGACY_EXTENSION_HEADERS_221_321,
@@ -250,7 +264,8 @@ const FINAL_V2_EXPORT_HEADERS = [
     ...EDAD_BASFI_HEADERS,
     ...LIPIDOS_HEADERS,
     ...VIA_INDUCCION_V2_HEADERS,
-    ...CODIGO_CONSULTA_HEADERS
+    ...CODIGO_CONSULTA_HEADERS,
+    ...PREVIO_VIA_PAUTA_HEADERS
 ];
 
 const EXTRA_EXPORT_HEADERS = FINAL_V2_EXPORT_HEADERS;
@@ -491,6 +506,32 @@ function buildViaInduccionV2Columns(datos) {
         [0, 1, 2].forEach(slot => {
             const item = getTreatmentSlotExport(group, slot);
             columns.push(item.induccion || '');
+        });
+    });
+    return columns;
+}
+
+// Los tres grupos de tratamientos previos en el orden de las cabeceras
+// (Sistemico, FAME, Biologico), con sus huecos 0..2 (issue #1146).
+function getPrevioViaPautaTreatmentGroups(datos) {
+    return [
+        getTreatmentEntriesExport(datos.previoSistemicosEntries),
+        getTreatmentEntriesExport(datos.previoFamesEntries),
+        getTreatmentEntriesExport(datos.previoBiologicosEntries)
+    ];
+}
+
+// Columnas de vía y pauta de los previos (issue #1146): por grupo y hueco, la
+// vía tal cual y la pauta con la misma regla que buildPautaV2Columns (el texto
+// libre solo cuando es OTRO). Lo que no consta queda vacío; nada se infiere.
+function buildPrevioViaPautaColumns(datos) {
+    const columns = [];
+    getPrevioViaPautaTreatmentGroups(datos).forEach(group => {
+        [0, 1, 2].forEach(slot => {
+            const item = getTreatmentSlotExport(group, slot);
+            columns.push(item.via || '');
+            columns.push(item.pauta || '');
+            columns.push(item.pauta === 'OTRO' ? (item.pautaOtro || '') : '');
         });
     });
     return columns;
@@ -947,6 +988,11 @@ function buildExtendedColumns(datos, pathology) {
         console.warn('Export v2 invalido: bloque codigo consulta esperaba ' + CODIGO_CONSULTA_HEADERS.length + ' columnas y genero ' + codigoConsulta.length);
     }
 
+    const previoViaPauta = buildPrevioViaPautaColumns(datos);
+    if (previoViaPauta.length !== PREVIO_VIA_PAUTA_HEADERS.length) {
+        console.warn('Export v2 invalido: bloque via/pauta de previos esperaba ' + PREVIO_VIA_PAUTA_HEADERS.length + ' columnas y genero ' + previoViaPauta.length);
+    }
+
     return [
         ...legacy,
         ...commonV2,
@@ -960,7 +1006,8 @@ function buildExtendedColumns(datos, pathology) {
         ...edadBasfi,
         ...lipidos,
         ...viaInduccionV2,
-        ...codigoConsulta
+        ...codigoConsulta,
+        ...previoViaPauta
     ];
 }
 

@@ -26,7 +26,7 @@ const MAESTRO = 'Hub_Clinico_Maestro.xlsx';
 const ORIGEN = 'data/Hub_Clinico_Maestro_V2_DEMO.xlsx';
 const CLINICAL = ['AR', 'ESPA', 'APS', 'LES', 'SJOGREN'];
 const BASE_COLS = 579;
-const TOTAL_COLS = 619;
+const TOTAL_COLS = 646;
 const CIE10 = { AR: 'M06.9', ESPA: 'M45.9', APS: 'L40.50', LES: 'M32.9', SJOGREN: 'M35.00' };
 const CODIGO_CONSULTA_CANDELARIA = 'X-REU-SPA';
 
@@ -168,6 +168,15 @@ function nuevasColumnas(sheet, ctx) {
   for (let i = 1; i <= 3; i++) {
     out.set(`Trat_Biologico_Induccion_${i}`, '');
     out.set(`Cambio_Biologico_Induccion_${i}`, '');
+  }
+  // Vía y pauta de los tratamientos previos (#1146): vacías. El demo no tiene
+  // previos con vía/pauta y nunca se deducen.
+  for (let i = 1; i <= 3; i++) {
+    for (const grupo of ['Previo_Sistemico', 'Previo_FAME', 'Previo_Biologico']) {
+      out.set(`${grupo}_Via_${i}`, '');
+      out.set(`${grupo}_Pauta_${i}`, '');
+      out.set(`${grupo}_Pauta_Otro_${i}`, '');
+    }
   }
   out.set('Codigo_Consulta', consulta);
   return out;
