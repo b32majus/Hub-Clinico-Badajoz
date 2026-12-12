@@ -51,7 +51,7 @@ function assertEqual(actual, expected, label) {
 // #1150: copia dentro del repo (antes solo existia en el VPS); el hash garantiza que es la misma.
 const ORACLE_PATH = new URL('./fixtures/fh_enfermeria_v6_acceptance_contract_v1.json', import.meta.url);
 const ORACLE_SHA256 = '7eee21ed349dac274ba86441a6ed7f6eddfa18425d83a8f96b4926e53abc853d';
-const oracleRaw = fs.readFileSync(ORACLE_PATH, 'utf8');
+const oracleRaw = fs.readFileSync(ORACLE_PATH, 'utf8').replace(/\r\n/g, '\n');
 assertEqual(createHash('sha256').update(oracleRaw, 'utf8').digest('hex'), ORACLE_SHA256, 'Hash del frozen oracle intacto');
 /* The frozen artifact has a truncated final closing brace (it ends right
    after the last n3_case object); it is read for semantics only and never
