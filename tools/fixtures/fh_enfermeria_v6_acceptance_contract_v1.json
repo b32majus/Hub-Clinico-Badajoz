@@ -1,0 +1,26 @@
+{
+  "version": "PROMUEVE_FH_ENFERMERIA_V6_ACCEPTANCE_V1",
+  "n1": {
+    "clinical_sheets": ["DERMATOLOGÍA", "REUMATOLOGÍA", "DIGESTIVO"],
+    "ignored_sheets": ["PANEL_ENFERMERIA", "LISTAS", "INSTRUCCIONES"],
+    "required_headers": ["CIP", "Patología", "Fármaco", "Fecha alta", "Analítica", "Mantoux", "IGRA", "VHB", "VHC", "VIH", "Med. Preventiva", "Apto para iniciar desde", "Estado", "Fecha OK", "Observación prebiológico", "Servicio", "solicitud_id"],
+    "id_patterns": {"DERMATOLOGÍA": "^SOL-DER-[0-9]{6}$", "REUMATOLOGÍA": "^SOL-REU-[0-9]{6}$", "DIGESTIVO": "^SOL-DIG-[0-9]{6}$"},
+    "legacy_inicio_biologico_must_remain_supported": true
+  },
+  "n2": {
+    "external_field": "solicitud_id",
+    "canonical_bridge_alias": "request_id",
+    "validation_only_transport": true,
+    "non_nursing_or_manual_default": null,
+    "write_canonical_denial": "denegado",
+    "read_legacy_denial_alias": "rechazado"
+  },
+  "n3_cases": [
+    {"id":"SOL-DER-000001","nursing":"OK FARMACIA","pharmacy":[],"expected":"PENDING_FH"},
+    {"id":"SOL-DER-000002","nursing":"OK FARMACIA","pharmacy":["pendiente"],"expected":"PENDING_FH"},
+    {"id":"SOL-DER-000003","nursing":"OK FARMACIA","pharmacy":["validado"],"expected":"READY_TO_CITE"},
+    {"id":"SOL-DER-000004","nursing":"OK FARMACIA","pharmacy":["denegado"],"expected":"DENIED_DO_NOT_CITE"},
+    {"id":"SOL-REU-000005","nursing":"EN VIGILANCIA","pharmacy":[],"expected":"NURSING_SURVEILLANCE"},
+    {"id":"SOL-DIG-000006","nursing":"BLOQUEADO","pharmacy":[],"expected":"NURSING_BLOCKED"},
+    {"id":"SOL-DER-000007","nursing":"OK FARMACIA","pharmacy":["validado","denegado"],"expected":"RECONCILIATION_CONFLICT"}
+  ]
