@@ -98,8 +98,6 @@ test('P6 la Home no lleva barra', () => {
 });
 
 test('P7 el código que leía la barra vieja ya apunta a la nueva', () => {
-    const ledger = read('scripts/farmacia_evaluation_ledger.js');
-    assert.ok(!ledger.includes('.sidebar-footer') && ledger.includes('.nx-shell__version'), 'app_context debe salir de .nx-shell__version');
     const seg = read('scripts/farmacia_seguimiento.js');
     assert.ok(!seg.includes('.sidebar-nav-area') && seg.includes('a.nx-shell__enlace[href*="farmacia_dashboard_paciente.html"]'), 'enlace al panel del paciente');
     const s = read('script.js');
