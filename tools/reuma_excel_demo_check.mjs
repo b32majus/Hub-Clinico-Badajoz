@@ -90,9 +90,10 @@ function years(fromIso, toIso) {
 
 // Fármaco de cada hueco de vía (mismo orden que §3.11).
 function drugColumnFor(viaHeader) {
-  const m = viaHeader.match(/^(Trat|Cambio)_(Sistemico|FAME|Biologico)_(?:Via|Induccion)_(\d)$/);
+  const m = viaHeader.match(/^(Trat|Cambio|Previo)_(Sistemico|FAME|Biologico)_(?:Via|Induccion)_(\d)$/);
   if (!m) return null;
   const [, plan, grupo, slot] = m;
+  if (plan === 'Previo') return `Previo_${grupo}_${slot}`;
   if (plan === 'Trat') return slot === '1' ? `Trat_${grupo}` : `Trat_${grupo}_${slot}`;
   return slot === '1' ? `Cambio_${grupo}_Farmaco` : `Cambio_${grupo}_Farmaco_${slot}`;
 }
@@ -113,7 +114,7 @@ function checkBook(label, wb, headers, base) {
     const col = (r, name) => cellText(r[idx[name]]);
 
     const firstDiff = headers.findIndex((h, i) => hdr[i] !== h);
-    record(`${label} ${sheet}: 619 cabeceras en el orden del exportador`,
+    record(`${label} ${sheet}: 646 cabeceras en el orden del exportador`,
       hdr.length === headers.length && firstDiff === -1,
       `longitud ${hdr.length}; primera diferencia en ${firstDiff + 1}: «${hdr[firstDiff]}» ≠ «${headers[firstDiff]}»`);
     if (hdr.length !== headers.length) continue;
@@ -188,8 +189,9 @@ function checkBook(label, wb, headers, base) {
     record(`${label} ${sheet}: colesterol y triglicéridos en algunas visitas, vacíos en otras`, !lipErr, lipErr);
 
     // 3e. Vía e inducción: solo con fármaco en el hueco; valores cerrados.
+    // #1146: 24 del plan/cambio + 9 de vía de los previos (los previos no llevan inducción).
     const viaCols = hdr.filter((h) => /_(Via|Induccion)_\d$/.test(h));
-    let viaErr = viaCols.length === 24 ? '' : `${viaCols.length} columnas de vía/inducción`;
+    let viaErr = viaCols.length === 33 ? '' : `${viaCols.length} columnas de vía/inducción`;
     for (const r of rows) {
       if (viaErr) break;
       for (const h of viaCols) {
@@ -232,7 +234,7 @@ function checkBook(label, wb, headers, base) {
 function main() {
   console.log('Excel de demo de Reuma (Badajoz y Candelaria) al día con el exportador');
   const headers = expectedHeaders();
-  record('el exportador da 619 cabeceras', headers.length === 619, `${headers.length}`);
+  record('el exportador da 646 cabeceras', headers.length === 646, `${headers.length}`);
   const base = JSON.parse(fs.readFileSync(path.join(ROOT, BASE_FIXTURE), 'utf8'));
 
   const bad = checkBook('Badajoz', readBook(BADAJOZ), headers, base);

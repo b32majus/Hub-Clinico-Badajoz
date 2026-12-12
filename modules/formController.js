@@ -1142,9 +1142,14 @@ function createTreatmentLine(type, options, improved = false, category = '') {
     input.type = 'text';
     input.classList.add(improved ? 'treatment-dose-input-improved' : 'treatment-dose-input');
     if (improved) input.classList.add('dosis-input');
-    // Solo las líneas del plan (plan-*) y del cambio (cambio-*) llevan pauta;
-    // los tratamientos previos y el resto de tipos quedan como estaban.
-    const withPauta = typeof type === 'string' && (type.indexOf('plan-') === 0 || type.indexOf('cambio-') === 0);
+    // Las líneas del plan (plan-*), del cambio (cambio-*) y de los tratamientos
+    // previos (sistemico, fame, biologico) llevan vía y pauta del catálogo común
+    // (issue #1146: la misma línea que el plan, sin inducción en previos); el
+    // resto de tipos (psoriasis) quedan como estaban.
+    const withPauta = typeof type === 'string' && (
+        type.indexOf('plan-') === 0 || type.indexOf('cambio-') === 0
+        || type === 'sistemico' || type === 'fame' || type === 'biologico'
+    );
     input.placeholder = withPauta ? 'Dosis' : 'Dosis / frecuencia';
     input.disabled = true;
 
@@ -1181,8 +1186,9 @@ function createTreatmentLine(type, options, improved = false, category = '') {
         pautaOtroInput.placeholder = 'Otra pauta';
         pautaOtroInput.hidden = true;
 
-        // «¿Con inducción?» solo en biológicos (issue #1069): sin rellenar =
-        // no consta; nunca se marca «No» por defecto.
+        // «¿Con inducción?» solo en los biológicos del plan y del cambio
+        // (issue #1069; los previos no la llevan, #1146): sin rellenar = no
+        // consta; nunca se marca «No» por defecto.
         if (type === 'plan-biologico' || type === 'cambio-biologico') {
             induccionSelect = document.createElement('select');
             induccionSelect.classList.add('treatment-induccion-select');
@@ -1613,9 +1619,11 @@ function recopilarDatosFormulario() {
     const planFamesEntries = collectTreatmentEntries('fameSelect', 'fameDose', 'planFamesExtras', 'famePauta');
     const planBiologicosEntries = collectTreatmentEntries('biologicoSelect', 'biologicoDose', 'planBiologicosExtras', 'biologicoPauta');
 
-    const previoSistemicosEntries = collectTreatmentEntries('previoSistemicoSelect', 'previoSistemicoDose', 'sistemicosExtras');
-    const previoFamesEntries = collectTreatmentEntries('previoFameSelect', 'previoFameDose', 'famesExtras');
-    const previoBiologicosEntries = collectTreatmentEntries('previoBiologicoSelect', 'previoBiologicoDose', 'biologicosExtras');
+    // Issue #1146: los previos se recogen como el plan (vía y pauta), sin
+    // inducción (no hay select), en el mismo formato que las demás líneas.
+    const previoSistemicosEntries = collectTreatmentEntries('previoSistemicoSelect', 'previoSistemicoDose', 'sistemicosExtras', 'previoSistemicoPauta');
+    const previoFamesEntries = collectTreatmentEntries('previoFameSelect', 'previoFameDose', 'famesExtras', 'previoFamePauta');
+    const previoBiologicosEntries = collectTreatmentEntries('previoBiologicoSelect', 'previoBiologicoDose', 'biologicosExtras', 'previoBiologicoPauta');
 
     const psoriasisSistemicosEntries = collectTreatmentEntries('psoriasisSistemicoSelect', 'psoriasisSistemicoDose', null);
     const psoriasisTopicosEntries = collectTreatmentEntries('psoriasisTopicoSelect', 'psoriasisTopicoDose', 'psoriasisTopicosExtras');

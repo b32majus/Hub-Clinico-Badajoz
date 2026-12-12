@@ -7,7 +7,7 @@
 //   (dentro del mismo nx-campo, debajo del selector), visible solo en EspA/APs, MARCADA al entrar en EspA/APs desde otra patología o desde vacío; se puede desmarcar;
 //   pasar de EspA a APs (o al revés) respeta lo elegido; F5 (borrador) respeta el desmarcado.
 // - Recolector: datos.codigoConsulta = código si marcada, '' si no (o sin configuración).
-// - Excel: columna 619 `Codigo_Consulta` al final (619 columnas): EspA/APs = código o vacío; AR/LES/Sjögren = NA.
+// - Excel: columna 619 `Codigo_Consulta` (646 columnas; las 27 de previos van detrás, #1146): EspA/APs = código o vacío; AR/LES/Sjögren = NA.
 // - La nota TXT no cambia (no incluye el código).
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
@@ -86,7 +86,7 @@ const workbookPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reuma-cons
 }
 
 const CODIGO = 'X-REU-SPA';
-const TOTAL = 619;
+const TOTAL = 646;
 const CONFIG_CANARIAS = "window.NexusCentro = Object.freeze({ consultaMonografica: Object.freeze({ codigo: 'X-REU-SPA' }) });\n";
 const FILAS = {
     primera: ['primera_visita.html', 'recopilarDatosFormulario', ['generarFilaCSV_EspA_PrimeraVisita', 'generarFilaCSV_APs_PrimeraVisita',
@@ -142,7 +142,7 @@ async function exportar(page, recolector, generadores) {
         const filas = gens.map((g) => window[g](d).split('\t'));
         const h = window.HubTools.export.FINAL_V2_EXPORT_HEADERS;
         return { codigo: d.codigoConsulta, n: window.HubTools.export.FINAL_V2_EXPORT_COLUMN_COUNT,
-            cabecera: h.slice(-2), largos: filas.map((f) => f.length), col619: filas.map((f) => f[618]), col618: filas.map((f) => f[617]),
+            cabecera: h.slice(-29, -27), largos: filas.map((f) => f.length), col619: filas.map((f) => f[618]), col618: filas.map((f) => f[617]),
             nota: window.HubTools.export.generarNotaClinica(d) };
     }, [recolector, generadores]);
 }
@@ -151,7 +151,7 @@ try {
     // ---- Extremadura: sin configuración, la casilla no aparece y la columna va vacía / NA ----
     const ext = await sesion(false);
     for (const [nombre, [pagina, rec, gens]] of Object.entries(FILAS)) {
-        await test(`Extremadura ${nombre}: sin código de centro la casilla no aparece; 619 columnas, col 619 vacía en EspA/APs y NA en el resto`, async () => {
+        await test(`Extremadura ${nombre}: sin código de centro la casilla no aparece; 646 columnas, col 619 vacía en EspA/APs y NA en el resto`, async () => {
             await abrir(ext.page, pagina);
             const cfg = await ext.page.evaluate(() => window.NexusCentro && window.NexusCentro.consultaMonografica);
             assert.equal(cfg, null, 'modules/centroConfig.js debe dejar consultaMonografica = null en la versión común');
@@ -214,7 +214,7 @@ try {
             assert.deepEqual(e, { visible: true, marcada: true }, 'Sjögren→APs: vuelve marcada');
         });
 
-        await test(`Candelaria ${nombre}: recolector y Excel (619; col 619 X-REU-SPA o vacía en EspA/APs, NA en el resto); la nota TXT no lo incluye`, async () => {
+        await test(`Candelaria ${nombre}: recolector y Excel (646; col 619 X-REU-SPA o vacía en EspA/APs, NA en el resto); la nota TXT no lo incluye`, async () => {
             await page.selectOption('#diagnosticoPrimario', 'espa');
             let r = await exportar(page, rec, gens);
             assert.equal(r.codigo, CODIGO);

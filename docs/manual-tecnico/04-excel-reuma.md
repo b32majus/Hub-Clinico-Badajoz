@@ -9,7 +9,7 @@ Fuentes: `docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md`,
 ## 1. El contrato, en una frase
 
 Las cinco hojas clínicas (`ESPA`, `APS`, `AR`, `LES`, `SJOGREN`) comparten el
-mismo orden de columnas. El total vigente es **619 columnas por hoja**
+mismo orden de columnas. El total vigente es **646 columnas por hoja**
 (`docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md` §1). El flujo es: rellenar en Nexus,
 exportar una fila TSV y pegarla una sola vez en la hoja de la patología.
 
@@ -28,7 +28,7 @@ no se renombran, reordenan ni desplazan. Lo nuevo se añade **al final**.
 
 En `modules/exportManager.js`:
 
-- `FINAL_V2_EXPORT_COLUMN_COUNT` es el total (hoy `619`).
+- `FINAL_V2_EXPORT_COLUMN_COUNT` es el total (hoy `646`).
 - Las cabeceras se agrupan por bloques (`COMMON_V2_HEADERS`, `PAUTA_V2_HEADERS`,
   `CAPTURA_2C_HEADERS`, `CODIGO_CIE10_HEADERS`, `EDAD_BASFI_HEADERS`,
   `LIPIDOS_HEADERS`…).
@@ -46,7 +46,7 @@ en mg/dL, sin selector de unidad, en las 5 patologías y en Primera visita y
 Seguimiento. Vacío = celda vacía y nada en la nota TXT; no se calcula nada a
 partir de ellos. El Excel pasa de 592 a 594 columnas.
 
-Desde #1069: 618 columnas (via de las seis lineas del plan y del cambio e induccion de los biologicos). Desde #1063: 619 (`Codigo_Consulta`, consulta monografica del centro).
+Desde #1069: 618 columnas (via de las seis lineas del plan y del cambio e induccion de los biologicos). Desde #1063: 619 (`Codigo_Consulta`, consulta monografica del centro). Desde #1146: 646 (via, pauta y otra pauta de los tratamientos previos, `PREVIO_VIA_PAUTA_HEADERS`; sin induccion).
 
 Ficheros que tocó:
 

@@ -460,6 +460,9 @@
         state.input.addEventListener('blur', function () {
             window.setTimeout(function () {
                 if (document.activeElement && state.list.contains(document.activeElement)) return;
+                // Si el foco ha vuelto a la casilla en estos 150 ms, se está
+                // escribiendo otra búsqueda: no cerrar ni reponer el nombre (#1146).
+                if (document.activeElement === state.input) return;
                 closeList(state);
                 syncInputToSelection(state);
             }, 150);
