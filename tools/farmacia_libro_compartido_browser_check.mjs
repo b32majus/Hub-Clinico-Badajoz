@@ -141,6 +141,49 @@ try {
         assert.equal((await resumen()).eventos, referencia.eventos);
     });
 
+    // Deuda 12-12 (Sil): Seguimiento y Primera visita buscan también en el libro cargado.
+    // DEMO-CIP-DER-002 solo tiene validación; DEMO-CIP-DER-004 ya está en seguimiento.
+    await test('Seguimiento encuentra un paciente del libro cargado (sin «no encontrado en demo»)', async () => {
+        await page.goto(base + 'farmacia_seguimiento.html', { waitUntil: 'load' });
+        await esperarImportsListos();
+        await page.fill('#fhSegCip', 'DEMO-CIP-DER-004');
+        await page.press('#fhSegCip', 'Enter');
+        await page.waitForFunction((c) => { const e = window.FarmaciaPatientFlowRuntime.getCurrentEnvelope(); return !!e && e.identifier.identifier_value === c; }, 'DEMO-CIP-DER-004', { timeout: 10000 });
+        assert.equal(await page.locator('#fhSegCipSearchNotice').count(), 0, 'sin aviso de no encontrado');
+    });
+
+    await test('Seguimiento con un paciente que solo tiene validación: se abre y avisa con enlace a Primera visita', async () => {
+        await page.goto(base + 'farmacia_seguimiento.html', { waitUntil: 'load' });
+        await esperarImportsListos();
+        await page.fill('#fhSegCip', 'DEMO-CIP-DER-002');
+        await page.press('#fhSegCip', 'Enter');
+        await page.waitForSelector('#fhSegCipSearchNotice', { timeout: 10000 });
+        const aviso = await page.locator('#fhSegCipSearchNotice').textContent();
+        assert.match(aviso, /aún no tiene primera visita/i);
+        assert.doesNotMatch(aviso, /no encontrado/i);
+        assert.equal(await page.locator('#fhSegCipSearchNotice a[href^="farmacia_primera_visita.html"]').count(), 1, 'enlace a Primera visita');
+        assert.equal(await page.evaluate(() => window.FarmaciaPatientFlowRuntime.getCurrentEnvelope().identifier.identifier_value), 'DEMO-CIP-DER-002', 'el paciente se abrió');
+    });
+
+    await test('Primera visita encuentra un paciente del libro cargado', async () => {
+        await page.goto(base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
+        await esperarImportsListos();
+        await page.fill('#fhPvCip', 'DEMO-CIP-DER-002');
+        await page.press('#fhPvCip', 'Enter');
+        await page.waitForTimeout(800);
+        const avisos = await page.evaluate(() => Array.from(document.querySelectorAll('.notice-box')).map((n) => n.textContent).join(' | '));
+        assert.doesNotMatch(avisos, /no encontrado en demo/i);
+    });
+
+    await test('Ventana rápida de la portada: un paciente que solo tiene validación lo dice', async () => {
+        await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+        await esperarImportsListos();
+        await page.fill('#fhCipInput', 'DEMO-CIP-DER-002');
+        await page.click('#fhSearchBtn');
+        await page.locator('#fhQuickViewPanel').waitFor({ state: 'visible', timeout: 10000 });
+        assert.match(await page.locator('#fhQuickViewPanel').textContent(), /solo tiene validación.*primera visita/i);
+    });
+
     await test('un libro rechazado no toca el que había', async () => {
         const dir = mkdtempSync(path.join(os.tmpdir(), 'fh-libro-'));
         const roto = path.join(dir, 'con_formula.xlsx');

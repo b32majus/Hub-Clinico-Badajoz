@@ -1014,6 +1014,12 @@
            (fail closed, aviso manual existente). */
         var searchResult = F && typeof F.readPatientByCipSync === 'function' ? F.readPatientByCipSync(cip) : null;
         var patient = searchResult && searchResult.status === 'loaded' ? searchResult.patient : null;
+        /* Deuda 12-12 (Sil): si la población demo no lo tiene, el libro
+           cargado sí puede. La página ya confirmó el cambio de paciente. */
+        if (!patient && F && typeof F.openBridgeBookPatientSync === 'function') {
+            var bridgeBookResult = F.openBridgeBookPatientSync(cip);
+            if (bridgeBookResult && bridgeBookResult.status === 'loaded') patient = bridgeBookResult.patient;
+        }
         clearCipNotice();
         resetPatientContext(cip);
 

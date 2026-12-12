@@ -3558,6 +3558,43 @@
         };
     }
 
+    /* Deuda 12-12 (Sil): Seguimiento y Primera visita buscan también en el
+       libro cargado. Misma lectura que readBridgeBookPatient (runtime
+       selectByCip es el único sitio de construcción del paciente), pero
+       aquí el usuario ya confirmó el cambio de paciente en la página: se
+       descartan los cambios pendientes en vez de devolver null. */
+    function openBridgeBookPatientSync(cip) {
+        var imports = window.FarmaciaDataImports;
+        if (!imports || typeof imports.getBridgeReadModel !== 'function') return null;
+        var readModel = null;
+        try {
+            readModel = imports.getBridgeReadModel();
+        } catch (problem) {
+            readModel = null;
+        }
+        if (!readModel) return null;
+        var runtime = window.FarmaciaPatientFlowRuntime;
+        if (!runtime || typeof runtime.selectByCip !== 'function') return null;
+        var selected = null;
+        try {
+            selected = runtime.selectByCip(cip, { discardPendingChanges: true });
+        } catch (problem) {
+            selected = null;
+        }
+        if (!selected) return null;
+        if (selected.status === 'ambiguous') {
+            return { status: 'ambiguous', patient: null, source: 'v2_facade', patient_id: null, errorCode: 'IDENTIFIER_AMBIGUOUS' };
+        }
+        if (selected.status !== 'selected' || !selected.patient) return null;
+        return {
+            status: 'loaded',
+            patient: selected.patient,
+            source: 'bridge_book',
+            patient_id: selected.envelope ? selected.envelope.patient_id : null,
+            errorCode: null
+        };
+    }
+
     /* F4.3 (TRAIN 09 #472): async read of ONE patient by an explicit CIP
        value. Same resolution order and typed statuses as readPatientContext,
        except #1141: a patient of the shared Bridge book is opened through
@@ -3703,6 +3740,7 @@
         readPatientContext,
         readPatientByCip,
         readPatientByCipSync,
+        openBridgeBookPatientSync,
         loadLongitudinalDemoDataset,
         makeContextUrl,
         setPatientLink,

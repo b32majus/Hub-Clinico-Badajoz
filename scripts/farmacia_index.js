@@ -113,6 +113,14 @@
 
     function renderActions(patient, container) {
         F.clearChildren(container);
+        /* Deuda 12-12 (Sil): un paciente que solo tiene validación lo dice en
+           la ventana rápida. Solo se lee `estado`, no se deduce nada. */
+        if (patient && patient.estado === 'validated') {
+            var avisoSoloValidacion = document.createElement('p');
+            avisoSoloValidacion.className = 'nx-campo__ayuda';
+            avisoSoloValidacion.textContent = 'Este paciente solo tiene validación: el siguiente paso es la primera visita.';
+            container.appendChild(avisoSoloValidacion);
+        }
         actionDefinitions(patient).forEach(function (action) {
             var link = document.createElement('a');
             link.className = 'btn ' + action.cls;

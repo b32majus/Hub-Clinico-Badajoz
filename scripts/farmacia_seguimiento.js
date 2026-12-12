@@ -3776,6 +3776,33 @@
         if (fg) fg.insertAdjacentElement('afterend', div);
     }
 
+    /* Deuda 12-12 (Sil): un paciente del libro que solo tiene validación se
+       abre en Seguimiento igualmente, pero se avisa de que lo siguiente es la
+       primera visita. Solo se lee `estado`; no se deduce ningún dato clínico. */
+    function showValidatedCipNotice(patient) {
+        var cipInput = document.getElementById('fhSegCip');
+        if (!cipInput) return;
+        var div = document.createElement('div');
+        div.id = 'fhSegCipSearchNotice';
+        div.className = 'notice-box notice-box--info';
+        var icon = document.createElement('i');
+        icon.className = 'fas fa-info-circle';
+        icon.setAttribute('aria-hidden', 'true');
+        div.appendChild(icon);
+        div.appendChild(document.createTextNode(' Este paciente aún no tiene primera visita. '));
+        var link = document.createElement('a');
+        link.textContent = 'Ir a Primera visita';
+        F.setPatientLink(link, 'farmacia_primera_visita.html', {
+            cip: patient.cip,
+            servicio: patient.servicioSlug || patient.servicio,
+            patologia: patient.patologia,
+            entrada: 'primera_visita'
+        });
+        div.appendChild(link);
+        var fg = cipInput.closest('.nx-campo');
+        if (fg) fg.insertAdjacentElement('afterend', div);
+    }
+
     /* Aviso «Pendiente de renovación» (#1044, tramo 3): sale del libro
        compartido, así que se pinta aunque Seguimiento no encuentre al
        paciente en su demo. */
@@ -3813,6 +3840,12 @@
            (fail closed, aviso manual existente). */
         var searchResult = F && typeof F.readPatientByCipSync === 'function' ? F.readPatientByCipSync(cip) : null;
         var patient = searchResult && searchResult.status === 'loaded' ? searchResult.patient : null;
+        /* Deuda 12-12 (Sil): si la población demo no lo tiene, el libro
+           cargado sí puede. La página ya confirmó el cambio de paciente. */
+        if (!patient && F && typeof F.openBridgeBookPatientSync === 'function') {
+            var bridgeBookResult = F.openBridgeBookPatientSync(cip);
+            if (bridgeBookResult && bridgeBookResult.status === 'loaded') patient = bridgeBookResult.patient;
+        }
         resetPatientContext(cip);
         paintRenovacionAviso(cip);
         if (!patient) {
@@ -3903,6 +3936,8 @@
 
         var banner = document.getElementById('fhSegNoCipBanner');
         if (banner) banner.parentNode.removeChild(banner);
+
+        if (patient.estado === 'validated') showValidatedCipNotice(patient);
     }
 
     function hasPatientBoundData() {
