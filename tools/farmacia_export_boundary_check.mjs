@@ -25,6 +25,9 @@ function sandbox({ conExportador = true } = {}) {
     const copias = [];
     const win = { console, navigator: { clipboard: { writeText: () => Promise.resolve() } } };
     win.window = win;
+    // Hora fija: la fila lleva la hora con segundos y dos filas seguidas podían caer en segundos distintos.
+    const AHORA = Date.UTC(2026, 11, 5, 10, 0, 0);
+    win.Date = class extends Date { constructor(...args) { super(...(args.length ? args : [AHORA])); } static now() { return AHORA; } };
     const ctx = vm.createContext(win);
     if (conExportador) {
         vm.runInContext(read('scripts', 'farmacia_excel_row_export.js'), ctx, { filename: 'farmacia_excel_row_export.js' });
