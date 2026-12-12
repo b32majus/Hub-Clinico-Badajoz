@@ -187,7 +187,23 @@ async function pickDrug(scope, query) {
     const want = AEMPS[query].nombre;
     const target = page.locator(`${scope} .drug-autocomplete__item:not(.drug-autocomplete__item--clear)`)
         .filter({ has: page.locator('.drug-autocomplete__name', { hasText: new RegExp('^' + want + '$') }) });
-    await target.first().waitFor({ state: 'visible', timeout: 15000 });
+    try {
+        await target.first().waitFor({ state: 'visible', timeout: 15000 });
+    } catch (error) {
+        // Diagnóstico (#1142): qué había en la lista y en la casilla cuando no apareció la fila.
+        const estado = await page.evaluate((sc) => {
+            const root = document.querySelector(sc);
+            const inp = root && root.querySelector('.drug-autocomplete__input');
+            return {
+                input: inp ? inp.value : null,
+                expanded: inp ? inp.getAttribute('aria-expanded') : null,
+                activo: document.activeElement ? (document.activeElement.className || document.activeElement.id || document.activeElement.tagName) : null,
+                filas: root ? Array.from(root.querySelectorAll('.drug-autocomplete__item')).map((li) => li.textContent.trim().replace(/\s+/g, ' ').slice(0, 60)) : null,
+                aviso: root ? (root.querySelector('.drug-autocomplete__status, [role="status"]') || {}).textContent || '' : null,
+            };
+        }, scope);
+        throw new Error(error.message.split('\n')[0] + ' | estado: ' + JSON.stringify(estado));
+    }
     await target.first().click();
     await page.waitForTimeout(150);
 }
