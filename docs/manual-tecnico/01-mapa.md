@@ -64,7 +64,7 @@ Reuma (7):
 | `estadisticas.html` | Estadísticas del servicio. |
 | `manage_professionals.html` | Gestión de profesionales. |
 
-Farmacia (10):
+Farmacia (11):
 
 | Página | Para qué |
 |---|---|
@@ -78,6 +78,7 @@ Farmacia (10):
 | `farmacia_estadisticas.html` | Estadísticas del servicio. |
 | `farmacia_farmacos.html` | Catálogo de fármacos. |
 | `farmacia_profesionales.html` | Profesionales. |
+| `farmacia_renovaciones.html` | Pendiente de describir. |
 <!-- mapa:paginas:fin -->
 
 ## 4. Carpetas
@@ -102,11 +103,11 @@ Recuento de ficheros (generado):
 <!-- mapa:recuentos:inicio -->
 | Carpeta | Ficheros |
 |---|---|
-| `scripts/` | 73 |
+| `scripts/` | 75 |
 | `modules/` (solo la raíz) | 39 |
 | `modules/nexus/` | 10 |
 | `css/` | 4 |
-| `tools/` | 427 |
+| `tools/` | 428 |
 | `docs/` | 304 |
 | `schemas/` | 10 |
 <!-- mapa:recuentos:fin -->
