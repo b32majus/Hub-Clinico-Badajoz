@@ -83,6 +83,15 @@ for (const f of ['modules/scoreCalculators.js', 'modules/utils.js', 'modules/for
 }
 record('P7 el JS compartido de Reuma no lleva colores de estado sueltos', jsHex.length === 0, vacio(jsHex));
 
+// P8: los 4 JS migrados no llevan colores hex a mano (H-15; antes nexus_colores_js_check).
+const hexAMano = [];
+for (const f of ['scripts/farmacia_seguimiento.js', 'scripts/farmacia_excel_row_export.js', 'modules/treatmentEventsManager.js', 'modules/dataManager.js']) {
+    const lineas = read(f).split('\n').map((l, i) => [i + 1, l])
+        .filter(([, l]) => !/^\s*(\/\/|\/\*|\*)/.test(l) && /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![0-9a-zA-Z])|'#fff'/.test(l.replace(/#\d{2,4}\b/g, '')));
+    if (lineas.length) hexAMano.push(`${f} líneas ${lineas.map(([n]) => n).slice(0, 6).join(',')}`);
+}
+record('P8 los 4 JS migrados no llevan colores hex a mano', hexAMano.length === 0, vacio(hexAMano));
+
 const failed = results.filter((ok) => !ok).length;
 console.log(`\nRESULTADO: ${results.length - failed} OK / ${failed} FALLIDO`);
 process.exit(failed ? 1 : 0);

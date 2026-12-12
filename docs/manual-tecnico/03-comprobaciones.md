@@ -68,9 +68,12 @@ Hay dos listas (#1141, #1142):
   (`npm run check:navegador-lentas`, hasta 10 min por prueba); a mano, el mismo
   comando en una copia del repo.
 
-Toda prueba `tools/*browser_check*.mjs` tiene que estar en una de las dos;
-`tools/ci_listas_navegador_check.mjs` (en `ci_checks.list`) falla si una nueva
-se queda fuera. Si tarda más de 20 s, va a la lista lenta.
+Toda prueba de `tools/` (`*check*` en .mjs, .js, .cjs o .py) tiene que correr en
+un solo sitio: `tools/ci_checks.list` (GitHub, sin navegador), una de las dos
+listas de navegador o `verify:nexus` (las de Python, solo ahí).
+`tools/ci_listas_navegador_check.mjs` (en `ci_checks.list`) falla si alguna se
+queda fuera. Las únicas excluidas son las 5 `check-*` que comprueban los modelos
+de OpenCode. Si tarda más de 20 s, va a la lista lenta.
 
 Una sola prueba se lanza a mano, por ejemplo:
 

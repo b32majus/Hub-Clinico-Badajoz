@@ -38,9 +38,7 @@ farmacia_enfermeria_v6_import_check.mjs
 farmacia_eorden_parser_check.mjs
 farmacia_eorden_parser_oracle_check.mjs
 farmacia_eorden_producer_check.mjs
-farmacia_evaluation_ledger_check.mjs
 farmacia_export_clipboard_check.mjs
-farmacia_evaluation_workbook_check.mjs
 farmacia_excel_operativo_template_check.mjs
 farmacia_excel_row_export_check.mjs
 farmacia_export_boundary_check.mjs
@@ -129,3 +127,16 @@ farmacia_catalogo_locales_check.mjs
 reuma_excel_demo_check.mjs
 manual_mapa_check.mjs
 ci_listas_navegador_check.mjs
+farmacia_buscador_unico_check.mjs
+farmacia_catalogo_json_check.mjs
+farmacia_codigos_campos_check.mjs
+farmacia_codigos_patologia_check.mjs
+farmacia_export_v2_codigos_patologia_check.mjs
+farmacia_export_v2_nombre_paciente_check.mjs
+farmacia_ihs4_cortes_check.mjs
+farmacia_proms_servicio_check.js
+farmacia_reconcil_check.mjs
+farmacia_style_sin_form_check.mjs
+nexus_shell_paginas_check.mjs
+reuma_css_capas_check.mjs
+reuma_formularios_nx_campo_check.mjs

@@ -14,12 +14,12 @@
  * and the eight HTML consumers of script.js. Never previews/** or docs.
  *
  * Families:
- *   A  no-persistence-queue        (static + behavioral; RED on baseline)
- *   B  no-residual-ui              (static; B1 RED on baseline, B2 green)
  *   C  preserved-transport-contract (static; must hold on baseline)
  *   D  646-row-integrity           (behavioral via harness corpus; green)
  *   E  no-new-clinical-storage     (behavioral; RED on baseline)
  *   F  negative-witness self-tests (mandatory; must PASS on baseline)
+ *
+ * #1150 (12-12): quitadas las familias A y B (vigilaban que no volviera código ya borrado).
  *
  * BASELINE RED RECORD (documented once, per handoff T1 "Registrar una vez"):
  *   Date:        2026-10-09
@@ -64,23 +64,6 @@ import { runReumaExportHarness } from './reuma_export_harness.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CORPUS = 'tools/fixtures/reuma_export/corpus_v1.json';
-
-const RUNTIME_SOURCES = [
-  'modules/exportManager.js',
-  'script.js',
-  'scripts/script_primera_visita.js',
-  'scripts/script_seguimiento.js',
-];
-
-const HTML_CONSUMERS = [
-  'dashboard_paciente.html',
-  'dashboard_search.html',
-  'estadisticas.html',
-  'manage_professionals.html',
-  'primera_visita.html',
-  'reuma_index.html',
-  'seguimiento.html',
-];
 
 const TXT_GATE_MESSAGE = 'Debe exportar TXT de esta visita antes de exportar CSV.';
 const MANUAL_COPY_MODAL_TITLE = 'Copia manual de CSV';
@@ -295,92 +278,6 @@ function evaluateExactProjectedCopy(expectedRow, copiedText) {
     return { pass: false, reason: `copied bytes differ from projected row (len ${copiedText.length} vs ${expectedRow.length})` };
   }
   return { pass: true, reason: '' };
-}
-
-// ---------------------------------------------------------------------------
-// Family A — NO PERSISTENCE QUEUE (static + behavioral)
-// ---------------------------------------------------------------------------
-
-function checkFamilyA() {
-  const sources = RUNTIME_SOURCES.map((rel) => ({ rel, src: readSource(rel) }));
-
-  const a1hits = [];
-  for (const { rel, src } of sources) {
-    for (const token of ['hubPendingRows', 'PENDING_ROWS_', 'readPendingRows', 'persistPendingRows', 'prunePendingRows']) {
-      const n = countOccurrences(src, token);
-      if (n > 0) a1hits.push(`${rel}:${token}x${n}`);
-    }
-  }
-  record('A', 'A1 no-hubPendingRows-queue-access-in-runtime-sources', a1hits.length === 0,
-    a1hits.length ? `queue storage tokens present: ${a1hits.join(', ')}` : 'no hubPendingRows read/write/queue helpers in runtime sources');
-
-  const a2hits = [];
-  for (const { rel, src } of sources) {
-    const n = countOccurrences(src, 'addPendingRow');
-    if (n > 0) a2hits.push(`${rel}:addPendingRowx${n}`);
-  }
-  record('A', 'A2 no-addPendingRow-definition-or-call', a2hits.length === 0,
-    a2hits.length ? `found: ${a2hits.join(', ')}` : 'no addPendingRow definition or call');
-
-  const a3hits = [];
-  for (const { rel, src } of sources) {
-    const n = countOccurrences(src, 'pendingRowsUpdated');
-    if (n > 0) a3hits.push(`${rel}:pendingRowsUpdatedx${n}`);
-  }
-  record('A', 'A3 no-pendingRowsUpdated-dispatch-or-listener', a3hits.length === 0,
-    a3hits.length ? `found: ${a3hits.join(', ')}` : 'no pendingRowsUpdated dispatch or listener');
-
-  const a4hits = [];
-  for (const { rel, src } of sources) {
-    for (const token of ['getPendingRows', 'getLatestPendingRow', 'resolvePendingRow', 'retryPendingRowCopy']) {
-      const n = countOccurrences(src, token);
-      if (n > 0) a4hits.push(`${rel}:${token}x${n}`);
-    }
-  }
-  record('A', 'A4 no-pending-rows-recovery-api-tokens', a4hits.length === 0,
-    a4hits.length ? `found: ${a4hits.join(', ')}` : 'no legacy recovery API tokens');
-
-  // A5 — behavioral: the recovery API must not be exposed on HubTools.export.
-  try {
-    const clean = createDeliverySandbox();
-    const exposed = ['getPendingRows', 'getLatestPendingRow', 'resolvePendingRow', 'retryPendingRowCopy']
-      .filter((name) => typeof clean.sandbox.HubTools?.export?.[name] !== 'undefined');
-    record('A', 'A5 no-legacy-recovery-api-on-HubTools.export', exposed.length === 0,
-      exposed.length ? `still exposed: ${exposed.join(', ')}` : 'HubTools.export carries no pending-rows recovery API');
-  } catch (error) {
-    record('A', 'A5 no-legacy-recovery-api-on-HubTools.export', false, `TOOL PROBLEM (sandbox): ${error.message}`);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Family B — NO RESIDUAL UI
-// ---------------------------------------------------------------------------
-
-function checkFamilyB() {
-  const scriptSrc = readSource('script.js');
-  const uiTokens = [
-    'getPendingRowsSafe', 'createPendingRowsIndicator', 'updatePendingRowsIndicator',
-    'pendingRowsIndicator', 'pendingRowsCount', 'pendingRowsHint',
-    'pendingRowsCopyBtn', 'pendingRowsResolveBtn', 'pendingRowsUpdated',
-    'pending-rows-indicator',
-  ];
-  const b1hits = [];
-  for (const token of uiTokens) {
-    const n = countOccurrences(scriptSrc, token);
-    if (n > 0) b1hits.push(`${token}x${n}`);
-  }
-  record('B', 'B1 script-root-no-pending-rows-indicator-or-listener', b1hits.length === 0,
-    b1hits.length ? `script.js still carries: ${b1hits.join(', ')}` : 'root script.js has no pendingRowsIndicator generator/counter/listener');
-
-  const b2hits = [];
-  for (const rel of HTML_CONSUMERS) {
-    const src = readSource(rel);
-    const re = /pendingRow|pending-rows/gi;
-    const matches = src.match(re);
-    if (matches) b2hits.push(`${rel}x${matches.length}`);
-  }
-  record('B', 'B2 html-consumers-no-pending-rows-markup-or-tokens', b2hits.length === 0,
-    b2hits.length ? `pending-rows tokens in HTML consumers: ${b2hits.join(', ')}` : `no pending-rows markup/tokens in the ${HTML_CONSUMERS.length} HTML consumers`);
 }
 
 // ---------------------------------------------------------------------------
@@ -656,8 +553,6 @@ async function checkFamilyF() {
 // ---------------------------------------------------------------------------
 
 async function main() {
-  checkFamilyA();
-  checkFamilyB();
   checkFamilyC();
   await checkFamilyD();
   await checkFamilyE2();
