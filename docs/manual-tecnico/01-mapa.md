@@ -78,7 +78,7 @@ Farmacia (11):
 | `farmacia_estadisticas.html` | Estadísticas del servicio. |
 | `farmacia_farmacos.html` | Catálogo de fármacos. |
 | `farmacia_profesionales.html` | Profesionales. |
-| `farmacia_renovaciones.html` | Pendiente de describir. |
+| `farmacia_renovaciones.html` | Renovaciones de receta y recogidas pendientes: avisos del libro por servicio, filas para pegar e informe para Enfermería. |
 <!-- mapa:paginas:fin -->
 
 ## 4. Carpetas
