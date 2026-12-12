@@ -165,14 +165,20 @@ async function abrir(hash = '') {
 }
 const texto = (sel) => page.locator(sel).first().evaluate((el) => el.textContent.replace(/\s+/g, ' ').trim());
 const portapapeles = () => page.evaluate(() => navigator.clipboard.readText());
+// Copiar es asíncrono: vacía el portapapeles, pulsa y espera a que llegue el texto nuevo.
+async function copiarCon(selector) {
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await page.locator(selector).click();
+    await page.waitForFunction(() => navigator.clipboard.readText().then((t) => t !== ''));
+    return portapapeles();
+}
 const lineas = (t) => t.split(/\r?\n/).filter((l) => l !== '');
 const filasCopiadas = (t) => lineas(t).map((l) => core.parseTsvRow(l));
 const filasTabla = (id) => page.locator(`#${id} tbody tr`).evaluateAll((trs) => trs.map((tr) => [...tr.cells].map((td) => td.textContent.replace(/\s+/g, ' ').trim())));
 const filaDe = (id, cip) => page.locator(`#${id} tbody tr`, { hasText: cip });
 async function copiarFilasDelAviso() {
     await page.locator('#avisosResultado').waitFor({ state: 'visible', timeout: 5000 });
-    await page.locator('#avisosCopiarFilas').click();
-    return portapapeles();
+    return copiarCon('#avisosCopiarFilas');
 }
 const copiadas = { '01_DERMA': [] };
 
@@ -241,16 +247,14 @@ try {
     });
 
     await test('P6 informe «Copiar para Excel» y «Copiar texto» del servicio elegido', async () => {
-        await page.locator('#renovCopiarExcel').click();
-        assert.deepEqual(lineas(await portapapeles()), [
+        assert.deepEqual(lineas(await copiarCon('#renovCopiarExcel')), [
             'CIP\tFármaco\tCaduca el\tDías',
             'SINT01\tSecukinumab (Cosentyx)\t02/12/2026\tCaducada',
             'SINT02\tAdalimumab (Hyrimoz)\t20/12/2026\t9',
             'SINT03\tRisankizumab (Skyrizi)\t05/01/2027\t25',
             'SINT04\tUstekinumab (Stelara)\t28/01/2027\t48'
         ]);
-        await page.locator('#renovCopiarTexto').click();
-        assert.deepEqual(lineas(await portapapeles()), [
+        assert.deepEqual(lineas(await copiarCon('#renovCopiarTexto')), [
             'Renovaciones de receta · Dermatología · semana del 07/12/2026',
             '- SINT01 · Secukinumab (Cosentyx) · caducada el 02/12/2026',
             '- SINT02 · Adalimumab (Hyrimoz) · caduca el 20/12/2026 (9 días)',
@@ -314,14 +318,12 @@ try {
     });
 
     await test('P11 informe de recogidas: «Copiar para Excel» y «Copiar texto»', async () => {
-        await page.locator('#recogCopiarExcel').click();
-        assert.deepEqual(lineas(await portapapeles()), [
+        assert.deepEqual(lineas(await copiarCon('#recogCopiarExcel')), [
             'CIP\tCita perdida\tDías sin recoger\tEstado',
             'SINT07\t29/09/2026\t73\tAvisar al servicio',
             'SINT08\t02/12/2026\t9\tEn vigilancia'
         ]);
-        await page.locator('#recogCopiarTexto').click();
-        assert.deepEqual(lineas(await portapapeles()), [
+        assert.deepEqual(lineas(await copiarCon('#recogCopiarTexto')), [
             'Recogidas pendientes · Dermatología · semana del 07/12/2026',
             '- SINT07 · cita perdida el 29/09/2026 · 73 días sin recoger · avisar al servicio',
             '- SINT08 · cita perdida el 02/12/2026 · 9 días sin recoger · en vigilancia'
