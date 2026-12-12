@@ -23,6 +23,7 @@ export const MENUS = Object.freeze({
                 titulo: 'Gestión',
                 enlaces: [
                     { texto: 'Pendientes', href: 'farmacia_actividad_servicio.html', icono: 'fa-tasks' },
+                    { texto: 'Renovaciones y recogidas', href: 'farmacia_renovaciones.html', icono: 'fa-calendar-check' },
                     { texto: 'Estadísticas del servicio', href: 'farmacia_estadisticas.html', icono: 'fa-chart-bar' },
                     { texto: 'Fármacos', href: 'farmacia_farmacos.html', icono: 'fa-pills' },
                     { texto: 'Profesionales', href: 'farmacia_profesionales.html', icono: 'fa-users' },

@@ -54,8 +54,8 @@ await test('E1 inventario vendor/MANIFEST.json completo y con huellas correctas'
     assert.deepEqual(problems, []);
 });
 
-await test('E2 las 19 páginas llevan la CSP justo después de <meta charset>', async () => {
-    assert.equal(pages.length, 19, `hay ${pages.length} páginas`);
+await test('E2 las 20 páginas llevan la CSP justo después de <meta charset>', async () => {
+    assert.equal(pages.length, 20, `hay ${pages.length} páginas`);
     const bad = pages.filter((p) => {
         const html = read(p);
         const charset = html.search(/<meta charset="utf-8">/i);

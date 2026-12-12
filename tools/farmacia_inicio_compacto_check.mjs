@@ -14,10 +14,10 @@
 //      (total / Listas para validación / En vigilancia / Bloqueadas) plus
 //      the `Ver pendientes` CTA to farmacia_actividad_servicio.html, and no
 //      patient/CIP preview inside the card.
-//   3. Cards 2/3 (`Renovaciones de receta`, `Recogidas pendientes`) show
-//      `?` + `Próxima fase`, carry no href/navigation/handler, and are
-//      never touched by the page script (no runtime renewal/recogida
-//      handler, no fabricated data).
+//   3. Cards 2/3 (`Renovaciones de receta`, `Recogidas pendientes`) are
+//      never touched by this page script: since #1044/#1041 tramo 2 they
+//      are filled by scripts/farmacia_inicio_avisos.js (checked in
+//      tools/farmacia_renovaciones_browser_check.mjs).
 //   4. No second classifier: the page script reuses the published
 //      classifyEnfermeriaState (each explicit category token appears
 //      exactly once in scripts/farmacia_index.js); the broad
@@ -117,19 +117,7 @@ check('redundant quick-access grid is gone',
 check('stale Actividad/Indicadores copy is gone from Inicio',
   indexHtml.indexOf('Actividad del servicio') === -1
   && indexHtml.indexOf('Indicadores operativos') === -1);
-for (const cardId of ['inicioRenovacionesCard', 'inicioRecogidasCard']) {
-  const block = indexHtml.slice(
-    indexHtml.indexOf(`id="${cardId}"`),
-    indexHtml.indexOf('</article>', indexHtml.indexOf(`id="${cardId}"`)));
-  check(`${cardId} shows ? with no navigation or handler`,
-    block.indexOf('>?<') !== -1
-    && block.indexOf('Próxima fase') !== -1
-    && block.indexOf('href=') === -1
-    && block.indexOf('<a ') === -1
-    && block.indexOf('<button') === -1
-    && block.indexOf('onclick') === -1);
-}
-check('page script never touches the future cards (no renewal/recogida runtime)',
+check('page script never touches the renewal/recogida cards (they have their own script)',
   indexSrc.indexOf('inicioRenovaciones') === -1
   && indexSrc.indexOf('inicioRecogidas') === -1
   && indexSrc.indexOf('Renovaci') === -1

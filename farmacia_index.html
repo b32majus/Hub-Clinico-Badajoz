@@ -18,7 +18,7 @@
     <link rel="modulepreload" href="modules/nexus/avisos.js">
     <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js">
     <link rel="stylesheet" href="style.css?v=20261206-bp">
-    <link rel="stylesheet" href="farmacia_style.css?v=20261124-h04">
+    <link rel="stylesheet" href="farmacia_style.css?v=20261212-renov">
 </head>
         <body class="nx-pagina">
             <div class="nx-marco">
@@ -138,19 +138,35 @@
             </ul>
             <a class="nx-boton nx-boton--principal inicio-resumen-card__cta" id="inicioVerPendientes" href="farmacia_actividad_servicio.html">Ver pendientes</a>
         </article>
-        <article class="nx-tarjeta inicio-resumen-card inicio-resumen-card--futura" id="inicioRenovacionesCard" aria-label="Renovaciones de receta, próxima fase">
-            <h3 class="nx-tarjeta__titulo">Renovaciones de receta</h3>
-            <div class="inicio-futura__state">
-                <p class="inicio-futura__count" id="inicioRenovacionesCount">?</p>
-                <p class="inicio-futura__estado"><span class="nx-etiqueta">Próxima fase</span></p>
-            </div>
+        <article class="nx-tarjeta inicio-resumen-card" id="inicioRenovacionesCard" aria-labelledby="inicioRenovacionesTitle">
+            <h3 class="nx-tarjeta__titulo" id="inicioRenovacionesTitle">Renovaciones de receta</h3>
+            <p class="nx-tarjeta__subtitulo">Validaciones que caducan en 60 días o menos</p>
+            <p class="inicio-resumen-card__total">
+                <span class="inicio-resumen-card__total-value" id="inicioRenovacionesTotal">0</span>
+                <span class="inicio-resumen-card__total-label">Total</span>
+            </p>
+            <ul class="inicio-status-list">
+                <li class="inicio-status-row" data-tramo="caducada"><span class="inicio-status-row__label">Caducadas</span><span class="nx-etiqueta nx-etiqueta--error">0</span></li>
+                <li class="inicio-status-row" data-tramo="error"><span class="inicio-status-row__label">15 días o menos</span><span class="nx-etiqueta nx-etiqueta--error">0</span></li>
+                <li class="inicio-status-row" data-tramo="plazo-2"><span class="inicio-status-row__label">De 16 a 30 días</span><span class="nx-etiqueta nx-etiqueta--plazo-2">0</span></li>
+                <li class="inicio-status-row" data-tramo="plazo-1"><span class="inicio-status-row__label">De 31 a 60 días</span><span class="nx-etiqueta nx-etiqueta--plazo-1">0</span></li>
+            </ul>
+            <p class="nx-campo__ayuda" id="inicioRenovacionesVacio">Carga el libro para ver los avisos</p>
+            <a class="nx-boton nx-boton--principal inicio-resumen-card__cta" href="farmacia_renovaciones.html#renovaciones">Ver renovaciones</a>
         </article>
-        <article class="nx-tarjeta inicio-resumen-card inicio-resumen-card--futura" id="inicioRecogidasCard" aria-label="Recogidas pendientes, próxima fase">
-            <h3 class="nx-tarjeta__titulo">Recogidas pendientes</h3>
-            <div class="inicio-futura__state">
-                <p class="inicio-futura__count" id="inicioRecogidasCount">?</p>
-                <p class="inicio-futura__estado"><span class="nx-etiqueta">Próxima fase</span></p>
-            </div>
+        <article class="nx-tarjeta inicio-resumen-card" id="inicioRecogidasCard" aria-labelledby="inicioRecogidasTitle">
+            <h3 class="nx-tarjeta__titulo" id="inicioRecogidasTitle">Recogidas pendientes</h3>
+            <p class="nx-tarjeta__subtitulo">Pacientes que faltaron a una cita de recogida</p>
+            <p class="inicio-resumen-card__total">
+                <span class="inicio-resumen-card__total-value" id="inicioRecogidasTotal">0</span>
+                <span class="inicio-resumen-card__total-label">Total</span>
+            </p>
+            <ul class="inicio-status-list">
+                <li class="inicio-status-row" data-estado="avisar"><span class="inicio-status-row__label">Más de 60 días: avisar</span><span class="nx-etiqueta nx-etiqueta--error">0</span></li>
+                <li class="inicio-status-row" data-estado="vigilancia"><span class="inicio-status-row__label">En vigilancia</span><span class="nx-etiqueta nx-etiqueta--info">0</span></li>
+            </ul>
+            <p class="nx-campo__ayuda" id="inicioRecogidasVacio">Carga el libro para ver los avisos</p>
+            <a class="nx-boton nx-boton--principal inicio-resumen-card__cta" href="farmacia_renovaciones.html#recogidas">Ver recogidas</a>
         </article>
     </div>
 </section>
@@ -207,6 +223,8 @@
              <script src="modules/catalogoFarmacos.js?v=20261205-uno" defer></script>
              <script src="modules/buscadorPacientes.js?v=20261206-bp" defer></script>
              <script type="module" src="scripts/farmacia_common.js?v=20261211-libro"></script>
+             <script src="scripts/farmacia_avisos_paciente.js?v=20261212-renov" defer></script>
+             <script type="module" src="scripts/farmacia_inicio_avisos.js?v=20261212-renov"></script>
 
     <script type="module" src="scripts/farmacia_statistics_cohort.js?v=20260806-raw-statistics-r1"></script>
     <script type="module" src="scripts/farmacia_prebiologico.js?v=20260614-wo4-a"></script>

@@ -52,7 +52,7 @@ record('C4 en los ficheros comunes solo hay variables --nx-*',
 record('C5 sin palabras clínicas en los ficheros comunes',
   !CLINICAL_TOKEN_RE.test(tokensCss || '') && !CLINICAL_TOKEN_RE.test(baseCss || ''));
 
-// C6 las 19 páginas los enlazan, una vez, tras las bibliotecas de terceros y antes del primer CSS propio
+// C6 las 20 páginas los enlazan, una vez, tras las bibliotecas de terceros y antes del primer CSS propio
 const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html')).sort();
 const bad = [];
 for (const page of pages) {
@@ -70,7 +70,7 @@ for (const page of pages) {
     bad.push(`${page} [${links.join(', ')}]`);
   }
 }
-record(`C6 las ${pages.length} páginas enlazan tokens+base en su sitio`, pages.length === 19 && bad.length === 0, bad.join(' | '));
+record(`C6 las ${pages.length} páginas enlazan tokens+base en su sitio`, pages.length === 20 && bad.length === 0, bad.join(' | '));
 
 // C7 la Home: alias solo donde coinciden valor y papel; el resto intacto
 const hv = vars(read('nexus_home.css'));

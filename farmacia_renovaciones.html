@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://cima.aemps.es; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hub Clínico — Renovaciones y recogidas</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="vendor/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="vendor/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+    <style>@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo; @import url("vendor/fontawesome/css/all.min.css?v=6.0.0-beta3") layer(nx.vendor);</style>
+    <link rel="stylesheet" href="css/nexus_tokens.css?v=20261125-ayuda">
+    <link rel="stylesheet" href="css/nexus_base.css?v=20261122-t7f">
+    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261206-bp">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js">
+    <link rel="modulepreload" href="modules/nexus/menus.js">
+    <link rel="modulepreload" href="modules/nexus/version.js">
+    <link rel="modulepreload" href="modules/nexus/avisos.js">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js">
+    <link rel="stylesheet" href="style.css?v=20261206-bp">
+    <link rel="stylesheet" href="farmacia_style.css?v=20261212-renov">
+</head>
+<body class="nx-pagina">
+    <div class="nx-marco">
+<nx-shell modulo="farmacia" raiz="" pagina="farmacia_renovaciones.html">
+<p class="nx-profesional"><i class="fas fa-user-circle" aria-hidden="true"></i> <span id="currentProfessional">Sin identificar</span></p>
+<div class="nx-buscador" role="search">
+<div class="nx-campo">
+<label class="nx-campo__etiqueta" for="patientSearch">Buscar paciente</label>
+<input class="nx-campo__control" type="text" id="patientSearch" placeholder="Buscar paciente por CIP..." autocomplete="off">
+</div>
+<button type="button" class="nx-boton nx-boton--secundario nx-boton--icono hidden" id="clearPatientSearch" aria-label="Limpiar búsqueda"><i class="fas fa-times-circle" aria-hidden="true"></i></button>
+</div>
+<div class="db-status-indicator db-status-indicator--loaded" id="dbStatusIndicator" role="status" title="Conjunto de datos demo de Farmacia cargado">
+        <i class="fas fa-database db-status-indicator__icon" id="dbStatusIcon"></i>
+        <div class="db-status-indicator__text">
+            <span class="db-status-indicator__label" id="dbStatusLabel">Dataset demo FH</span>
+            <span class="db-status-indicator__time" id="dbStatusTime">CSV sintético</span>
+        </div>
+    </div>
+<div class="catalog-sidebar-block catalog-sidebar-block--compact">
+        <div class="catalog-sidebar-header">
+            <i class="fas fa-pills"></i> Catálogo farmacológico
+            <i class="fas fa-info-circle catalog-sidebar-info" title="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado." aria-label="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado."></i>
+        </div>
+        <div class="catalog-sidebar-status" id="catalogSidebarStatus" data-catalog-status>CIMA en directo</div>
+        <p class="catalog-sidebar-note" id="catalogSidebarNote">Esperando detalles…</p>
+        <button type="button" id="sidebarLoadCatalog" class="btn btn-sm btn-outline catalog-sidebar-btn hidden" aria-hidden="true" tabindex="-1"><i class="fas fa-upload"></i> Cargar catálogo</button>
+        <input type="file" id="sidebarFileCatalog" class="hidden" accept=".xlsx,.xls">
+    </div>
+</nx-shell>
+<script type="module" async src="modules/nexus/piezas/nx-shell.js"></script>
+        <main class="nx-marco__contenido">
+        <nx-aviso tipo="aviso" role="note" data-solo-demo titulo="Demo de Farmacia con datos sintéticos.">Prototipo sin datos reales, sin conexión con JARA, SES ni Farmatool y sin la seguridad de un sistema en producción.</nx-aviso>
+        <header class="nx-cabecera">
+            <div>
+                <p class="nx-cabecera__ruta">Farmacia Hospitalaria · Gestión</p>
+                <h1 class="nx-cabecera__titulo">Renovaciones y recogidas</h1>
+                <p class="nx-cabecera__texto">Recetas que caducan y pacientes que no recogen la medicación, a partir del libro cargado.</p>
+            </div>
+        </header>
+        <div class="nx-vacio hidden" id="avisosSinLibro" hidden>
+            <p class="nx-vacio__titulo">Carga el libro para ver los avisos</p>
+            <p class="nx-vacio__texto">Carga el libro de Farmacia en Inicio y vuelve a esta página.</p>
+            <a class="nx-boton nx-boton--principal" href="farmacia_index.html">Ir a Inicio</a>
+        </div>
+        <div id="avisosContenido" hidden>
+            <nx-pestanas>
+                <div class="nx-pestanas__lista" role="tablist" aria-label="Avisos al paciente">
+                    <button type="button" role="tab" class="nx-pestanas__pestana" id="pestanaRenovaciones" aria-selected="true" aria-controls="panelRenovaciones">Renovaciones (0)</button>
+                    <button type="button" role="tab" class="nx-pestanas__pestana" id="pestanaRecogidas" aria-selected="false" tabindex="-1" aria-controls="panelRecogidas">Recogidas (0)</button>
+                </div>
+                <div role="tabpanel" class="nx-pestanas__panel" id="panelRenovaciones" aria-labelledby="pestanaRenovaciones" tabindex="0">
+                    <div class="nx-acciones">
+                        <div class="nx-campo">
+                            <label class="nx-campo__etiqueta" for="renovServicio">Servicio</label>
+                            <select class="nx-campo__control" id="renovServicio"></select>
+                        </div>
+                        <button type="button" class="nx-boton nx-boton--secundario" id="renovCopiarExcel">Copiar para Excel</button>
+                        <button type="button" class="nx-boton nx-boton--secundario" id="renovCopiarTexto">Copiar texto</button>
+                    </div>
+                    <div class="nx-tabla-marco" role="region" aria-labelledby="tablaRenovacionesCaption" tabindex="0">
+                        <table class="nx-tabla" id="tablaRenovaciones">
+                            <caption id="tablaRenovacionesCaption">Renovaciones de receta</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col"><span class="nx-solo-lector">Elegir</span></th>
+                                    <th scope="col">Paciente</th>
+                                    <th scope="col">CIP</th>
+                                    <th scope="col">Fármaco</th>
+                                    <th scope="col">Validado el</th>
+                                    <th scope="col">Caduca el</th>
+                                    <th scope="col">Plazo</th>
+                                    <th scope="col"><span class="nx-solo-lector">Acciones</span></th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="nx-acciones">
+                        <div class="nx-campo">
+                            <label class="nx-campo__etiqueta" for="renovFecha">Fecha de renovación</label>
+                            <input class="nx-campo__control" type="date" id="renovFecha">
+                            <p class="nx-campo__ayuda">Desde esta fecha vuelve a contar un año.</p>
+                        </div>
+                        <button type="button" class="nx-boton nx-boton--principal" id="renovMarcar" disabled>Marcar como renovados</button>
+                    </div>
+                    <p class="nx-campo__ayuda" id="renovMarcarAyuda"></p>
+                </div>
+                <div role="tabpanel" class="nx-pestanas__panel" id="panelRecogidas" aria-labelledby="pestanaRecogidas" tabindex="0" hidden>
+                    <div class="nx-acciones">
+                        <div class="nx-campo">
+                            <label class="nx-campo__etiqueta" for="recogServicio">Servicio</label>
+                            <select class="nx-campo__control" id="recogServicio"></select>
+                        </div>
+                        <button type="button" class="nx-boton nx-boton--principal" id="recogNuevo">Paciente que no recoge</button>
+                        <button type="button" class="nx-boton nx-boton--secundario" id="recogCopiarExcel">Copiar para Excel</button>
+                        <button type="button" class="nx-boton nx-boton--secundario" id="recogCopiarTexto">Copiar texto</button>
+                    </div>
+                    <div class="nx-tabla-marco" role="region" aria-labelledby="tablaRecogidasCaption" tabindex="0">
+                        <table class="nx-tabla" id="tablaRecogidas">
+                            <caption id="tablaRecogidasCaption">Recogidas pendientes</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Paciente</th>
+                                    <th scope="col">CIP</th>
+                                    <th scope="col">Cita perdida</th>
+                                    <th scope="col">Días sin recoger</th>
+                                    <th scope="col">Estado</th>
+                                    <th scope="col"><span class="nx-solo-lector">Acciones</span></th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </nx-pestanas>
+            <p class="nx-campo__ayuda" id="avisosEstadoCopia" role="status"></p>
+            <nx-aviso tipo="ok" id="avisosResultado" role="status" class="hidden" hidden>
+                <strong class="nx-aviso__titulo" id="avisosResultadoTitulo"></strong>
+                <p id="avisosResultadoTexto"></p>
+                <button type="button" class="nx-boton nx-boton--principal" id="avisosCopiarFilas">Copiar filas para el libro</button>
+            </nx-aviso>
+        </div>
+        <dialog class="nx-dialogo" id="dialogoRecogida" aria-labelledby="dialogoRecogidaTitulo">
+            <h2 class="nx-dialogo__titulo" id="dialogoRecogidaTitulo">Paciente que no recoge</h2>
+            <div class="nx-formulario">
+            <div class="nx-campo">
+                <label class="nx-campo__etiqueta" for="recogPaciente">Paciente (CIP)</label>
+                <input class="nx-campo__control" type="text" id="recogPaciente" list="recogPacientesLista" autocomplete="off">
+                <p class="nx-campo__ayuda" id="recogPacienteAyuda"></p>
+                <p class="nx-campo__error" id="recogPacienteError"></p>
+            </div>
+            <div class="nx-campo">
+                <label class="nx-campo__etiqueta" for="recogCita">Fecha de la cita perdida</label>
+                <input class="nx-campo__control" type="date" id="recogCita">
+                <p class="nx-campo__error" id="recogCitaError"></p>
+            </div>
+            </div>
+            <form method="dialog" class="nx-dialogo__acciones nx-acciones--final">
+                <button type="button" class="nx-boton nx-boton--secundario" id="recogCancelar">Cancelar</button>
+                <button type="button" class="nx-boton nx-boton--principal" id="recogGuardar">Guardar y copiar fila</button>
+            </form>
+            <datalist id="recogPacientesLista"></datalist>
+        </dialog>
+                </main>
+            </div>
+            <script src="modules/profesionalesPrueba.js?v=20261209-pro" defer></script>
+            <script defer src="scripts/farmacia_modo.js"></script>
+            <script src="scripts/farmacia_selector_profesional.js?v=20261209-pro" defer></script>
+            <script src="modules/cargadorExcel.js?v=20261125-xl" defer></script>
+            <script type="module" src="modules/hubTools.js?v=20261125-xl"></script>
+            <script type="module" src="scripts/farmacia_export_v2_core.js?v=20261206-nombre"></script>
+            <script type="module" src="modules/farmacia_act_contract.js?v=20261125-xl"></script>
+            <script type="module" src="modules/farmacia_act_payloads.js?v=20261125-xl"></script>
+            <script type="module" src="modules/farmacia_ea_invariants.js?v=20261125-xl"></script>
+            <script type="module" src="scripts/farmacia_bridge_ea_typed_codec.js?v=20261125-xl"></script>
+            <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_core.js?v=20261206-nombre"></script>
+            <script type="module" src="modules/farmacia_ea_patient_projection.js?v=20261029-ea-v1-demo"></script>
+            <script type="module" src="modules/farmacia_ea_episode_state.js?v=20261029-ea-v1-demo"></script>
+            <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_reader.js?v=20261029-ea-v1-demo"></script>
+            <script type="module" src="modules/farmacia_ea_screen_model.js?v=20261029-ea-v1-demo"></script>
+            <script type="module" src="scripts/farmacia_bridge_v2_reader.js?v=20261211-libro"></script>
+            <script type="module" src="scripts/farmacia_bridge_v2_patient_selectors.js?v=20260805-bridge-selectors-qv-r1"></script>
+            <script type="module" src="scripts/farmacia_application_data_port.js?v=20260806-patient-flow-r1"></script>
+            <script type="module" src="scripts/farmacia_raw_excel_data_source.js?v=20260806-patient-flow-r1"></script>
+            <script type="module" src="scripts/farmacia_current_patient_session.js?v=20261125-cip"></script>
+            <script type="module" src="scripts/farmacia_patient_flow_runtime.js?v=20261206-nombre"></script>
+            <script type="module" src="scripts/farmacia_common.js?v=20261211-libro"></script>
+            <script src="scripts/farmacia_avisos_paciente.js?v=20261212-renov" defer></script>
+            <script type="module" src="modules/nexus/piezas/nx-pestanas.js"></script>
+            <script type="module" src="scripts/farmacia_renovaciones.js?v=20261212-renov"></script>
+        </body>
+</html>

@@ -161,6 +161,7 @@
                 identifier_value: filaInicio.identifier_value,
                 service_code: filaInicio.service_code,
                 service_label: filaInicio.service_label,
+                patient_name: dato('patient_name'),
                 validated_line_id: dato('validated_line_id'),
                 validated_treatment_id: dato('validated_treatment_id'),
                 validated_drug_name: dato('validated_drug_name'),
@@ -219,6 +220,7 @@
                 identifier_value: fila.identifier_value,
                 service_code: fila.service_code,
                 service_label: fila.service_label,
+                patient_name: fila.patient_name === undefined ? null : fila.patient_name,
                 cita_perdida: cita,
                 dias: dias,
                 estado: dias > DIAS_AVISO ? 'avisar' : 'vigilancia'
@@ -272,6 +274,7 @@
             identifier_value: paciente.identifier_value,
             service_code: paciente.service_code,
             service_label: paciente.service_label,
+            patient_name: paciente.patient_name === undefined ? null : paciente.patient_name,
             professional_ref: profesional.ref,
             professional_display: profesional.display
         };

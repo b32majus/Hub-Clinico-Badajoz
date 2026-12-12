@@ -7,6 +7,7 @@ farmacia_qa681_demo_import_recarga_browser_check.mjs
 farmacia_cosentyx_informe_browser_check.mjs
 farmacia_kisqali_informe_browser_check.mjs
 farmacia_libro_compartido_browser_check.mjs
+farmacia_renovaciones_browser_check.mjs
 farmacia_pendientes_queue_browser_check.mjs
 reuma_seguimiento_nuevo_paciente_browser_check.mjs
 # #1142 tanda 1 (11-12): las que tardan 20 s o menos en el VPS. Las lentas, en revisión aparte.

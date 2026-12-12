@@ -7,7 +7,7 @@
 //   1. Demo-only Inicio stays compact: resumen with four numeric counts
 //      consistent with the published tray-E ∪ tray-G union; zero
 //      individual pending cards; no removed boards / quick-access grid /
-//      stale copy; future cards show ? + Próxima fase with no navigation;
+//      stale copy; renewal/pickup cards say «Carga el libro…» without a book and link to their tab;
 //      `Ver pendientes` reaches the published #549 surface;
 //      console/pageerror = 0.
 //   2. Supported synthetic Excel Enfermería import on Inicio updates the
@@ -158,19 +158,16 @@ async function expectedUnionLength(page) {
     for (const removed of ['Accesos rápidos', 'Actividad del servicio', 'Indicadores operativos']) {
       assert.ok(!bodyText.includes(removed), `stale copy absent: ${removed}`);
     }
-    // Future cards: visible, ? + Próxima fase, no navigation.
-    for (const cardId of ['#inicioRenovacionesCard', '#inicioRecogidasCard']) {
+    // #1044/#1041 tramo 2: sin libro Bridge, las tarjetas de renovaciones y recogidas lo dicen
+    // (nada inventado) y enlazan a su pestaña. Con libro: tools/farmacia_renovaciones_browser_check.mjs.
+    for (const [cardId, hash] of [['#inicioRenovacionesCard', '#renovaciones'], ['#inicioRecogidasCard', '#recogidas']]) {
       const card = page.locator(cardId);
       await card.waitFor({ timeout: 10000 });
       const text = await card.innerText();
-      assert.ok(text.includes('?'), `${cardId} shows ? instead of fabricated data`);
-      assert.ok(text.includes('Próxima fase'), `${cardId} declares its future state`);
-      assert.equal(await card.locator('a, button').count(), 0, `${cardId} exposes no navigation`);
+      assert.ok(text.includes('Carga el libro para ver los avisos'), `${cardId} says the book is missing`);
+      assert.ok(!text.includes('Próxima fase'), `${cardId} is no longer a future card`);
+      assert.equal(await card.locator(`a[href="farmacia_renovaciones.html${hash}"]`).count(), 1, `${cardId} links to its tab`);
     }
-    const urlBefore = page.url();
-    await page.locator('#inicioRenovacionesCard').click();
-    await page.locator('#inicioRecogidasCard').click();
-    assert.equal(page.url(), urlBefore, 'future cards cannot navigate');
     // CTA reaches the published #549 surface through a real click.
     const cta = page.locator('#inicioVerPendientes');
     assert.equal(await cta.getAttribute('href'), 'farmacia_actividad_servicio.html', 'CTA destination');
@@ -330,8 +327,8 @@ async function attentionProbe(width, height) {
       const rect = node.getBoundingClientRect();
       return { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width) };
     });
-    const statusList = document.querySelector('.inicio-status-list');
-    const rows = [...document.querySelectorAll('.inicio-status-row')].map((row) => {
+    const statusList = document.querySelector('#inicioSolicitudesCard .inicio-status-list');
+    const rows = [...document.querySelectorAll('#inicioSolicitudesCard .inicio-status-row')].map((row) => {
       const labelNode = row.querySelector('.inicio-status-row__label');
       const valueNode = row.querySelector('.inicio-status-row__value');
       return {
@@ -343,7 +340,6 @@ async function attentionProbe(width, height) {
         gap: Math.round(valueNode.getBoundingClientRect().left - labelNode.getBoundingClientRect().right)
       };
     });
-    const future = document.querySelector('#inicioRenovacionesCard');
     const total = document.getElementById('inicioTotalCount');
     const grid = document.querySelector('.inicio-resumen__grid');
     const card = document.querySelector('.inicio-resumen-card');
@@ -362,10 +358,6 @@ async function attentionProbe(width, height) {
       innerRadius: card ? parseFloat(computed(card).borderTopLeftRadius) : 0,
       innerPadding: card ? parseFloat(computed(card).paddingLeft) : 0,
       innerMinHeight: card ? parseFloat(computed(card).minHeight) : 0,
-      futureBorderStyle: future ? computed(future).borderTopStyle : '',
-      futureBackground: future ? computed(future).backgroundColor : '',
-      futureInteractive: document.querySelectorAll(
-        '#inicioRenovacionesCard a, #inicioRenovacionesCard button, #inicioRecogidasCard a, #inicioRecogidasCard button').length,
       documentOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
       innerWidth: window.innerWidth
     };
@@ -404,9 +396,6 @@ async function attentionProbe(width, height) {
     assert.ok(probe.gridGap >= 12 && probe.gridGap <= 18, `inner grid gap ~14px: ${probe.gridGap}`);
     assert.ok(probe.innerPadding >= 16 && probe.innerPadding <= 24, `inner padding ~18px: ${probe.innerPadding}`);
     assert.ok(probe.innerMinHeight >= 220, `inner card min-height ~235px: ${probe.innerMinHeight}`);
-    assert.equal(probe.futureBorderStyle, 'dashed', 'future cards are dashed');
-    assert.notEqual(probe.futureBackground, 'rgb(255, 255, 255)', 'future cards are muted');
-    assert.equal(probe.futureInteractive, 0, 'future cards stay non-interactive');
     assert.equal(probe.documentOverflow, false, 'desktop has no horizontal overflow');
     assertNoPageFailure(pageErrors, consoleErrors);
     ok('attention block renders the accepted compact desktop composition');
