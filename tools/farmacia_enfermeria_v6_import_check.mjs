@@ -2,7 +2,7 @@
 // tools/farmacia_enfermeria_v6_import_check.mjs
 // Verifica issue #365 (N1 of train #364) — Enfermería v6 multisheet importer
 // Ingestion/normalization only: no FH export, no reconciliation.
-// Frozen oracle semantics: /srv/kairos-lab/oracles/promueve-fh-enfermeria-v6-20260916/acceptance_contract_v1.json
+// Frozen oracle semantics: acceptance_contract_v1.json (oráculo enfermería v6, 16-09-2026)
 
 import fs from 'fs';
 import path from 'path';

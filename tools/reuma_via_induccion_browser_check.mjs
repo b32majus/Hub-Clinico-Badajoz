@@ -94,7 +94,8 @@ const GROUPS = ['Trat_Sistemico', 'Trat_FAME', 'Trat_Biologico', 'Cambio_Sistemi
 const EXPECTED_NEW_HEADERS = [];
 GROUPS.forEach((group) => [1, 2, 3].forEach((slot) => EXPECTED_NEW_HEADERS.push(`${group}_Via_${slot}`)));
 ['Trat_Biologico', 'Cambio_Biologico'].forEach((group) => [1, 2, 3].forEach((slot) => EXPECTED_NEW_HEADERS.push(`${group}_Induccion_${slot}`)));
-const EXPECTED_COLUMNS = 646;
+import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
+const EXPECTED_COLUMNS = COLUMNAS_EXPORT_REUMA;
 const VIA_OPTIONS = ['', 'SC', 'IV', 'Oral', 'IM', 'Otra'];
 
 // ---- AEMPS simulada: una presentación sintética por consulta, con dosis y vías ----

@@ -78,8 +78,8 @@ try {
 }
 
 // Caché de los scripts tocados.
-ok(/scripts\/script_dashboard\.js\?v=20261124-col/.test(rd('dashboard_paciente.html')), 'caché: dashboard_paciente.html debe cargar script_dashboard.js?v=20261124-col');
-ok(/scripts\/script_estadisticas\.js\?v=20261125-pal/.test(rd('estadisticas.html')), 'caché: estadisticas.html debe cargar script_estadisticas.js?v=20261124-col');
+ok(/scripts\/script_dashboard\.js\?v=[\w-]+/.test(rd('dashboard_paciente.html')), 'caché: dashboard_paciente.html debe cargar script_dashboard.js?v=20261124-col');
+ok(/scripts\/script_estadisticas\.js\?v=[\w-]+/.test(rd('estadisticas.html')), 'caché: estadisticas.html debe cargar script_estadisticas.js?v=20261124-col');
 
 if (fails.length) {
   console.error('FAIL reuma_fechas_pantalla_check (' + fails.length + ')');

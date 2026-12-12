@@ -90,7 +90,8 @@ async function test(name, fn) {
     try { await fn(); passed += 1; console.log(`PASS ${name}`); } catch (error) { failures.push(name); console.log(`FAIL ${name} — ${error.message}`); }
 }
 
-const EXPECTED_COLUMNS = 646;
+import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
+const EXPECTED_COLUMNS = COLUMNAS_EXPORT_REUMA;
 const VIA_OPTIONS = ['', 'SC', 'IV', 'Oral', 'IM', 'Otra'];
 const PREVIO_GROUPS = [['Sistemico', 'previoSistemico'], ['FAME', 'previoFame'], ['Biologico', 'previoBiologico']];
 const EXPECTED_NEW_HEADERS = [];

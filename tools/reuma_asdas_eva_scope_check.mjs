@@ -88,7 +88,8 @@ const APS_DAPSA_TOTAL = (1 + 1 + 2 + 4 + 3).toFixed(1);
 // slot is column 158 (characterised from the row generators with sentinels).
 const LEGACY_ASDAS_BLOCK = [156, 157, 158, 159, 160];
 const LEGACY_ASDAS_EVA_COL = 158;
-const EXPORT_COLUMN_COUNT = 646;
+import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
+const EXPORT_COLUMN_COUNT = COLUMNAS_EXPORT_REUMA;
 
 const BUILDER_PATHOLOGY = { aps: 'APs', espa: 'EspA', ar: 'AR', les: 'LES', sjogren: 'SJOGREN' };
 

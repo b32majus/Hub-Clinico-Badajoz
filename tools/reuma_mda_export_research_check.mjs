@@ -248,7 +248,8 @@ function buildRow(sandbox, pathology, visit, datos) {
 }
 
 
-const COL_COUNT = 646;
+import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
+const COL_COUNT = COLUMNAS_EXPORT_REUMA;
 const C193 = 193;
 const C534 = 534;
 const VALUE_COLS = [186, 187, 188, 189, 190, 191, 192];

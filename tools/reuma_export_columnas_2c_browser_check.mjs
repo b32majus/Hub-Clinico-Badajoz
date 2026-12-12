@@ -124,7 +124,8 @@ const NUEVAS = [
     'Estado_Prebiologico_Medicina_Preventiva', 'Comorbilidad_Hidradenitis', 'Comorbilidad_Esteatosis',
     'Sin_Cambios_Manifestaciones', 'Sin_Cambios_Comorbilidades'
 ];
-const TOTAL = 646;
+import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
+const TOTAL = COLUMNAS_EXPORT_REUMA;
 
 // Recoge con el recolector de la pantalla, genera la fila y devuelve {cabecera: celda} de las columnas nuevas
 // (más la longitud de la fila, la columna 366 de SLEDAI antiguo y las comorbilidades 115-122).

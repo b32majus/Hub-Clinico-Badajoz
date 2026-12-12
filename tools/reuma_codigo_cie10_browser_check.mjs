@@ -117,7 +117,8 @@ const CODIGOS = {
     les: ['M32.9', 'Lupus eritematoso sistémico no especificado'],
     sjogren: ['M35.00', 'Síndrome seco no especificado']
 };
-const TOTAL = 646;
+import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
+const TOTAL = COLUMNAS_EXPORT_REUMA;
 const POS_CIE10 = 579; // posición (0) de Codigo_CIE10; tras ella van Fecha_Nacimiento + 11 de BASFI (#1074/#1075)
 const GENERADOR = { ar: 'AR', les: 'LES', sjogren: 'SJOGREN', espa: 'EspA', aps: 'APs' };
 

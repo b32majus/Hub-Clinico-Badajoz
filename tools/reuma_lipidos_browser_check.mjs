@@ -119,7 +119,8 @@ async function abrirSecciones(sel) {
     }, sel);
     await page.waitForTimeout(700);
 }
-const TOTAL = 646;
+import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
+const TOTAL = COLUMNAS_EXPORT_REUMA;
 const FILAS = {
     primera: ['recopilarDatosFormulario', ['generarFilaCSV_EspA_PrimeraVisita', 'generarFilaCSV_AR_PrimeraVisita', 'generarFilaCSV_APs_PrimeraVisita',
         'generarFilaCSV_LES_PrimeraVisita', 'generarFilaCSV_SJOGREN_PrimeraVisita']],

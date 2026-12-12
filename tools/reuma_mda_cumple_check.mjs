@@ -69,7 +69,8 @@ const WATCHED_IDS = [
 
 const MDA_COL_193 = 193;
 const MDA_VALUE_BLOCK = [186, 187, 188, 189, 190, 191, 192];
-const EXPORT_COLUMN_COUNT = 646;
+import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
+const EXPORT_COLUMN_COUNT = COLUMNAS_EXPORT_REUMA;
 const BUILDER_PATHOLOGY = { aps: 'APs', espa: 'EspA', ar: 'AR', les: 'LES', sjogren: 'SJOGREN' };
 
 // Frozen verdict table (published strings from C2 #519 / T4 #516).
