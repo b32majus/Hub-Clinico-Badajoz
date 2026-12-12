@@ -2,7 +2,7 @@
 'use strict';
 /**
  * Browser QA for #457 (F5.3): the Reuma export interactions of Primera Visita
- * and Seguimiento obtain the 619-column TSV row exclusively through the
+ * and Seguimiento obtain the 646-column TSV row exclusively through the
  * compatibility boundary (`modules/reuma_export_boundary.js`), keep working
  * identically on the happy path, and fail closed with no misleading partial
  * copy when the boundary rejects.
@@ -28,7 +28,7 @@
  *   X1  static wiring: primera_visita.html and seguimiento.html load the
  *       boundary after exportManager.js and before their page scripts
  *   X2  Primera Visita happy path (LES): CSV export succeeds, the copied row
- *       is a 619-field TSV carrying the synthetic identity, the 'Primera
+ *       is a 646-field TSV carrying the synthetic identity, the 'Primera
  *       Visita' marker and the 'les' pathology token; console.error=0 and
  *       pageerror=0
  *   X3  Seguimiento happy path (EspA): same contract with the 'Seguimiento'
@@ -42,7 +42,7 @@
  *       planted 533-field delivery FAILS the fail-closed evaluator
  *   X5  T3 #583 Primera Visita notification invariants on normal CSV
  *       delivery after the TXT gate: exactly one checklist, the generic
- *       green success toast ABSENT, the unaltered legacy 619-field row
+ *       green success toast ABSENT, the unaltered legacy 646-field row
  *       delivered, checklist dismiss works; console.error=0 and pageerror=0.
  *       Pending-rows retirement measured functionally after the supported
  *       export: #pendingRowsIndicator absent, the four legacy recovery APIs
@@ -416,7 +416,7 @@ try {
     const validateRow = (rowText, { id, marker, token }) => {
         const fields = rowText.split('\t');
         return {
-            fields497: fields.length === 619,
+            fields497: fields.length === 646,
             identity: fields[0] === id,
             visitMarker: fields[4] === marker,
             pathologyToken: fields[6] === token,
@@ -453,7 +453,7 @@ try {
             const checklistAppeared = await page.waitForSelector('#postExportChecklist', { timeout: 8000 }).then(() => true).catch(() => false);
             const row = await readExportedRow(page);
             const checks = row.source !== 'none' ? validateRow(row.text, { id: 'SYN-EXP-BROWSER-001', marker: 'Primera Visita', token: 'les' }) : { fields497: false };
-            record('X2 Primera Visita happy path: CSV export succeeds and the copied row is a 619-field TSV with identity, visit marker and pathology token',
+            record('X2 Primera Visita happy path: CSV export succeeds and the copied row is a 646-field TSV with identity, visit marker and pathology token',
                 checklistAppeared && row.source !== 'none' && checks.fields497 && checks.identity && checks.visitMarker && checks.pathologyToken,
                 `checklist=${checklistAppeared} source=${row.source} checks=${JSON.stringify(checks)} fields=${row.text ? row.text.split('\t').length : 0}`);
             const pageConsoleErrors = errorsFor(entry, PRIMERA_PAGE);
@@ -479,7 +479,7 @@ try {
             const checklistAppeared = await page.waitForSelector('#postExportChecklist', { timeout: 8000 }).then(() => true).catch(() => false);
             const row = await readExportedRow(page);
             const checks = row.source !== 'none' ? validateRow(row.text, { id: 'SYN-EXP-BROWSER-002', marker: 'Seguimiento', token: 'espa' }) : { fields497: false };
-            record('X3 Seguimiento happy path: CSV export succeeds and the copied row is a 619-field TSV with identity, visit marker and pathology token',
+            record('X3 Seguimiento happy path: CSV export succeeds and the copied row is a 646-field TSV with identity, visit marker and pathology token',
                 checklistAppeared && row.source !== 'none' && checks.fields497 && checks.identity && checks.visitMarker && checks.pathologyToken,
                 `checklist=${checklistAppeared} source=${row.source} checks=${JSON.stringify(checks)} fields=${row.text ? row.text.split('\t').length : 0}`);
             const pageConsoleErrors = errorsFor(entry, SEGUIMIENTO_PAGE);
@@ -494,7 +494,7 @@ try {
     // =====================================================================
     // X5 — T3 #583 Primera Visita notification invariants on normal delivery.
     // Functional gate: exactly one checklist, generic green success toast
-    // ABSENT, unaltered legacy 619-field row delivered, dismiss works,
+    // ABSENT, unaltered legacy 646-field row delivered, dismiss works,
     // console.error=0 and pageerror=0. Pending-rows retirement is measured
     // functionally after the supported export (T4): indicator absent,
     // recovery APIs undefined, no new storage key, sentinel byte-unchanged,
@@ -521,7 +521,7 @@ try {
             const checksT3 = rowT3.source !== 'none'
                 ? validateRow(rowT3.text, { id: 'SYN-EXP-T3-001', marker: 'Primera Visita', token: 'les' })
                 : { fields497: false, identity: false, visitMarker: false, pathologyToken: false };
-            record('X5 Primera Visita success: exactly one checklist, no generic green success toast, unaltered legacy 619-field row delivered',
+            record('X5 Primera Visita success: exactly one checklist, no generic green success toast, unaltered legacy 646-field row delivered',
                 checklistAppeared && invariants.checklistCount === 1 && invariants.genericToastPresent === false &&
                 rowT3.source !== 'none' && checksT3.fields497 && checksT3.identity && checksT3.visitMarker && checksT3.pathologyToken,
                 `checklist=${invariants.checklistCount} genericToast=${invariants.genericToastPresent} source=${rowT3.source} checks=${JSON.stringify(checksT3)}`);
@@ -573,7 +573,7 @@ try {
             const checksT3 = rowT3.source !== 'none'
                 ? validateRow(rowT3.text, { id: 'SYN-EXP-T3-002', marker: 'Seguimiento', token: 'espa' })
                 : { fields497: false, identity: false, visitMarker: false, pathologyToken: false };
-            record('X6 Seguimiento success: exactly one checklist, no generic green success toast, unaltered legacy 619-field row delivered',
+            record('X6 Seguimiento success: exactly one checklist, no generic green success toast, unaltered legacy 646-field row delivered',
                 checklistAppeared && invariants.checklistCount === 1 && invariants.genericToastPresent === false &&
                 rowT3.source !== 'none' && checksT3.fields497 && checksT3.identity && checksT3.visitMarker && checksT3.pathologyToken,
                 `checklist=${invariants.checklistCount} genericToast=${invariants.genericToastPresent} source=${rowT3.source} checks=${JSON.stringify(checksT3)}`);

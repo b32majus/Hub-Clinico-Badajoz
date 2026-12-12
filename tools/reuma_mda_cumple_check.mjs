@@ -12,7 +12,7 @@
  *     published type; the collectors publish a boolean, so `false`).
  *   - The old `text.includes('ALCANZADO')` derivation is a defect: the string
  *     'MDA NO ALCANZADO' contains 'ALCANZADO' and exported true.
- *   - No layout/column-count change in the legacy 619 rows, no other MDA
+ *   - No layout/column-count change in the legacy 646 rows, no other MDA
  *     field change, no clinical rule change (C2 #519 owns the verdicts).
  *
  * The oracle is independent from the implementation and must be able to fail
@@ -34,11 +34,11 @@
  *
  *   B. Legacy export mapping:
  *      B1 APs Seguimiento row: achieved -> column 193 = 'SI', NO ALCANZADO
- *         -> 'NO', PENDIENTE/blank -> '' (#942, Sil 14-11: ausente ≠ NO); the row keeps 619 columns and column 186-192 (the
+ *         -> 'NO', PENDIENTE/blank -> '' (#942, Sil 14-11: ausente ≠ NO); the row keeps 646 columns and column 186-192 (the
  *         seven MDA value spans) keep their positions.
- *      B2 APs Primera Visita exports the MDA block (#942: baseline), 619 columns.
+ *      B2 APs Primera Visita exports the MDA block (#942: baseline), 646 columns.
  *      B3 AR-base rows (AR/LES/Sjögren): column 193 empty (#942, MDA is APs) and
- *         619 columns.
+ *         646 columns.
  *
  *   C. Clinical note (`generarNotaClinica`) never claims MDA achieved for a
  *      negative/pending/blank verdict.
@@ -69,7 +69,7 @@ const WATCHED_IDS = [
 
 const MDA_COL_193 = 193;
 const MDA_VALUE_BLOCK = [186, 187, 188, 189, 190, 191, 192];
-const EXPORT_COLUMN_COUNT = 619;
+const EXPORT_COLUMN_COUNT = 646;
 const BUILDER_PATHOLOGY = { aps: 'APs', espa: 'EspA', ar: 'AR', les: 'LES', sjogren: 'SJOGREN' };
 
 // Frozen verdict table (published strings from C2 #519 / T4 #516).
@@ -342,7 +342,7 @@ for (const page of PAGES) {
     const rowFalse = buildRow(sandbox, 'aps', visit, notAchieved);
     const rowPending = buildRow(sandbox, 'aps', visit, pending);
     const rowBlank = buildRow(sandbox, 'aps', visit, blank);
-    record(`B1 ${page} APs fila: mdaCumple true -> col ${MDA_COL_193} 'SI' (619 columnas)`,
+    record(`B1 ${page} APs fila: mdaCumple true -> col ${MDA_COL_193} 'SI' (646 columnas)`,
       rowTrue[MDA_COL_193 - 1] === 'SI' && rowTrue.length === EXPORT_COLUMN_COUNT,
       `valor='${rowTrue[MDA_COL_193 - 1]}', len=${rowTrue.length}`);
     // #942 (Sil, 14-11): ausente ≠ NO. NO ALCANZADO -> 'NO'; PENDIENTE y vacío -> ''.
@@ -350,7 +350,7 @@ for (const page of PAGES) {
       rowFalse[MDA_COL_193 - 1] === 'NO' && rowPending[MDA_COL_193 - 1] === '' &&
         rowBlank[MDA_COL_193 - 1] === '',
       JSON.stringify([rowFalse[MDA_COL_193 - 1], rowPending[MDA_COL_193 - 1], rowBlank[MDA_COL_193 - 1]]));
-    record(`B1 ${page} APs fila: bloque de valores MDA ${MDA_VALUE_BLOCK.join('/')} intacto (619)`,
+    record(`B1 ${page} APs fila: bloque de valores MDA ${MDA_VALUE_BLOCK.join('/')} intacto (646)`,
       MDA_VALUE_BLOCK.every((col) => typeof rowTrue[col - 1] === 'string') &&
         rowTrue.length === EXPORT_COLUMN_COUNT,
       JSON.stringify(MDA_VALUE_BLOCK.map((col) => rowTrue[col - 1])));
@@ -366,7 +366,7 @@ for (const page of PAGES) {
       // #942: el MDA solo aplica a APs; en LES/Sjögren/AR la col 193 queda vacía.
       const expectedTrue = '';
       const expectedFalse = '';
-      record(`B3 ${page} ${pathology.toUpperCase()} fila: col ${MDA_COL_193} '${expectedTrue}'/'${expectedFalse}' (619)`,
+      record(`B3 ${page} ${pathology.toUpperCase()} fila: col ${MDA_COL_193} '${expectedTrue}'/'${expectedFalse}' (646)`,
         rowT[MDA_COL_193 - 1] === expectedTrue && rowF[MDA_COL_193 - 1] === expectedFalse &&
           rowT.length === EXPORT_COLUMN_COUNT,
         `true='${rowT[MDA_COL_193 - 1]}', false='${rowF[MDA_COL_193 - 1]}', len=${rowT.length}`);
@@ -375,14 +375,14 @@ for (const page of PAGES) {
     const rowTrue = buildRow(sandbox, 'aps', visit, achieved);
     const rowFalse = buildRow(sandbox, 'aps', visit, notAchieved);
     // #942 (Sil, 14-11): la Primera Visita de APs exporta el bloque MDA (dato basal).
-    record(`B2 ${page} fila APs: col ${MDA_COL_193} 'SI'/'NO' según veredicto y 619 columnas (#942)`,
+    record(`B2 ${page} fila APs: col ${MDA_COL_193} 'SI'/'NO' según veredicto y 646 columnas (#942)`,
       rowTrue.length === EXPORT_COLUMN_COUNT &&
         MDA_VALUE_BLOCK.every((col) => typeof rowTrue[col - 1] === 'string') &&
         rowTrue[MDA_COL_193 - 1] === 'SI' && rowFalse[MDA_COL_193 - 1] === 'NO',
       JSON.stringify({ len: rowTrue.length, block: rowTrue.slice(MDA_VALUE_BLOCK[0] - 1, MDA_COL_193) }));
 
     const espRow = buildRow(sandbox, 'espa', visit, achieved);
-    record(`B2 ${page} fila EspA: 619 columnas y bloque MDA vacío`,
+    record(`B2 ${page} fila EspA: 646 columnas y bloque MDA vacío`,
       espRow.length === EXPORT_COLUMN_COUNT &&
         MDA_VALUE_BLOCK.every((col) => espRow[col - 1] === '') && espRow[MDA_COL_193 - 1] === '',
       JSON.stringify({ len: espRow.length, block: espRow.slice(MDA_VALUE_BLOCK[0] - 1, MDA_COL_193) }));
@@ -391,7 +391,7 @@ for (const page of PAGES) {
       const rowT = buildRow(sandbox, pathology, visit, achieved);
       const rowF = buildRow(sandbox, pathology, visit, notAchieved);
       // #942: el MDA solo aplica a APs; en LES/Sjögren/AR la col 193 queda vacía.
-      record(`B3 ${page} ${pathology.toUpperCase()} fila: col ${MDA_COL_193} vacía (619, #942)`,
+      record(`B3 ${page} ${pathology.toUpperCase()} fila: col ${MDA_COL_193} vacía (646, #942)`,
         rowT[MDA_COL_193 - 1] === '' && rowF[MDA_COL_193 - 1] === '' &&
           rowT.length === EXPORT_COLUMN_COUNT,
         `true='${rowT[MDA_COL_193 - 1]}', false='${rowF[MDA_COL_193 - 1]}', len=${rowT.length}`);

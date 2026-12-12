@@ -94,7 +94,7 @@ const GROUPS = ['Trat_Sistemico', 'Trat_FAME', 'Trat_Biologico', 'Cambio_Sistemi
 const EXPECTED_NEW_HEADERS = [];
 GROUPS.forEach((group) => [1, 2, 3].forEach((slot) => EXPECTED_NEW_HEADERS.push(`${group}_Via_${slot}`)));
 ['Trat_Biologico', 'Cambio_Biologico'].forEach((group) => [1, 2, 3].forEach((slot) => EXPECTED_NEW_HEADERS.push(`${group}_Induccion_${slot}`)));
-const EXPECTED_COLUMNS = 619;
+const EXPECTED_COLUMNS = 646;
 const VIA_OPTIONS = ['', 'SC', 'IV', 'Oral', 'IM', 'Otra'];
 
 // ---- AEMPS simulada: una presentación sintética por consulta, con dosis y vías ----
@@ -284,11 +284,18 @@ try {
         assert.deepEqual(enOtros, [0, 0]);
     });
 
-    await test('PV: los tratamientos previos no llevan vía ni inducción', async () => {
-        const n = await page.evaluate(() => {
-            const ids = Array.from(document.querySelectorAll('select[id^="previo"]')).map((el) => el.closest('.treatment-controls-improved, .treatment-controls')).filter(Boolean);
-            return ids.reduce((acc, c) => acc + c.querySelectorAll('.treatment-via-select, .treatment-induccion-select').length, 0);
-        });
+    await test('PV: los tratamientos previos llevan «Vía» (SC/IV/Oral/IM/Otra) y NUNCA «¿Con inducción?»', async () => {
+        // #1146: los previos usan la misma línea que el plan, sin inducción.
+        for (const id of ['previoSistemicoVia', 'previoFameVia', 'previoBiologicoVia']) {
+            const s = await selectState(id);
+            assert.ok(s, `falta #${id}`);
+            assert.ok(s.classes.includes('treatment-via-select'), `${id} sin clase treatment-via-select`);
+            assert.deepEqual(s.options.map((o) => o[0]), VIA_OPTIONS, id);
+            assert.equal(s.value, '', id);
+            assert.equal(s.disabled, true, `${id} habilitada sin fármaco`);
+        }
+        assert.equal(await selectState('previoBiologicoInduccion'), null);
+        const n = await page.evaluate(() => document.querySelectorAll('#tratamientosPreviosPanel .treatment-induccion-select').length);
         assert.equal(n, 0);
     });
 
@@ -373,15 +380,16 @@ try {
         ]);
     });
 
-    await test('export: 619 columnas; las 24 nuevas al final, en orden, tras Trigliceridos', async () => {
+    await test('export: 646 columnas; las 24 de vía e inducción siguen al final del bloque, en orden, tras Trigliceridos y antes de Codigo_Consulta y los previos', async () => {
         const list = await page.evaluate(() => HubTools.export.FINAL_V2_EXPORT_HEADERS.slice());
         assert.equal(220 + list.length, EXPECTED_COLUMNS);
-        assert.deepEqual(list.slice(-25, -1), EXPECTED_NEW_HEADERS);
-        assert.equal(list[list.length - 26], 'Trigliceridos');
+        assert.deepEqual(list.slice(-52, -28), EXPECTED_NEW_HEADERS);
+        assert.equal(list[list.length - 53], 'Trigliceridos');
+        assert.equal(list[list.length - 28], 'Codigo_Consulta');
         assert.equal(await page.evaluate(() => HubTools.export.FINAL_V2_EXPORT_COLUMN_COUNT), EXPECTED_COLUMNS);
     });
 
-    await test('export PV: la fila (619) lleva vía e inducción en su hueco; lo que no consta, vacío', async () => {
+    await test('export PV: la fila (646) lleva vía e inducción en su hueco; lo que no consta, vacío', async () => {
         const out = await exportRow('espa', 'primera', 'recopilarDatosFormulario');
         assert.equal(out.ok, true, 'frontera: ' + out.code);
         assert.equal(out.fields.length, EXPECTED_COLUMNS);
@@ -429,7 +437,7 @@ try {
         assert.equal(await selectState('cambioFameInduccion'), null);
     });
 
-    await test('SEG: propuesta, recogida, fila (619) y Solicitud FH del cambio a biológico', async () => {
+    await test('SEG: propuesta, recogida, fila (646) y Solicitud FH del cambio a biológico', async () => {
         await pickDrug('.drug-autocomplete:has(#cambioBiologicoSelect)', 'infliximab');
         assert.equal(await lineValue('#cambioBiologicoDose'), '100 mg');
         assert.equal((await selectState('cambioBiologicoVia')).value, 'IV');

@@ -7,7 +7,7 @@
  *  - Las 5 patologías (AR, EspA, APs, LES, Sjögren) en Primera visita y
  *    Seguimiento salen del MISMO generador por número de columna; ninguna
  *    lista posicional escrita a mano y ningún relleno/splice que tape
- *    desplazamientos. Son 619 columnas (534 + 45 de la captura 2c).
+ *    desplazamientos. Son 646 columnas (534 + 45 de la captura 2c).
  *  - Lo que el payload trae llega a su columna en todas las patologías
  *    (EspA/APs en Primera visita ya no dejan en blanco PROs, PCR, BASDAI,
  *    ASDAS, metrología, HAQ…).
@@ -78,7 +78,7 @@ record('1.finalizeExportRow sin splice de compatibilidad 219', !/row\.length\s*=
 record('1.finalizeExportRow sin relleno de filas cortas', !/while\s*\(\s*row\.length\s*<\s*LEGACY_BASE_COLUMN_COUNT/.test(src), 'sigue el relleno con vacíos');
 for (const p of PATHS) for (const v of VISITS) {
   const r = row(p, v, baseId(p));
-  record(`1.${p}/${v} 619 columnas`, r.length === 619, String(r.length));
+  record(`1.${p}/${v} 646 columnas`, r.length === 646, String(r.length));
 }
 
 // ---------- 2. Todo lo que trae el payload llega (EspA/APs incluidas) ----------
@@ -233,7 +233,7 @@ if (baseSrc) {
     const dif = [];
     for (let i = 0; i < 534; i++) if (a[i] !== b[i] && !PERMITIDAS.has(i + 1)) dif.push(`${i + 1}:${JSON.stringify(a[i])}→${JSON.stringify(b[i])}`);
     record(`7.${j.pathology}/${j.tipoVisita} igual a ${BASE_COMMIT} salvo columnas decididas`, dif.length === 0, dif.slice(0, 6).join(' '));
-    record(`7.${j.pathology}/${j.tipoVisita} fila nueva mide 619 columnas`, b.length === 619, String(b.length));
+    record(`7.${j.pathology}/${j.tipoVisita} fila nueva mide 646 columnas`, b.length === 646, String(b.length));
   }
 }
 

@@ -5,7 +5,8 @@
 // del catálogo común `scripts/farmacia_pautas_catalog.js` («Otra pauta» abre
 // un texto libre). Sin unidad y sin vía (la presentación ya la fija; no se
 // deduce). Alcance: plan actual (primera visita) y cambio de tratamiento
-// (seguimiento), 3 huecos por categoría; previos sin cambios.
+// (seguimiento), 3 huecos por categoría; desde #1146 los previos llevan la
+// misma línea (pauta incluida, sin inducción).
 // Export: 36 columnas al final (…_Pauta_N con el código, …_Pauta_Otro_N con el
 // texto), fila de 497 → 533. Ausente = vacío (no consta); nada se infiere.
 // La AEMPS se simula con page.route. Solo datos sintéticos.
@@ -96,7 +97,7 @@ for (const group of GROUPS) {
         EXPECTED_PAUTA_HEADERS.push(`${group}_Pauta_${slot}`, `${group}_Pauta_Otro_${slot}`);
     }
 }
-const EXPECTED_COLUMNS = 619; // #1069: +24 de vía e inducción al final
+const EXPECTED_COLUMNS = 646; // #1069: +24 de vía e inducción al final; #1146: +27 de previos
 
 // ---- AEMPS simulada (una presentación sintética por consulta) ------------------
 const AEMPS = {
@@ -272,15 +273,26 @@ try {
         }
     });
 
-    await test('PV: los tratamientos previos NO llevan pauta', async () => {
-        const n = await page.evaluate(() => ['previoSistemicoPauta', 'previoFamePauta', 'previoBiologicoPauta'].filter((id) => document.getElementById(id)).length);
-        assert.equal(n, 0);
+    await test('PV: los tratamientos previos llevan pauta del catálogo común y «Otra pauta», sin inducción', async () => {
+        // #1146: los previos usan la misma línea que el plan (pauta incluida), sin inducción.
+        const options = await catalogOptions();
+        for (const id of ['previoSistemicoPauta', 'previoFamePauta', 'previoBiologicoPauta']) {
+            const state = await pautaState(id);
+            assert.ok(state, `falta #${id}`);
+            assert.equal(state.cls, true, `${id} sin clase treatment-pauta-select`);
+            assert.equal(state.options[0][0], '', `${id}: la primera opción debe ser vacía (no consta)`);
+            assert.deepEqual(state.options.slice(1), options, `${id}: opciones distintas del catálogo`);
+            assert.equal(state.otroCls, true, `falta #${id}Otro`);
+            assert.equal(state.disabled, true, `${id} habilitada sin fármaco`);
+        }
         const inPrevios = await page.evaluate(() => {
             const sel = document.getElementById('previoSistemicoSelect');
             const line = sel ? sel.closest('.treatment-line, .treatment-line-improved') : null;
             return line ? line.querySelectorAll('.treatment-pauta-select').length : -1;
         });
-        assert.equal(inPrevios, 0);
+        assert.equal(inPrevios, 1);
+        const ind = await page.evaluate(() => document.querySelectorAll('#tratamientosPreviosPanel .treatment-induccion-select').length);
+        assert.equal(ind, 0, 'los previos no llevan inducción');
     });
 
     await test('PV: elegir fármaco habilita la pauta sin rellenarla (nada se infiere)', async () => {
@@ -340,15 +352,28 @@ try {
         assert.equal(extra.dosePlaceholder, 'Dosis');
     });
 
-    await test('PV: una línea añadida con «+» en previos NO lleva pauta', async () => {
+    await test('PV: una línea añadida con «+» en previos lleva su propia pauta y su «Otra pauta»', async () => {
         await reveal('.add-treatment-line-btn[data-type="biologico"]');
         await page.click('.add-treatment-line-btn[data-type="biologico"]');
         await page.waitForTimeout(250);
-        const n = await page.evaluate(() => {
+        const extra = await page.evaluate(() => {
             const line = document.querySelector('#biologicosExtras .treatment-extra');
-            return line ? line.querySelectorAll('.treatment-pauta-select, .treatment-pauta-otro').length : -1;
+            if (!line) return null;
+            const pauta = line.querySelector('select.treatment-pauta-select');
+            const otro = line.querySelector('input.treatment-pauta-otro');
+            const dose = line.querySelector('.treatment-dose-input, .treatment-dose-input-improved');
+            return {
+                pauta: !!pauta, options: pauta ? pauta.options.length : 0, disabled: pauta ? pauta.disabled : null,
+                otro: !!otro, dosePlaceholder: dose ? dose.placeholder : null,
+            };
         });
-        assert.equal(n, 0);
+        const options = await catalogOptions();
+        assert.ok(extra, 'no se creó la línea extra');
+        assert.equal(extra.pauta, true, 'sin selector de pauta');
+        assert.equal(extra.options, options.length + 1);
+        assert.equal(extra.disabled, true, 'pauta habilitada sin fármaco');
+        assert.equal(extra.otro, true, 'sin texto «Otra pauta»');
+        assert.equal(extra.dosePlaceholder, 'Dosis');
     });
 
     await test('PV: la recogida guarda fármaco, dosis, pauta y pautaOtro por línea (también en la línea añadida)', async () => {
@@ -375,7 +400,7 @@ try {
         assert.deepEqual(datos.planFamesEntries, []);
     });
 
-    await test('export: 619 columnas (#1069) y las 36 cabeceras de pauta en 498-533, en orden (#942/#1062 2c: la columna 534 es MDA_Criterios_Cumplidos y la última es Sin_Cambios_Comorbilidades)', async () => {
+    await test('export: 646 columnas (#1069/#1146) y las 36 cabeceras de pauta en 498-533, en orden (#942/#1062 2c: la columna 534 es MDA_Criterios_Cumplidos)', async () => {
         const meta = await page.evaluate(() => ({
             count: HubTools.export.FINAL_V2_EXPORT_COLUMN_COUNT,
             tail: HubTools.export.FINAL_V2_EXPORT_HEADERS.slice(277, 313),
@@ -392,7 +417,7 @@ try {
         assert.deepEqual(offending, []);
     });
 
-    await test('export PV: la fila (619) lleva el código de pauta y el texto de «Otra pauta» en su hueco; lo demás vacío', async () => {
+    await test('export PV: la fila (646) lleva el código de pauta y el texto de «Otra pauta» en su hueco; lo demás vacío', async () => {
         const out = await exportRow('espa', 'primera', 'recopilarDatosFormulario');
         assert.equal(out.ok, true, 'frontera: ' + out.code);
         assert.equal(out.fields.length, EXPECTED_COLUMNS);
@@ -437,7 +462,7 @@ try {
         }
     });
 
-    await test('SEG: la recogida y la fila (619) llevan la pauta del cambio en las columnas Cambio_*', async () => {
+    await test('SEG: la recogida y la fila (646) llevan la pauta del cambio en las columnas Cambio_*', async () => {
         await pickDrug('.drug-autocomplete:has(#cambioFameSelect)', 'metotrexato', 'METOTREXATO');
         await page.fill('#cambioFameDose', '20 mg');
         await page.selectOption('#cambioFamePauta', 'SEMANAL');

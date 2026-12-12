@@ -301,13 +301,14 @@ try {
         assert.equal(await noticeText(), '');
     });
 
-    await test('elegir una fila del catálogo escribe solo el nombre y no toca la dosis', async () => {
+    await test('elegir una fila del catálogo escribe el nombre y propone la dosis y la vía de la presentación', async () => {
         await page.locator(itemsSel, { hasText: 'COSENTYX 300 MG' }).first().click();
         await page.waitForTimeout(150);
         const value = await page.evaluate((id) => document.getElementById(id).value, SELECT_ID);
         assert.equal(value, 'COSENTYX 300 MG SOLUCION INYECTABLE EN PLUMA PRECARGADA');
         assert.equal(await page.locator(inputSel).inputValue(), 'COSENTYX 300 MG SOLUCION INYECTABLE EN PLUMA PRECARGADA');
-        assert.equal(await page.locator('#' + DOSE_ID).inputValue(), '');
+        assert.equal(await page.locator('#' + DOSE_ID).inputValue(), '300 mg');
+        assert.equal(await page.locator('#previoSistemicoVia').inputValue(), 'SC');
         assert.equal(await page.locator(listSel).isVisible(), false, 'la lista sigue abierta tras elegir');
     });
 
@@ -341,12 +342,13 @@ try {
         assert.ok(/40 mg/.test(details[0]) && /VÍA SUBCUTÁNEA/.test(details[0]), JSON.stringify(details));
     });
 
-    await test('elegir una fila de la AEMPS escribe solo el nombre y no toca la dosis', async () => {
+    await test('elegir una fila de la AEMPS escribe el nombre y propone la dosis y la vía de la presentación', async () => {
         await page.locator(itemsSel, { hasText: 'HUMIRA 40 MG SINTETICO' }).first().click();
         await page.waitForTimeout(150);
         const value = await page.evaluate((id) => document.getElementById(id).value, SELECT_ID);
         assert.equal(value, 'HUMIRA 40 MG SINTETICO');
-        assert.equal(await page.locator('#' + DOSE_ID).inputValue(), '');
+        assert.equal(await page.locator('#' + DOSE_ID).inputValue(), '40 mg');
+        assert.equal(await page.locator('#previoSistemicoVia').inputValue(), 'SC');
     });
 
     await test('el mismo fármaco por nombre y por principio activo sale una sola vez', async () => {
