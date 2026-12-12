@@ -447,7 +447,8 @@ try {
   await page.locator('#fhSearchBtn').click();
   await page.locator('#fhQuickViewOverlay:not(.hidden)').waitFor();
   const domAfterSwitch = await page.locator('body').innerText();
-  const storageAfterSwitch = await page.evaluate(() => Object.keys(sessionStorage).map(key => sessionStorage.getItem(key)).join('\n'));
+  // El libro compartido (#1139, Sil 11-12) lleva todos los CIP y acompaña mientras se usa: no es residuo del paciente A.
+  const storageAfterSwitch = await page.evaluate(() => Object.keys(sessionStorage).filter(key => key !== 'HubClinico_LibroFarmacia').map(key => sessionStorage.getItem(key)).join('\n'));
   const patientAfterSwitch = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)).patient_projection.patient, SESSION_KEY);
   assert.equal(domAfterSwitch.includes(CIP_A), false, 'patient A is absent from the DOM after selecting B');
   assert.equal(storageAfterSwitch.includes(CIP_A), false, 'patient A is absent from sessionStorage after selecting B');

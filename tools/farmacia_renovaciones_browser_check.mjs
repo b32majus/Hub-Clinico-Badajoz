@@ -7,6 +7,8 @@
 //   trabajo por servicio, acciones que generan filas `pharmacy_worklist_action` para pegar en la hoja
 //   del servicio, e informe «Copiar para Excel» / «Copiar texto».
 // - Al releer un libro con las filas pegadas, lo renovado deja de salir.
+// - Tramo 3: aviso «Pendiente de renovación» (pieza nx-chip-renovacion, maqueta §4) en la vista rápida del
+//   paciente y en Seguimiento, con «Renovado» / «No se renueva» que copian la fila como en la página.
 // Hoy fijo: 11-12-2026 (reloj de Playwright). Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
 import assert from 'node:assert/strict';
@@ -363,6 +365,114 @@ try {
         assert.deepEqual((await filasTabla('tablaRecogidas')).map((f) => f[1]), ['SINT07', 'SINT04']);
     });
 
+    // ---------- Tramo 3: aviso uno a uno en la vista rápida y en Seguimiento ----------
+    const AVISO_QV = '#fhQuickViewPanel #fhQvRenovaciones';
+    const AVISO_SEG = '#fhSegRenovaciones';
+    async function vistaRapida(cip) {
+        await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+        await esperarImports();
+        await page.fill('#fhCipInput', cip);
+        await page.click('#fhSearchBtn');
+        await page.locator('#fhQuickViewPanel').waitFor({ state: 'visible', timeout: 10000 });
+        await page.locator(AVISO_QV).waitFor({ state: 'attached', timeout: 10000 });
+    }
+    async function seguimiento(cip) {
+        await page.goto(base + 'farmacia_seguimiento.html', { waitUntil: 'load' });
+        await esperarImports();
+        await page.fill('#fhSegCip', cip);
+        await page.click('#fhSegCipSearchBtn');
+        await page.waitForFunction((c) => {
+            const caja = document.getElementById('fhSegRenovaciones');
+            return !!caja && caja.getAttribute('data-cip') === c;
+        }, cip, { timeout: 10000 });
+    }
+    const avisosDe = (contenedor) => page.locator(`${contenedor} .nx-chip-renovacion`);
+    async function leerAviso(contenedor) {
+        const aviso = avisosDe(contenedor).first();
+        const etiqueta = aviso.locator('.nx-etiqueta');
+        return {
+            etiqueta: (await etiqueta.textContent()).trim(),
+            color: await etiqueta.evaluate((e) => [...e.classList].find((c) => c.startsWith('nx-etiqueta--')) || ''),
+            texto: (await aviso.locator('.nx-chip-renovacion__texto').textContent()).replace(/\s+/g, ' ').trim(),
+            botones: await aviso.locator('button').evaluateAll((bs) => bs.map((b) => b.textContent.trim()))
+        };
+    }
+
+    await test('P17 vista rápida: fármaco a 25 días sale con «Pendiente de renovación», días escritos y los dos botones', async () => {
+        await vistaRapida('SINT03');
+        await avisosDe(AVISO_QV).first().waitFor({ state: 'visible', timeout: 10000 });
+        assert.equal(await avisosDe(AVISO_QV).count(), 1);
+        assert.deepEqual(await leerAviso(AVISO_QV), {
+            etiqueta: 'Pendiente de renovación', color: 'nx-etiqueta--plazo-2',
+            texto: 'Risankizumab (Skyrizi): la validación caduca el 05/01/2027, en 25 días.',
+            botones: ['Renovado', 'No se renueva']
+        });
+    });
+
+    await test('P18 vista rápida: validación caducada en rojo y con «caducó … hace N días»', async () => {
+        await vistaRapida('SINT01');
+        await avisosDe(AVISO_QV).first().waitFor({ state: 'visible', timeout: 10000 });
+        const aviso = await leerAviso(AVISO_QV);
+        assert.equal(aviso.color, 'nx-etiqueta--error');
+        assert.equal(aviso.texto, 'Secukinumab (Cosentyx): la validación caducó el 02/12/2026, hace 9 días.');
+        // Cambiar de paciente limpia lo del paciente anterior, pero no el libro compartido (#1139).
+        await vistaRapida('SINT02');
+        assert.notEqual(await page.evaluate(() => sessionStorage.getItem('HubClinico_LibroFarmacia')), null, 'el libro sigue tras cambiar de paciente');
+    });
+
+    await test('P19 vista rápida: fuera de plazo o solo solicitado, ningún aviso', async () => {
+        for (const cip of ['SINT05', 'SINT06']) {
+            await vistaRapida(cip);
+            assert.equal(await avisosDe(AVISO_QV).count(), 0, cip);
+        }
+    });
+
+    await test('P20 vista rápida «Renovado»: copia una fila renewal_done de hoy, dice la hoja y el aviso desaparece', async () => {
+        await vistaRapida('SINT03');
+        await avisosDe(AVISO_QV).first().waitFor({ state: 'visible', timeout: 10000 });
+        const copia = await copiarCon(`${AVISO_QV} .nx-chip-renovacion button:text-is("Renovado")`);
+        const filas = filasCopiadas(copia);
+        assert.equal(filas.length, 1);
+        assert.equal(core.validateRow(filas[0]).valid, true);
+        assert.equal(lineas(copia)[0].split('\t').length, core.ROW_COLUMNS.length);
+        assert.deepEqual([filas[0].event_type, filas[0].row_role, filas[0].occurred_at, filas[0].patient_id, filas[0].validated_line_id, filas[0].validated_drug_name, filas[0].bridge_status],
+            ['pharmacy_worklist_action', 'renewal_done', HOY, 'P-03', 'L3', 'Skyrizi', 'PENDIENTE']);
+        await page.waitForFunction((sel) => document.querySelectorAll(sel + ' .nx-chip-renovacion').length === 0, AVISO_QV);
+        const resultado = await texto(`${AVISO_QV} [role="status"]`);
+        assert.match(resultado, /01_DERMA/);
+        assert.match(resultado, /Hasta que no est/);
+        assert.equal(await page.locator(`${AVISO_QV} button:text-is("Copiar fila")`).count(), 1, 'se puede volver a copiar');
+        const claves = await page.evaluate(() => Object.keys(localStorage).filter((k) => /renov|recog|aviso/i.test(k)));
+        assert.deepEqual(claves, []);
+    });
+
+    await test('P21 Seguimiento: el mismo aviso en «Tratamiento actual» para el paciente buscado', async () => {
+        await seguimiento('SINT04');
+        await avisosDe(AVISO_SEG).first().waitFor({ state: 'visible', timeout: 10000 });
+        assert.equal(await page.locator(`#modTratamientoPrincipal ${AVISO_SEG}`).count(), 1, 'dentro de Tratamiento actual');
+        assert.deepEqual(await leerAviso(AVISO_SEG), {
+            etiqueta: 'Pendiente de renovación', color: 'nx-etiqueta--plazo-1',
+            texto: 'Ustekinumab (Stelara): la validación caduca el 28/01/2027, en 48 días.',
+            botones: ['Renovado', 'No se renueva']
+        });
+    });
+
+    await test('P22 Seguimiento «No se renueva»: copia una fila renewal_declined y el aviso desaparece', async () => {
+        const filas = filasCopiadas(await copiarCon(`${AVISO_SEG} .nx-chip-renovacion button:text-is("No se renueva")`));
+        assert.deepEqual(filas.map((f) => [f.row_role, f.patient_id, f.validated_line_id, f.occurred_at]), [['renewal_declined', 'P-04', 'L4', HOY]]);
+        await page.waitForFunction((sel) => document.querySelectorAll(sel + ' .nx-chip-renovacion').length === 0, AVISO_SEG);
+        assert.match(await texto(`${AVISO_SEG} [role="status"]`), /01_DERMA/);
+    });
+
+    await test('P23 Seguimiento: paciente sin renovación pendiente, sin aviso; al cambiar de paciente se limpia', async () => {
+        await seguimiento('SINT02');
+        await avisosDe(AVISO_SEG).first().waitFor({ state: 'visible', timeout: 10000 });
+        await page.fill('#fhSegCip', 'SINT05');
+        await page.click('#fhSegCipSearchBtn');
+        await page.waitForFunction(() => (document.getElementById('fhSegRenovaciones') || {}).getAttribute && document.getElementById('fhSegRenovaciones').getAttribute('data-cip') === 'SINT05', null, { timeout: 10000 });
+        assert.equal(await avisosDe(AVISO_SEG).count(), 0);
+    });
+
     await test('P15 sin libro, la página lo dice y enlaza a la portada', async () => {
         await page.evaluate(() => sessionStorage.clear());
         await abrir();
@@ -379,7 +489,7 @@ try {
     });
 
     await test('el código de la página no usa innerHTML', async () => {
-        for (const fichero of ['scripts/farmacia_renovaciones.js', 'scripts/farmacia_inicio_avisos.js']) {
+        for (const fichero of ['scripts/farmacia_renovaciones.js', 'scripts/farmacia_inicio_avisos.js', 'scripts/farmacia_aviso_renovacion.js']) {
             assert.equal(readFileSync(path.join(ROOT, fichero), 'utf8').indexOf('innerHTML'), -1, fichero);
         }
     });

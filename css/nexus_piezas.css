@@ -656,6 +656,29 @@
     color: var(--nx-color-plazo-2);
   }
 
+  /* ---------- Aviso de renovación (#1044 tramo 3): un fármaco por renovar, con sus dos acciones ---------- */
+  .nx-chip-renovacion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nx-espacio-2) var(--nx-espacio-3);
+    padding: var(--nx-espacio-3);
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-md);
+    background: var(--nx-color-superficie);
+  }
+
+  .nx-chip-renovacion + .nx-chip-renovacion {
+    margin-block-start: var(--nx-espacio-2);
+  }
+
+  .nx-chip-renovacion__texto {
+    flex: 1 1 calc(var(--nx-ancho-tarjeta-min) * 0.75);
+    margin: 0;
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-sm);
+  }
+
   /* ---------- Cifra (tramo 7): un recuento con su nombre ---------- */
   .nx-cifras {
     display: grid;

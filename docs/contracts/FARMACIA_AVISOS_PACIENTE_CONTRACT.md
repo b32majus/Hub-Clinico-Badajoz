@@ -79,7 +79,13 @@ la fecha de hoy llega siempre en `opciones.hoy` como `AAAA-MM-DD`.
   nueva entra. **Nada se guarda en el navegador**: hasta que las filas se pegan en el libro, al recargar vuelven a salir.
 - Informe para Enfermería del servicio elegido: «Copiar para Excel» (tabulado) y «Copiar texto» (correo), con CIP, fármaco,
   fecha y días; sin nombre del paciente.
-- Pendiente (tramo 3): aviso «Pendiente de renovación» en la vista rápida del paciente y en Seguimiento.
+- Tramo 3: aviso «Pendiente de renovación» (pieza `nx-chip-renovacion`, `scripts/farmacia_aviso_renovacion.js`) en la vista rápida
+  del paciente (`#fhQvRenovaciones`) y en Seguimiento (`#fhSegRenovaciones`, tarjeta «Tratamiento actual»): un aviso por fármaco
+  del CIP en plazo o caducado, calculado del libro compartido (aunque Seguimiento no encuentre al paciente en su demo).
+  «Renovado» / «No se renueva» generan la misma fila que la página (fecha: hoy), la copian y dicen la hoja; el aviso sale de la vista
+  hasta recargar. La página reutiliza las funciones del módulo (`generarFila`, `copiarTexto`, `textoFarmaco`…).
+- Cambiar de paciente limpia lo del paciente anterior en la sesión, pero no la copia del libro compartido (`HubClinico_LibroFarmacia`):
+  hasta el 12-12 se borraba entera porque contiene todos los CIP.
 
 ## Fuera de alcance (STOP si hace falta tocarlos)
 
