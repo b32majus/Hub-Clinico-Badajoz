@@ -265,6 +265,23 @@ test('G4 entradas incompletas fallan con error claro y no inventan nada (acción
     assert.throws(() => avisos.filaAccion(Object.assign({}, BASE, { accion: 'renewal_done' })), /renovaci/i);
 });
 
+// Tramo 2 (pantalla): el nombre del paciente viaja en los avisos y en la fila de la acción (columna patient_name, #1119).
+test('N1 nombre del paciente: avisos con patient_name de su fila; «Renovado» sin nombre lo toma de la validación; ausente queda null', () => {
+    const val = validacion(haceParaQuedar(20), 'P-N1', 'L1', 'validated', 'Fármaco sintético A', { patient_name: 'Paciente Demo N1' });
+    assert.equal(renov([val])[0].patient_name, 'Paciente Demo N1');
+    const renovado = accion('renewal_done', haceParaQuedar(30), 'P-N1', { validated_line_id: 'L1' });
+    assert.equal(renov([val, renovado])[0].patient_name, 'Paciente Demo N1', 'la fila de inicio no lo trae: el de la última validación');
+    assert.equal(renov([validacion(haceParaQuedar(20), 'P-N1b', 'L1')])[0].patient_name, null, 'ausente no se inventa');
+    const perdida = accion('pickup_missed', haceDias(10), 'P-N1', { pharmacy_appointment_date: haceDias(10), patient_name: 'Paciente Demo N1' });
+    assert.equal(recog([perdida])[0].patient_name, 'Paciente Demo N1');
+    const [item] = renov([val]);
+    const paciente = Object.assign({}, BASE.paciente, { patient_name: 'Paciente Demo G' });
+    const { row, tsv } = avisos.filaAccion(Object.assign({}, BASE, { paciente, accion: 'renewal_done', renovacion: item }));
+    assert.equal(row.patient_name, 'Paciente Demo G');
+    assert.equal(core.parseTsvRow(tsv).patient_name, 'Paciente Demo G');
+    assert.equal(avisos.filaAccion(Object.assign({}, BASE, { accion: 'pickup_missed', citaPerdida: '2026-12-01' })).row.patient_name, null);
+});
+
 test('M1 módulo puro: sin DOM, sin innerHTML, sin localStorage, sin Date() sin fecha (hoy siempre llega de fuera)', () => {
     const src = fs.readFileSync(MODULO, 'utf8');
     assert.ok(!/document\.|innerHTML|localStorage|sessionStorage/.test(src));

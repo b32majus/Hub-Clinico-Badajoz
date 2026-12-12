@@ -148,11 +148,11 @@ await test('S8 páginas de muestra: CSP sin unsafe-inline, rutas relativas, sin 
   }
 });
 
-await test('S9 el catálogo lo cargan las 17 páginas con barra; la Home (index.html y nexus_home.html) no', async () => {
+await test('S9 el catálogo lo cargan las 18 páginas con barra; la Home (index.html y nexus_home.html) no', async () => {
     const paginas = readdirSync(ROOT).filter((f) => f.endsWith('.html'));
-    assert.equal(paginas.length, 19);
+    assert.equal(paginas.length, 20);
     const conCatalogo = paginas.filter((p) => read(p).includes('nexus_piezas.css'));
-    assert.equal(conCatalogo.length, 17);
+    assert.equal(conCatalogo.length, 18);
     assert.deepEqual(paginas.filter((p) => !conCatalogo.includes(p)).sort(), ['index.html', 'nexus_home.html']);
 });
 
@@ -194,7 +194,7 @@ await test('S12 la versión que enseña <nx-shell> es la misma que la de la Home
 });
 
 // Pantallas ya migradas al catálogo (tramo 7, pantalla a pantalla). Al migrar otra, añadirla aquí.
-const MIGRADAS = ['farmacia_profesionales.html', 'farmacia_farmacos.html', 'farmacia_actividad_servicio.html', 'dashboard_search.html', 'manage_professionals.html', 'farmacia_index.html', 'farmacia_dashboard_longitudinal.html', 'farmacia_dashboard_paciente.html', 'farmacia_estadisticas.html', 'farmacia_primera_visita.html', 'farmacia_seguimiento.html', 'farmacia_validacion.html', 'dashboard_paciente.html', 'estadisticas.html', 'primera_visita.html', 'seguimiento.html'];
+const MIGRADAS = ['farmacia_renovaciones.html', 'farmacia_profesionales.html', 'farmacia_farmacos.html', 'farmacia_actividad_servicio.html', 'dashboard_search.html', 'manage_professionals.html', 'farmacia_index.html', 'farmacia_dashboard_longitudinal.html', 'farmacia_dashboard_paciente.html', 'farmacia_estadisticas.html', 'farmacia_primera_visita.html', 'farmacia_seguimiento.html', 'farmacia_validacion.html', 'dashboard_paciente.html', 'estadisticas.html', 'primera_visita.html', 'seguimiento.html'];
 const CLASES_VIEJAS = ['demo-banner', 'patient-header-card', 'module-hero', 'patient-avatar', 'hero-eyebrow', 'hero-description',
     'patient-status-badge', 'dashboard-card', 'card-title', 'section-title', 'data-table', 'status-badge', 'info-grid', 'info-field'];
 

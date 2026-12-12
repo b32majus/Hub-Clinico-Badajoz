@@ -1,7 +1,7 @@
 # Contrato — Avisos al paciente: renovaciones y recogidas (tramo 1, datos)
 
 Estado: aprobado por Sil (11-12-2026), a partir de la maqueta de #1044 y #1041.
-Alcance de este tramo: núcleo V2, esquemas, módulo puro y este contrato. **No hay pantalla todavía.**
+Tramo 1: núcleo V2, esquemas, módulo puro y este contrato. Tramo 2 (12-12): pantalla y portada (sección «Pantalla»).
 
 ## Tipo de fila nuevo: `pharmacy_worklist_action`
 
@@ -18,7 +18,7 @@ las **154** columnas canónicas de V2 (en libros de 168 columnas, V2 ocupa las 1
 | `pickup_missed` | Paciente que no recoge |
 | `pickup_cleared` | Quitar (anula una recogida perdida) |
 
-Columnas comunes: `patient_id`, `identifier_system`/`identifier_value` (CIP), `service_code`/`service_label`,
+Columnas comunes: `patient_id`, `identifier_system`/`identifier_value` (CIP), `service_code`/`service_label`, `patient_name` (si se conoce; si no, null),
 `occurred_at` (fecha de la acción; por defecto hoy), `recorded_at`, `professional_ref`/`professional_display`,
 `bridge_status` = `PENDIENTE`, `event_status` = `recorded`, `row_id` = `<source_event_id>::<row_role>::1`.
 El resto de columnas a null.
@@ -48,6 +48,7 @@ El resto de columnas a null.
   Ausente no es NO.
 - Datos del paciente y del fármaco: de la fila que fija el inicio; si es `renewal_done` y le falta un dato
   del fármaco, el de la última validación de esa clave.
+- Cada aviso trae `patient_name` de la misma fila que los datos del paciente (null si falta: no se inventa).
 - Orden: días que faltan ascendente y, a igualdad, `patient_id`.
 
 ## Reglas de recogida
@@ -66,7 +67,21 @@ El resto de columnas a null.
 `filaAccion(entrada)` → `{ row, tsv }`. Sin DOM, sin almacenamiento y sin reloj del sistema:
 la fecha de hoy llega siempre en `opciones.hoy` como `AAAA-MM-DD`.
 
+## Pantalla (tramo 2)
+
+- Portada de Farmacia: tarjetas «Renovaciones de receta» (total y Caducadas / 15 días o menos / De 16 a 30 / De 31 a 60)
+  y «Recogidas pendientes» (total, avisar y en vigilancia), calculadas por `scripts/farmacia_inicio_avisos.js` desde el libro
+  compartido. Sin libro: «Carga el libro para ver los avisos». Enlazan a `farmacia_renovaciones.html#renovaciones` / `#recogidas`.
+- Página `farmacia_renovaciones.html` (`scripts/farmacia_renovaciones.js`), menú Gestión: pestañas Renovaciones y Recogidas,
+  un selector de servicio en cada una (empieza por el primero; «Todos» permite ver, no marcar en lote).
+- «Hoy» es la fecha local del navegador. La hoja donde pegar es la `source_sheet` del paciente en el libro.
+- Cada acción genera su fila con `filaAccion` y la añade a la memoria de la página: lo marcado sale de la lista y una recogida
+  nueva entra. **Nada se guarda en el navegador**: hasta que las filas se pegan en el libro, al recargar vuelven a salir.
+- Informe para Enfermería del servicio elegido: «Copiar para Excel» (tabulado) y «Copiar texto» (correo), con CIP, fármaco,
+  fecha y días; sin nombre del paciente.
+- Pendiente (tramo 3): aviso «Pendiente de renovación» en la vista rápida del paciente y en Seguimiento.
+
 ## Fuera de alcance (STOP si hace falta tocarlos)
 
-Lector V2, selectores, núcleo v21 typed y su esquema, `modules/farmacia_act_contract.js` y pantallas.
+Lector V2, selectores, núcleo v21 typed y su esquema y `modules/farmacia_act_contract.js`.
 Tampoco se infieren dosis, vía, pauta, causalidad, validación ni switch; solo datos sintéticos.

@@ -167,7 +167,7 @@ try {
         });
         assert.deepEqual(await menu(), [
             { titulo: 'Farmacia', enlaces: ['../farmacia_index.html', '../farmacia_validacion.html', '../farmacia_primera_visita.html', '../farmacia_seguimiento.html', '../farmacia_dashboard_paciente.html'] },
-            { titulo: 'Gestión', enlaces: ['../farmacia_actividad_servicio.html *', '../farmacia_estadisticas.html', '../farmacia_farmacos.html', '../farmacia_profesionales.html'] },
+            { titulo: 'Gestión', enlaces: ['../farmacia_actividad_servicio.html *', '../farmacia_renovaciones.html', '../farmacia_estadisticas.html', '../farmacia_farmacos.html', '../farmacia_profesionales.html'] },
             { titulo: 'Otros módulos', enlaces: ['../reuma_index.html'] },
         ]);
         assert.equal(await page.locator('nx-shell a[aria-current="page"]').textContent(), 'Pendientes');

@@ -4600,41 +4600,6 @@
     margin-top: auto;
 }
 
-.inicio-resumen-card--futura {
-    background: var(--nx-color-fondo);
-    border: 1px dashed var(--nx-color-borde);
-    box-shadow: none;
-}
-
-.inicio-resumen-card--futura .section-title {
-    color: var(--nx-color-texto-suave);
-}
-
-.inicio-resumen-card--futura .section-title i {
-    color: var(--nx-color-texto-suave);
-    background: var(--nx-color-superficie-suave);
-}
-
-.inicio-futura__state {
-    margin: auto 0;
-    text-align: center;
-}
-
-.inicio-futura__count {
-    margin: 0;
-    font-size: 30px;
-    line-height: 1;
-    font-weight: 800;
-    color: var(--nx-color-texto-suave);
-}
-
-.inicio-futura__estado {
-    margin: 6px 0 0;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--nx-color-texto-suave);
-}
-
 @media (max-width: 640px) {
     .inicio-resumen {
         padding: 18px;
