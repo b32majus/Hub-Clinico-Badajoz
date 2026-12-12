@@ -63,9 +63,10 @@ Hay dos listas (#1141, #1142):
 - `tools/ci_checks_navegador.list`: las rápidas (20 s o menos en el VPS).
   Corren en cada push y PR dentro de `verify:nexus` (`npm run check:navegador`,
   2 a la vez).
-- `tools/ci_checks_navegador_lentas.list`: las lentas. Corren cada noche con
-  `.github/workflows/pruebas-lentas.yml` (`npm run check:navegador-lentas`,
-  hasta 10 min por prueba). Se puede lanzar a mano desde la pestaña Actions.
+- `tools/ci_checks_navegador_lentas.list`: las lentas. No corren en GitHub:
+  cada noche las pasa el VPS de trabajo sobre `promueve/nexus-v4`
+  (`npm run check:navegador-lentas`, hasta 10 min por prueba); a mano, el mismo
+  comando en una copia del repo.
 
 Toda prueba `tools/*browser_check*.mjs` tiene que estar en una de las dos;
 `tools/ci_listas_navegador_check.mjs` (en `ci_checks.list`) falla si una nueva
