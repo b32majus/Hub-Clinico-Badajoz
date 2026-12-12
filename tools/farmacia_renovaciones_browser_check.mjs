@@ -352,7 +352,8 @@ try {
         await page.locator('#recogPaciente').dispatchEvent('input');
         assert.match(await texto('#recogPacienteAyuda'), /Paciente Demo 04 · Dermatología/);
         await page.locator('#recogGuardar').click();
-        assert.equal(await page.locator('#dialogoRecogida').evaluate((d) => d.open), false);
+        // Guardar espera a copiar en el portapapeles antes de cerrar: se espera al cierre (en GitHub va más lento).
+        await page.waitForFunction(() => !document.getElementById('dialogoRecogida').open);
         const filas = filasCopiadas(await portapapeles());
         assert.deepEqual(filas.map((f) => [f.event_type, f.row_role, f.patient_id, f.patient_name, f.pharmacy_appointment_date]),
             [['pharmacy_worklist_action', 'pickup_missed', 'P-04', 'Paciente Demo 04', '2026-12-01']]);
