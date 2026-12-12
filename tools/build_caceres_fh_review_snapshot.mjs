@@ -32,7 +32,6 @@ const scriptFiles = [
   'farmacia_patient_flow_runtime',
   'farmacia_common',
   'farmacia_statistics_cohort',
-  'farmacia_statistics_handoff',
   'farmacia_prebiologico',
   'farmacia_index',
   'farmacia_validacion_model',

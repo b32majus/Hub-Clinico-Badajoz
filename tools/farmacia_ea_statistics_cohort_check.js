@@ -65,11 +65,6 @@ test('buildRawCohort adjunta ea_episodes y ea_suspect_labels por paciente', () =
     assert.deepEqual(legacy.ea_suspect_labels, {});
     // Lo antiguo del registro no cambia (CSV y otros consumidores).
     assert.ok(Object.prototype.hasOwnProperty.call(m1, 'adverse_event_overall_status'));
-    // El payload del handoff sigue siendo válido con los campos nuevos.
-    global.FarmaciaStatisticsHandoff._test.validatePayload({
-        contract_version: Cohort.VERSION, source_mode: 'raw', source_file_name: 'mixto.xlsx', imported_at: '',
-        patient_count: cohort.length, event_count: 0, cohort: JSON.parse(JSON.stringify(cohort))
-    });
 });
 
 test('sin contrato V2 o sin modelo de pantalla → unavailable', () => {

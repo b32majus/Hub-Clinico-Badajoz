@@ -235,11 +235,12 @@ async function waitForMode(page, mode, count) {
 }
 
 async function openStatistics(parent) {
-    const [child] = await Promise.all([
-        parent.waitForEvent('popup', { timeout: 10000 }),
-        parent.locator('a[href^="farmacia_estadisticas.html"]').first().click({ noWaitAfter: true })
+    // #1139 parte 2 (Sil 11-12): Estadísticas se abre en la MISMA pestaña.
+    await Promise.all([
+        parent.waitForURL(/farmacia_estadisticas\.html/, { timeout: 10000 }),
+        parent.locator('a[href^="farmacia_estadisticas.html"]').first().click()
     ]);
-    await child.waitForURL(/farmacia_estadisticas\.html/);
+    const child = parent;
     await waitForMode(child, 'raw', RAW_COUNT);
     return child;
 }
@@ -322,11 +323,11 @@ try {
         ok('demo: movement selection filters cohort/table/chip; Todos restores');
     } catch (error) { bad('demo: movement selection filters cohort/table/chip; Todos restores', error.message); }
 
-    // ─── Raw route (supported Inicio upload → statistics popup) ───
+    // ─── Raw route (supported Inicio upload → statistics in the same tab) ───
     const rawBuffer = workbookBuffer();
     const parent = await context.newPage();
     await parent.goto(BASE + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
-    await parent.waitForFunction(() => window.FarmaciaDataImports && window.FarmaciaStatisticsHandoff);
+    await parent.waitForFunction(() => window.FarmaciaDataImports);
     await parent.locator('#inputExcelFarmacia').setInputFiles({
         name: 'gravedad-raw-sintetico.xlsx',
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

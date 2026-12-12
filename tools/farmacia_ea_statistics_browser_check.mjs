@@ -128,7 +128,7 @@ try {
     // ─── Modo raw: libro mixto importado en Inicio → ventana de Estadísticas ───
     const parent = await context.newPage();
     await parent.goto(BASE + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
-    await parent.waitForFunction(() => window.FarmaciaDataImports && window.FarmaciaStatisticsHandoff);
+    await parent.waitForFunction(() => window.FarmaciaDataImports);
     await parent.locator('#inputExcelFarmacia').setInputFiles({
         name: 'ea-mixto-sintetico.xlsx',
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -136,11 +136,12 @@ try {
     });
     await parent.waitForFunction(count => window.FarmaciaDataImports?.getState('farmacia')?.patientCount === count
         && window.FarmaciaDataImports?.getState('farmacia')?.dataPort, RAW_COUNT);
-    const [child] = await Promise.all([
-        parent.waitForEvent('popup', { timeout: 10000 }),
-        parent.locator('a[href^="farmacia_estadisticas.html"]').first().click({ noWaitAfter: true })
+    // #1139 parte 2 (Sil 11-12): Estadísticas se abre en la MISMA pestaña.
+    await Promise.all([
+        parent.waitForURL(/farmacia_estadisticas\.html/, { timeout: 10000 }),
+        parent.locator('a[href^="farmacia_estadisticas.html"]').first().click()
     ]);
-    await child.waitForURL(/farmacia_estadisticas\.html/);
+    const child = parent;
     await child.waitForFunction(count => {
         const current = window.FarmaciaStatisticsDashboard?.getState();
         return current?.source_mode === 'raw' && current.patient_count === count;

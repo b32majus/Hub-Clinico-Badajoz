@@ -179,11 +179,12 @@ async function waitForMode(page, mode, count) {
 }
 
 async function openStatistics(parent) {
-    const [child] = await Promise.all([
-        parent.waitForEvent('popup', { timeout: 10000 }),
-        parent.locator('a[href^="farmacia_estadisticas.html"]').first().click({ noWaitAfter: true })
+    // #1139 parte 2 (Sil 11-12): Estadísticas se abre en la MISMA pestaña.
+    await Promise.all([
+        parent.waitForURL(/farmacia_estadisticas\.html/, { timeout: 10000 }),
+        parent.locator('a[href^="farmacia_estadisticas.html"]').first().click()
     ]);
-    await child.waitForURL(/farmacia_estadisticas\.html/);
+    const child = parent;
     await waitForMode(child, 'raw', RAW_COUNT);
     return child;
 }
@@ -285,11 +286,11 @@ try {
         ok('demo: molecule selection filters cohort/counter/KPI/table/chip; Todos restores');
     } catch (error) { bad('demo: molecule selection filters cohort/counter/KPI/table/chip; Todos restores', error.message); }
 
-    // ─── Raw route (supported Inicio upload → statistics popup) ───
+    // ─── Raw route (supported Inicio upload → statistics in the same tab) ───
     const rawBuffer = workbookBuffer();
     const parent = await context.newPage();
     await parent.goto(BASE + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
-    await parent.waitForFunction(() => window.FarmaciaDataImports && window.FarmaciaStatisticsHandoff);
+    await parent.waitForFunction(() => window.FarmaciaDataImports);
     await parent.locator('#inputExcelFarmacia').setInputFiles({
         name: 'principio-raw-sintetico.xlsx',
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -422,14 +423,17 @@ try {
     } catch (error) { bad('responsive: seventh control reachable/selectable at 820 and 1080, no overflow', error.message); }
 
     try {
-        // Supported source change: raw popup → reload back to demo, no stale selection.
+        // #1139 parte 2: F5 conserva el libro compartido, así que la demo se
+        // comprueba en una pestaña nueva (sin la copia en sessionStorage) y el
+        // caso sigue sobre esa página: sin selección heredada.
         await child.locator('#qf-principio').selectOption(RA_MOLECULE_ALFA);
         await child.waitForFunction(() => window.FarmaciaStatisticsDashboard.getState().filtered_patient_count === 2);
-        await child.reload({ waitUntil: 'domcontentloaded' });
-        await waitForMode(child, 'demo', DEMO_COUNT);
-        assert.equal(await child.locator('#qf-principio').inputValue(), '', 'no stale principio selection after reload to demo');
-        assert.deepEqual((await principioOptions(child)).slice(1), EXPECTED_DEMO_MOLECULES, 'demo options restored');
-        assert.equal(await filteredCount(child), DEMO_COUNT);
+        const demoAgain = await context.newPage();
+        await demoAgain.goto(BASE + 'farmacia_estadisticas.html', { waitUntil: 'domcontentloaded' });
+        await waitForMode(demoAgain, 'demo', DEMO_COUNT);
+        assert.equal(await demoAgain.locator('#qf-principio').inputValue(), '', 'no stale principio selection in a tab without the book');
+        assert.deepEqual((await principioOptions(demoAgain)).slice(1), EXPECTED_DEMO_MOLECULES, 'demo options restored');
+        assert.equal(await filteredCount(demoAgain), DEMO_COUNT);
         ok('source change raw→demo: no stale selection survives');
     } catch (error) { bad('source change raw→demo: no stale selection survives', error.message); }
 

@@ -61,8 +61,10 @@ check('estadisticas loads the versioned demo dataset behind the published seam l
     estadisticasSrc.indexOf('loadLongitudinalDemoDataset') !== -1);
 check('estadisticas has no direct demo dataset fetch',
     estadisticasSrc.indexOf("fetch('data/demo") === -1 && estadisticasSrc.indexOf('fetch("data/demo') === -1);
-check('estadisticas population still flows through the published handoff seam',
-    estadisticasSrc.indexOf('Handoff.receiverExpected') !== -1 && estadisticasSrc.indexOf('Handoff.receive') !== -1);
+// #1139 parte 2 (Sil 11-12): la población sale del libro compartido de la pestaña, sin envío entre pestañas.
+check('estadisticas population flows from the shared book (no tab-to-tab handoff)',
+    estadisticasSrc.indexOf('restaurarLibroCompartido') !== -1 && estadisticasSrc.indexOf('buildRawCohort') !== -1
+        && estadisticasSrc.indexOf('Handoff') === -1);
 
 // ─── 3. Follow-up/export sync contract preserved ─────────────────────────────
 
