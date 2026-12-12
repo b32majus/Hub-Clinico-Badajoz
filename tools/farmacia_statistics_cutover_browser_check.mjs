@@ -231,26 +231,29 @@ async function waitForMode(page, mode, count) {
   }, { expectedMode: mode, expectedCount: count });
 }
 
-async function openStatistics(parent) {
-  let child;
+// #1139 parte 2 (Sil 11-12): Estadísticas se abre en la MISMA pestaña y lee el libro compartido.
+async function openStatistics(page) {
+  const pagesBefore = context.pages().length;
   try {
-    [child] = await Promise.all([
-      parent.waitForEvent('popup', { timeout: 10000 }),
-      parent.locator('a[href^="farmacia_estadisticas.html"]').first().click({ noWaitAfter: true })
+    await Promise.all([
+      page.waitForURL(/farmacia_estadisticas\.html/, { timeout: 10000 }),
+      page.locator('a[href^="farmacia_estadisticas.html"]').first().click()
     ]);
+    await waitForMode(page, 'raw', PATIENT_COUNT);
   } catch (error) {
-    const diagnostics = await parent.evaluate(() => ({
+    const diagnostics = await page.evaluate(() => ({
       url: location.href,
-      detail: document.querySelector('#detalleCargaFarmacia')?.textContent || '',
-      status: document.querySelector('#estadoCargaFarmacia')?.textContent || '',
+      label: document.querySelector('#dbStatusLabel')?.textContent || '',
+      mode: window.FarmaciaStatisticsDashboard?.getState()?.source_mode || '',
+      count: window.FarmaciaStatisticsDashboard?.getState()?.patient_count,
+      shared: !!sessionStorage.getItem('HubClinico_LibroFarmacia'),
       raw: window.FarmaciaDataImports?.getState('farmacia')?.format || '',
       hasPort: !!window.FarmaciaDataImports?.getState('farmacia')?.dataPort
     }));
-    throw new Error(`Statistics popup not opened: ${JSON.stringify(diagnostics)}; ${error.message}`);
+    throw new Error(`Statistics not opened in same tab with the shared book: ${JSON.stringify(diagnostics)}; ${error.message}`);
   }
-  await child.waitForURL(/farmacia_estadisticas\.html/);
-  await waitForMode(child, 'raw', PATIENT_COUNT);
-  return child;
+  assert.equal(context.pages().length, pagesBefore, 'no new tab or popup is opened');
+  return page;
 }
 
 try {
@@ -266,7 +269,8 @@ try {
 
   const parent = await context.newPage();
   await parent.goto(appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
-  await parent.waitForFunction(() => window.FarmaciaDataImports && window.FarmaciaStatisticsHandoff);
+  await parent.waitForFunction(() => window.FarmaciaDataImports);
+  assert.equal(await parent.evaluate(() => typeof window.FarmaciaStatisticsHandoff), 'undefined', 'Inicio no longer loads the tab-to-tab handoff');
   await parent.locator('#inputExcelFarmacia').setInputFiles({
     name: 'stats-raw-sintetico.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -277,7 +281,11 @@ try {
   assert.match(await parent.locator('#estadoCargaFarmacia').textContent(), /55 pacientes/);
 
   const child = await openStatistics(parent);
-  assert.equal((await child.locator('#dbStatusLabel').textContent()).trim(), 'Cohorte raw recibida');
+  assert.equal(child, parent, 'statistics replaces Inicio in the same tab');
+  assert.equal((await child.locator('#dbStatusLabel').textContent()).trim(), 'Libro de Farmacia');
+  assert.equal(await child.evaluate(() => typeof window.FarmaciaStatisticsHandoff), 'undefined', 'statistics no longer loads the handoff module');
+  assert.equal(existsSync(path.join(ROOT, 'scripts/farmacia_statistics_handoff.js')), false, 'handoff module removed');
+  assert.doesNotMatch(await child.locator('body').innerText(), /handoff|cohorte raw/i, 'no technical jargon on screen');
   assert.match(await child.locator('#dbStatusTime').textContent(), /stats-raw-sintetico\.xlsx.*55 pacientes.*57 eventos/);
   assert.equal(new URL(child.url()).searchParams.has('fh_stats_handoff'), false, 'technical marker removed after bootstrap');
   assert.equal(await child.locator('#patients-table tbody tr').count(), 50, 'table page is capped at 50');
@@ -362,21 +370,15 @@ try {
   }
 
   await child.reload({ waitUntil: 'domcontentloaded' });
-  await waitForMode(child, 'demo', 3);
-  assert.equal((await child.locator('#dbStatusLabel').textContent()).trim(), 'Demo sintética', 'reload loses raw cohort');
+  await waitForMode(child, 'raw', PATIENT_COUNT);
+  assert.equal((await child.locator('#dbStatusLabel').textContent()).trim(), 'Libro de Farmacia', 'F5 keeps the shared book');
 
-  const second = await openStatistics(parent);
-  const third = await openStatistics(parent);
-  assert.notEqual(second, third);
-  assert.equal((await second.evaluate(() => window.FarmaciaStatisticsDashboard.getState().patient_count)), 55);
-  assert.equal((await third.evaluate(() => window.FarmaciaStatisticsDashboard.getState().patient_count)), 55);
+  // Otra pestaña no hereda el libro (sessionStorage es de cada pestaña).
+  const otherTab = await context.newPage();
+  await otherTab.goto(appUrl('farmacia_estadisticas.html'), { waitUntil: 'domcontentloaded' });
+  await waitForMode(otherTab, 'demo', 3);
 
-  await parent.evaluate(() => { window.__statisticsOriginalOpen = window.open; window.open = () => null; });
-  await parent.locator('a[href^="farmacia_estadisticas.html"]').first().click();
-  await parent.waitForFunction(() => document.querySelector('#detalleCargaFarmacia')?.textContent.includes('bloqueó la ventana emergente'));
-  await parent.evaluate(() => { window.open = window.__statisticsOriginalOpen; delete window.__statisticsOriginalOpen; });
-
-  for (const page of [parent, child, second, third]) {
+  for (const page of [parent, direct, otherTab]) {
     const residue = await page.evaluate(async () => {
       const storageText = [...Object.keys(sessionStorage).filter(key => key !== 'HubClinico_LibroFarmacia').map(key => `${key}:${sessionStorage.getItem(key)}`), ...Object.keys(localStorage).map(key => `${key}:${localStorage.getItem(key)}`)].join('\n');
       const databases = indexedDB.databases ? await indexedDB.databases() : [];
@@ -391,7 +393,7 @@ try {
   assert.deepEqual(consoleErrors, [], `console.error: ${consoleErrors.join(' | ')}`);
   assert.deepEqual(pageErrors, [], `pageerror: ${pageErrors.join(' | ')}`);
   console.log('farmacia_statistics_cutover_browser_check: PASS');
-  console.log('QA Chromium: demo=3; raw=55; table=50; CSV=55x37; filters/KPIs/charts/isolation/reload/popup/storage PASS; console.error=0 pageerror=0');
+  console.log('QA Chromium: demo=3; raw=55; table=50; CSV=55x37; filters/KPIs/charts/isolation/reload/same-tab/storage PASS; console.error=0 pageerror=0');
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));

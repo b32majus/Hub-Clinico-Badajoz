@@ -31,8 +31,7 @@ const MODULES = [
     'scripts/farmacia_application_data_port.js',
     'scripts/farmacia_raw_excel_data_source.js',
     'scripts/farmacia_patient_read_contract_v2.js',
-    'scripts/farmacia_statistics_cohort.js',
-    'scripts/farmacia_statistics_handoff.js'
+    'scripts/farmacia_statistics_cohort.js'
 ];
 
 function loadModules() {

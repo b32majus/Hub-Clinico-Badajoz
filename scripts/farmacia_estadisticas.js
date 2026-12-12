@@ -2,7 +2,6 @@
 
 (function () {
     var Cohort = window.FarmaciaStatisticsCohort;
-    var Handoff = window.FarmaciaStatisticsHandoff;
     var allPatients = [];
     var filteredPatients = [];
     var currentFilters = {};
@@ -119,9 +118,9 @@
 
     function setWaitingState() {
         sourceMode = 'waiting';
-        setSourceStatus('Esperando cohorte desde Inicio…', 'Handoff temporal', 'Esperando una cohorte raw normalizada desde Inicio. No se ha cargado ninguna demo durante el handoff.');
-        updateFooter('Esperando cohorte raw desde Inicio · memoria temporal · datos de evaluación.');
-        updateBanner('Datos sintéticos de evaluación. La cohorte raw solo se mantiene en memoria durante esta ventana.');
+        setSourceStatus('Sin libro de Farmacia', 'Cárguelo en Inicio', 'Cargue el libro de Farmacia en Inicio y vuelva a Estadísticas.');
+        updateFooter('Sin libro de Farmacia cargado · datos de evaluación.');
+        updateBanner('Datos sintéticos de evaluación. El libro se borra al cerrar la pestaña.');
         var exportButton = document.getElementById('exportReportBtn');
         if (exportButton) exportButton.disabled = true;
     }
@@ -131,12 +130,12 @@
         sourceMetadata = {};
         allPatients = [];
         filteredPatients = [];
-        setSourceStatus('Error de handoff', 'Vuelva a Inicio para cargar el Excel', 'No se pudo validar la cohorte recibida. Vuelva a Inicio y abra Estadísticas de nuevo. No se muestran datos parciales.');
-        updateFooter('Error de handoff · no se ha conservado ninguna cohorte.');
-        updateBanner('Datos sintéticos de evaluación. El handoff raw falló de forma cerrada.');
+        setSourceStatus('No se pudo leer el libro', 'Vuelva a Inicio y cárguelo de nuevo', 'No se pudo leer el libro de Farmacia. Vuelva a Inicio y cárguelo de nuevo. No se muestran datos parciales.');
+        updateFooter('No se pudo leer el libro · no se muestran datos.');
+        updateBanner('Datos sintéticos de evaluación.');
         renderAll();
         if (window.console && typeof window.console.warn === 'function') {
-            window.console.warn('[Farmacia Estadísticas] Handoff rechazado:', error && error.message || error);
+            window.console.warn('[Farmacia Estadísticas] libro no leído:', error && error.message || error);
         }
     }
 
@@ -152,10 +151,10 @@
         if (mode === 'raw') {
             var fileName = sourceMetadata.source_file_name || 'Excel Farmacia';
             var detail = fileName + ' · ' + allPatients.length + ' pacientes · ' + Number(sourceMetadata.event_count || 0) + ' eventos';
-            var label = allPatients.length ? 'Cohorte raw recibida' : 'Cohorte raw vacía';
-            setSourceStatus(label, detail, 'Datos del Excel cargado · ' + fileName + ' · ' + allPatients.length + ' pacientes · ' + Number(sourceMetadata.event_count || 0) + ' eventos · memoria temporal · datos de evaluación.');
-            updateFooter('Cohorte raw en memoria temporal · datos sintéticos de evaluación · no usar para decisiones clínicas.');
-            updateBanner('Cohorte raw sintética de evaluación. Memoria temporal, sin persistencia y sin uso clínico.');
+            var label = allPatients.length ? 'Libro de Farmacia' : 'Libro de Farmacia sin pacientes';
+            setSourceStatus(label, detail, 'Datos del libro cargado en Inicio · ' + fileName + ' · ' + allPatients.length + ' pacientes · ' + Number(sourceMetadata.event_count || 0) + ' eventos. Se borra al cerrar la pestaña.');
+            updateFooter('Libro de Farmacia cargado en Inicio · datos sintéticos de evaluación · no usar para decisiones clínicas.');
+            updateBanner('Libro de Farmacia de evaluación (datos sintéticos). Se borra al cerrar la pestaña; sin uso clínico.');
         } else {
             setSourceStatus('Demo sintética', allPatients.length + ' pacientes · JSON versionado', 'Demo sintética desde farmacia_longitudinal_demo_v0_3.json. Datos inventados; no existe cohorte raw cargada.');
             updateFooter('Datos demo/sintéticos · no usar para decisiones clínicas.');
@@ -703,22 +702,33 @@
             })
             .catch(function () {
                 sourceMode = 'error';
-                setSourceStatus('Error de handoff', 'Demo no disponible', 'No se pudo cargar la demo versionada. Vuelva a Inicio para cargar el Excel de Farmacia.');
+                setSourceStatus('Demo no disponible', 'Demo no disponible', 'No se pudo cargar la demo versionada. Vuelva a Inicio para cargar el Excel de Farmacia.');
                 renderAll();
             });
     }
 
     function bootstrap() {
         bindEvents();
-        if (Handoff.receiverExpected()) {
-            setWaitingState();
-            Handoff.receive().then(function (payload) {
-                if (!payload) throw new Error('HANDOFF_PAYLOAD_MISSING');
-                setCohort('raw', payload.cohort, payload);
-            }).catch(setErrorState);
+        var imports = window.FarmaciaDataImports;
+        if (imports && typeof imports.restaurarLibroCompartido === 'function') imports.restaurarLibroCompartido();
+        var state = imports && typeof imports.getState === 'function' ? imports.getState('farmacia') : null;
+        if (state && state.format === 'farmacia_bridge_v2_raw' && state.dataPort) {
+            var cohort;
+            try {
+                cohort = Cohort.buildRawCohort(state.dataPort, { fileName: state.fileName || '', importedAt: state.importedAt || '' });
+            } catch (error) {
+                setErrorState(error);
+                return;
+            }
+            setCohort('raw', cohort, {
+                source_file_name: state.fileName || '',
+                imported_at: state.importedAt || '',
+                patient_count: cohort.length,
+                event_count: Number(state.eventCount || cohort.reduce(function (sum, patient) { return sum + patient.valid_event_count; }, 0))
+            });
             return;
         }
-        /* #1032: con el modo demo apagado la página espera el Excel de Inicio. */
+        /* #1032: con el modo demo apagado la página espera el libro de Inicio. */
         if (window.FARMACIA_MODO && window.FARMACIA_MODO.pacientesDemo === false) {
             setWaitingState();
             return;

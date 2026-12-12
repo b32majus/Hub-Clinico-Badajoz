@@ -21,7 +21,7 @@ Si marca **INCIDENCIA**, indique severidad: **BLOQUEANTE**, **IMPORTANTE**, **ME
 | La URL pública estable abre la Farmacia (Chrome/Chromium) |  |  |  |
 | Se ve la identidad de entorno **CÁCERES-REVIEW-0.4** |  |  |  |
 | Se ve el aviso permanente **«Datos exclusivamente sintéticos»** (no usar para asistencia real) |  |  |  |
-| Las ventanas emergentes para Estadísticas están permitidas |  |  |  |
+| Estadísticas se abre en la misma pestaña con el libro de Inicio |  |  |  |
 | La navegación visible inicia desde **Inicio de Farmacia** (superficie canónica) |  |  |  |
 
 ## B. Una única fuente de Farmacia
