@@ -36,7 +36,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const XLSX = require(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
 
-const NEW_EXPORT_MANAGER_TOKEN = 'modules/exportManager.js?v=20261212-pv';
+const NEW_EXPORT_MANAGER_TOKEN = 'modules/exportManager.js?v='; // prefijo: la versión cambia en cada subida (#1150)
 const OLD_EXPORT_MANAGER_TOKEN_FRAGMENT = '20261009-export-safety-18-exportmanager-r1';
 const PREREQUISITE_MESSAGE = 'Debe exportar TXT de esta visita antes de exportar CSV.';
 const STORY8_MESSAGE = 'Los datos de la visita han cambiado desde el TXT. Vuelve a exportarlo y revisa que la historia cl\u00ednica refleje la versi\u00f3n actual antes de generar el CSV';
@@ -446,7 +446,7 @@ SENTINEL_EXPECTED[SENTINEL_PENDING_KEY] = '[{"idPaciente":"SYN-LEGACY-PENDING","
         await page.waitForTimeout(800); // idle window: no further storage activity expected
         const settledKeys = await page.evaluate(() => Object.keys(localStorage).concat(Object.keys(sessionStorage)));
         const state = await page.evaluate((newToken) => ({
-            newToken: Array.from(document.scripts).some((s) => (s.getAttribute('src') || '') === newToken),
+            newToken: Array.from(document.scripts).some((s) => (s.getAttribute('src') || '').startsWith(newToken)),
             oldToken: Array.from(document.scripts).some((s) => (s.getAttribute('src') || '').includes('20261009-export-safety-18-exportmanager-r1')),
             body: document.body.innerText,
             hasTxtBtn: !!document.getElementById('btnExportarTXT'),

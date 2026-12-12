@@ -5,7 +5,7 @@
 // non-validation acts never transport the ID, canonical denial write value,
 // request_id canonical bridge alias mapping, and multisheet legacy FH reading
 // (01_DERMA / 02_REUMA / 03_DIGESTIVO with sheet provenance; 04_ONCO untouched).
-// Frozen oracle semantics: /srv/kairos-lab/oracles/promueve-fh-enfermeria-v6-20260916/acceptance_contract_v1.json
+// Frozen oracle semantics: acceptance_contract_v1.json (oráculo enfermería v6, 16-09-2026)
 // All data are synthetic — no real patient data.
 
 import fs from 'fs';

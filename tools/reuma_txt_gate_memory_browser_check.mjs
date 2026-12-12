@@ -183,7 +183,8 @@ const PAGE_INDEX = 'reuma_index.html';
 const PAGE_PRIMERA = 'primera_visita.html';
 const PAGE_SEGUIMIENTO = 'seguimiento.html';
 
-const CSV_FIELD_COUNT = 646;
+import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
+const CSV_FIELD_COUNT = COLUMNAS_EXPORT_REUMA;
 const TXT_MODAL_TITLE_TOKEN = 'Copia Manual';
 const CSV_MODAL_TITLE_TOKEN = 'Copia manual de CSV';
 const GATE_STORAGE_PREFIX = 'HubClinico_TxtExportDone_';

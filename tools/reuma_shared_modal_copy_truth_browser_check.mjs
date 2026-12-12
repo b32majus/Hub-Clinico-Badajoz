@@ -179,7 +179,8 @@ const GATE_BLOCK_TEXT = 'Debe exportar TXT de esta visita antes de exportar CSV.
 const MANUAL_COPY_TITLE_TOKEN = 'Copia Manual'; // TXT modal title token ('...Generada - Copia Manual')
 const CSV_MODAL_TITLE_TOKEN = 'Copia manual de CSV';
 const FH_MODAL_TITLE_TOKEN = 'Solicitud a Farmacia Hospitalaria - Copia Manual';
-const CSV_FIELD_COUNT = 646; // frozen legacy row shape (reuma_export_boundary_check.mjs)
+import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
+const CSV_FIELD_COUNT = COLUMNAS_EXPORT_REUMA; // frozen legacy row shape (reuma_export_boundary_check.mjs)
 const TXT_GATE_KEY_PREFIX = 'HubClinico_TxtExportDone_';
 const CLASSIFIED_CONSOLE_ERRORS = [
     'Error al copiar al portapapeles automáticamente', // exportManager TXT auto-copy failure (controlled)

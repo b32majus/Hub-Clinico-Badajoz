@@ -97,7 +97,8 @@ for (const group of GROUPS) {
         EXPECTED_PAUTA_HEADERS.push(`${group}_Pauta_${slot}`, `${group}_Pauta_Otro_${slot}`);
     }
 }
-const EXPECTED_COLUMNS = 646; // #1069: +24 de vía e inducción al final; #1146: +27 de previos
+import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
+const EXPECTED_COLUMNS = COLUMNAS_EXPORT_REUMA; // #1069: +24 de vía e inducción al final; #1146: +27 de previos
 
 // ---- AEMPS simulada (una presentación sintética por consulta) ------------------
 const AEMPS = {

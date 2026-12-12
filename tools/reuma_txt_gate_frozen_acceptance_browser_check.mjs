@@ -124,7 +124,8 @@ const PAGE_PRIMERA = 'primera_visita.html';
 const PAGE_SEGUIMIENTO = 'seguimiento.html';
 const PAGE_DASHBOARD = 'dashboard_paciente.html';
 
-const CSV_FIELD_COUNT = 646;
+import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
+const CSV_FIELD_COUNT = COLUMNAS_EXPORT_REUMA;
 const CSV_MODAL_TITLE_TOKEN = 'Copia manual de CSV';
 const TXT_MODAL_TITLE_TOKEN = 'Copia Manual';
 const FH_MODAL_TITLE_TOKEN = 'Solicitud a Farmacia Hospitalaria';

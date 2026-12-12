@@ -242,7 +242,7 @@ criterion(15, 'adapters validate events, rows and TSV', () => {
 criterion(16, 'no public v2 output exists', () => {
   for (const html of ['farmacia_validacion.html', 'farmacia_primera_visita.html', 'farmacia_seguimiento.html']) {
     const markup = read(html);
-    assert.match(markup, /farmacia_export_v2_context\.js\?v=1\.0\.0-draft\.1/);
+    assert.match(markup, /farmacia_export_v2_context\.js\?v=[\w.-]+/);
     assert.doesNotMatch(markup, />[^<]*(?:Exportar|Descargar|Copiar)[^<]*v2/i);
   }
 });

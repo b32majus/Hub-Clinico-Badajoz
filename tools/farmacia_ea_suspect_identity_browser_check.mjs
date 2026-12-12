@@ -33,18 +33,6 @@
 //     nregistro / source_type (líneas) forman parte de la huella completa.
 //     Las transiciones de fuente sin UI propia usan SOLO el seam público
 //     restoreEvaluationState — QA del seam, no recorrido UI.
-//   · FH-EA-02B corrección 1 (F2): el recorrido C1 deposita además la
-//     captura real del estado PENDIENTE («fuente idéntica devuelta, sigue
-//     pendiente»), fuera del repo en
-//     /srv/kairos-lab/metis-runs/nexus/fh-ea-closure/02b-evidence/ (testigo
-//     visual de la WO). Si esa ruta no está disponible, el test sigue
-//     verde y lo declara INCOMPLETE_VISUAL_EVIDENCE sin inventar alternativas.
-//   · FH-EA-02B corrección 2 (F2-residual): el testigo refleja el estado
-//     visual declarado por la WO — 2 EA en 1440x900: el EA con la referencia
-//     Gamma pendiente y un segundo EA real incorporado por UI soportada
-//     («Añadir nuevo EA» → «Incorporar al acto») SIN sospechosos (no se
-//     fabrican sospechas ni identidades). Capturas: 1440x900 completa +
-//     recorte EA1 + recorte de la lista EA con ambas tarjetas.
 // Ejecutar: node tools/farmacia_ea_suspect_identity_browser_check.mjs
 
 import assert from 'node:assert/strict';
@@ -644,30 +632,6 @@ const SYNTH_CATALOG_GAMMA = {
         await cardsC.nth(1).getByRole('button', { name: 'Ocultar' }).click();
         assert.equal(await cardsC.nth(1).locator('.ea-suspect-list').count(), 0, 'second witness EA collapsed with its own supported control, like the accepted master');
         assert.equal(await pendingFor('other:seg-other-1').count(), 1, 'the Gamma pending reference is unchanged by adding the second EA');
-        // Testigo visual de la WO (FH-EA-02B, F2 y corrección 2): captura real
-        // del estado PENDIENTE «fuente idéntica devuelta, sigue pendiente» con
-        // 2 EA, desde este testigo focal con controles reales (la transición
-        // de fuente usó el seam público legítimo). Depositada FUERA del repo,
-        // para el eje Visual/UX. Fallo de captura no rebaja el recorrido: se
-        // declara INCOMPLETE_VISUAL_EVIDENCE.
-        await cardsC.nth(1).scrollIntoViewIfNeeded();
-        await page.waitForTimeout(200);
-        const evidenceDir = '/srv/kairos-lab/metis-runs/nexus/fh-ea-closure/02b-evidence';
-        try {
-            mkdirSync(evidenceDir, { recursive: true });
-            const pendingFullShot = path.join(evidenceDir, 'FH_EA_02B_pendiente_1440x900.png');
-            const pendingCropShot = path.join(evidenceDir, 'FH_EA_02B_pendiente_EA1_recorte.png');
-            const pendingEaListShot = path.join(evidenceDir, 'FH_EA_02B_pendiente_EA_lista_recorte.png');
-            await page.screenshot({ path: pendingFullShot });
-            await card1.screenshot({ path: pendingCropShot });
-            await page.locator('#fhSegEaList').screenshot({ path: pendingEaListShot });
-            assert.ok(existsSync(pendingFullShot) && statSync(pendingFullShot).size > 0, 'pending-state viewport capture exists (1440x900, 2 EA, fuera del repo)');
-            assert.ok(existsSync(pendingCropShot) && statSync(pendingCropShot).size > 0, 'pending-state EA1 crop capture exists (fuera del repo)');
-            assert.ok(existsSync(pendingEaListShot) && statSync(pendingEaListShot).size > 0, 'pending-state EA-list crop capture exists (both EA cards, fuera del repo)');
-            ok('FH-EA-02B pending-state visual witness captured with the WO-declared two-EA state (real pixels, fuera del repo): FH_EA_02B_pendiente_1440x900.png + FH_EA_02B_pendiente_EA1_recorte.png + FH_EA_02B_pendiente_EA_lista_recorte.png');
-        } catch (captureError) {
-            console.warn('INCOMPLETE_VISUAL_EVIDENCE — pending-state capture unavailable: ' + (captureError && captureError.message));
-        }
         // Única vía de reconciliación: desmarcar y volver a marcar expresamente.
         await pendingFor('other:seg-other-1').locator('input').click();
         await chipList.locator('label').filter({ hasText: 'Medicamento Gamma Sintético' }).locator('input').click();

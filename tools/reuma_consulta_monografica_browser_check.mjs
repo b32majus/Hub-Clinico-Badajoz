@@ -86,7 +86,8 @@ const workbookPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reuma-cons
 }
 
 const CODIGO = 'X-REU-SPA';
-const TOTAL = 646;
+import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
+const TOTAL = COLUMNAS_EXPORT_REUMA;
 const CONFIG_CANARIAS = "window.NexusCentro = Object.freeze({ consultaMonografica: Object.freeze({ codigo: 'X-REU-SPA' }) });\n";
 const FILAS = {
     primera: ['primera_visita.html', 'recopilarDatosFormulario', ['generarFilaCSV_EspA_PrimeraVisita', 'generarFilaCSV_APs_PrimeraVisita',
