@@ -391,7 +391,7 @@ try {
         reglas(r.texto, 'seguimiento', 'aps', 'aps');
         const lineas = r.texto.split('\n');
         for (const frag of ['DAPSA 15,9 (moderada)', 'PASI 24', 'BSA 33,3 %', 'LEI 2', 'CASPAR 8 (cumple criterios)', 'HAQ 0,5',
-            'Descripción de la psoriasis: placas en codos.', 'tópico Calcipotriol 1/dia', 'fototerapia UVB 3/semana']) assert.ok(r.texto.includes(frag), `falta «${frag}»`);
+            'Descripción de la psoriasis: placas en codos.', 'tópico: Calcipotriol 1/dia', 'fototerapia: UVB 3/semana']) assert.ok(r.texto.includes(frag), `falta «${frag}»`);
         assert.ok(lineas.some((l) => /^MDA: alcanzado \(6\/7 criterios\)\.?$/.test(l)), 'línea MDA propia');
         assert.ok(lineas.includes('Dolorosas (NAD68): 1 — rodilla dcha.'), 'NAD68 con lista');
     });

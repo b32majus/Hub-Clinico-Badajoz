@@ -279,7 +279,7 @@ async function runPage(label, pagePath) {
       c06.p3 === '7' && c06.nad === '1' && beforeP3.nad === '1' &&
       beforeP3.crp === '2.98' && beforeP3.esr === '2.22' &&
       c06.crp === '3.42' && c06.esr === '2.74' &&
-      c06.crpCategory === 'Actividad Moderada' && c06.esrCategory === 'Actividad Moderada',
+      c06.crpCategory === 'Actividad Alta' && c06.esrCategory === 'Actividad Alta',
       JSON.stringify({ beforeP3, c06 }));
 
     await page.locator('.homunculus-mode-btn[data-mode="nad"]').click();
@@ -308,7 +308,7 @@ async function runPage(label, pagePath) {
     const p3Ten = await scores();
     record(`H1 ${label}: P3=10 => CRP '${p3Ten.crp}' (${p3Ten.crpCategory}) / VSG '${p3Ten.esr}' (${p3Ten.esrCategory})`,
       p3Ten.crp === '3.64' && p3Ten.esr === '3.00' &&
-      p3Ten.crpCategory === 'Actividad Alta' && p3Ten.esrCategory === 'Actividad Moderada',
+      p3Ten.crpCategory === 'Actividad Muy Alta' && p3Ten.esrCategory === 'Actividad Alta',
       JSON.stringify(p3Ten));
 
     // (e) APs still shows no ASDAS.
