@@ -2296,14 +2296,15 @@ try {
         });
         try {
             await fillClinicalBase(page, { cip: 'SYN-GATE-EDMD-1', isSeguimiento: false });
-            await armDelayedReject(page, 1500);
+            // Margen amplio: con el VPS cargado, la edición debe llegar siempre ANTES que el rechazo.
+            await armDelayedReject(page, 5000);
             await checkpoint(page, jl, 'after-fill');
 
             await clickTxtAndWait(page); // P1 in flight (delayed rejection)
             await openAncestorCollapsibles(page, '#pcrValue');
             await page.fill('#pcrValue', '9'); // invalidating edit before the rejection lands
             await checkpoint(page, jl, 'after-edit');
-            await page.waitForTimeout(1300); // P1's late rejection lands
+            await page.waitForTimeout(5200); // P1's late rejection lands
             const modalAfterLate = await readModalState(page);
             const controlsAfterLate = await findAttestationControls(page);
             const bodyAfterLate = await page.evaluate(() => document.body.innerText);
