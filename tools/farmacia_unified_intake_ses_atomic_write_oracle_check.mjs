@@ -122,6 +122,8 @@ async function selectedPage(fault = null) {
   try {
     await Promise.all([page.waitForLoadState('domcontentloaded'), link.click()]);
     await page.waitForSelector('#fhUnifiedIntake');
+    // La pantalla engancha sus eventos en DOMContentLoaded: quitar un control antes la rompería por culpa de la prueba.
+    await page.waitForFunction(() => location.pathname.endsWith('farmacia_validacion.html') && document.readyState === 'complete');
   } finally {
     activeFault = null;
   }

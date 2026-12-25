@@ -19,13 +19,22 @@ function run(file) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ['tools/' + file], { cwd: root });
     let out = '';
-    const cap = (d) => { out = (out + d).slice(-4000); };
+    let resto = '';
+    const fallos = []; // líneas de fallo, aunque queden fuera de los últimos 4000 caracteres
+    const cap = (d) => {
+      out = (out + d).slice(-4000);
+      const lineas = (resto + d).split('\n');
+      resto = lineas.pop().slice(-2000);
+      for (const l of lineas) {
+        if (/\bFAIL\b/.test(l) && !/planted/.test(l) && fallos.length < 20) fallos.push(l.slice(0, 400));
+      }
+    };
     child.stdout.on('data', cap);
     child.stderr.on('data', cap);
     const timer = setTimeout(() => { out += '\n[tiempo agotado]'; child.kill('SIGKILL'); }, TIMEOUT_MS);
     child.on('close', (code) => {
       clearTimeout(timer);
-      if (code !== 0) failed.push({ file, code, out });
+      if (code !== 0) failed.push({ file, code, out, fallos });
       console.log((code === 0 ? 'ok   ' : 'FALLA') + ' ' + file);
       resolve();
     });
@@ -38,5 +47,9 @@ async function worker() {
 
 await Promise.all(Array.from({ length: LIMIT }, worker));
 console.log(`\n${list.length - failed.length}/${list.length} checks correctos`);
-for (const f of failed) console.log(`\n--- ${f.file} (rc ${f.code}) ---\n${f.out}`);
+for (const f of failed) {
+  console.log(`\n--- ${f.file} (rc ${f.code}) ---`);
+  if (f.fallos.length) console.log(`Líneas de fallo:\n${f.fallos.join('\n')}\n---`);
+  console.log(f.out);
+}
 process.exit(failed.length ? 1 : 0);

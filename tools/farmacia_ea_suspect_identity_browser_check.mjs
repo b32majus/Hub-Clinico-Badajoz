@@ -199,14 +199,20 @@ const SYNTH_CATALOG_GAMMA = {
         assert.deepEqual(visit.adverse_event.suspect_ids, [], 'legacy singular adverse_event.suspect_ids untouched');
         assert.deepEqual(visit.causality_by_suspect, {}, 'legacy causality_by_suspect untouched');
         // Tratamiento teal del máster G0 v0.4: casilla + borde teal marcados;
-        // neutros sin marcar.
+        // neutros sin marcar. Al marcar, la lista se vuelve a pintar en un
+        // setTimeout (refreshEaEpisodeSuspects): una casilla ya retirada del
+        // documento no tiene color, así que se espera al pintado final (#1158).
+        await page.waitForFunction(() => {
+            const labels = [...document.querySelector('.ea-t01-card .ea-suspect-list').querySelectorAll('label')];
+            return labels.length === 2 && labels.every((label) => getComputedStyle(label).borderTopColor === 'rgb(0, 135, 119)');
+        }, null, { timeout: 5000 }).catch(() => {});
         const chipStates = await cards.first().locator('.ea-suspect-list label').evaluateAll((labels) =>
             labels.map((label) => {
                 const input = label.querySelector('input');
                 return { checked: input.checked, border: getComputedStyle(label).borderTopColor, accent: getComputedStyle(input).accentColor };
             }));
         assert.deepEqual(chipStates.map((chip) => chip.checked), [true, true], 'both card-1 chips marked');
-        assert.ok(chipStates.every((chip) => chip.border === 'rgb(0, 135, 119)' && chip.accent === 'rgb(0, 135, 119)'), 'marked chips use the master teal treatment (checkbox + border)');
+        assert.ok(chipStates.every((chip) => chip.border === 'rgb(0, 135, 119)' && chip.accent === 'rgb(0, 135, 119)'), `marked chips use the master teal treatment (checkbox + border): ${JSON.stringify(chipStates)}`);
         const unmarkedChip = await cards.nth(1).locator('.ea-suspect-list label').nth(0).evaluate((label) => ({
             border: getComputedStyle(label).borderTopColor,
             accent: getComputedStyle(label.querySelector('input')).accentColor

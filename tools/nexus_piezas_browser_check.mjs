@@ -221,6 +221,8 @@ try {
         assert.deepEqual(await axe('dialog.nx-dialogo'), [], 'axe dentro de la ventana');
         if (CAPTURAS) await page.screenshot({ path: path.join(CAPTURAS, 'escritorio-dialogo.png') });
         await page.keyboard.press('Escape');
+        // El cierre avisa con un evento posterior a la tecla: se espera la respuesta, no se lee al vuelo.
+        await page.waitForFunction(() => document.querySelector('#muestra-resultado').textContent !== '', null, { timeout: 5000 }).catch(() => {});
         assert.equal(await page.locator('#muestra-resultado').textContent(), 'Respuesta: cancelar.');
     });
 
