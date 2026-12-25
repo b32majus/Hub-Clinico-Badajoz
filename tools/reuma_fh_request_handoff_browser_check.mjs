@@ -366,7 +366,7 @@ async function assertCommonPreservation(label, artifact, isSeguimiento) {
         artifact.includes('DIAGNÓSTICO') && artifact.includes('espa') && artifact.includes('Lumbalgia inflamatoria sintética'),
         artifact.slice(0, 600));
     record(`${label}: actividad preservada (PCR + EVA Global)`,
-        artifact.includes('- PCR: 8 mg/L') && artifact.includes('- EVA Global: 6'),
+        artifact.includes('- PCR: 8 (unidad no consta)') && artifact.includes('- EVA Global: 6'),
         artifact.slice(0, 1200));
     record(`${label}: sección COMORBILIDADES preservada`,
         artifact.includes('COMORBILIDADES ACTIVAS'), 'sección ausente');
@@ -553,7 +553,7 @@ async function runPlanWitnessJourney(browser, label, urlPath, cip, isSeguimiento
             artifact.includes('DIAGNÓSTICO') && artifact.includes('espa') && artifact.includes('Lumbalgia inflamatoria sintética'),
             artifact.slice(0, 600));
         record(`${label}: actividad preservada (PCR + EVA Global)`,
-            artifact.includes('- PCR: 8 mg/L') && artifact.includes('- EVA Global: 6'),
+            artifact.includes('- PCR: 8 (unidad no consta)') && artifact.includes('- EVA Global: 6'),
             artifact.slice(0, 1200));
         if (isSeguimiento) {
             record(`${label}: decisión explícita del profesional preservada (Cambio de tratamiento elegido con el switch real)`,

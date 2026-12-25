@@ -130,8 +130,8 @@ function getDisplayMetricForPatient(patient, pathology) {
         const metricCandidates = [
             ['DAS28-CRP', parseStrictNumber(patient.DAS28_CRP_Result), 1],
             ['DAS28-ESR', parseStrictNumber(patient.DAS28_ESR_Result), 1],
-            ['CDAI', parseStrictNumber(patient.CDAI_Result), 1],
-            ['SDAI', parseStrictNumber(patient.SDAI_Result), 1]
+            ['CDAI', parseStrictNumber(HubTools.normalizer.indiceSinCategoria(patient.CDAI_Result)), 1],
+            ['SDAI', parseStrictNumber(HubTools.normalizer.indiceSinCategoria(patient.SDAI_Result)), 1]
         ];
 
         for (const [label, value, decimals] of metricCandidates) {
@@ -1153,7 +1153,7 @@ function renderTablePage() {
                 <td>${rowData.nombre}</td>
                 <td><span class="pathology-badge pathology-${rowData.pathology.toLowerCase()}">${rowData.pathology}</span></td>
                 <td>${formatDate(rowData.fecha)}</td>
-                <td title="${rowData.metricLabel}">${rowData.metricValue}</td>
+                <td>${rowData.metricValue === 'N/A' ? 'N/A' : `${rowData.metricLabel} ${rowData.metricValue}`}</td>
                 <td>${rowData.tratamiento}</td>
             `;
             tbody.appendChild(row);
@@ -1239,6 +1239,11 @@ function handleSort(column, header) {
 
         if (column === 'Fecha_Visita') {
             return compareVisitDates(parseVisitDate(valA), parseVisitDate(valB), sortDirection === 'asc' ? 'asc' : 'desc');
+        }
+
+        // Índices distintos no se comparan entre sí: primero por índice, luego por valor.
+        if (column === 'BASDAI' && rowA.metricLabel !== rowB.metricLabel) {
+            return rowA.metricLabel.localeCompare(rowB.metricLabel) * (sortDirection === 'asc' ? 1 : -1);
         }
 
         // Comparar según tipo

@@ -187,15 +187,29 @@ function buildPrefillPayload({ patientId, history, baseRecord, patologiaParam, s
     const mockActual = source === 'mock' ? (baseRecord?.tratamientoActual ?? '') : '';
     const pathology = normalizePathology(patologiaParam || history?.pathology || normalizedBaseRecord.diagnosticoPrimario || normalizedBaseRecord.pathology);
 
+    // #1160: los biomarcadores no se repiten en cada visita; se trae el último
+    // registrado de todo el historial, con la fecha desde la que consta.
+    const registrado = (campo) => HubTools?.normalizer?.ultimoBiomarcador?.(history?.allVisits, campo) || null;
+    const biomarcador = (campo) => registrado(campo)?.valor || latestVisit?.[campo] || normalizedBaseRecord[campo] || 'no-analizado';
+    const biomarcadoresRegistrados = {};
+    ['hlaB27', 'fr', 'apcc', 'ana'].forEach((campo) => {
+        const dato = registrado(campo);
+        if (!dato) return;
+        const fecha = parseVisitDate(dato.desde);
+        biomarcadoresRegistrados[campo] = `Registrado: ${dato.valor.toLowerCase()}`
+            + (Number.isNaN(fecha.getTime()) ? '' : ` (consta desde ${fecha.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })})`);
+    });
+
     return {
         idPaciente: patientId,
         nombrePaciente: latestVisit?.nombrePaciente || normalizedBaseRecord.nombrePaciente || normalizedBaseRecord.nombre || '',
         diagnosticoPrimario: pathology,
         diagnosticoSecundario: normalizedBaseRecord.diagnosticoSecundario || '',
-        hlaB27: latestVisit?.hlaB27 || normalizedBaseRecord.hlaB27 || 'no-analizado',
-        fr: latestVisit?.fr || normalizedBaseRecord.fr || 'no-analizado',
-        apcc: latestVisit?.apcc || normalizedBaseRecord.apcc || 'no-analizado',
-        ana: latestVisit?.ana || normalizedBaseRecord.ana || 'no-analizado',
+        hlaB27: biomarcador('hlaB27'),
+        fr: biomarcador('fr'),
+        apcc: biomarcador('apcc'),
+        ana: biomarcador('ana'),
+        biomarcadoresRegistrados,
         // D3 (#763): la visita más reciente es la única fuente del ACTUAL
         // documentado; con `history.latestVisit` presente, su campo físico
         // manda aunque esté vacío (la presencia del nodo de visita, no el
@@ -452,16 +466,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const tallaInput = document.getElementById('talla');
     const imcInput = document.getElementById('imc');
     if (pesoInput && tallaInput && imcInput) {
-        const calcularIMC = () => {
-            const peso = parseFloat(pesoInput.value);
-            const talla = parseFloat(tallaInput.value);
-            if (peso > 0 && talla > 0) {
-                const imc = HubTools.utils.calcularIMC(peso, talla);
-                imcInput.value = imc !== null ? imc.toFixed(1) : '';
-            } else {
-                imcInput.value = '';
-            }
-        };
+        const calcularIMC = () => HubTools.utils.calcularIMC();
         pesoInput.addEventListener('input', calcularIMC);
         tallaInput.addEventListener('input', calcularIMC);
     }

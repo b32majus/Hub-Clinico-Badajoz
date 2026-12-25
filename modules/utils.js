@@ -109,7 +109,7 @@ function calcularIMC() {
 
     const peso = parseFloat(pesoInput.value);
     const tallaCm = parseFloat(tallaInput.value);
-    if (!isNaN(peso) && !isNaN(tallaCm) && tallaCm > 0) {
+    if (peso > 0 && tallaCm > 0) {
         const tallaM = tallaCm / 100;
         const imc = peso / (tallaM * tallaM);
         imcInput.value = imc.toFixed(2);
@@ -235,8 +235,7 @@ function setDebugMode(enabled) {
  */
 function getBiomarkerValue(className, defaultValue = 'no-analizado') {
     // Buscar botón activo de esta clase, excluyendo otros biomarcadores
-    const selector = `.${className}.active:not(.hla-btn):not(.fr-btn):not(.apcc-btn), .${className}.active`;
-    const activeBtn = document.querySelector(selector);
+    const activeBtn = document.querySelector(`.${className}.active`);
     return activeBtn ? activeBtn.dataset.value : defaultValue;
 }
 
@@ -249,13 +248,12 @@ function getBiomarkerValue(className, defaultValue = 'no-analizado') {
  * setBiomarkerValue('hla-btn', 'positivo'); // Activa el botón HLA-B27 positivo
  */
 function setBiomarkerValue(className, value) {
-    // Desactivar todos los botones de este grupo
-    document.querySelectorAll(`.${className}`).forEach(btn => {
-        btn.classList.remove('active');
-        if (btn.dataset.value === value) {
-            btn.classList.add('active');
-        }
-    });
+    // El Excel guarda POSITIVO/NEGATIVO/ND; los botones, positivo/negativo/no-analizado.
+    const buscado = String(value || '').trim().toLowerCase();
+    const botones = Array.from(document.querySelectorAll(`.${className}`));
+    const elegido = botones.find(btn => btn.dataset.value === buscado)
+        || botones.find(btn => btn.dataset.value === 'no-analizado');
+    botones.forEach(btn => btn.classList.toggle('active', btn === elegido));
 }
 
 /**

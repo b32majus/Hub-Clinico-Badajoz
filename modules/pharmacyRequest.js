@@ -82,6 +82,14 @@
         return fallback !== undefined ? fallback : '';
     }
 
+    // #1160: la unidad es la registrada; si falta se dice, nunca se supone.
+    // La PCR propia de Sjögren (#pcrSjogren) se recoge siempre en mg/L.
+    function unidadPcr(datos) {
+        var unidad = getField(datos, ['pcrUnit', 'PCR_Unidad', 'pcrUnidad'], '');
+        if (unidad) return unidad;
+        return getField(datos, ['pcr', 'PCR', 'pcrValue'], '') ? '(unidad no consta)' : 'mg/L';
+    }
+
     function displayValue(value, fallback) {
         if (value === undefined || value === null || value === '') {
             return fallback !== undefined ? fallback : 'ND';
@@ -151,7 +159,7 @@
                 if (rapid3Cat) text += ' (' + rapid3Cat + ')';
                 text += '\n';
             }
-            if (pcr) text += '- PCR: ' + pcr + ' mg/L\n';
+            if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
             if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
             if (evaMedico) text += '- EVA Médico: ' + evaMedico + '\n';
 
@@ -174,7 +182,7 @@
             if (asdasEsr) text += '- ASDAS-VSG: ' + asdasEsr + '\n';
             if (evaGlobal) text += '- EVA Global: ' + evaGlobal + '\n';
             if (evaDolor) text += '- EVA Dolor: ' + evaDolor + '\n';
-            if (pcr) text += '- PCR: ' + pcr + ' mg/L\n';
+            if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
             if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
 
             if (!basdaiResult && !asdasCrp && !asdasEsr && !evaGlobal && !evaDolor && !pcr && !vsg) {
@@ -197,7 +205,7 @@
             if (lei) text += '- LEI: ' + lei + '\n';
             if (haq) text += '- HAQ: ' + haq + '\n';
             if (rapid3Aps) text += '- RAPID3: ' + rapid3Aps + '\n';
-            if (pcr) text += '- PCR: ' + pcr + ' mg/L\n';
+            if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
             if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
             if (!dapsa && !pasi && !bsa && !lei && !haq && !rapid3Aps && !pcr && !vsg) {
                 text += '(Sin datos de actividad registrados)\n';
@@ -236,7 +244,7 @@
             if (ana) text += '- ANA: ' + ana + '\n';
             if (antiDna) text += '- Anti-DNA: ' + antiDna + '\n';
             if (c3 || c4) text += '- Complemento: C3 ' + (c3 || 'N/D') + ', C4 ' + (c4 || 'N/D') + '\n';
-            if (pcr) text += '- PCR: ' + pcr + ' mg/L\n';
+            if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
             if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
 
         } else if (pathology === 'sjogren') {
@@ -272,7 +280,7 @@
             if (antiRo) text += '- Anti-Ro: ' + antiRo + '\n';
             if (antiLa) text += '- Anti-La: ' + antiLa + '\n';
             if (schirmer) text += '- Test Schirmer: ' + schirmer + '\n';
-            if (pcr) text += '- PCR: ' + pcr + ' mg/L\n';
+            if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
             if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
 
         } else {
@@ -280,7 +288,7 @@
             var pcr = getField(datos, ['pcr', 'PCR', 'pcrValue'], '');
             var vsg = getField(datos, ['vsg', 'VSG', 'vsgValue'], '');
             var evaGlobal = getField(datos, ['evaGlobal', 'EVA_Global'], '');
-            if (pcr) text += '- PCR: ' + pcr + ' mg/L\n';
+            if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
             if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
             if (evaGlobal) text += '- EVA Global: ' + evaGlobal + '\n';
             if (!pcr && !vsg && !evaGlobal) {

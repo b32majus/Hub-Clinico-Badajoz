@@ -1593,7 +1593,7 @@ function recopilarDatosFormulario() {
     const diagnosticoSecundario = document.getElementById('diagnosticoSecundario').value;
     const codigoConsulta = leerCodigoConsulta();
 
-    const hlaB27Btn = document.querySelector('.hla-btn.active:not(.fr-btn):not(.apcc-btn)');
+    const hlaB27Btn = document.querySelector('.hla-btn.active');
     const hlaB27 = hlaB27Btn ? hlaB27Btn.dataset.value : 'no-analizado';
 
     const frBtn = document.querySelector('.fr-btn.active');
@@ -1860,8 +1860,8 @@ function recopilarDatosFormulario() {
     const rapid3Funcion = textoRapid3('rapid3Funcion');
     const rapid3Dolor = textoRapid3('rapid3Dolor');
     const rapid3Global = textoRapid3('rapid3Global');
-    const rapid3Total = document.getElementById('rapid3Total')?.textContent || '';
-    const rapid3Categoria = document.getElementById('rapid3Categoria')?.textContent || '';
+    const rapid3Total = textoRapid3('rapid3Total');
+    const rapid3Categoria = textoRapid3('rapid3Categoria');
 
     const das28NAD = document.getElementById('das28NAD')?.value || '';
     const das28NAT = document.getElementById('das28NAT')?.value || '';
@@ -1917,7 +1917,8 @@ function recopilarDatosFormulario() {
     const comentariosSacroiliacas = document.getElementById('comentariosSacroiliacas')?.value || '';
     const asasLumbalgia3Meses = document.getElementById('lumbalgia3meses')?.checked ? 'SI' : 'NO';
     const asasCriteriosCumplidos = document.getElementById('numCriteriosASAS')?.textContent || '';
-    const asasResultado = document.getElementById('resultadoASAS')?.textContent || '';
+    // Sin «lumbalgia > 3 meses» la pantalla enseña una ayuda, no un resultado (#1160).
+    const asasResultado = asasLumbalgia3Meses === 'SI' ? (document.getElementById('resultadoASAS')?.textContent || '') : '';
     const casparPuntuacion = document.getElementById('puntuacionCASPAR')?.textContent || '';
     const casparResultado = document.getElementById('resultadoCASPAR')?.textContent || '';
 
@@ -2197,6 +2198,18 @@ function prefillSeguimientoForm(visitData) {
     if (visitData.ana) {
         setBiomarkerValue('ana-btn', visitData.ana);
     }
+    // El valor traído de visitas anteriores se acompaña de la fecha desde la que consta (#1160).
+    const registrados = visitData.biomarcadoresRegistrados || {};
+    [['hlaB27Container', 'hlaB27'], ['frContainer', 'fr'], ['apccContainer', 'apcc'], ['anaContainer', 'ana']].forEach(([id, campo]) => {
+        const tarjeta = document.getElementById(id);
+        if (!tarjeta) return;
+        tarjeta.querySelector('.nx-campo__ayuda')?.remove();
+        if (!registrados[campo]) return;
+        const nota = document.createElement('p');
+        nota.className = 'nx-campo__ayuda';
+        nota.textContent = registrados[campo];
+        tarjeta.appendChild(nota);
+    });
 
     // 4. COMORBILIDADES (toggle buttons)
     if (visitData.comorbilidades && Array.isArray(visitData.comorbilidades)) {
@@ -2262,7 +2275,14 @@ function prefillSeguimientoForm(visitData) {
 function textoRapid3(id) {
     const elemento = document.getElementById(id);
     const texto = String(elemento?.textContent || '').trim();
-    if (!texto || texto === '0.0') return '';
+    if (!texto || texto === 'Incompleto') return '';
+    // El HTML arranca en «0.0 · Casi Remisión»: ese texto solo es dato si se ha
+    // calculado, es decir, si constan las EVA y las preguntas (#1160).
+    const calculado = (texto !== '0.0' && id !== 'rapid3Categoria') || ['evaDolor', 'evaGlobal', 'mdhaqA'].every((campo) => {
+        const control = document.getElementById(campo);
+        return !!control && String(control.value || '').trim() !== '';
+    });
+    if (!calculado) return '';
     const seccion = document.getElementById('rapid3Section');
     if (!seccion) return '';
     const oculto = (nodo) => !!nodo && (nodo.classList.contains('hidden')
@@ -2301,7 +2321,7 @@ function recopilarDatosFormularioSeguimiento() {
     const diagnosticoSecundario = getValue('diagnosticoSecundario');
     const codigoConsulta = leerCodigoConsulta();
 
-    const hlaB27 = normalizarEstado(document.querySelector('.hla-btn.active:not(.fr-btn):not(.apcc-btn)')?.dataset?.value || 'no-analizado');
+    const hlaB27 = normalizarEstado(document.querySelector('.hla-btn.active')?.dataset?.value || 'no-analizado');
     const fr = normalizarEstado(document.querySelector('.fr-btn.active')?.dataset?.value || 'no-analizado');
     const apcc = normalizarEstado(document.querySelector('.apcc-btn.active')?.dataset?.value || 'no-analizado');
     const ana = normalizarEstado(document.querySelector('.ana-btn.active')?.dataset?.value || 'no-analizado');
@@ -2374,6 +2394,7 @@ function recopilarDatosFormularioSeguimiento() {
 
     const pasiScore = getValue('pasiValue');
     const bsaPercentage = getValue('bsaValue');
+    const otrasEntesitis = getValue('otrasEntesitis');
     const psoriasisDescripcion = getValue('descripcionPsoriasis');
     const dolorNocturno = isChecked('dolorNocturno') ? 'SI' : 'NO';
 
@@ -2624,7 +2645,7 @@ function recopilarDatosFormularioSeguimiento() {
         schober, rotacionCervical, distanciaOP, distanciaTP, expansionToracica, distanciaIntermaleolar,
         erosionesRadiologicas, erosionesDescripcionTexto,
         sequedadOcular, sequedadOral, extraArticularAR,
-        comorbilidad, extraArticular, entesitis, ninguna,
+        comorbilidad, extraArticular, entesitis, otrasEntesitis, ninguna,
         mdhaqData, rapid3Funcion, rapid3Dolor, rapid3Global, rapid3Total, rapid3Categoria,
         sistemicoSelect, sistemicoDose, fameSelect, fameDose, biologicoSelect, biologicoDose,
         cambioSistemicosEntries, cambioFamesEntries, cambioBiologicosEntries,

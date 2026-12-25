@@ -96,9 +96,6 @@ function getARPrimaryMetric(visit) {
     const das28Esr = parseStrictNumber(getVisitMetric(visit, 'das28Esr'));
     if (das28Esr !== null) return das28Esr;
 
-    const cdai = parseStrictNumber(getVisitMetric(visit, 'cdai'));
-    if (cdai !== null) return cdai;
-
     return null;
 }
 
@@ -450,12 +447,14 @@ function populateDashboard() {
     document.getElementById('patientGeneralGender').textContent = summary.sexoPaciente || latest.sexoPaciente || latest.Sexo || '---';
     document.getElementById('patientGeneralAge').textContent = age !== '---' ? `${age} años` : '---';
     document.getElementById('patientGeneralDiagnosis').textContent = getPathologyLabel(window.currentPathology);
-    document.getElementById('patientDiseaseYears').textContent = calculateDiseaseYears(getVisitDate(firstVisit)) + ' años';
+    document.getElementById('patientDiseaseYears').textContent = formatDiseaseYears(allVisits);
 
     // Tarjeta 2: Biomarcadores Clave
-    applyBiomarkerStatus('biomarkerHlaB27', pickValue(latest, ['hlaB27', 'HLA_B27', 'hla']));
-    applyBiomarkerStatus('biomarkerFr', pickValue(latest, ['fr', 'FR']));
-    applyBiomarkerStatus('biomarkerApcc', pickValue(latest, ['apcc', 'APCC']));
+    // El último registrado en todo el historial, con la fecha desde la que consta (#1160).
+    [['biomarkerHlaB27', 'hlaB27'], ['biomarkerFr', 'fr'], ['biomarkerApcc', 'apcc']].forEach(([elementId, campo]) => {
+        const dato = HubTools.normalizer.ultimoBiomarcador(allVisits, campo);
+        applyBiomarkerStatus(elementId, dato?.valor, dato?.desde);
+    });
 
     // Tarjeta 3: Resumen Clínico
     const comorbidities = (latest.comorbilidades || '').split(',').filter(Boolean).map(s => `<li>${escapeHtml(s.trim())}</li>`).join('') || '<li>Sin comorbilidades registradas</li>';
@@ -556,7 +555,7 @@ function calculateClinicalStatus(visit) {
             return { status: 'high', text: 'Alta Actividad', class: 'nx-etiqueta--error' };
         }
 
-        const cdai = getARSecondaryMetric(visit);
+        const cdai = getVisitMetric(visit, 'cdai');
         if (cdai !== null && !isNaN(cdai)) {
             if (cdai <= 2.8) return { status: 'remission', text: 'Remisión', class: '' };
             if (cdai <= 10) return { status: 'low', text: 'Baja Actividad', class: 'nx-etiqueta--ok' };
@@ -580,8 +579,8 @@ function calculateClinicalStatus(visit) {
     if (asdas !== null && !isNaN(asdas)) {
         if (asdas < 1.3) return { status: 'remission', text: 'Enfermedad Inactiva', class: '' };
         if (asdas < 2.1) return { status: 'low', text: 'Baja Actividad', class: 'nx-etiqueta--ok' };
-        if (asdas <= 3.5) return { status: 'moderate', text: 'Actividad Moderada', class: 'nx-etiqueta--aviso' };
-        return { status: 'high', text: 'Alta Actividad', class: 'nx-etiqueta--error' };
+        if (asdas <= 3.5) return { status: 'moderate', text: 'Alta Actividad', class: 'nx-etiqueta--aviso' };
+        return { status: 'high', text: 'Muy Alta Actividad', class: 'nx-etiqueta--error' };
     }
 
     if (basdai !== null && !isNaN(basdai)) {
@@ -677,11 +676,11 @@ function populatePatientKPIs(latest, summary, allVisits) {
         primaryMetric = getARPrimaryMetric(latest);
         primaryMetricKey = 'das28';
         secondaryMetric = getARSecondaryMetric(latest);
-        secondaryMetricKey = 'cdai';
+        secondaryMetricKey = secondaryMetric !== null && getVisitMetric(latest, 'cdai') === null ? 'sdai' : 'cdai';
     } else if (isAPS) {
-        primaryMetric = getVisitMetric(latest, 'dapsa') || getVisitMetric(latest, 'rapid3') || getVisitMetric(latest, 'haq');
+        primaryMetric = getVisitMetric(latest, 'dapsa') ?? getVisitMetric(latest, 'rapid3') ?? getVisitMetric(latest, 'haq');
         primaryMetricKey = primaryMetric !== null ? (getVisitMetric(latest, 'dapsa') !== null ? 'dapsa' : (getVisitMetric(latest, 'rapid3') !== null ? 'rapid3' : 'haq')) : 'haq';
-        secondaryMetric = getVisitMetric(latest, 'pasi') || getVisitMetric(latest, 'lei') || getVisitMetric(latest, 'bsa');
+        secondaryMetric = getVisitMetric(latest, 'pasi') ?? getVisitMetric(latest, 'lei') ?? getVisitMetric(latest, 'bsa');
         secondaryMetricKey = secondaryMetric !== null ? (getVisitMetric(latest, 'pasi') !== null ? 'pasi' : (getVisitMetric(latest, 'lei') !== null ? 'lei' : 'bsa')) : 'lei';
     } else if (isESPA) {
         primaryMetric = getVisitMetric(latest, 'basdai');
@@ -716,8 +715,12 @@ function populatePatientKPIs(latest, summary, allVisits) {
     updateKPICardClass('kpiASDAS', secondaryStatus.class);
 
     const pcr = getVisitMetric(latest, 'pcr');
-    const pcrValue = pcr !== null ? Number(pcr).toFixed(1) : '---';
-    const pcrStatus = getKPIStatus('pcr', pcr);
+    const pcrSinUnidad = pcr === null ? getPcrSinUnidad(latest) : null;
+    const pcrValue = pcr !== null ? Number(pcr).toFixed(1) : (pcrSinUnidad ?? '---');
+    const pcrStatus = pcrSinUnidad === null
+        ? getKPIStatus('pcr', pcr)
+        : { text: 'Unidad no consta', class: '', threshold: 'Sin unidad no se puede clasificar' };
+    document.getElementById('kpiPCRLabel').textContent = pcrSinUnidad === null ? 'PCR (mg/L)' : 'PCR';
     document.getElementById('kpiPCRValue').textContent = pcrValue;
     document.getElementById('kpiPCRStatus').textContent = pcrStatus.text;
     const kpiPCRThreshold = document.getElementById('kpiPCRThreshold');
@@ -776,10 +779,10 @@ function getKPIStatus(metric, value) {
             return { text: 'Alto', class: 'kpi-card--danger', threshold: '\u003c4 remisi\u00f3n | \u22654 activo | \u22656 muy activo' };
 
         case 'asdas':
-            if (numValue < 1.3) return { text: 'Inactivo', class: 'kpi-card--success', threshold: '\u003c1.3 inactiva | 1.3\u20132.1 baja | 2.1\u20133.5 moderada | \u003e3.5 alta' };
-            if (numValue < 2.1) return { text: 'Bajo', class: 'kpi-card--info', threshold: '\u003c1.3 inactiva | 1.3\u20132.1 baja | 2.1\u20133.5 moderada | \u003e3.5 alta' };
-            if (numValue <= 3.5) return { text: 'Moderado', class: 'kpi-card--warning', threshold: '\u003c1.3 inactiva | 1.3\u20132.1 baja | 2.1\u20133.5 moderada | \u003e3.5 alta' };
-            return { text: 'Alto', class: 'kpi-card--danger', threshold: '\u003c1.3 inactiva | 1.3\u20132.1 baja | 2.1\u20133.5 moderada | \u003e3.5 alta' };
+            if (numValue < 1.3) return { text: 'Inactivo', class: 'kpi-card--success', threshold: '\u003c1.3 inactiva | 1.3\u20132.1 baja | 2.1\u20133.5 alta | \u003e3.5 muy alta' };
+            if (numValue < 2.1) return { text: 'Bajo', class: 'kpi-card--info', threshold: '\u003c1.3 inactiva | 1.3\u20132.1 baja | 2.1\u20133.5 alta | \u003e3.5 muy alta' };
+            if (numValue <= 3.5) return { text: 'Alto', class: 'kpi-card--warning', threshold: '\u003c1.3 inactiva | 1.3\u20132.1 baja | 2.1\u20133.5 alta | \u003e3.5 muy alta' };
+            return { text: 'Muy alto', class: 'kpi-card--danger', threshold: '\u003c1.3 inactiva | 1.3\u20132.1 baja | 2.1\u20133.5 alta | \u003e3.5 muy alta' };
 
         case 'das28':
             if (numValue < 2.6) return { text: 'Remisi\u00f3n', class: 'kpi-card--success', threshold: '\u003c2.6 remisi\u00f3n | 2.6\u20133.2 baja | 3.2\u20135.1 moderada | \u003e5.1 alta' };
@@ -889,6 +892,7 @@ function initVisitsTable(visits) {
         ),
         evaDolor: getVisitMetric(visit, 'evaDolor'),
         pcr: getVisitMetric(visit, 'pcr'),
+        pcrSinUnidad: getPcrSinUnidad(visit),
         // Train 27: on the read route each row shows only its physical
         // `Tratamiento_Actual` witness (never the camelCase plan alias).
         // This shared field feeds the CSV "Tratamiento" column, so table
@@ -974,7 +978,7 @@ function renderVisitsTable() {
             <td>${visit.basdai !== null ? Number(visit.basdai).toFixed(1) : '---'}</td>
             <td>${visit.asdas !== null ? Number(visit.asdas).toFixed(1) : '---'}</td>
             <td>${visit.evaDolor !== null ? Number(visit.evaDolor).toFixed(0) : '---'}</td>
-            <td>${visit.pcr !== null ? Number(visit.pcr).toFixed(1) : '---'}</td>
+            <td>${visit.pcr !== null ? Number(visit.pcr).toFixed(1) : (visit.pcrSinUnidad !== null ? `${visit.pcrSinUnidad} (unidad no consta)` : '---')}</td>
             <td>${escapeHtml(visit.tratamiento)}</td>
         </tr>
     `).join('');
@@ -1093,7 +1097,12 @@ function exportVisitsToCSV() {
         const visit = row.rawVisit || row;
         return [
             formatDate(row.fecha),
-            ...metricDefinitions.map(([, metric]) => formatCSVMetricValue(getVisitMetric(visit, metric))),
+            ...metricDefinitions.map(([, metric]) => {
+                const pcrSinUnidad = metric === 'pcr' ? getPcrSinUnidad(visit) : null;
+                return pcrSinUnidad === null
+                    ? formatCSVMetricValue(getVisitMetric(visit, metric))
+                    : `${formatCSVMetricValue(pcrSinUnidad)} (unidad no consta)`;
+            }),
             row.tratamiento
         ];
     });
@@ -1268,12 +1277,12 @@ function filterMetricSelectorsByPathology(pathology) {
     });
 }
 
-function applyBiomarkerStatus(elementId, value) {
+function applyBiomarkerStatus(elementId, value, desde) {
     const el = document.getElementById(elementId);
     if (!el) return;
 
     el.className = '';
-    el.textContent = formatBiomarker(value);
+    el.textContent = formatBiomarker(value) + (value && desde ? ` (desde ${formatDate(desde)})` : '');
 
     const normalized = (value || '').toString().toLowerCase();
     if (normalized === 'positivo' || normalized === 'positive') {
@@ -1782,7 +1791,15 @@ function updatePROChart() {
     }
 }
 
+// #1160: PCR registrada sin unidad (mg/L o mg/dL): se enseña tal cual, sin
+// clasificarla ni dibujarla. null si no hay PCR o si su unidad consta.
+function getPcrSinUnidad(visit) {
+    if (HubTools.normalizer.pcrEnMgL(visit) !== null) return null;
+    return parseStrictNumber(HubTools.normalizer.getCanonicalField(visit, 'pcr', ''));
+}
+
 function getVisitMetric(visit, metric) {
+    if (metric === 'pcr') return HubTools.normalizer.pcrEnMgL(visit);
     const fieldMap = {
         'basdai': ['basdaiResult', 'BASDAI', 'basdai'],
         'asdas': ['asdasCrpResult', 'ASDAS', 'asdas'],
@@ -1794,7 +1811,6 @@ function getVisitMetric(visit, metric) {
         'das28Esr': ['das28EsrResult', 'DAS28_ESR_Result', 'DAS28_ESR', 'das28Esr', 'DAS28-ESR'],
         'cdai': ['cdaiResult', 'CDAI_Result', 'CDAI', 'cdai'],
         'sdai': ['sdaiResult', 'SDAI_Result', 'SDAI', 'sdai'],
-        'pcr': ['pcrResult', 'PCR', 'pcr'],
         'vsg': ['vsgResult', 'VSG', 'vsg'],
         'evaDolor': ['evaDolor', 'EVA_Dolor', 'eva_dolor'],
         'evaGlobal': ['evaGlobal', 'EVA_Global', 'eva_global'],
@@ -2076,12 +2092,18 @@ function calculateAge(birthDate) {
     return Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25));
 }
 
-function calculateDiseaseYears(firstVisitDate) {
-    if (!firstVisitDate) return '';
-    const start = new Date(firstVisitDate);
-    if (Number.isNaN(start.getTime())) return '';
-    const diff = Date.now() - start.getTime();
-    return Math.max(0, Math.round(diff / (1000 * 60 * 60 * 24 * 365.25)));
+// #1160: años cumplidos desde el inicio de síntomas (solo se recoge en Primera
+// visita; se busca en todas). Sin fecha válida o futura: «No consta».
+function formatDiseaseYears(visits) {
+    const now = new Date();
+    const inicio = visits
+        .map((visit) => parseVisitDate(pickValue(visit, ['Inicio_Sintomas', 'inicioSintomas'])))
+        .find((fecha) => !Number.isNaN(fecha.getTime()) && fecha <= now);
+    if (!inicio) return 'No consta';
+    let years = now.getFullYear() - inicio.getFullYear();
+    if (now.getMonth() < inicio.getMonth() || (now.getMonth() === inicio.getMonth() && now.getDate() < inicio.getDate())) years -= 1;
+    if (years < 1) return 'Menos de 1 año';
+    return years === 1 ? '1 año' : `${years} años`;
 }
 
 function capitalizeFirst(text) {
@@ -2136,7 +2158,7 @@ window.formatBiomarker = formatBiomarker;
 window.formatDate = formatDate;
 window.escapeHtml = escapeHtml;
 window.calculateAge = calculateAge;
-window.calculateDiseaseYears = calculateDiseaseYears;
+window.formatDiseaseYears = formatDiseaseYears;
 window.capitalizeFirst = capitalizeFirst;
 window.initActivityChart = initActivityChart;
 window.updateActivityChart = updateActivityChart;

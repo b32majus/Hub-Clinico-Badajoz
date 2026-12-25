@@ -119,7 +119,7 @@ function calcularBASDAI(datos) {
     const p3 = parseNumberInRange(datos.basdaiP3, 0, 10);
     const p4 = parseNumberInRange(datos.basdaiP4, 0, 10);
     const p5 = parseNumberInRange(datos.basdaiP5, 0, 10);
-    const p6 = parseNumberInRange(datos.basdaiP6, 0, 24, { integer: true });
+    const p6 = parseNumberInRange(datos.basdaiP6, 0, 24);
     if (!allFinite([p1, p2, p3, p4, p5, p6])) return '';
 
     const p6Scaled = Math.min((p6 / 2) * 10, 10);
@@ -324,14 +324,21 @@ function calcularMDA(datos) {
         veredicto
     };
 
+    const valores = {
+        nat: Number.isFinite(nat) ? nat : '',
+        nad: Number.isFinite(nad) ? nad : '',
+        psoriasis: Number.isFinite(pasi) ? `PASI: ${pasi.toFixed(1)}` : (Number.isFinite(bsa) ? `BSA: ${bsa}%` : ''),
+        lei: Number.isFinite(lei) ? lei : '',
+        evaDolor: evaDolorMM === null ? '' : evaDolorMM.toFixed(0),
+        evaGlobal: evaGlobalMM === null ? '' : evaGlobalMM.toFixed(0),
+        haq: Number.isFinite(haq) ? haq.toFixed(2) : ''
+    };
+    const sinValores = { nat: '', nad: '', psoriasis: '', lei: '', evaDolor: '', evaGlobal: '', haq: '' };
+
+    // #1160: con veredicto definitivo aunque falte una fuente (Primera visita no
+    // tiene PASI/BSA), los valores que sí constan acompañan al veredicto (#942).
     const incompleteResult = {
-        nat: '',
-        nad: '',
-        psoriasis: '',
-        lei: '',
-        evaDolor: '',
-        evaGlobal: '',
-        haq: '',
+        ...(veredicto === 'pendiente' ? sinValores : valores),
         criterios: [],
         cumplidos: 0,
         mdaAlcanzado: false,
@@ -357,13 +364,7 @@ function calcularMDA(datos) {
     const mdaAlcanzado = cumplidos >= 5;
 
     return {
-        nat,
-        nad,
-        psoriasis: Number.isFinite(pasi) ? `PASI: ${pasi.toFixed(1)}` : `BSA: ${bsa}%`,
-        lei,
-        evaDolor: evaDolorMM.toFixed(0),
-        evaGlobal: evaGlobalMM.toFixed(0),
-        haq: haq.toFixed(2),
+        ...valores,
         criterios: criteriosArray,
         cumplidos,
         mdaAlcanzado,
@@ -562,6 +563,17 @@ function categorizeScore(valor, scoreType) {
             }
             break;
         case 'asdas':
+            // Nombres de ASAS, los mismos que escribe la nota: 2,1-3,5 es «alta» y > 3,5 «muy alta».
+            if (valor < cutoffs.remission) {
+                categoria = 'remission'; color = 'var(--nx-color-ok)'; label = 'Enfermedad Inactiva';
+            } else if (valor < cutoffs.lowActivity) {
+                categoria = 'low'; color = 'var(--nx-color-ok)'; label = 'Baja Actividad';
+            } else if (valor <= cutoffs.moderate) {
+                categoria = 'moderate'; color = 'var(--nx-color-aviso)'; label = 'Actividad Alta';
+            } else {
+                categoria = 'high'; color = 'var(--nx-color-error)'; label = 'Actividad Muy Alta';
+            }
+            break;
         case 'das28':
         case 'cdai':
         case 'sdai':

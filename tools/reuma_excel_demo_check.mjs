@@ -125,10 +125,14 @@ function checkBook(label, wb, headers, base) {
     if (huella(hdr.slice(0, BASE_COLS)) !== b.header) baseDiff = 'cabecera 1-579 distinta';
     if (!baseDiff && rows.length !== b.rows.length) baseDiff = `${rows.length} filas ≠ ${b.rows.length}`;
     for (let r = 0; !baseDiff && r < b.rows.length; r++) {
-      const prefijo = Array.from({ length: BASE_COLS }, (_, c) => cellText(rows[r][c]));
+      // PCR_Unidad (#1160) se rellenó después del 04-12: se compara como estaba, vacía.
+      const prefijo = Array.from({ length: BASE_COLS }, (_, c) => (c === idx.PCR_Unidad ? '' : cellText(rows[r][c])));
       if (huella(prefijo) !== b.rows[r]) baseDiff = `fila ${r + 2} (${prefijo[0]} ${prefijo[3]}) cambiada`;
     }
     record(`${label} ${sheet}: las 579 columnas del 04-12 no cambian`, !baseDiff, baseDiff);
+
+    const badPcr = rows.filter((r) => col(r, 'PCR_Unidad') !== (col(r, 'PCR') === '' ? '' : 'mg/L')).length;
+    record(`${label} ${sheet}: PCR_Unidad = mg/L donde hay PCR`, badPcr === 0, `${badPcr} visitas`);
 
     // 3a. CIE-10 fijo por hoja.
     const badCie = rows.filter((r) => col(r, 'Codigo_CIE10') !== CIE10[sheet]).length;

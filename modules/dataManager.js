@@ -1162,6 +1162,11 @@ function resolveMetricKey(metricLabel) {
 function getMetricValue(record, metricLabel) {
     const key = resolveMetricKey(metricLabel);
     if (!key || !METRIC_FIELDS[key]) return null;
+    // #1160: la PCR se compara siempre en mg/L; sin unidad no cuenta.
+    if (key === 'PCR') return HubTools.normalizer.pcrEnMgL(record);
+    if (key === 'CDAI' || key === 'SDAI') {
+        return parseStrictNumber(HubTools.normalizer.indiceSinCategoria(getFieldValue(record, METRIC_FIELDS[key])));
+    }
     return getNumericFieldValue(record, METRIC_FIELDS[key]);
 }
 
@@ -1905,10 +1910,15 @@ function generateRealChartData(patients, filters = {}) {
     const xColumn = metricColumnMap[scatterX] || scatterX;
     const yColumn = metricColumnMap[scatterY] || scatterY;
 
+    // PCR (unidad), CDAI y SDAI (texto) no se pueden leer directos de la columna.
+    const valorCorrelacion = (p, metrica, columna) => (['PCR', 'CDAI', 'SDAI'].includes(metrica)
+        ? getMetricValue(p, metrica)
+        : parseStrictNumber(p[columna]));
+
     const correlationData = patients
         .map(p => {
-            const xValue = parseStrictNumber(p[xColumn]);
-            const yValue = parseStrictNumber(p[yColumn]);
+            const xValue = valorCorrelacion(p, scatterX, xColumn);
+            const yValue = valorCorrelacion(p, scatterY, yColumn);
             if (xValue === null || yValue === null) return null;
             if (xValue === 0 && yValue === 0) return null; // Excluir puntos 0,0
             return { x: xValue, y: yValue };

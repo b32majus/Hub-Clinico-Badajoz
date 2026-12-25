@@ -113,6 +113,7 @@ const CAMPOS = {
     hallazgosRadiografia: ['hallazgosRadiografia', 147, 'hallazgo rx sintetico'], hallazgosRMN: ['hallazgosRMN', 148, 'hallazgo rmn sintetico'],
     schober: ['schober', 161, '4.5'], rotacionCervical: ['rotacionCervical', 162, '60'], distanciaOP: ['distanciaOP', 163, '12'],
     distanciaTP: ['distanciaTP', 164, '13'], expansionToracica: ['expansionToracica', 165, '3.5'], distanciaIntermaleolar: ['distanciaIntermaleolar', 166, '90'],
+    otrasEntesitis: ['otrasEntesitis', 143, 'cresta iliaca sintetica'],
     descripcionPsoriasis: ['psoriasisDescripcion', 169, 'placas sinteticas en codos']
 };
 
@@ -163,6 +164,36 @@ try {
         assert.deepEqual(r.vacio.map((x) => x || ''), ['', '', '', ''], 'sin calcular debe salir vacío, no 0.0');
         assert.deepEqual(r.d, ['2.5', '3.0', '4.5', '10.0']);
         assert.deepEqual(r.fila, ['2.5', '3.0', '4.5', '10.0']);
+    });
+
+    await test('#1160: RAPID3 con función 0 calculada sale 0.0; la categoría de relleno no', async () => {
+        for (const [pagina, recolector] of [['seguimiento.html', 'recopilarDatosFormularioSeguimiento'], ['primera_visita.html', 'recopilarDatosFormulario']]) {
+            await abrir(pagina);
+            const r = await page.evaluate((nombre) => {
+                window.HubTools.form.adaptarFormulario('aps');
+                const leer = () => { const d = window.HubTools.form[nombre](); return [d.rapid3Funcion, d.rapid3Total, d.rapid3Categoria]; };
+                const antes = leer();
+                const pon = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
+                pon('evaDolor', '0'); pon('evaGlobal', '0');
+                for (const letra of 'ABCDEFGHIJ') pon('mdhaq' + letra, '0');
+                return { antes, despues: leer() };
+            }, recolector);
+            assert.deepEqual(r.antes, ['', '', ''], pagina);
+            assert.deepEqual(r.despues, ['0.0', '0.0', 'Casi Remision (<=3)'], pagina);
+        }
+    });
+
+    await test('#1160: el ANA no se guarda como HLA-B27 y lo registrado se precarga desde el Excel', async () => {
+        await abrir('seguimiento.html');
+        const r = await page.evaluate(() => {
+            const F = window.HubTools.form;
+            F.prefillSeguimientoForm({ idPaciente: 'SYN-1', diagnosticoPrimario: 'ar', hlaB27: 'ND', fr: 'POSITIVO', ana: 'no-analizado', biomarcadoresRegistrados: { fr: 'Registrado: positivo (consta desde 10/09/2026)' } });
+            document.querySelector('.ana-btn[data-value="positivo"]').click();
+            const d = F.recopilarDatosFormularioSeguimiento();
+            return { d: [d.hlaB27, d.fr, d.apcc, d.ana], nota: document.querySelector('#frContainer .nx-campo__ayuda')?.textContent };
+        });
+        assert.deepEqual(r.d, ['ND', 'POSITIVO', 'ND', 'POSITIVO']);
+        assert.equal(r.nota, 'Registrado: positivo (consta desde 10/09/2026)');
     });
 
     await test('Primera visita: sin botones continuar/cambiar, la decisión no se inventa', async () => {
