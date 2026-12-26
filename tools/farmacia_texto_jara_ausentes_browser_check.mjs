@@ -151,6 +151,25 @@ try {
         assert.deepEqual(celdas, [true, 'Positivo - tratado', 'VHB: Negativo; VHC: Pendiente', 'No', '']);
     });
 
+    await test('Validación: otro CIP no hereda el estudio del paciente cargado (#1160)', async () => {
+        await page.goto(base + 'farmacia_validacion.html', { waitUntil: 'load' });
+        await page.evaluate(() => {
+            const con = window.FarmaciaDemo.pacientes || window.FarmaciaDemo.patients || [];
+            const p = (Array.isArray(con) ? con : Object.values(con)).find((x) => x.analiticaEstruct && x.analiticaEstruct.mantoux === 'Negativo');
+            sessionStorage.setItem('promueve.fh.currentPatientPointer.v1', JSON.stringify({ cip: p.cip, patologia: p.patologia }));
+        });
+        await page.reload({ waitUntil: 'load' });
+        const pre = () => page.evaluate(() => window.FarmaciaValidacion.buildValidationExcelExportData().prebiologico);
+        await page.waitForFunction(() => { const d = window.FarmaciaValidacion.buildValidationExcelExportData(); return d.prebiologico && d.prebiologico.tb === 'Negativo'; }, null, { timeout: 10000 });
+        await page.selectOption('#fhOrigenEntrada', 'manual_farmacia');
+        await page.selectOption('#fhServicioManual', 'derma');
+        await page.selectOption('#fhPatologiaManual', 'Psoriasis');
+        await page.fill('#fhManualCip', 'CIP-SINTETICO-OTRO');
+        await page.locator('#fhManualCip').dispatchEvent('change');
+        assert.deepEqual(await pre(), null, 'el estudio del paciente cargado no viaja con otro CIP: ' + JSON.stringify(await pre()));
+        assert.ok(!(await page.evaluate(() => window.FarmaciaValidacion.buildValidationLines().join('\n'))).includes('Mantoux/IGRA: Negativo'));
+    });
+
     await test('Seguimiento: valores visibles, no internos; EVA sin recoger', async () => {
         await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
         await page.setInputFiles('#inputExcelFarmacia', xlsxPath);
