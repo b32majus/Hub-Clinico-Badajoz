@@ -50,6 +50,7 @@ caso('8 PCR en mg/L según PCR_Unidad; sin unidad no hay valor', () => {
   assert.equal(N.pcrEnMgL({ PCR: '2,4', PCR_Unidad: 'mg/dL' }), 24);
   assert.equal(N.pcrEnMgL({ PCR: '2.4', PCR_Unidad: 'mg/L' }), 2.4);
   assert.equal(N.pcrEnMgL({ PCR: 0, PCR_Unidad: 'mg/dL' }), 0);
+  assert.equal(N.pcrEnMgL({ PCR: '  ', PCR_Unidad: 'mg/L' }), null);
   assert.equal(N.pcrEnMgL({ PCR: '2.4' }), null);
   assert.equal(N.pcrEnMgL({ PCR: '2.4', PCR_Unidad: 'g/L' }), null);
   assert.equal(metrica({ PCR: '0.7', PCR_Unidad: 'mg/dL' }, 'PCR'), 7);
@@ -68,6 +69,7 @@ caso('10 biomarcador: último registrado y desde cuándo consta', () => {
   const r = N.ultimoBiomarcador(historial, 'fr');
   assert.equal(r.valor, 'POSITIVO');
   assert.equal(r.desde, '2026-05-10');
+  assert.equal(N.ultimoBiomarcador([v('2026-03-10', 'POSITIVO'), v('31/02/2026', 'POSITIVO')], 'fr').desde, '2026-03-10');
   assert.equal(N.ultimoBiomarcador([v('2026-01-10', 'ND'), v('2026-02-10', '')], 'fr'), null);
 });
 console.log(fallos ? 'RESULT FAIL ' + fallos : 'RESULT PASS');

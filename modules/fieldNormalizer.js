@@ -78,7 +78,7 @@ function normalizePathology(value) {
 }
 
 function numeroEstricto(value) {
-    if (value === undefined || value === null || value === '') return null;
+    if (value === undefined || value === null || String(value).trim() === '') return null;
     const parsed = Number(typeof value === 'string' ? value.trim().replace(',', '.') : value);
     return Number.isFinite(parsed) ? parsed : null;
 }
@@ -114,10 +114,12 @@ function ultimoBiomarcador(visits, fieldName) {
         lista.sort((a, b) => compareVisitDates(parseVisitDate(a.fecha), parseVisitDate(b.fecha), 'desc'));
     }
     if (!lista.length) return null;
-    let desde = lista[0].fecha;
+    // Una visita con fecha ilegible no aporta «desde cuándo».
+    const legible = (fecha) => typeof parseVisitDate !== 'function' || !Number.isNaN(parseVisitDate(fecha).getTime());
+    let desde = '';
     for (const item of lista) {
         if (item.valor.toLowerCase() !== lista[0].valor.toLowerCase()) break;
-        desde = item.fecha || desde;
+        if (item.fecha && legible(item.fecha)) desde = item.fecha;
     }
     return { valor: lista[0].valor, desde };
 }

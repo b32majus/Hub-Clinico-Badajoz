@@ -83,7 +83,7 @@
     }
 
     // #1160: la unidad es la registrada; si falta se dice, nunca se supone.
-    // La PCR propia de Sjögren (#pcrSjogren) se recoge siempre en mg/L.
+    // La PCR propia de LES y Sjögren (#pcrLes, #pcrSjogren) se recoge siempre en mg/L.
     function unidadPcr(datos) {
         var unidad = getField(datos, ['pcrUnit', 'PCR_Unidad', 'pcrUnidad'], '');
         if (unidad) return unidad;
@@ -217,8 +217,8 @@
             var slicc = getField(datos, ['sliccSdi', 'SLICC_SDI', 'SLICC_ACR_SDI', 'sliccAcrSdi', 'slicc'], '');
             var prednisona = getField(datos, ['dosisPrednisona'], '');
             var brote = getField(datos, ['broteActual'], '');
-            var pcr = getField(datos, ['pcr', 'PCR', 'pcrValue'], '');
-            var vsg = getField(datos, ['vsg', 'VSG', 'vsgValue'], '');
+            var pcr = getField(datos, ['pcr', 'PCR', 'pcrValue', 'pcrLes', 'PCR_LES'], '');
+            var vsg = getField(datos, ['vsg', 'VSG', 'vsgValue', 'vsgLes', 'VSG_LES'], '');
             if (sledai2k) text += '- SLEDAI-2K: ' + sledai2k + '\n';
             if (!sledai2k) {
                 var sledai = getField(datos, ['sledaiResult', 'sledai'], '');
@@ -253,7 +253,7 @@
             var essdai = getField(datos, ['essdaiResult'], '');
             var evaSequedadOral = getField(datos, ['evaSequedadOral'], '');
             var evaSequedadOcular = getField(datos, ['evaSequedadOcular'], '');
-            var pcr = getField(datos, ['pcr', 'PCR', 'pcrValue', 'pcrSjogren'], '');
+            var pcr = getField(datos, ['pcr', 'PCR', 'pcrValue', 'pcrSjogren', 'PCR_Sjogren'], '');
             var vsg = getField(datos, ['vsg', 'VSG', 'vsgValue', 'vsgSjogren'], '');
             if (esspri) text += '- ESSPRI: ' + esspri + '\n';
             if (essdai) text += '- ESSDAI: ' + essdai + '\n';

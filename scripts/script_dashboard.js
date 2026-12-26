@@ -804,7 +804,7 @@ function getKPIStatus(metric, value) {
 
         case 'pcr':
             if (numValue < 5) return { text: 'Normal', class: 'kpi-card--success', threshold: '\u003c5 mg/L normal | 5\u201310 mg/L elevado | \u003e10 mg/L alto' };
-            if (numValue < 10) return { text: 'Elevado', class: 'kpi-card--warning', threshold: '\u003c5 mg/L normal | 5\u201310 mg/L elevado | \u003e10 mg/L alto' };
+            if (numValue <= 10) return { text: 'Elevado', class: 'kpi-card--warning', threshold: '\u003c5 mg/L normal | 5\u201310 mg/L elevado | \u003e10 mg/L alto' };
             return { text: 'Alto', class: 'kpi-card--danger', threshold: '\u003c5 mg/L normal | 5\u201310 mg/L elevado | \u003e10 mg/L alto' };
 
         case 'sledai2k':

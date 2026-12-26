@@ -443,8 +443,9 @@ function buildLegacyExtensionColumns(datos, pathology) {
     } else if (pathology === 'espa' || pathology === 'aps') {
         // ASAS/CASPAR (315-321) tambien aplican a las espondiloartritis; el
         // resto del bloque historico AR (269-314) sigue siendo 'NA'.
-        // La categoría de RAPID3 (314) sí aplica a APs (#1160).
-        arValues = [...Array(45).fill('NA'), pathology === 'aps' ? rapid3Categoria : 'NA', ...asasCaspar];
+        // Las 10 preguntas MDHAQ y la categoría de RAPID3 (304-314) sí aplican a APs (#1160).
+        const rapid3Aps = [...'ABCDEFGHIJ'].map((letra) => mdhaq[`mdhaq${letra}`] || '').concat(rapid3Categoria);
+        arValues = [...Array(35).fill('NA'), ...(pathology === 'aps' ? rapid3Aps : Array(11).fill('NA')), ...asasCaspar];
     } else {
         arValues = Array(53).fill('NA');
     }
@@ -2299,7 +2300,7 @@ function notaSeccionPruebas(datos, ctx) {
     const lineas = [];
     if (ctx.ar || ctx.espa || ctx.aps) {
         const analitica = [];
-        const pcr = notaPositivo(notaGet(datos, ['pcr']));
+        const pcr = notaIndice(notaGet(datos, ['pcr'])); // un 0 informado es dato
         if (pcr) {
             const unidad = notaTexto(notaGet(datos, ['pcrUnit']));
             analitica.push(`PCR ${pcr}${unidad ? ` ${unidad}` : ''}`);

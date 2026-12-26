@@ -210,10 +210,13 @@ for (const p of PATHS) {
 // #1160: índices solo con el número y categorías solo donde el índice aplica.
 {
   const ci = (n) => EX.FINAL_V2_EXPORT_HEADERS.indexOf(n) + 221;
-  const d = { cdaiResult: '0.0 - Remisión (≤2.8)', sdaiResult: 'Incompleto', dapsaCategoria: 'Remisión', rapid3Categoria: 'Actividad Baja (3.1-6)' };
+  const d = { cdaiResult: '0.0 - Remisión (≤2.8)', sdaiResult: 'Incompleto', dapsaCategoria: 'Remisión', rapid3Categoria: 'Actividad Baja (3.1-6)', mdhaqData: { mdhaqA: '2', mdhaqJ: '0' } };
   const de = (p, n) => col(row(p, 'primera', { ...baseId(p), ...d }), ci(n));
   record('6.ar CDAI sin su categoría (0 es dato) e «Incompleto» vacío', de('ar', 'CDAI_Result') === '0.0' && de('ar', 'SDAI_Result') === '', `${de('ar', 'CDAI_Result')} / ${de('ar', 'SDAI_Result')}`);
   record('6.DAPSA_Categoria solo en APs', de('aps', 'DAPSA_Categoria') === 'Remisión' && ['ar', 'espa', 'les', 'sjogren'].every((p) => de(p, 'DAPSA_Categoria') === 'NA'), PATHS.map((p) => de(p, 'DAPSA_Categoria')).join(' '));
+  const mdhaqA = ci('RAPID3_Categoria') - 10;
+  const preguntas = (p) => row(p, 'primera', { ...baseId(p), ...d }).slice(mdhaqA - 1, mdhaqA + 9).join('|');
+  record('6.preguntas MDHAQ en AR y APs, NA en EspA', preguntas('aps') === '2|||||||||0' && preguntas('ar') === preguntas('aps') && preguntas('espa') === Array(10).fill('NA').join('|'), PATHS.map(preguntas).join(' / '));
   record('6.RAPID3_Categoria en AR y APs', de('aps', 'RAPID3_Categoria') === d.rapid3Categoria && de('ar', 'RAPID3_Categoria') === d.rapid3Categoria && de('espa', 'RAPID3_Categoria') === 'NA', PATHS.map((p) => de(p, 'RAPID3_Categoria')).join(' '));
 }
 
