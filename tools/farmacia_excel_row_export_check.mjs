@@ -197,7 +197,10 @@ nonValidationContexts.forEach(function (sample) {
   const nonValidationRow = exp.buildExcelRowObject(sample[1]);
   assert(nonValidationRow.estado_registro === 'completado', sample[0] + ' conserva estado_registro completado');
 });
-assert(exp.buildExcelRowObject(nonValidationContexts[0][1]).resultado_validacion === 'validado', 'Primera Visita conserva su resultado_validacion previo');
+const pvRow = exp.buildExcelRowObject(nonValidationContexts[0][1]);
+assert(pvRow.resultado_validacion === '' && pvRow.tipo_validacion === '', 'Primera Visita no se declara validada: tipo y resultado de validación vacíos (#1160)');
+const prebioRow = exp.buildExcelRowObject(exp.buildContextFromValidacion(null, { resultado: 'validado', prebiologico: { tb: 'Pendiente', serologias: 'VHB: Negativo', vacunas: 'No' } }));
+assert(prebioRow.tb_estado === 'Pendiente' && prebioRow.serologias_estado === 'VHB: Negativo' && prebioRow.vacunas_estado === 'No' && prebioRow.requiere_prebiologico === '', 'estudio prebiológico llega a la fila sin deducir que era obligatorio (#1160)');
 assert(exp.buildExcelRowObject(nonValidationContexts[1][1]).resultado_validacion === '', 'Seguimiento conserva resultado_validacion vacío');
 assert(exp.buildExcelRowObject(nonValidationContexts[2][1]).resultado_validacion === '', 'Dashboard conserva resultado_validacion vacío');
 

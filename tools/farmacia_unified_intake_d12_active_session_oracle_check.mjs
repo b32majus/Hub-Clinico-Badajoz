@@ -136,7 +136,8 @@ async function gotoValidationThroughSupportedSelection() {
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: Buffer.from(validationWorkbookBuffer())
   });
-  await page.waitForTimeout(1200);
+  // Espera al resultado de la carga, no a un tiempo fijo (fallaba con la máquina cargada).
+  await page.waitForFunction(() => /Excel Farmacia cargado/.test((document.getElementById('estadoCargaFarmacia') || {}).textContent || ''), null, { timeout: 30000 }).catch(() => {});
   const loadStatus = (await page.locator('#estadoCargaFarmacia').textContent()) || '';
   assert.match(loadStatus, /Excel Farmacia cargado/, `synthetic workbook must load through the supported importer: ${loadStatus}`);
   await page.locator('#fhCipInput').fill(CIP);

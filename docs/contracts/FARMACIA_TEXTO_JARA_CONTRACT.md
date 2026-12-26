@@ -93,10 +93,10 @@ Bloque dermatológico (solo en modo derma o servicio manual derma): `DATOS CLÍN
 
 Después, en este orden:
 
-1. *(vacía)*, `TRATAMIENTO SOLICITADO` y siete líneas: `Fármaco solicitado`, `Principio activo`, `Dosis solicitada`, `Vía`, `Pauta`, `Inducción`, `Justificación clínica`. Dosis, vía y pauta pueden escribir `Pendiente de completar por Farmacia` (§3.1). La pauta se resuelve con `P.getLegacyPautaLabel` cuando el selector usa un código, o con el texto de `…PautaOtro` cuando vale `OTRO`.
+1. *(vacía)*, `TRATAMIENTO SOLICITADO` y nueve líneas: `Fármaco solicitado`, `Principio activo`, `Dosis solicitada`, `Vía`, `Pauta`, `Inducción`, `Peso`, `Justificación clínica`, `Observaciones del servicio origen`. Dosis, vía y pauta pueden escribir `Pendiente de completar por Farmacia` (§3.1). La pauta se resuelve con `P.getLegacyPautaLabel` cuando el selector usa un código, o con el texto de `…PautaOtro` cuando vale `OTRO`.
 2. *(vacía)*, `TRATAMIENTO VALIDADO POR FARMACIA` y ocho líneas: `Fármaco validado`, `Principio activo`, `Dosis prescrita`, `Vía`, `Pauta`, `Inducción`, `Presentación`, `Observaciones de Farmacia Hospitalaria`. La inducción validada es `Sí` con `si`, `No` con `no` y `—` en cualquier otro caso.
 3. *(vacía)*, `OTROS FÁRMACOS / BIOLÓGICOS` y una línea por fármaco (`otherDrugsLines`), con los campos unidos por ` | `: `N. | Tipo de relación: … | Fármaco: … | Principio activo: … | Dosis: … | Vía: … | Pauta: … | Fecha inicio: … | Fecha fin: … | Motivo/contexto: … | Sospechoso de EA: …`. Los vacíos escriben `—`.
-4. *(vacía)*, `ESTUDIO PREBIOLÓGICO` y diez líneas: `Fecha analítica`, `Analítica <3 meses`, `Hemograma`, `Bioquímica`, `Mantoux/IGRA`, `VHB`, `VHC`, `VIH`, `Vacunación`, `Observaciones prebiológico`. Si existe el `pbStatus…`, se usa su `textContent`; si no, el valor del control y, para los dos checkboxes, `Verificado`/`No verificado`.
+4. *(vacía)*, `ESTUDIO PREBIOLÓGICO` y diez líneas: `Fecha analítica`, `Analítica <3 meses`, `Hemograma`, `Bioquímica`, `Mantoux/IGRA`, `VHB`, `VHC`, `VIH`, `Vacunación`, `Observaciones prebiológico`. Si existe el `pbStatus…`, se usa su `textContent`; si no, el valor del control y, para los dos checkboxes, `Verificado`/`No verificado`. Un Mantoux/IGRA positivo tratado se escribe `Positivo - tratado`, nunca `Negativo`; una vacunación marcada «No» se escribe `No`.
 5. Solo si `#modEfectoAdverso` no está oculto: `EFECTO ADVERSO / RAM` y `¿Existe sospecha de RAM?: <texto de la opción>`.
 6. Solo si `#modNaranjo` no está oculto: `ALGORITMO DE NARANJO`, `Q1`…`Q10` y `Puntuación total`/`Categoría` desde sus `textContent`.
 7. Solo si `#modKarchLasagna` no está oculto: `KARCH-LASAGNA`, `Temporalidad`, `Evento conocido`, `Alternativa`, `Retirada`, `Mejora`, `Readministración`, `Reaparición` y `Categoría`.
@@ -127,6 +127,7 @@ Orden literal:
 | 13 | `Pauta: …` | `treatment.pauta` |
 | 14 | `Código nacional`, `N.º registro`, `Origen catálogo`, `ID fármaco seleccionado` | solo si `getSnapshotMetaForExport()` no es `null` (requiere `selected_drug_id`) |
 | 15 | `Inducción realizada: …` | `#fhPvInduccionRealizada` |
+| 15b | `Estratificación: …` | `#fhPvEstratificacion`; `—` si no se elige |
 | 16 | `Fecha primera visita: …` | `#fhPvFecha` |
 | 17 | `PROM basal: …` | `#fhPvProms` |
 | 18 | bloque PROMs detallado | solo con `PROM basal = Sí` y el bloque expandido visible |

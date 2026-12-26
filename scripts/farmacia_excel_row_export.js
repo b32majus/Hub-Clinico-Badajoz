@@ -225,7 +225,8 @@
       /* E */
       tipo_validacion: cleanValue(context.tipoValidacion || ''),
       resultado_validacion: validationResult.resultado,
-      requiere_prebiologico: cleanValue(prebio ? 'TRUE' : ''),
+      /* Tener resultados no prueba que el estudio fuera obligatorio. */
+      requiere_prebiologico: cleanValue(prebio && prebio.requiere === true ? 'TRUE' : ''),
       tb_estado: cleanValue(prebio ? (prebio.tb || '') : ''),
       serologias_estado: cleanValue(prebio ? (prebio.serologias || '') : ''),
       vacunas_estado: cleanValue(prebio ? (prebio.vacunas || '') : ''),
@@ -426,8 +427,8 @@
       edad: patient && patient.edad,
       sexo: patient && patient.sexo,
       tipoActo: 'primera_visita',
-      tipoValidacion: 'inicial',
-      resultadoValidacion: 'validado',
+      /* La primera visita no valida: solo un acto de Validación escribe
+         tipo y resultado de validación (#1160). */
       visitaId: opts.visitaId || '',
       lineaActual: opts.lineaActual || null,
       fechaActo: opts.fechaActo || '',

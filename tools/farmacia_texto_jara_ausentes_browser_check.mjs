@@ -107,6 +107,69 @@ try {
         assert.ok(txt.includes('EVA Prurito: sin registrar'), 'EVA Prurito sin tocar');
     });
 
+    await test('Primera visita: la estratificación sale en el texto; sin elegir, «—» (#1160)', async () => {
+        await page.goto(base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
+        const texto = async () => { await page.click('#fhPvExportTxt'); return page.evaluate(() => navigator.clipboard.readText()); };
+        assert.match(await texto(), /^Estratificación: —$/m);
+        await page.selectOption('#fhPvEstratificacion', 'Nivel 2');
+        assert.match(await texto(), /^Estratificación: Nivel 2$/m);
+    });
+
+    await test('Validación: peso, observaciones y estudio prebiológico en texto y fila (#1160)', async () => {
+        await page.goto(base + 'farmacia_validacion.html', { waitUntil: 'load' });
+        await page.selectOption('#fhOrigenEntrada', 'manual_farmacia');
+        await page.selectOption('#fhServicioManual', 'derma');
+        await page.selectOption('#fhPatologiaManual', 'Psoriasis');
+        await page.fill('#fhManualCip', 'CIP-SINTETICO-1160');
+        await page.selectOption('#fhValEstado', 'pending');
+        const leer = () => page.evaluate(() => ({
+            txt: window.FarmaciaValidacion.buildValidationLines().join('\n'),
+            pre: window.FarmaciaValidacion.buildValidationExcelExportData().prebiologico,
+            obs: window.FarmaciaValidacion.buildExcelGeneralObservations({}, '')
+        }));
+        const vacio = await leer();
+        assert.equal(vacio.pre, null, 'sin estudio, la fila queda vacía');
+        assert.match(vacio.txt, /^Peso: —$/m);
+        await page.fill('#fhManualPeso', '72 kg');
+        await page.fill('#fhManualObservaciones', 'Nota de origen sintética');
+        await page.evaluate(() => {
+            const marcar = (name, value) => { const r = document.querySelector(`input[name="${name}"][value="${value}"]`); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); };
+            marcar('fhAnaliticaMantoux_rb', 'Positivo - tratado');
+            marcar('fhAnaliticaSerologiasVhb_rb', 'Negativo');
+            marcar('fhAnaliticaSerologiasVhc_rb', 'Pendiente');
+            marcar('fhAnaliticaVacunacion_rb', 'no');
+        });
+        const lleno = await leer();
+        for (const linea of ['Peso: 72 kg', 'Observaciones del servicio origen: Nota de origen sintética', 'Mantoux/IGRA: Positivo - tratado', 'Vacunación: No']) {
+            assert.ok(lleno.txt.split('\n').includes(linea), 'falta «' + linea + '»');
+        }
+        assert.deepEqual(lleno.pre, { tb: 'Positivo - tratado', serologias: 'VHB: Negativo; VHC: Pendiente', vacunas: 'No' });
+        assert.ok(lleno.obs.includes('Peso: 72 kg'));
+        await page.click('#fhValExcelExportBtn');
+        await page.waitForFunction(async () => (await navigator.clipboard.readText()).startsWith('CIP-SINTETICO-1160'));
+        const celdas = await page.evaluate(async () => { const v = (await navigator.clipboard.readText()).split('\t'); const c = window.FarmaciaExcelRowExport.WO8_COLUMNS; return [c.length === v.length, v[c.indexOf('tb_estado')], v[c.indexOf('serologias_estado')], v[c.indexOf('vacunas_estado')], v[c.indexOf('requiere_prebiologico')]]; });
+        assert.deepEqual(celdas, [true, 'Positivo - tratado', 'VHB: Negativo; VHC: Pendiente', 'No', '']);
+    });
+
+    await test('Validación: otro CIP no hereda el estudio del paciente cargado (#1160)', async () => {
+        await page.goto(base + 'farmacia_validacion.html', { waitUntil: 'load' });
+        await page.evaluate(() => {
+            const con = window.FarmaciaDemo.pacientes || window.FarmaciaDemo.patients || [];
+            const p = (Array.isArray(con) ? con : Object.values(con)).find((x) => x.analiticaEstruct && x.analiticaEstruct.mantoux === 'Negativo');
+            sessionStorage.setItem('promueve.fh.currentPatientPointer.v1', JSON.stringify({ cip: p.cip, patologia: p.patologia }));
+        });
+        await page.reload({ waitUntil: 'load' });
+        const pre = () => page.evaluate(() => window.FarmaciaValidacion.buildValidationExcelExportData().prebiologico);
+        await page.waitForFunction(() => { const d = window.FarmaciaValidacion.buildValidationExcelExportData(); return d.prebiologico && d.prebiologico.tb === 'Negativo'; }, null, { timeout: 10000 });
+        await page.selectOption('#fhOrigenEntrada', 'manual_farmacia');
+        await page.selectOption('#fhServicioManual', 'derma');
+        await page.selectOption('#fhPatologiaManual', 'Psoriasis');
+        await page.fill('#fhManualCip', 'CIP-SINTETICO-OTRO');
+        await page.locator('#fhManualCip').dispatchEvent('change');
+        assert.deepEqual(await pre(), null, 'el estudio del paciente cargado no viaja con otro CIP: ' + JSON.stringify(await pre()));
+        assert.ok(!(await page.evaluate(() => window.FarmaciaValidacion.buildValidationLines().join('\n'))).includes('Mantoux/IGRA: Negativo'));
+    });
+
     await test('Seguimiento: valores visibles, no internos; EVA sin recoger', async () => {
         await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
         await page.setInputFiles('#inputExcelFarmacia', xlsxPath);
