@@ -934,6 +934,7 @@
             lines.push('ID fármaco seleccionado: ' + (meta.selected_drug_id || '—'));
         }
         lines.push('Inducción realizada: ' + (fv('fhPvInduccionRealizada') || '—'));
+        lines.push('Estratificación: ' + (fv('fhPvEstratificacion') || '—'));
         lines.push('Fecha primera visita: ' + (fv('fhPvFecha') || '—'));
         lines.push('PROM basal: ' + (fv('fhPvProms') || '—'));
         if (getPromsBasal() === 'Sí' && isPromsExpandedVisible()) {

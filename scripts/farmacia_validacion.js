@@ -419,6 +419,7 @@
             existing,
             sourceId ? visibleElementValue(sourceId) : "",
             requestedJustification ? "Justificación clínica solicitada: " + requestedJustification : "",
+            requestedWeightForExport() ? "Peso: " + requestedWeightForExport() : "",
             dermaSummary || "",
             otrasObservacionesActo ? "Otras observaciones del acto de validación: " + otrasObservacionesActo : ""
         ];
@@ -891,7 +892,8 @@
             return { text: 'No informado', estado: 'no_informado' };
         }
         if (key === 'mantoux' || key === 'vhb' || key === 'vhc' || key === 'vih') {
-            if (upper.indexOf('NEGATIVO') !== -1 || upper === 'NEGATIVE' || upper === 'POSITIVE_TREATED') return { text: 'Negativo', estado: 'ok' };
+            if (key === 'mantoux' && (upper === 'POSITIVE_TREATED' || /^POSITIV[OA]\s*[-_·]?\s*TRATAD[OA]$/.test(upper))) return { text: 'Positivo - tratado', estado: 'positivo_tratado' };
+            if (upper.indexOf('NEGATIVO') !== -1 || upper === 'NEGATIVE') return { text: 'Negativo', estado: 'ok' };
             if (/^(POSITIVO|POSITIVA|ALTERADO|ALTERADA|REACTIVO|REACTIVA)$/.test(upper) || upper.indexOf('POSITIV') !== -1) return { text: 'Positivo/alterado', estado: 'alerta' };
             if (upper.indexOf('PENDIENTE') !== -1 || upper === 'PENDING') return { text: 'Pendiente', estado: 'pendiente' };
             if (/^(NO PRECISA|NO_PRECISA|NO APLICA|N\/A|NA)$/.test(upper)) return { text: 'No precisa', estado: 'no_precisa' };
@@ -900,7 +902,7 @@
         if (key === 'vacunacion') {
             if (/^(SI|SÍ|YES|OK|COMPLETO|COMPLETADA|COMPLETADO)$/.test(upper)) return { text: 'OK', estado: 'ok' };
             if (/^(NO PRECISA|NO_PRECISA|NO APLICA|N\/A|NA)$/.test(upper)) return { text: 'No precisa', estado: 'no_precisa' };
-            if (/^NO$/.test(upper)) return { text: 'No informado', estado: 'no_informado' };
+            if (/^NO$/.test(upper)) return { text: 'No', estado: 'no' };
             if (upper.indexOf('PENDIENTE') !== -1 || upper === 'PENDING') return { text: 'Pendiente', estado: 'pendiente' };
             return { text: 'No informado', estado: 'no_informado' };
         }
@@ -1138,6 +1140,36 @@
             induccion: visibleElementValue(ids.induccion) === "si" ? "Sí" : (visibleElementValue(ids.induccion) === "no" ? "No" : "—"),
             justificacion: valueOrDash(requestedJustificationForExport())
         };
+    }
+
+    /* Peso y observaciones de la solicitud: solo lo escrito en el formulario
+       de origen visible (#1160). */
+    function requestedWeightForExport() {
+        var mode = isManualOrigin() ? "" : (modoActual || resolveModoFromOrigen(currentOrigenEntradaValue()));
+        // Reuma no tiene campo de peso: nunca se lee el del formulario oculto de Dermatología.
+        if (mode === "reuma") return explicitExportValue(currentPatient && currentPatient.solicitud && currentPatient.solicitud.requested_weight_text);
+        return visibleElementValue(requestedFieldIds().peso);
+    }
+
+    function requestedObservationsForExport() {
+        var mode = isManualOrigin() ? "" : (modoActual || resolveModoFromOrigen(currentOrigenEntradaValue()));
+        if (mode === "reuma") return explicitExportValue(currentPatient && currentPatient.observaciones);
+        return visibleElementValue(requestedFieldIds().observaciones);
+    }
+
+    /* Estudio prebiológico para la fila Excel: los mismos estados que se ven
+       en pantalla y van al texto. «Pendiente» es un dato; sin informar, vacío. */
+    function prebiologicoForExport() {
+        function estado(id) {
+            var el = byId(id);
+            var text = el ? String(el.textContent || "").trim() : "";
+            return /^(|-|—|No informado)$/.test(text) ? "" : text;
+        }
+        var serologias = [["VHB", "pbStatusVhb"], ["VHC", "pbStatusVhc"], ["VIH", "pbStatusVih"]]
+            .map(function (item) { var value = estado(item[1]); return value ? item[0] + ": " + value : ""; })
+            .filter(Boolean).join("; ");
+        var datos = { tb: estado("pbStatusMantoux") || estado("pbStatusIgra"), serologias: serologias, vacunas: estado("pbStatusVacunacion") };
+        return datos.tb || datos.serologias || datos.vacunas ? datos : null;
     }
 
     function requestedJustificationForExport() {
@@ -1504,6 +1536,7 @@
             obsValidacion: visibleElementValue("fhValidadoJustificacion"),
             otrasObservacionesActo: visibleElementValue("fhValObservaciones"),
             dermaClinicalSummary: buildDermaClinicalSummary().summary,
+            prebiologico: prebiologicoForExport(),
             slot: slot,
             lineaActual: treatmentLineForExport(values, slot, cip),
             /* Issue #366: exact request identity ("" when absent). */
@@ -2579,7 +2612,9 @@
         lines.push("Vía: " + solicitado.via);
         lines.push("Pauta: " + solicitado.pauta);
         lines.push("Inducción: " + solicitado.induccion);
+        lines.push("Peso: " + valueOrDash(requestedWeightForExport()));
         lines.push("Justificación clínica: " + solicitado.justificacion);
+        lines.push("Observaciones del servicio origen: " + valueOrDash(requestedObservationsForExport()));
 
         lines.push("");
         lines.push("TRATAMIENTO VALIDADO POR FARMACIA");
@@ -2978,6 +3013,7 @@
                     profesional: exportData.profesional,
                     motivo: exportData.motivo,
                     obsValidacion: exportData.obsValidacion,
+                    prebiologico: exportData.prebiologico,
                     solicitudId: exportData.solicitudId,
                     demoFlag: true
                 };
