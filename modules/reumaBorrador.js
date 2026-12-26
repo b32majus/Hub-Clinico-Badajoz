@@ -21,8 +21,6 @@
     var CLAVE_PRIMERA = 'HubClinico_BorradorPrimeraVisita';
     var CLAVE_SEGUIMIENTO = 'HubClinico_BorradorSeguimiento';
     var RETARDO = 300;
-    // El grupo más específico primero: las tarjetas de FR/anti-CCP/ANA de Primera
-    // visita llevan también la clase hla-btn; el grupo real es el específico.
     var GRUPOS_BIOMARCADOR = ['fr-btn', 'apcc-btn', 'ana-btn', 'hla-btn'];
     // Cada contenedor *Extras con su botón «+» (tipo de línea de tratamiento).
     var TIPO_LINEA = {

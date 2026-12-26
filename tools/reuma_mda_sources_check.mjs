@@ -803,13 +803,13 @@ for (const page of PAGES) {
   setValue(doc, 'evaDolor', '1');
   setValue(doc, 'evaGlobal', '1');
   const before = { text: statusText(doc, 3), estado: estadoAttr(doc, 3) };
-  // Re-freeze #516 correction, incomplete-contract boundary: while ANY source
-  // is absent the index is not evaluable and the frozen incomplete contract
-  // keeps every value field '' — the present PASI is neither fabricated nor
-  // shown as '—' (it surfaces in fuentesPendientes via the psoriasis row).
+  // #1160: aunque falte el HAQ, 5 criterios cumplidos ya dan un veredicto
+  // definitivo; los valores que constan lo acompañan (#942). Con el veredicto
+  // pendiente siguen vacíos (C1).
   setValue(doc, 'pasiValue', '1.1');
-  record('C4 seguimiento índice incompleto con PASI 1.1 -> estado pendiente, valor contrato=\'\' (nunca \'—\')',
-    estadoAttr(doc, 3) === 'pendiente' && doc.getElementById('mdaPsoriasis').textContent === '',
+  record('C4 seguimiento veredicto definitivo sin HAQ, PASI 1.1 -> estado pendiente con su valor (nunca \'—\')',
+    estadoAttr(doc, 3) === 'pendiente' && doc.getElementById('mdaPsoriasis').textContent === 'PASI: 1.1' &&
+      doc.getElementById('mdaHAQ').textContent === '',
     `e3='${estadoAttr(doc, 3)}', v3='${doc.getElementById('mdaPsoriasis').textContent}'`);
   // With HAQ captured the index becomes evaluable: the pendiente psoriasis row
   // (PASI 1.1 > 1, BSA absent) must keep the real captured value visible.

@@ -96,16 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const imcInput = document.getElementById('imc');
 
     if (pesoInput && tallaInput && imcInput) {
-        const calcularIMC = () => {
-            const peso = parseFloat(pesoInput.value);
-            const talla = parseFloat(tallaInput.value);
-            if (peso > 0 && talla > 0) {
-                const imc = HubTools.utils.calcularIMC(peso, talla);
-                imcInput.value = imc !== null ? imc.toFixed(1) : '';
-            } else {
-                imcInput.value = '';
-            }
-        };
+        const calcularIMC = () => HubTools.utils.calcularIMC();
         pesoInput.addEventListener('input', calcularIMC);
         tallaInput.addEventListener('input', calcularIMC);
     }

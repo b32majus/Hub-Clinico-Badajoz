@@ -235,7 +235,9 @@ function filasClinicas(sheet, matrix, headers, centro) {
     const fila = [];
     for (let c = 0; c < TOTAL_COLS; c++) {
       if (c < BASE_COLS) {
-        fila.push(cellText(r[c]) === '' ? null : cellText(r[c]));
+        // #1160: la PCR del demo está en mg/L; sin unidad el panel no la clasifica.
+        const v = headers[c] === 'PCR_Unidad' && col(r, 'PCR') !== '' ? 'mg/L' : cellText(r[c]);
+        fila.push(v === '' ? null : v);
       } else {
         const v = nuevas.get(headers[c]);
         fila.push(v === undefined || v === '' ? null : v);

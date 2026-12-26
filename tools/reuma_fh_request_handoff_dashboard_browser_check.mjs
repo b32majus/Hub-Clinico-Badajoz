@@ -173,6 +173,8 @@ const workbookPath = path.join(tempDir, 'reuma_fh_dashboard_synthetic.xlsx');
         Diagnostico_Principal: 'espa',
         Diagnostico_Secundario: SYN_DIAG_SEC,
         PCR: '8',
+        PCR_Unidad: 'mg/dL',
+        Inicio_Sintomas: '2020-01-15',
         EVA_Global: '6',
         comorbilidades: 'hta',
         Tratamiento_Actual: SYN_TREATMENT
@@ -180,11 +182,12 @@ const workbookPath = path.join(tempDir, 'reuma_fh_dashboard_synthetic.xlsx');
     const rowD1 = {
         ...commonRow,
         ID_Paciente: 'SYN-DASH-D1',
+        HLA_B27: 'POSITIVO',
         Estado_Prebiologico_Analitica: 'OK',
         Estado_Prebiologico_Medicina_Preventiva: 'SOLICITADA_PENDIENTE'
     };
     const rowD2 = { ...commonRow, ID_Paciente: 'SYN-DASH-D2', Estado_Prebiologico_Analitica: 'OK' };
-    const rowD3 = { ...commonRow, ID_Paciente: 'SYN-DASH-D3' };
+    const rowD3 = { ...commonRow, ID_Paciente: 'SYN-DASH-D3', PCR_Unidad: '', Inicio_Sintomas: '' };
     const rowD4 = { ...commonRow, ID_Paciente: 'SYN-DASH-D4', FR: 2 };
     // D5 uses the supported Biologico TEXT fallback, not a JSON array cell.
     // Two physical rows carry the same plan and explicit chart measurements.
@@ -519,7 +522,7 @@ async function assertCommonPreservation(label, artifact, patientId) {
         artifact.includes('DIAGNÓSTICO') && artifact.includes('espa') && artifact.includes(SYN_DIAG_SEC),
         artifact.slice(0, 600));
     record(`${label}: actividad preservada (PCR + EVA Global)`,
-        artifact.includes('- PCR: 8 mg/L') && artifact.includes('- EVA Global: 6'),
+        artifact.includes(patientId === 'SYN-DASH-D3' ? '- PCR: 8 (unidad no consta)' : '- PCR: 8 mg/dL') && artifact.includes('- EVA Global: 6'),
         artifact.slice(0, 1200));
     record(`${label}: comorbilidad explícita preservada (HTA)`,
         artifact.includes('COMORBILIDADES ACTIVAS') && artifact.includes('- HTA'),
@@ -573,7 +576,7 @@ async function runJourney(browser, label, patientId, expectLines) {
             });
             record(`${label}: pantalla principal completa visible`, dashboard.dashboardVisible && dashboard.regionsVisible, JSON.stringify(dashboard));
             record(`${label}: FR numérico explícito 2 como texto neutral/unknown, sin veredicto clínico`,
-                dashboard.biomarker === '2' && dashboard.biomarkerClass.split(/\s+/).includes('unknown') &&
+                dashboard.biomarker === '2 (desde 01/02/2026)' && dashboard.biomarkerClass.split(/\s+/).includes('unknown') &&
                 !dashboard.biomarkerClass.split(/\s+/).some((name) => ['positive', 'negative'].includes(name)),
                 JSON.stringify(dashboard));
             record(`${label}: región de gráficas y acciones siguientes disponibles`, dashboard.chartRegionVisible && dashboard.nextActionsPresent, JSON.stringify(dashboard));
@@ -607,6 +610,17 @@ async function runJourney(browser, label, patientId, expectLines) {
                 absentBiomarker.text === 'No analizado' && absentBiomarker.className.split(/\s+/).includes('unknown'),
                 JSON.stringify(absentBiomarker));
         }
+
+        // #1160: PCR con su unidad (sin ella no se clasifica), años desde el inicio
+        // de síntomas y biomarcador con la fecha desde la que consta.
+        const ficha = await page.evaluate(() => Object.fromEntries(
+            ['kpiPCRValue', 'kpiPCRLabel', 'kpiPCRStatus', 'patientDiseaseYears', 'biomarkerHlaB27'].map((id) => [id, document.getElementById(id).textContent.trim()])));
+        const sinUnidad = patientId === 'SYN-DASH-D3';
+        record(`${label}: PCR ${sinUnidad ? 'sin unidad: valor tal cual y sin clasificar' : '8 mg/dL = 80 mg/L, alta'}`,
+            [ficha.kpiPCRValue, ficha.kpiPCRLabel, ficha.kpiPCRStatus].join('|') === (sinUnidad ? '8|PCR|Unidad no consta' : '80.0|PCR (mg/L)|Alto'), JSON.stringify(ficha));
+        record(`${label}: años de enfermedad desde el inicio de síntomas; sin fecha, No consta`,
+            sinUnidad ? ficha.patientDiseaseYears === 'No consta' : /^([6-9]|\d\d) años$/.test(ficha.patientDiseaseYears), JSON.stringify(ficha));
+        if (patientId === 'SYN-DASH-D1') record(`${label}: HLA-B27 con la fecha desde la que consta`, ficha.biomarkerHlaB27 === 'Positivo (desde 01/02/2026)', JSON.stringify(ficha));
 
         const { artifact, via } = await pressSolicitudFHAndReadArtifact(page);
         record(`${label}: el botón real Solicitud FH produce artefacto (vía ${via})`, artifact.length > 50, `longitud=${artifact.length} vía=${via}`);
@@ -731,8 +745,8 @@ async function runBaselinePlanJourney(browser) {
         record(`${label}: diagnóstico explícito espa se muestra como Espondiloartritis Axial en ficha y cabecera`,
             [clinicalContent.diagnosis, clinicalContent.headerDiagnosis].every((value) =>
                 value.visible && value.text === 'Espondiloartritis Axial'), JSON.stringify(clinicalContent));
-        record(`${label}: PCR explícita 8 se muestra como 8.0 en el Dashboard`,
-            clinicalContent.pcr.visible && clinicalContent.pcr.text === '8.0', JSON.stringify(clinicalContent.pcr));
+        record(`${label}: PCR 8 mg/dL se muestra como 80.0 mg/L en el Dashboard`,
+            clinicalContent.pcr.visible && clinicalContent.pcr.text === '80.0', JSON.stringify(clinicalContent.pcr));
         record(`${label}: HLA-B27, FR y aPCC ausentes muestran No analizado, sin resultado fabricado`,
             clinicalContent.biomarkers.every((value) => value.visible && value.text === 'No analizado'),
             JSON.stringify(clinicalContent.biomarkers));
@@ -768,7 +782,7 @@ async function runBaselinePlanJourney(browser) {
         const pcr = await readChart();
         record(`${label}: selector real cambia a PCR sin perder fechas ni puntos`,
             pcr.boundToCanvas && pcr.datasets[0].label === 'PCR (mg/L)' &&
-            JSON.stringify(pcr.datasets[0].data) === '[8,8]' && JSON.stringify(pcr.labels) === JSON.stringify(initial.labels),
+            JSON.stringify(pcr.datasets[0].data) === '[80,80]' && JSON.stringify(pcr.labels) === JSON.stringify(initial.labels),
             JSON.stringify(pcr));
         await page.selectOption('#selectActivityIndex', 'basdai');
         await page.check('#compareActivityCheckbox');
@@ -777,7 +791,7 @@ async function runBaselinePlanJourney(browser) {
         record(`${label}: comparación real BASDAI/PCR operable, sin marcador de inicio`,
             compared.boundToCanvas && compared.datasets.length === 2 &&
             JSON.stringify(compared.datasets[0].data) === '[3.5,3]' &&
-            compared.datasets[1].label === 'PCR (mg/L)' && JSON.stringify(compared.datasets[1].data) === '[8,8]' &&
+            compared.datasets[1].label === 'PCR (mg/L)' && JSON.stringify(compared.datasets[1].data) === '[80,80]' &&
             !compared.annotations.some((key) => key.includes('biologic_start')), JSON.stringify(compared));
         await page.uncheck('#compareActivityCheckbox');
         const restored = await readChart();

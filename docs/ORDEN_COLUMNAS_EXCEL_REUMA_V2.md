@@ -290,7 +290,7 @@ Una pareja por hueco (1-3) y grupo: `..._Pauta_N` lleva el codigo del catalogo c
 - APs (primera visita y seguimiento): numero entero `0-7` de criterios MDA cumplidos, el mismo recuento «x / 7» de la pantalla, solo cuando el veredicto es definitivo (alcanzado o no alcanzado). Vacio si el MDA esta pendiente o no se calculo; nunca se inventa un recuento.
 - Otras patologias: `NA`.
 - No se exporta el estado de cada criterio: se reconstruye con los 7 valores de las columnas 186-192 y los umbrales del MDA.
-- Columna 193 `MDA_Cumple` (#942): `SI` alcanzado, `NO` no alcanzado, vacio si pendiente, sin calcular o la patologia no es APs (antes salia `NO` en esos casos). La primera visita de APs exporta tambien 186-193 (dato basal).
+- Columna 193 `MDA_Cumple` (#942): `SI` alcanzado, `NO` no alcanzado, vacio si pendiente, sin calcular o la patologia no es APs (antes salia `NO` en esos casos). La primera visita de APs exporta tambien 186-193 (dato basal). 186-192 llevan los valores que consten cuando el veredicto es definitivo, aunque falte alguna fuente; vacias si esta pendiente o no es APs (#1160).
 
 ### 3.7 Captura de formularios (#1062 tramo 2c)
 
@@ -347,7 +347,9 @@ Una pareja por hueco (1-3) y grupo: `..._Pauta_N` lleva el codigo del catalogo c
 - 547-554 (ayudas HAQ por categoria 1-8): `SI` o vacio.
 - 555-566: psoriasis topica y fototerapia, 3 huecos farmaco + dosis, como `Psoriasis_Sistemico_*`.
 - 576-577 (`Comorbilidad_Hidradenitis`, `Comorbilidad_Esteatosis`): misma regla que las demas comorbilidades (115-122): `SI` marcada; `NO` si el bloque se respondio (otra marcada o «Ninguna»); vacio si no se respondio.
-- `DAPSA_Categoria`: vacio si la pantalla dice «Incompleto».
+- `DAPSA_Categoria`: vacio si la pantalla dice «Incompleto»; `NA` si la patologia no es APs (#1160).
+- `PCR_Unidad`: `mg/L` o `mg/dL`. Quien lea `PCR` debe leer tambien esta columna; vacia = la PCR no se clasifica ni se promedia (#1160).
+- `CDAI_Result` y `SDAI_Result`: solo el numero desde #1160; las filas anteriores llevan «16.0 - Actividad Moderada (10-22)» y el lector las admite.
 - 578-579 («Sin cambios» de Seguimiento): `SI` o vacio.
 - Columna 366 (SLEDAI antiguo): sale siempre vacia (decision de Sil, 04-12-2026); el SLEDAI real va en `SLEDAI_2K`.
 

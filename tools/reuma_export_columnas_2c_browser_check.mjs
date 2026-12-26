@@ -174,7 +174,7 @@ try {
             await elegirPatologia(p);
             const r = await filaNuevas('primera', p);
             assert.equal(r.longitud, TOTAL, p + ' longitud');
-            soloVacias(r.celdas, p === 'espa' || p === 'aps' ? {} : NA_ASAS_CASPAR);
+            soloVacias(r.celdas, { ...(p === 'espa' || p === 'aps' ? {} : NA_ASAS_CASPAR), ...(p === 'aps' ? {} : { DAPSA_Categoria: 'NA' }) });
         }
     });
 
@@ -201,6 +201,7 @@ try {
             Flexion_Cervical: '2.5', Apofisalgia: 'SI', Hallazgos_Piel_Ojos: 'uveitis sintetica previa',
             Otras_Exploraciones: 'exploracion sintetica', Dolor_Periferico_Descripcion: 'dolor sintetico en tobillo',
             PCR_Unidad: 'mg/dL', Estado_Prebiologico_Analitica: 'OK', Estado_Prebiologico_Medicina_Preventiva: 'SOLICITADA_PENDIENTE',
+            DAPSA_Categoria: 'NA', // #1160: el DAPSA no aplica fuera de APs
             // bloque respondido: la no marcada sale NO, como el resto de comorbilidades
             Comorbilidad_Hidradenitis: 'SI', Comorbilidad_Esteatosis: 'NO'
         });

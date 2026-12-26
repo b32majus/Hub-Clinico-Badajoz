@@ -385,11 +385,13 @@ try {
         const r = await nota('seguimiento', 'aps', 'a', {
             dapsaResult: '15.9', dapsaCategoria: 'Actividad Moderada', pasiScore: '24', bsaPercentage: '33.3', leiScore: '2', leiEpicondiloLatIzq: 'SI',
             mdaVeredicto: 'alcanzado', mdaCriteriosCumplidos: '6', casparPuntuacion: '8', casparResultado: 'Cumple criterios CASPAR', haqTotal: '0.5',
-            nad: ['rodilla-derecha'], nat: [], dapsaNAD68: '1', dapsaNAT66: '0'
+            nad: ['rodilla-derecha'], nat: [], dapsaNAD68: '1', dapsaNAT66: '0',
+            psoriasisDescripcion: 'placas en codos', psoriasisTopicosEntries: [{ farmaco: 'Calcipotriol', dosis: '1/dia' }], psoriasisFototerapiasEntries: [{ farmaco: 'UVB', dosis: '3/semana' }]
         });
         reglas(r.texto, 'seguimiento', 'aps', 'aps');
         const lineas = r.texto.split('\n');
-        for (const frag of ['DAPSA 15,9 (moderada)', 'PASI 24', 'BSA 33,3 %', 'LEI 2', 'CASPAR 8 (cumple criterios)', 'HAQ 0,5']) assert.ok(r.texto.includes(frag), `falta «${frag}»`);
+        for (const frag of ['DAPSA 15,9 (moderada)', 'PASI 24', 'BSA 33,3 %', 'LEI 2', 'CASPAR 8 (cumple criterios)', 'HAQ 0,5',
+            'Descripción de la psoriasis: placas en codos.', 'tópico: Calcipotriol 1/dia', 'fototerapia: UVB 3/semana']) assert.ok(r.texto.includes(frag), `falta «${frag}»`);
         assert.ok(lineas.some((l) => /^MDA: alcanzado \(6\/7 criterios\)\.?$/.test(l)), 'línea MDA propia');
         assert.ok(lineas.includes('Dolorosas (NAD68): 1 — rodilla dcha.'), 'NAD68 con lista');
     });
@@ -433,7 +435,7 @@ try {
     });
 
     await test('sin errores de consola', async () => {
-        assert.deepEqual(consoleErrors.filter((e) => !/toFixed/.test(e)), []);
+        assert.deepEqual(consoleErrors, []);
     });
 } finally {
     await browser.close();

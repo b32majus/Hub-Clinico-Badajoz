@@ -309,8 +309,8 @@ async function runEspaSuite(label, pagePath, collectFnName) {
       ['C03', '1', 'mg/L', '1.63', 'Baja Actividad'],
       ['C04', '0', 'mg/L', '1.63', 'Baja Actividad'],
       ['C05', '0.1', 'mg/dL', '1.63', 'Baja Actividad'],
-      ['C01', '30', 'mg/L', '2.98', 'Actividad Moderada'],
-      ['C02', '3', 'mg/dL', '2.98', 'Actividad Moderada'],
+      ['C01', '30', 'mg/L', '2.98', 'Actividad Alta'],
+      ['C02', '3', 'mg/dL', '2.98', 'Actividad Alta'],
       ['C08', '', 'mg/L', '', 'N/A'],
       ['C10', '30', '', '', 'N/A']
     ]) {

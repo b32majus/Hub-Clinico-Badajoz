@@ -19,6 +19,7 @@ const FIELD_ALIASES = {
     talla: ['Talla', 'talla'],
     imc: ['IMC', 'imc'],
     pcr: ['PCR', 'pcr', 'pcrResult'],
+    pcrUnidad: ['PCR_Unidad', 'pcrUnidad', 'pcrUnit'],
     vsg: ['VSG', 'vsg', 'vsgResult'],
     evaGlobal: ['EVA_Global', 'evaGlobal'],
     evaDolor: ['EVA_Dolor', 'evaDolor'],
@@ -76,6 +77,53 @@ function normalizePathology(value) {
     return normalized;
 }
 
+function numeroEstricto(value) {
+    if (value === undefined || value === null || String(value).trim() === '') return null;
+    const parsed = Number(typeof value === 'string' ? value.trim().replace(',', '.') : value);
+    return Number.isFinite(parsed) ? parsed : null;
+}
+
+// #1160: PCR de un registro en mg/L. La unidad nunca se deduce por la magnitud:
+// sin unidad (o desconocida) devuelve null y quien la muestra lo dice.
+function pcrEnMgL(record) {
+    const valor = numeroEstricto(getCanonicalField(record, 'pcr', ''));
+    if (valor === null || valor < 0) return null;
+    const unidad = String(getCanonicalField(record, 'pcrUnidad', '')).trim().toLowerCase();
+    if (unidad === 'mg/l') return valor;
+    if (unidad === 'mg/dl') return Number((valor * 10).toFixed(4));
+    return null;
+}
+
+// #1160: CDAI y SDAI se exportaban como «16.0 - Actividad Moderada (10-22)».
+// De ese formato exacto se toma el número; lo demás se devuelve tal cual.
+function indiceSinCategoria(value) {
+    const match = typeof value === 'string' ? /^\s*(\d+(?:[.,]\d+)?)\s+-\s+\D/.exec(value) : null;
+    return match ? match[1].replace(',', '.') : value;
+}
+
+// #1160: último valor registrado de un biomarcador en las visitas (cualquier
+// orden) y la fecha desde la que consta: la visita más antigua de la racha con
+// ese mismo valor. ND/NA/no analizado no es un resultado. Sin dato → null.
+function ultimoBiomarcador(visits, fieldName) {
+    const sinDato = ['', 'nd', 'na', 'n/a', '---', 'no-analizado', 'no analizado'];
+    const lista = (Array.isArray(visits) ? visits : []).filter(Boolean).map((visit) => ({
+        fecha: getCanonicalField(visit, 'fechaVisita', ''),
+        valor: String(getCanonicalField(visit, fieldName, '')).trim()
+    })).filter((item) => !sinDato.includes(item.valor.toLowerCase()));
+    if (typeof parseVisitDate === 'function' && typeof compareVisitDates === 'function') {
+        lista.sort((a, b) => compareVisitDates(parseVisitDate(a.fecha), parseVisitDate(b.fecha), 'desc'));
+    }
+    if (!lista.length) return null;
+    // Una visita con fecha ilegible no aporta «desde cuándo».
+    const legible = (fecha) => typeof parseVisitDate !== 'function' || !Number.isNaN(parseVisitDate(fecha).getTime());
+    let desde = '';
+    for (const item of lista) {
+        if (item.valor.toLowerCase() !== lista[0].valor.toLowerCase()) break;
+        if (item.fecha && legible(item.fecha)) desde = item.fecha;
+    }
+    return { valor: lista[0].valor, desde };
+}
+
 function getPatientCIP(record) {
     if (!record) return '';
     return (
@@ -111,6 +159,7 @@ function normalizeRecord(record, extra) {
         talla: getCanonicalField(record, 'talla', ''),
         imc: getCanonicalField(record, 'imc', ''),
         pcr: getCanonicalField(record, 'pcr', ''),
+        pcrUnidad: getCanonicalField(record, 'pcrUnidad', ''),
         vsg: getCanonicalField(record, 'vsg', ''),
         evaGlobal: getCanonicalField(record, 'evaGlobal', ''),
         evaDolor: getCanonicalField(record, 'evaDolor', ''),
@@ -120,8 +169,8 @@ function normalizeRecord(record, extra) {
         haqResult: getCanonicalField(record, 'haqResult', ''),
         das28CrpResult: getCanonicalField(record, 'das28CrpResult', ''),
         das28EsrResult: getCanonicalField(record, 'das28EsrResult', ''),
-        cdaiResult: getCanonicalField(record, 'cdaiResult', ''),
-        sdaiResult: getCanonicalField(record, 'sdaiResult', ''),
+        cdaiResult: indiceSinCategoria(getCanonicalField(record, 'cdaiResult', '')),
+        sdaiResult: indiceSinCategoria(getCanonicalField(record, 'sdaiResult', '')),
         rapid3Result: getCanonicalField(record, 'rapid3Result', ''),
         motivoCambio: getCanonicalField(record, 'motivoCambio', ''),
         comentariosAdicionales: getCanonicalField(record, 'comentariosAdicionales', ''),
@@ -154,4 +203,7 @@ if (typeof HubTools !== 'undefined') {
     HubTools.normalizer.normalizePathology = normalizePathology;
     HubTools.normalizer.normalizeRecord = normalizeRecord;
     HubTools.normalizer.getPatientCIP = getPatientCIP;
+    HubTools.normalizer.pcrEnMgL = pcrEnMgL;
+    HubTools.normalizer.indiceSinCategoria = indiceSinCategoria;
+    HubTools.normalizer.ultimoBiomarcador = ultimoBiomarcador;
 }

@@ -43,5 +43,34 @@ caso('6 normalizador: Diagnostico_Principal antiguo sigue valiendo', () => {
 caso('7 planted lie: un nombre inventado no se reconoce', () => {
   assert.equal(canon({ Motivo_Raro: 'x' }, 'motivoCambio', ''), '');
 });
+// #1160: PCR con su unidad, CDAI/SDAI con texto y biomarcadores del historial.
+const N = sandbox.HubTools.normalizer;
+const metrica = vm.runInContext('getMetricValue', sandbox);
+caso('8 PCR en mg/L según PCR_Unidad; sin unidad no hay valor', () => {
+  assert.equal(N.pcrEnMgL({ PCR: '2,4', PCR_Unidad: 'mg/dL' }), 24);
+  assert.equal(N.pcrEnMgL({ PCR: '2.4', PCR_Unidad: 'mg/L' }), 2.4);
+  assert.equal(N.pcrEnMgL({ PCR: 0, PCR_Unidad: 'mg/dL' }), 0);
+  assert.equal(N.pcrEnMgL({ PCR: '  ', PCR_Unidad: 'mg/L' }), null);
+  assert.equal(N.pcrEnMgL({ PCR: '2.4' }), null);
+  assert.equal(N.pcrEnMgL({ PCR: '2.4', PCR_Unidad: 'g/L' }), null);
+  assert.equal(metrica({ PCR: '0.7', PCR_Unidad: 'mg/dL' }, 'PCR'), 7);
+  assert.equal(metrica({ PCR: '0.7' }, 'PCR'), null);
+});
+caso('9 CDAI/SDAI: número solo o con su categoría; otro texto no es un valor', () => {
+  assert.equal(metrica({ CDAI_Result: '16.0 - Actividad Moderada (10-22)' }, 'CDAI'), 16);
+  assert.equal(metrica({ SDAI_Result: '18.4' }, 'SDAI'), 18.4);
+  assert.equal(metrica({ CDAI_Result: 'Incompleto' }, 'CDAI'), null);
+  assert.equal(metrica({ CDAI_Result: '10-22' }, 'CDAI'), null);
+  assert.equal(N.normalizeRecord({ CDAI_Result: '0.0 - Remisión (≤2.8)' }).cdaiResult, '0.0');
+});
+caso('10 biomarcador: último registrado y desde cuándo consta', () => {
+  const v = (Fecha_Visita, FR) => ({ Fecha_Visita, FR });
+  const historial = [v('2026-01-10', 'NEGATIVO'), v('2026-12-01', 'ND'), v('2026-05-10', 'POSITIVO'), v('2026-08-10', 'POSITIVO')];
+  const r = N.ultimoBiomarcador(historial, 'fr');
+  assert.equal(r.valor, 'POSITIVO');
+  assert.equal(r.desde, '2026-05-10');
+  assert.equal(N.ultimoBiomarcador([v('2026-03-10', 'POSITIVO'), v('31/02/2026', 'POSITIVO')], 'fr').desde, '2026-03-10');
+  assert.equal(N.ultimoBiomarcador([v('2026-01-10', 'ND'), v('2026-02-10', '')], 'fr'), null);
+});
 console.log(fallos ? 'RESULT FAIL ' + fallos : 'RESULT PASS');
 process.exit(fallos ? 1 : 0);

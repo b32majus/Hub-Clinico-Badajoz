@@ -325,6 +325,8 @@ record('BASDAI sin cambios', () => {
   const esperado = ((2 + 3 + 4 + 5 + (6 + Math.min((8 / 2) * 10, 10)) / 2) / 5).toFixed(2);
   assert.equal(S.calcularBASDAI(datos), esperado);
   assert.equal(S.calcularBASDAI({ ...datos, basdaiP3: '' }), '');
+  // #1160: P6 en horas con decimales (media hora de rigidez).
+  assert.equal(S.calcularBASDAI({ ...datos, basdaiP6: '0.5' }), '3.65');
 });
 record('CDAI (sin PCR) sin cambios', () => {
   const r = S.calcularCDAI({ nad28: '4', nat28: '3', evaPaciente: '2', evaMedico: '3' });

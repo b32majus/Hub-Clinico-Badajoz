@@ -102,7 +102,7 @@ for (const p of ['espa', 'aps']) for (const v of VISITS) {
   for (const [, k] of Object.entries(CAMPOS)) d[k] = `SYN-${k}`;
   const r = row(p, v, d);
   // #518: el ASDAS (156-160) es solo de EspA; en APs sale vacío.
-  const esperado = (n, k) => (p === 'aps' && n >= 156 && n <= 160 ? '' : `SYN-${k}`);
+  const esperado = (n, k) => ((p === 'aps' && n >= 156 && n <= 160) || (p !== 'aps' && n >= 186 && n <= 192) ? '' : `SYN-${k}`); // MDA (186-192): solo APs (#1160)
   const perdidos = Object.entries(CAMPOS).filter(([n, k]) => col(r, Number(n)) !== esperado(Number(n), k)).map(([n, k]) => `${n}:${k}=${JSON.stringify(col(r, Number(n)))}`);
   record(`2.${p}/${v} cada campo en su columna`, perdidos.length === 0, perdidos.slice(0, 8).join(' ') + (perdidos.length > 8 ? ` (+${perdidos.length - 8})` : ''));
 }
@@ -205,6 +205,19 @@ for (const p of PATHS) {
   const r = row(p, 'seguimiento', { ...baseId(p), mdaVeredicto: 'alcanzado' });
   const esperado = p === 'aps' ? 'SI' : '';
   record(`6.${p} MDA_Cumple (193) = ${JSON.stringify(esperado)}`, col(r, 193) === esperado, JSON.stringify(col(r, 193)));
+}
+
+// #1160: índices solo con el número y categorías solo donde el índice aplica.
+{
+  const ci = (n) => EX.FINAL_V2_EXPORT_HEADERS.indexOf(n) + 221;
+  const d = { cdaiResult: '0.0 - Remisión (≤2.8)', sdaiResult: 'Incompleto', dapsaCategoria: 'Remisión', rapid3Categoria: 'Actividad Baja (3.1-6)', mdhaqData: { mdhaqA: '2', mdhaqJ: '0' } };
+  const de = (p, n) => col(row(p, 'primera', { ...baseId(p), ...d }), ci(n));
+  record('6.ar CDAI sin su categoría (0 es dato) e «Incompleto» vacío', de('ar', 'CDAI_Result') === '0.0' && de('ar', 'SDAI_Result') === '', `${de('ar', 'CDAI_Result')} / ${de('ar', 'SDAI_Result')}`);
+  record('6.DAPSA_Categoria solo en APs', de('aps', 'DAPSA_Categoria') === 'Remisión' && ['ar', 'espa', 'les', 'sjogren'].every((p) => de(p, 'DAPSA_Categoria') === 'NA'), PATHS.map((p) => de(p, 'DAPSA_Categoria')).join(' '));
+  const mdhaqA = ci('RAPID3_Categoria') - 10;
+  const preguntas = (p) => row(p, 'primera', { ...baseId(p), ...d }).slice(mdhaqA - 1, mdhaqA + 9).join('|');
+  record('6.preguntas MDHAQ en AR y APs, NA en EspA', preguntas('aps') === '2|||||||||0' && preguntas('ar') === preguntas('aps') && preguntas('espa') === Array(10).fill('NA').join('|'), PATHS.map(preguntas).join(' / '));
+  record('6.RAPID3_Categoria en AR y APs', de('aps', 'RAPID3_Categoria') === d.rapid3Categoria && de('ar', 'RAPID3_Categoria') === d.rapid3Categoria && de('espa', 'RAPID3_Categoria') === 'NA', PATHS.map((p) => de(p, 'RAPID3_Categoria')).join(' '));
 }
 
 // ---------- 7. AR/LES/Sjögren: solo cambia lo decidido ----------

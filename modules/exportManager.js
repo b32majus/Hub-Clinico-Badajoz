@@ -393,6 +393,10 @@ function buildLegacyExtensionColumns(datos, pathology) {
         datos.casparResultado || ''
     ];
 
+    // «Incompleto» es un estado de pantalla, no una categoría.
+    const rapid3Categoria = datos.rapid3Categoria === 'Incompleto' ? '' : (datos.rapid3Categoria || '');
+    // CDAI/SDAI: la pantalla añade la categoría; al Excel va solo el número, como los demás índices (#1160).
+    const soloIndice = (valor) => (/^\s*\d+(?:[.,]\d+)?/.exec(String(valor ?? '')) || [''])[0].trim().replace(',', '.');
     let arValues;
     if (pathology === 'ar') {
         arValues = [
@@ -401,8 +405,8 @@ function buildLegacyExtensionColumns(datos, pathology) {
             datos.das28NAT || '',
             datos.das28CrpResult || '',
             datos.das28EsrResult || '',
-            datos.cdaiResult || '',
-            datos.sdaiResult || '',
+            soloIndice(datos.cdaiResult),
+            soloIndice(datos.sdaiResult),
             datos.evaMedico || '',
             datos.acrArticulaciones || '',
             datos.acrSerologia || '',
@@ -433,13 +437,15 @@ function buildLegacyExtensionColumns(datos, pathology) {
             normalizarEstadoExport(datos.sequedadOral, 'ND'),
             mdhaq.mdhaqA || '', mdhaq.mdhaqB || '', mdhaq.mdhaqC || '', mdhaq.mdhaqD || '', mdhaq.mdhaqE || '',
             mdhaq.mdhaqF || '', mdhaq.mdhaqG || '', mdhaq.mdhaqH || '', mdhaq.mdhaqI || '', mdhaq.mdhaqJ || '',
-            datos.rapid3Categoria || '',
+            rapid3Categoria,
             ...asasCaspar
         ];
     } else if (pathology === 'espa' || pathology === 'aps') {
         // ASAS/CASPAR (315-321) tambien aplican a las espondiloartritis; el
         // resto del bloque historico AR (269-314) sigue siendo 'NA'.
-        arValues = [...Array(46).fill('NA'), ...asasCaspar];
+        // Las 10 preguntas MDHAQ y la categoría de RAPID3 (304-314) sí aplican a APs (#1160).
+        const rapid3Aps = [...'ABCDEFGHIJ'].map((letra) => mdhaq[`mdhaq${letra}`] || '').concat(rapid3Categoria);
+        arValues = [...Array(35).fill('NA'), ...(pathology === 'aps' ? rapid3Aps : Array(11).fill('NA')), ...asasCaspar];
     } else {
         arValues = Array(53).fill('NA');
     }
@@ -869,7 +875,7 @@ function buildCaptura2cColumns(datos, pathology) {
         texto(datos.hallazgosPielOjos),
         texto(datos.otrasExploraciones),
         texto(datos.descripcionDolorPeriferico),
-        categoriaDapsa === 'Incompleto' ? '' : categoriaDapsa,
+        pathology !== 'aps' ? 'NA' : (categoriaDapsa === 'Incompleto' ? '' : categoriaDapsa),
         texto(datos.estadoPrebiologicoAnalitica),
         texto(datos.estadoPrebiologicoMedicinaPreventiva),
         comorbilidad['hidradenitis'] || '',
@@ -1207,15 +1213,17 @@ function generarFilaCSV_Base(datos, tipoVisita, pathology) {
     setLegacyColumn(row, 184, lei.leiAquilesDer);
     setLegacyColumn(row, 185, datos.leiScore || '');
 
-    setLegacyColumn(row, 186, datos.mdaNAT || '');
-    setLegacyColumn(row, 187, datos.mdaNAD || '');
-    setLegacyColumn(row, 188, datos.mdaPASI || '');
-    setLegacyColumn(row, 189, datos.mdaDolor || '');
-    setLegacyColumn(row, 190, datos.mdaGlobal || '');
-    setLegacyColumn(row, 191, datos.mdaHAQ || '');
-    setLegacyColumn(row, 192, datos.mdaEntesitis || '');
-    // #942: MDA solo aplica a APs; vacío (no consta), nunca 'NO'.
-    setLegacyColumn(row, 193, patologia === 'aps' ? getMdaCumpleExport(datos) : '');
+    // El MDA solo aplica a APs: en las demás, 186-193 vacías.
+    const mda = (v) => (patologia === 'aps' ? (v ?? '') : '');
+    setLegacyColumn(row, 186, mda(datos.mdaNAT));
+    setLegacyColumn(row, 187, mda(datos.mdaNAD));
+    setLegacyColumn(row, 188, mda(datos.mdaPASI));
+    setLegacyColumn(row, 189, mda(datos.mdaDolor));
+    setLegacyColumn(row, 190, mda(datos.mdaGlobal));
+    setLegacyColumn(row, 191, mda(datos.mdaHAQ));
+    setLegacyColumn(row, 192, mda(datos.mdaEntesitis));
+    // #942: vacío (no consta), nunca 'NO'.
+    setLegacyColumn(row, 193, mda(getMdaCumpleExport(datos)));
 
     setLegacyColumn(row, 194, datos.rapid3Funcion || '');
     setLegacyColumn(row, 195, datos.rapid3Dolor || '');
@@ -1793,15 +1801,6 @@ function notaIndice(value) {
     return '';
 }
 
-function notaNumeroInicial(value) {
-    const raw = notaCrudo(value).trim();
-    const coincidencia = /^(-?\d+(?:[.,]\d+)?)/.exec(raw);
-    if (!coincidencia) return '';
-    const numero = Number(coincidencia[1].replace(',', '.'));
-    if (!Number.isFinite(numero) || numero <= 0) return '';
-    return notaNumero(coincidencia[1]);
-}
-
 function notaConPunto(texto) {
     const raw = notaCrudo(texto).trim();
     if (!raw) return '';
@@ -1821,9 +1820,9 @@ function notaCategoriaSimple(value) {
 
 function notaIndiceConCategoria(value) {
     const raw = notaCrudo(value).replace(/\s+/g, ' ').trim();
-    const numero = notaNumeroInicial(raw);
-    if (!numero) return '';
-    const coincidencia = /^(-?\d+(?:[.,]\d+)?)/.exec(raw);
+    const coincidencia = /^(\d+(?:[.,]\d+)?)/.exec(raw);
+    if (!coincidencia) return '';
+    const numero = notaNumero(coincidencia[1]); // un 0 calculado (remisión) es dato
     const resto = raw.slice(coincidencia[1].length).replace(/^\s*[-–—:]?\s*/, '');
     const categoria = notaCategoriaSimple(resto);
     return categoria ? `${numero} (${categoria})` : numero;
@@ -2219,6 +2218,8 @@ function notaSeccionExploracion(datos, ctx) {
     ]);
     if (psoriasis.length) lineas.push(notaConPunto(`Afectación de psoriasis: ${psoriasis.join(', ')}`));
     else if ((datos.ninguna || {}).afectacionPsoriasis === 'SI') lineas.push('Afectación de psoriasis: sin hallazgos.');
+    const descripcionPsoriasis = ctx.aps ? notaTexto(notaGet(datos, ['psoriasisDescripcion'])) : '';
+    if (descripcionPsoriasis) lineas.push(notaConPunto(`Descripción de la psoriasis: ${descripcionPsoriasis}`));
 
     const entesitis = notaPalabrasChips(datos.entesitis, [
         ['aquiles-der', 'Aquiles dcho.'],
@@ -2299,7 +2300,7 @@ function notaSeccionPruebas(datos, ctx) {
     const lineas = [];
     if (ctx.ar || ctx.espa || ctx.aps) {
         const analitica = [];
-        const pcr = notaPositivo(notaGet(datos, ['pcr']));
+        const pcr = notaIndice(notaGet(datos, ['pcr'])); // un 0 informado es dato
         if (pcr) {
             const unidad = notaTexto(notaGet(datos, ['pcrUnit']));
             analitica.push(`PCR ${pcr}${unidad ? ` ${unidad}` : ''}`);
@@ -2661,7 +2662,9 @@ function notaSeccionTratamiento(datos, ctx) {
     if (nuevo) lineas.push(nuevo);
 
     const psoriasis = notaLineaTratamiento('Psoriasis', [
-        ['sistémico', notaListaFarmacos(datos.psoriasisSistemicosEntries)]
+        ['sistémico', notaListaFarmacos(datos.psoriasisSistemicosEntries)],
+        ['tópico', notaListaFarmacos(datos.psoriasisTopicosEntries)],
+        ['fototerapia', notaListaFarmacos(datos.psoriasisFototerapiasEntries)]
     ]);
     if (psoriasis) lineas.push(psoriasis);
 
