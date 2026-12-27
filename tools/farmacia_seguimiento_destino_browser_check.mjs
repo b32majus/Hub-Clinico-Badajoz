@@ -77,6 +77,11 @@ try {
     await select('Servicio', 'Dermatología');
     await select('Patologia', 'Psoriasis');
     await page.check(card);
+    await page.reload({waitUntil:'load'});
+    await page.waitForFunction(()=>!document.querySelector('#fhSegExportBridgeRawBtn')?.disabled);
+    assert.equal(await value('Fecha'), '2026-12-26');
+    assert.equal(await value('Patologia'), 'Psoriasis');
+    assert.ok(await page.isChecked(card));
     const rows = await copy();
     const again = await copy();
     assert.deepEqual(rows, again, 'El reintento conserva todas las celdas, incluida la marca de registro');

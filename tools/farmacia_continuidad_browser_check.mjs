@@ -60,6 +60,11 @@ try {
     await page.fill('#fhManualFarmaco','PRUEBA-A');
     await page.selectOption('#fhValEstado','pending');
     await page.fill('#fhValObservaciones','Prueba de conservación · 0');
+    await page.reload({waitUntil:'load'});
+    await page.waitForFunction(()=>document.querySelector('#fhValObservaciones')?.value==='Prueba de conservación · 0');
+    assert.equal(await page.inputValue('#fhManualCip'),cip);
+    assert.equal(await page.inputValue('#fhPatologiaManual'),'Psoriasis');
+    assert.ok(await page.isVisible('#fhValEstado'));
     await copy(23);
     const validation=await page.evaluate(()=>window.FarmaciaDataImports.getBridgeReadModel().events.find(e=>e.rows[0].canonical_row.identifier_value==='DEMO-CIP-PRUEBA-101').rows[0].canonical_row);
     assert.equal(validation.validation_result,'pending');

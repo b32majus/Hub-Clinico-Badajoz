@@ -331,6 +331,99 @@
         });
     }
 
+    function serializeValidationDraftState(draft) {
+        var groups = {};
+        treatmentGroups().forEach(function (group) {
+            var state = groupState(group.key);
+            groups[group.key] = {
+                cip: String(groupCip(group) || '').trim().toUpperCase(),
+                identity: state.identity || '',
+                name: state.name || '',
+                pending: state.pending ? JSON.parse(JSON.stringify(state.pending)) : null,
+                proposed: Object.keys(state.proposed || {}).filter(function (id) {
+                    return state.proposed[id] === true;
+                })
+            };
+        });
+        function copyProposal(proposal, group) {
+            if (!proposal || typeof proposal !== 'object' || !group) return null;
+            return {
+                groupKey: group.key,
+                cip: String(groupCip(group) || '').trim().toUpperCase(),
+                selected_name: proposal.selected_name || '',
+                proposal_values: Object.assign({}, proposal.proposal_values || {})
+            };
+        }
+        var requestedKey = currentRequestedGroupKey();
+        var requestedGroup = requestedKey ? treatmentGroup(requestedKey) : null;
+        return {
+            cip: String((draft && draft.cip) || visibleCipForExport() || '').trim().toUpperCase(),
+            groups: groups,
+            proposals: {
+                requested: copyProposal(requestedTransientProposal, requestedGroup),
+                validated: copyProposal(validatedTransientProposal, treatmentGroup('validado')),
+                manualRequested: copyProposal(manualRequestedTransientProposal, treatmentGroup('manual'))
+            }
+        };
+    }
+
+    function restoreValidationDraftState(draft, saved) {
+        if (!saved || typeof saved !== 'object') return;
+        var draftCip = String((draft && draft.cip) || visibleCipForExport() || '').trim().toUpperCase();
+        if ((saved.cip || draftCip) && String(saved.cip || '').trim().toUpperCase() !== draftCip) return;
+        var savedGroups = saved.groups && typeof saved.groups === 'object' ? saved.groups : {};
+        treatmentGroups().forEach(function (group) {
+            var entry = savedGroups[group.key];
+            if (!entry || typeof entry !== 'object') return;
+            var state = groupState(group.key);
+            var currentCip = String(groupCip(group) || '').trim().toUpperCase();
+            var savedCip = String(entry.cip || '').trim().toUpperCase();
+            if ((savedCip || currentCip) && savedCip !== currentCip) return;
+            var currentName = byId(group.farmaco) ? String(byId(group.farmaco).value || '').trim() : '';
+            var savedName = String(entry.name || '').trim();
+            if (normalizeProductName(savedName) !== normalizeProductName(currentName)) return;
+            if (entry.identity) state.identity = String(entry.identity);
+            if (savedName) state.name = savedName;
+            state.proposed = {};
+            (Array.isArray(entry.proposed) ? entry.proposed : []).forEach(function (id) {
+                if (byId(id) && String(byId(id).value || '').trim()) state.proposed[id] = true;
+            });
+            if (entry.pending && typeof entry.pending === 'object'
+                && entry.pending.fields && typeof entry.pending.fields === 'object') {
+                state.pending = JSON.parse(JSON.stringify(entry.pending));
+                if (!state.pending.resolved || typeof state.pending.resolved !== 'object') state.pending.resolved = {};
+            }
+            renderGroupReviewUi(group);
+        });
+        function restoreProposal(savedProposal, group, apply) {
+            if (!savedProposal || typeof savedProposal !== 'object' || !group) return;
+            if (!savedProposal.selected_name) return;
+            var currentCip = String(groupCip(group) || '').trim().toUpperCase();
+            var savedCip = String(savedProposal.cip || '').trim().toUpperCase();
+            if ((savedCip || currentCip) && savedCip !== currentCip) return;
+            var currentName = byId(group.farmaco) ? String(byId(group.farmaco).value || '').trim() : '';
+            if (normalizeProductName(savedProposal.selected_name) !== normalizeProductName(currentName)) return;
+            apply({
+                proposal_values: Object.assign({}, savedProposal.proposal_values || {}),
+                selected_name: savedProposal.selected_name
+            });
+        }
+        var proposals = saved.proposals && typeof saved.proposals === 'object' ? saved.proposals : {};
+        var requestedKey = currentRequestedGroupKey();
+        var requestedGroup = requestedKey ? treatmentGroup(requestedKey) : null;
+        if (proposals.requested && requestedGroup && proposals.requested.groupKey === requestedGroup.key) {
+            restoreProposal(proposals.requested, requestedGroup, function (proposal) {
+                requestedTransientProposal = proposal;
+            });
+        }
+        restoreProposal(proposals.validated, treatmentGroup('validado'), function (proposal) {
+            validatedTransientProposal = proposal;
+        });
+        restoreProposal(proposals.manualRequested, treatmentGroup('manual'), function (proposal) {
+            manualRequestedTransientProposal = proposal;
+        });
+    }
+
     function resetOneGroupBaseline(key) {
         var group = treatmentGroup(key);
         if (!group) return;
@@ -3519,11 +3612,56 @@
                     var field = draft.controls && draft.controls[id];
                     return !field || !field.value || sameValidationPatient(field.value);
                 }));
-            if (compatible) runtime.restorePageDraft('validacion', draftScope);
+            var validationDraftHooks = {
+                save: function (currentDraft) {
+                    currentDraft.validationDraftState = serializeValidationDraftState(currentDraft);
+                },
+                beforeRestore: function (restoringDraft) {
+                    var controls = restoringDraft && restoringDraft.controls || {};
+                    var savedOrigin = controls.fhOrigenEntrada && controls.fhOrigenEntrada.value;
+                    var savedService = controls.fhServicioManual && controls.fhServicioManual.value;
+                    var savedPathology = controls.fhPatologiaManual && controls.fhPatologiaManual.value;
+                    if ((savedOrigin === "manual_farmacia" || savedService) && byId("fhServicioManual") && byId("fhPatologiaManual")) {
+                        byId("fhServicioManual").value = savedService || "";
+                        onServicioManualChange();
+                        if (savedPathology) {
+                            var patSelect = byId("fhPatologiaManual");
+                            var matched = false;
+                            for (var i = 0; i < patSelect.options.length; i += 1) {
+                                if (patSelect.options[i].value === savedPathology || patSelect.options[i].textContent === savedPathology) {
+                                    patSelect.value = patSelect.options[i].value || savedPathology;
+                                    matched = true;
+                                    break;
+                                }
+                            }
+                            if (!matched) {
+                                var extraOption = document.createElement("option");
+                                extraOption.value = savedPathology;
+                                extraOption.textContent = savedPathology;
+                                extraOption.selected = true;
+                                patSelect.appendChild(extraOption);
+                            }
+                        }
+                        onPatologiaManualChange();
+                    }
+                    mostrarFormulario(savedOrigin || currentOrigenEntradaValue() || "manual_farmacia");
+                },
+                afterRestore: function (restoredDraft) {
+                    var restoredCip = visibleCipForExport();
+                    if (!validationCip && restoredCip) validationCip = restoredCip;
+                    resetAllGroupBaselines();
+                    restoreValidationDraftState(restoredDraft, restoredDraft && restoredDraft.validationDraftState);
+                    syncValidationVisualState();
+                }
+            };
+            var restored = false;
+            if (compatible) restored = runtime.restorePageDraft('validacion', draftScope, validationDraftHooks);
             else alert("El borrador contiene otro CIP. Se ha omitido para evitar mezclar pacientes.");
-            resetAllGroupBaselines();
-            syncValidationVisualState();
-            runtime.bindPageDraft('validacion', draftScope);
+            if (!restored) {
+                resetAllGroupBaselines();
+                syncValidationVisualState();
+            }
+            runtime.bindPageDraft('validacion', draftScope, validationDraftHooks);
         }
     });
 })();

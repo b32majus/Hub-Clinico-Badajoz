@@ -6435,12 +6435,116 @@
         var runtime = window.FarmaciaPatientFlowRuntime;
         var draftScope = document.querySelector('main.nx-marco__contenido');
         if (runtime && draftScope) {
-            runtime.restorePageDraft('seguimiento', draftScope);
+            var followupDraftHooks = {
+                save: function (draft) {
+                    if (!currentFollowupVisit || !draft || !draft.controls) return;
+                    captureEditingLineState();
+                    var recorded = currentFollowupVisit.act_date_recorded === true;
+                    draft.act_date_recorded = recorded;
+                    if (recorded && draft.controls.fhSegFecha && String(draft.controls.fhSegFecha.value || '').trim()) {
+                        draft.visit_date = draft.controls.fhSegFecha.value;
+                    } else {
+                        delete draft.visit_date;
+                        delete draft.controls.fhSegFecha;
+                    }
+                    draft.selected_line_ids = currentFollowupVisit.selected_line_ids.slice();
+                    draft.editing_line_id = currentFollowupVisit.editing_line_id || '';
+                    draft.dispensed_line_ids = currentFollowupVisit.dispensed_line_ids.slice();
+                    draft.line_state = JSON.parse(JSON.stringify(currentFollowupVisit.line_state || {}));
+                    draft.line_recorded = JSON.parse(JSON.stringify(currentFollowupVisit.line_recorded || {}));
+                    draft.recorded_controls = JSON.parse(JSON.stringify(currentFollowupVisit.recorded_controls || {}));
+                },
+                beforeRestore: function (draft) {
+                    var controls = draft && draft.controls || {};
+                    var savedService = controls.fhSegServicio && controls.fhSegServicio.value || '';
+                    var savedPathology = controls.fhSegPatologia && controls.fhSegPatologia.value || '';
+                    var serviceSelect = byId('fhSegServicio');
+                    var pathologySelect = byId('fhSegPatologia');
+                    if (savedService && serviceSelect) {
+                        serviceSelect.value = savedService;
+                        if (typeof window.__segPopulatePatologia === 'function') window.__segPopulatePatologia(savedService);
+                        if (pathologySelect && savedPathology) pathologySelect.value = savedPathology;
+                    }
+                    if (!currentFollowupVisit) return;
+                    var available = currentBiologicLines.map(function (line) { return line.linea_id; });
+                    if (Array.isArray(draft.selected_line_ids)) {
+                        currentFollowupVisit.selected_line_ids = draft.selected_line_ids.filter(function (id) {
+                            return available.indexOf(id) >= 0;
+                        });
+                    }
+                    if (draft.editing_line_id && currentFollowupVisit.selected_line_ids.indexOf(draft.editing_line_id) >= 0) {
+                        currentFollowupVisit.editing_line_id = draft.editing_line_id;
+                    } else if (currentFollowupVisit.selected_line_ids.length === 1) {
+                        currentFollowupVisit.editing_line_id = currentFollowupVisit.selected_line_ids[0];
+                    } else {
+                        currentFollowupVisit.editing_line_id = '';
+                    }
+                    if (Array.isArray(draft.dispensed_line_ids)) {
+                        currentFollowupVisit.dispensed_line_ids = draft.dispensed_line_ids.filter(function (id) {
+                            return currentFollowupVisit.selected_line_ids.indexOf(id) >= 0;
+                        });
+                    }
+                    if (draft.line_state && typeof draft.line_state === 'object') {
+                        currentFollowupVisit.line_state = JSON.parse(JSON.stringify(draft.line_state));
+                    }
+                    if (draft.line_recorded && typeof draft.line_recorded === 'object') {
+                        currentFollowupVisit.line_recorded = JSON.parse(JSON.stringify(draft.line_recorded));
+                    }
+                    if (draft.recorded_controls && typeof draft.recorded_controls === 'object') {
+                        currentFollowupVisit.recorded_controls = JSON.parse(JSON.stringify(draft.recorded_controls));
+                    }
+                    syncEditorOptions();
+                    renderBiologicLineCards();
+                    applySelectedBiologicLine();
+                },
+                afterRestore: function (draft) {
+                    if (!currentFollowupVisit) return;
+                    var recorded = draft && draft.act_date_recorded === true && !!(draft.visit_date || (draft.controls && draft.controls.fhSegFecha));
+                    currentFollowupVisit.act_date_recorded = recorded;
+                    if (recorded && draft.visit_date) {
+                        var fecha = byId('fhSegFecha');
+                        if (fecha) fecha.value = draft.visit_date;
+                    }
+                    var editing = currentFollowupVisit.editing_line_id;
+                    LINE_CONTROL_IDS.forEach(function (id) {
+                        var control = byId(id);
+                        if (control) control.disabled = !editing;
+                    });
+                    if (editing) {
+                        var state = currentFollowupVisit.line_state && currentFollowupVisit.line_state[editing] || { controls: {}, morisky: {} };
+                        document.querySelectorAll('.mg-chip').forEach(function (chip) {
+                            chip.disabled = false;
+                            var key = chip.getAttribute('data-mg-name');
+                            chip.classList.toggle('mg-chip--active', !!(state.morisky && state.morisky[key] === chip.getAttribute('data-mg-value')));
+                        });
+                        updateMorisky();
+                    } else {
+                        clearMoriskyControls(true);
+                    }
+                    var help = byId('fhSegLineEditorHelp');
+                    if (help) help.classList.toggle('hidden', !!editing);
+                    restoreDispensedControl();
+                    var serviceOther = byId('fhSegServicioOtro');
+                    if (serviceOther) serviceOther.classList.toggle('hidden', fv('fhSegServicio') !== 'Otro');
+                    var pathologyOther = byId('fhSegPatologiaOtro');
+                    if (pathologyOther) pathologyOther.classList.toggle('hidden', fv('fhSegPatologia') !== 'Otra');
+                    paintSegCodigosPatologia();
+                    updateExportInterlock();
+                    updateFollowupBridgeRawExportAvailability();
+                }
+            };
+            runtime.restorePageDraft('seguimiento', draftScope, followupDraftHooks);
             rememberDestination();
             syncFollowupVisualState();
             maybeRecoverFollowupPending();
             paintDuplicateFollowupNotice(fv('fhSegCip'));
-            runtime.bindPageDraft('seguimiento', draftScope);
+            runtime.bindPageDraft('seguimiento', draftScope, followupDraftHooks);
+            // Las tarjetas se reconstruyen al cambiar la selección y no tienen id.
+            draftScope.addEventListener('change', function (event) {
+                if (event.target.name === 'fhSegLineCardSelection') {
+                    runtime.savePageDraft('seguimiento', draftScope, followupDraftHooks);
+                }
+            });
         }
         function reviewLine(event) {
             if (!suppressRecordedMarks && LINE_CONTROL_IDS.includes(event.target.id)) syncSegDecisions();

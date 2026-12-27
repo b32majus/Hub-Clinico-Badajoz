@@ -1095,6 +1095,91 @@
         renderPendingReviewUi();
     }
 
+    function firstVisitDraftState(draft) {
+        var proposed = {};
+        Object.keys(proposedTreatmentFields || {}).forEach(function (id) {
+            if (proposedTreatmentFields[id]) proposed[id] = true;
+        });
+        return {
+            cip: normalizeCipForComparison(draft && draft.cip != null ? draft.cip : fv('fhPvCip')),
+            pendingTreatmentReview: pendingTreatmentReview ? JSON.parse(JSON.stringify(pendingTreatmentReview)) : null,
+            proposedTreatmentFields: proposed,
+            pvTransientProposal: pvTransientProposal ? JSON.parse(JSON.stringify(pvTransientProposal)) : null,
+            selectedValidationKey: selectedValidationKey || '',
+            validationSelectionMode: validationSelectionMode || '',
+            validationAppliedFields: validationAppliedFields ? validationAppliedFields.slice() : null,
+            originalValidatedFields: originalValidatedFields ? originalValidatedFields.slice() : null,
+            treatmentBaselineIdentity: treatmentBaselineIdentity || '',
+            treatmentBaselineName: treatmentBaselineName || '',
+            treatmentBaselineTreatment: treatmentBaselineTreatment ? JSON.parse(JSON.stringify(treatmentBaselineTreatment)) : null,
+            treatmentBaselineCip: treatmentBaselineCip || ''
+        };
+    }
+
+    function restoreFirstVisitDraftState(draft) {
+        var saved = draft && draft.firstVisitDraftState;
+        if (!saved || typeof saved !== 'object') return false;
+        var currentCip = normalizeCipForComparison(fv('fhPvCip'));
+        if (normalizeCipForComparison(saved.cip) !== currentCip) return false;
+        if (typeof saved.validationSelectionMode === 'string') {
+            var mode = saved.validationSelectionMode;
+            var key = String(saved.selectedValidationKey || '');
+            if (mode === 'manual') {
+                validationSelectionMode = 'manual';
+                selectedValidationKey = '';
+                selectedValidationRecord = null;
+            } else if (mode === 'user' || mode === 'auto') {
+                var record = validationRecordForKey(key);
+                if (record) {
+                    validationSelectionMode = mode;
+                    selectedValidationKey = key;
+                    selectedValidationRecord = record;
+                } else {
+                    validationSelectionMode = '';
+                    selectedValidationKey = '';
+                    selectedValidationRecord = null;
+                }
+            } else {
+                validationSelectionMode = '';
+                selectedValidationKey = '';
+                selectedValidationRecord = null;
+            }
+        }
+        validationAppliedFields = Array.isArray(saved.validationAppliedFields) ? saved.validationAppliedFields.slice() : null;
+        originalValidatedFields = Array.isArray(saved.originalValidatedFields) ? saved.originalValidatedFields.slice() : null;
+        if (saved.pvTransientProposal && typeof saved.pvTransientProposal === 'object'
+            && saved.pvTransientProposal.selected_name
+            && normalizeProductName(saved.pvTransientProposal.selected_name) === normalizeProductName(fv('fhPvFarmaco'))) {
+            pvTransientProposal = {
+                proposal_values: assignObjects({}, saved.pvTransientProposal.proposal_values || {}),
+                selected_name: saved.pvTransientProposal.selected_name
+            };
+        }
+        var baselineMatches = normalizeProductName(saved.treatmentBaselineName || '') === normalizeProductName(fv('fhPvFarmaco'));
+        if (!baselineMatches) return false;
+        treatmentBaselineIdentity = saved.treatmentBaselineIdentity || '';
+        treatmentBaselineName = saved.treatmentBaselineName || '';
+        treatmentBaselineTreatment = saved.treatmentBaselineTreatment && typeof saved.treatmentBaselineTreatment === 'object'
+            ? JSON.parse(JSON.stringify(saved.treatmentBaselineTreatment)) : null;
+        treatmentBaselineCip = saved.treatmentBaselineCip || currentCip;
+        proposedTreatmentFields = {};
+        if (saved.proposedTreatmentFields && typeof saved.proposedTreatmentFields === 'object') {
+            Object.keys(saved.proposedTreatmentFields).forEach(function (id) {
+                if (saved.proposedTreatmentFields[id] && (id === 'fhPvDosis' || id === 'fhPvVia') && fv(id)) {
+                    proposedTreatmentFields[id] = true;
+                }
+            });
+        }
+        if (saved.pendingTreatmentReview && typeof saved.pendingTreatmentReview === 'object'
+            && saved.pendingTreatmentReview.fields && typeof saved.pendingTreatmentReview.fields === 'object') {
+            pendingTreatmentReview = JSON.parse(JSON.stringify(saved.pendingTreatmentReview));
+            if (!pendingTreatmentReview.resolved || typeof pendingTreatmentReview.resolved !== 'object') pendingTreatmentReview.resolved = {};
+        } else {
+            pendingTreatmentReview = null;
+        }
+        return true;
+    }
+
     function applyContext(ctx) {
         F.setValue('fhPvCip', ctx.cip);
         resetValidationReviewState(ctx.patient, firstNonEmpty(ctx.solicitud_id, ctx.request_id));
@@ -2542,8 +2627,11 @@
         const ctx = F && typeof F.readPatientContext === 'function' ? await F.readPatientContext() : {};
 
         if (!ctx.patient) {
+            var draftAtLoad = window.FarmaciaPatientFlowRuntime && typeof window.FarmaciaPatientFlowRuntime.getPageDraft === 'function'
+                ? window.FarmaciaPatientFlowRuntime.getPageDraft('primera_visita') : null;
+            var keepReviewSnapshot = draftAtLoad && normalizeCipForComparison(draftAtLoad.cip) === normalizeCipForComparison(ctx.cip);
             var C = window.FarmaciaCatalog;
-            if (C && C.clearSnapshot && ctx.cip) C.clearSnapshot(firstVisitCatalogContext(ctx.cip));
+            if (!keepReviewSnapshot && C && C.clearSnapshot && ctx.cip) C.clearSnapshot(firstVisitCatalogContext(ctx.cip));
         }
 
         populatePautaSelectPv('fhPvPauta', 'fhPvPautaOtro');
@@ -2616,22 +2704,44 @@
         if (runtime && draftScope) {
             var draft = runtime.getPageDraft && runtime.getPageDraft('primera_visita');
             var draftCip = draft && draft.controls && draft.controls.fhPvCip;
-            if (!draft || (normalizeCipForComparison(draft.cip) === normalizeCipForComparison(activePatientCip) &&
-                (!draftCip || normalizeCipForComparison(draftCip.value) === normalizeCipForComparison(activePatientCip)))) {
-                // La lista de indicaciones depende del servicio. Reconstruirla antes de
-                // restaurar la selección evita perder el contexto de los cuestionarios.
-                if (draft && servicioSync && draft.controls?.fhPvServicio) {
-                    servicioSync.populatePatologia(draft.controls.fhPvServicio.value);
+            var manualDraft = draft && draft.manual === true;
+            var compatible = !draft || (manualDraft
+                ? ((!draftCip || normalizeCipForComparison(draftCip.value) === normalizeCipForComparison(draft.cip)) &&
+                    (!activePatientCip || normalizeCipForComparison(activePatientCip) === normalizeCipForComparison(draft.cip)))
+                : (normalizeCipForComparison(draft.cip) === normalizeCipForComparison(activePatientCip) &&
+                    (!draftCip || normalizeCipForComparison(draftCip.value) === normalizeCipForComparison(activePatientCip))));
+            var firstVisitDraftHooks = {
+                save: function (currentDraft) {
+                    currentDraft.firstVisitDraftState = firstVisitDraftState(currentDraft);
+                },
+                beforeRestore: function (restoringDraft) {
+                    // La lista de indicaciones depende del servicio. Reconstruirla antes de
+                    // restaurar la selección evita perder el contexto de los cuestionarios.
+                    if (restoringDraft && servicioSync && restoringDraft.controls?.fhPvServicio) {
+                        servicioSync.populatePatologia(restoringDraft.controls.fhPvServicio.value);
+                    }
+                },
+                afterRestore: function (restoredDraft) {
+                    if (restoredDraft && restoredDraft.manual === true && !activePatientCip) {
+                        activePatientCip = restoredDraft.cip || fv('fhPvCip') || '';
+                    }
+                    var baselineRestored = restoreFirstVisitDraftState(restoredDraft);
+                    syncEvaTouchedFromMarkers();
+                    if (!baselineRestored) setTreatmentBaseline();
+                    renderValidationAndTreatmentUi();
+                    syncFirstVisitVisualState();
                 }
-                runtime.restorePageDraft('primera_visita', draftScope);
-            } else {
-                showCipNotice('Se ha omitido un borrador de otro CIP.', 'warning');
+            };
+            var restored = false;
+            if (compatible) restored = runtime.restorePageDraft('primera_visita', draftScope, firstVisitDraftHooks);
+            else showCipNotice('Se ha omitido un borrador de otro CIP.', 'warning');
+            if (!restored) {
+                syncEvaTouchedFromMarkers();
+                setTreatmentBaseline();
+                renderValidationAndTreatmentUi();
+                syncFirstVisitVisualState();
             }
-            syncEvaTouchedFromMarkers();
-            setTreatmentBaseline();
-            renderValidationAndTreatmentUi();
-            syncFirstVisitVisualState();
-            runtime.bindPageDraft('primera_visita', draftScope);
+            runtime.bindPageDraft('primera_visita', draftScope, firstVisitDraftHooks);
             syncPatientActions();
         }
     });
