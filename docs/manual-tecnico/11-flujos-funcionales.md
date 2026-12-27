@@ -118,3 +118,15 @@ D04 · #1181. Solo demostración sintética. En [la vista de Derma](../../previe
 `pso_prototype.js` conserva la propiedad del turno y la identidad. El objeto `hs` versión 1 solo vive en la sesión de la pestaña. Se comprueban turno, CIP, acto, visita y patología al restaurar. Cada `zona_i_j` es texto vacío o el recuento introducido. El orden regional y de lesiones de esta versión debe conservarse o migrarse expresamente. Se vuelve a calcular al mostrarlo. Una edición de CIP bloquea la visita hasta resolverla. Descartar, cambiar de patología o cerrar el turno no transfiere el mapa. No hay persistencia clínica ni reconstrucción de visitas desde un Excel.
 
 Ejecutar `tools/derma_hs_check.mjs`, `tools/derma_hs_browser_check.mjs` y `tools/derma_pso_browser_check.mjs` con Node y Chromium disponible para navegador. El servidor local de pruebas de Derma sirve ambos archivos .mjs como JavaScript. También debe hacerlo el alojamiento privado. Pendientes la revisión asistencial de la vista, permisos de cuestionarios, la consulta conjunta completa, D03.4–8 y D06. No apto para piloto clínico.
+
+## Derma HS multidisciplinar
+
+Candidato #1186. En la vista privada de Dermatología, seleccionar profesional y libro de prueba. Entrar desde portada o menú en Multidisciplinar HS. Buscar DEMO-HS-001 para ver la referencia monográfica de solo lectura o DEMO-HS-002 para empezar sin ella. HS queda fija. Cambiar de CIP bloquea la edición hasta resolver la identidad. El borrador sintético de sesión de esta pestaña amplía el de HS con mVersion 1, paso, participantes, zonas y tareas. Recargar restaura la visita. Nuevo paciente descarta el contenido tras confirmación.
+
+1. Identificar sesión y asistencia. Si no acude, registrar contacto y reprogramación. El comité sin paciente recoge su discusión y acción. Cambiar asistencia con confirmación reinicia la información incompatible. Solo la asistencia presencial habilita la historia clínica de hoy.
+2. Revisar la referencia y valorar al paciente. Las observaciones actuales se registran expresamente. Ver [HS](#derma-hs). La valoración focal conserva la zona sin puntuar un IHS4 global.
+3. Identificar profesionales de Dermatología y Cirugía y sus conclusiones. Documentar la decisión conjunta y el plan médico aunque no se indique cirugía.
+4. Si se propone intervenir, distinguir por región la indicación, aceptación, lista y programación. En revisión posquirúrgica identificar aparte el acto acreditado y su informe, la fecha y el equipo real. El alta quirúrgica y la continuidad dermatológica son independientes.
+5. Vincular las actuaciones con responsable, plazo y evidencia del cierre. Una cita confirmada requiere referencia y fecha. El retorno efectivo exige una visita acreditada. Revisar resumen distingue campos pendientes y avisos de coordinación.
+
+Alcance de demostración. Sin agenda real, parte operatorio completo, envío, exportación ni seguimiento automático de tareas. D19 solo en primera visita y seguimiento. Volver a la vista de #1183 si se retira la de #1186. No fusionar hasta revisión.

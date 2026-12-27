@@ -37,3 +37,7 @@ Elige un profesional y el libro sintéticos, inicia una visita, busca `DEMO-PSO-
 ## HS en la vista de Derma · #1181
 
 Ambos tipos de visita usan `pso_dlqi.js` y su fuente común en `modules/cuestionarios.js`. Para el resumen se exigen fecha y diez respuestas válidas, incluida la derivación de la 7 cuando corresponda. Los cuatro síntomas de la última semana se anotan por separado y sin suma. La vista no acredita licencias ni uso clínico. Comprobar con `tools/derma_hs_browser_check.mjs`.
+
+## Consulta multidisciplinar de HS · #1186
+
+Con paciente presente, reutilizar la captura de HS y exigir DLQI con fecha y 10/10 respuestas válidas, incluida la rama de la pregunta 7. El recuento regional y el cuestionario corresponden a hoy. La monográfica anterior es una referencia. Inasistencia y comité sin paciente generan registros de coordinación sin puntuaciones de la visita. Prueba en tools/derma_hs_multi_browser_check.mjs.

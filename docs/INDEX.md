@@ -1,5 +1,9 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## DermaNEXus · D04 · [#1186](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1186)
+
+[Consulta multidisciplinar de HS](manual-tecnico/11-flujos-funcionales.md#derma-hs-multidisciplinar). Sil valida primera visita y seguimiento de #1183 y el diseño de la conjunta. Implementación para revisión sobre 2cc73da, sin fusionar. Conservar la vista de #1183 como alternativa. Sin cambios en Reuma, Farmacia ni Excel.
+
 ## DermaNEXus · D04 · [#1181](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1181)
 
 Recorrido, matriz regional y [contrato del borrador](manual-tecnico/11-flujos-funcionales.md#derma-hs). Primera visita y seguimiento de hidradenitis supurativa en la vista sintética de Derma. Candidato apilado sobre #1174 (`e71b5dd`), con la función de #1177. Sin integración en la rama común, exportación a Excel ni envío a Farmacia. Revisar con Sil antes de integrar. Conservar la vista anterior para volver a ella.

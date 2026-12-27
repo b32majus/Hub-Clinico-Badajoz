@@ -69,3 +69,13 @@ El mapa de recursos cubre cargas locales estáticas. El control de versión comp
 |---|---|---|
 | Identidad y turno | `modules/derma/pso_prototype.js` coordina PsO y HS con `hs_visitas.js`. | Bloqueo de CIP, descarte, recarga y fin de turno en ambas visitas. |
 | Localización, actividad y basal | `modules/derma/hs_actividad.mjs` usa `ihs4.mjs`. La interfaz muestra el índice en exploración, revisión y resumen. | Orden estable, ceros, datos parciales, doble recuento, referencias y línea. Ver [contrato](11-flujos-funcionales.md#derma-hs). |
+
+## Consulta multidisciplinar de HS · #1186
+
+| Entrada | Responsabilidad y comprobación |
+| --- | --- |
+| previews/derma/index.html y modules/derma/menu.js | Mantener el importmap de la vista alineado con la URL versionada de menus.js que consume nx-shell. Verificar barra lateral y portada. |
+| modules/derma/pso_prototype.js | Control de visita, identificación y separación del circuito D19. |
+| modules/derma/hs_visitas.js y hs_visitas.css | Historia y exploración compartidas en Derma, foco de la matriz y estilos de la conjunta. |
+| modules/derma/hs_conjunta.js | Etapas, participantes, estados condicionales, acuerdos por zona, tareas y resumen. [Contrato del borrador](11-flujos-funcionales.md#derma-hs-multidisciplinar). |
+| tools/derma_hs_multi_browser_check.mjs | Ejecutar con node en Chromium. Verificar también derma_hs_check, derma_hs_browser_check y derma_pso_browser_check en tools. |
