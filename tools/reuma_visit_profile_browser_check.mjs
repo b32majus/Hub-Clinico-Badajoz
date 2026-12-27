@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REU-06. Portapapeles real, libro sintético y reapertura en otra sesión.
+// REU-06 y REU-07. Portapapeles real, libro sintético y reapertura en otra sesión.
 import perfil from '../modules/reuma_visit_profile.js';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
@@ -103,7 +103,7 @@ async function abrir(t, campo) {
     if (await l('#'+campo).isVisible()) return;
     await l('.header-icon-text:visible').filter({hasText:t}).first().click();
 }
-async function exportar() {
+async function exportar(ancho = 646) {
     await page.evaluate(()=>navigator.clipboard.writeText(''));
     await l('#btnExportarTXT').click();
     await page.waitForFunction(async()=> (await navigator.clipboard.readText()).length>10).catch(async e=>{
@@ -112,10 +112,13 @@ async function exportar() {
     });
     const nota = await page.evaluate(() => navigator.clipboard.readText());
     await l('#btnEstructurarCSV').click();
-    await l('#postExportChecklist').waitFor();
+    await l('#postExportChecklist').waitFor().catch(async error => {
+        console.log('Excel',consoleErrors,(await l('body').innerText()).slice(-800));
+        throw error;
+    });
     const fila = (await page.evaluate(() => navigator.clipboard.readText())).split('\t');
-    assert.equal(fila.length,646);
-    return {fila:[null,...fila],nota}; // Posiciones del contrato (1–646).
+    assert.equal(fila.length,ancho);
+    return {fila:[null,...fila],nota}; // Posiciones desde 1.
 }
 
 const rutas = [
@@ -200,11 +203,23 @@ async function satisfyArForm(page, kind) {
 async function abrirVisita(tipo, texto, cip) {
     await page.goto(base+tipo+'.html');
     await esperar();
+    await elegir('diagnosticoPrimario', texto);
+    if (tipo === 'primera_visita' && texto === 'Lupus') {
+        await elegir('diagnosticoPrimario','Psoriásica');
+        assert.ok(await openAncestorCollapsibles(page,'#tratamientosPsoriasisSection .group-label'));
+        await elegir('psoriasisTopicoSelect','Análogos Vitamina D');
+        await elegir('diagnosticoPrimario','Lupus');
+    }
+    if (texto === 'Espondiloartritis') await l('.hla-btn.badge-positive').click();
+    if (await l('#situacionDiagnostica').isEnabled()) await l('#situacionDiagnostica').selectOption('Diagnóstico conocido');
     await elegir('diagnosticoPrimario', texto === 'Lupus' ? 'Sjögren' : 'Lupus');
+    assert.equal(await l('#situacionDiagnostica').inputValue(),'');
+    assert.equal(await l('.hla-btn.badge-positive').getAttribute('aria-pressed'),'false');
     await elegir('diagnosticoPrimario', texto);
     await l('#idPaciente').fill(cip);
     await l('#fechaVisita').fill('2026-12-27');
-    await l('#diagnosticoSecundario').fill('Secundario sintético');
+    await l('#diagnosticoSecundario').selectOption('__otro');
+    await l('#secundarioOtro').fill('Secundario sintético');
     if (tipo === 'primera_visita') await l('#nombrePaciente').fill('Caso '+cip);
     if (texto === 'Reumatoide') await satisfyArForm(page,tipo==='primera_visita'?'primera':'seguimiento');
 }
@@ -227,6 +242,108 @@ async function linea(scope) {
     await l(scope+' .drug-autocomplete__input').fill('leflunomida');
     await l(scope+' .drug-autocomplete__item:visible').filter({hasText:/leflunomida/i}).first().click();
 }
+async function comprobarPerfil(revision) {
+    const libro = revision ? XLSX.read(fs.readFileSync(path.join(ROOT,'data','ReumaNEXus_REU07_REVISION.xlsx'))) : wb;
+    guardar(libro);
+    await nuevaSesion();
+    await pasarPuerta();
+    let n=0;
+    for(const tipo of ['primera_visita','seguimiento']) {
+        for(const [hoja, texto, cie] of rutas) {
+            const cip='SYN-666-'+String(++n).padStart(3,'0');
+            await abrirVisita(tipo,texto,cip);
+            assert.equal(await l('#situacionDiagnostica').isDisabled(),!revision);
+            const primario = hoja.toLowerCase();
+            const asociado = hoja === 'AR' ? 'sjogren' : 'ar';
+            const etiqueta = await l('#diagnosticoPrimario option[value="'+asociado+'"]').innerText();
+            assert.ok(await l('#diagnosticoSecundario option[value="'+primario+'"]').isDisabled());
+            assert.equal(await l('#secundarioOtro').inputValue(),'Secundario sintético');
+            if (n !== 4) {
+                await l('#diagnosticoSecundario').selectOption(asociado);
+                assert.equal(await l('#secundarioOtro').inputValue(),'');
+                assert.ok(!(await l('#secundarioOtro').isVisible()));
+            }
+            const estado = perfil.situaciones[(n-1)%3];
+            if (revision) await l('#situacionDiagnostica').selectOption(estado);
+            assert.equal(await l('#diagnosticoPrimario').inputValue(),primario);
+            assert.ok((await l('#codigoCie10Diagnostico').textContent()).includes(cie));
+            if (hoja==='LES') {
+                await l('.ana-btn.badge-positive').click();
+                await l('#anaTitulo').selectOption('1/160');
+                await l('#anaPatron').selectOption('Moteado');
+                if (revision && n===4) {
+                    await page.waitForTimeout(1250);
+                    await page.reload();
+                    await page.waitForFunction(()=>document.querySelector('#anaPatron').value==='Moteado');
+                    assert.equal(await l('#situacionDiagnostica').inputValue(),estado);
+                    assert.equal(await l('#secundarioOtro').inputValue(),'Secundario sintético');
+                    await l('#btnSolicitudFH').click();
+                    await page.waitForFunction(()=>navigator.clipboard.readText().then(s=>s.includes('SOLICITUD A FARMACIA')));
+                    const fh=await page.evaluate(()=>navigator.clipboard.readText());
+                    assert.ok(fh.includes(estado) && fh.includes('Secundario sintético'));
+                }
+            }
+            if (hoja==='SJOGREN') await l('.fr-btn.badge-negative').click();
+            const {fila,nota} = await exportar(revision ? 647 : 646);
+            if (revision) {
+                assert.equal(fila[647],estado);
+                assert.ok(nota.includes(estado));
+            } else assert.ok(!nota.includes('Situación diagnóstica'));
+            assert.equal(fila[8],n===4 ? 'Secundario sintético' : etiqueta);
+            assert.equal(fila[9],'ND');
+            assert.ok(!fila.includes('Análogos Vitamina D') && !nota.includes('Análogos Vitamina D'));
+            if (hoja==='LES') assert.deepEqual([fila[269],fila[385]],['POSITIVO','1/160 · Moteado']);
+            if (hoja==='SJOGREN') assert.deepEqual([fila[10],fila[461]],['NEGATIVO','']);
+
+            assert.equal(fila[1],cip);
+            assert.equal(fila[580],cie);
+
+            assert.ok(await l('#postExportChecklist').innerText().then(s=>s.includes(hoja)));
+            XLSX.utils.sheet_add_aoa(libro.Sheets[hoja],[fila.slice(1)],{origin:-1});
+            console.log('PASS',tipo,hoja,cie,cip);
+            await l('#btnNuevoPaciente').click();
+            await esperar();
+        }
+    }
+    guardar(libro);
+    await nuevaSesion();
+    await pasarPuerta();
+    const leido = XLSX.read(fs.readFileSync(workbookPath));
+    for (const [hoja,,cie] of rutas) {
+        const rows = XLSX.utils.sheet_to_json(leido.Sheets[hoja]);
+        assert.equal(rows.length,2);
+        for (const r of rows) {
+            assert.equal(r.Codigo_CIE10,cie);
+            if (revision) assert.equal(r.Situacion_Diagnostica,perfil.situaciones[(Number(r.ID_Paciente.slice(-3))-1)%3]);
+            const ids = await page.evaluate(id=>HubTools.data.getPatientHistory(id).allVisits.map(v=>v.ID_Paciente),r.ID_Paciente);
+            assert.deepEqual(ids,[r.ID_Paciente]);
+        }
+    }
+    await page.goto(base+'dashboard_search.html');
+    await l('#dashboardSearchInput').fill('SYN-666-004');
+    await l('#dashboardSearchButton').click();
+    await l('#patientIdBadge').filter({hasText:'SYN-666-004'}).waitFor();
+    const panel = await l('#patientDiagnosisDetail').innerText();
+    assert.ok(panel.includes('Secundario sintético'));
+    assert.equal(panel.includes('En estudio'),revision);
+    await l('#btnSeguimiento').click();
+    await page.waitForFunction(()=>document.querySelector('#idPaciente')?.value==='SYN-666-004');
+    assert.equal(await l('#diagnosticoPrimario').inputValue(),'les');
+    await l('#diagnosticoAnterior').waitFor();
+    assert.equal(await l('#situacionDiagnostica').inputValue(),'');
+    assert.equal(await l('#secundarioOtro').inputValue(),'Secundario sintético');
+    assert.equal((await l('#diagnosticoAnterior').innerText()).includes('En estudio'),revision);
+    assert.ok((await l('#anaContainer [data-previo]').innerText()).includes('1/160 · Moteado'));
+    assert.ok(await l('.ana-btn.badge-unknown').evaluate(el=>el.classList.contains('active')));
+    await l('#fechaVisita').fill('2026-12-27');
+    const {fila: nueva} = await exportar(revision ? 647 : 646);
+    assert.deepEqual([nueva[269],nueva[385]],['ND','']);
+    if (revision) assert.equal(nueva[647],'');
+    await page.goto(base+'estadisticas.html');
+    await page.waitForFunction(()=>document.querySelector('#kpiTotalPatients')?.textContent.trim()==='10');
+    console.log('PASS perfil completo', revision ? 'REU-07' : 'V2');
+}
+
 try {
     const viejo = XLSX.read(fs.readFileSync(workbookPath));
     viejo.Sheets.AR = XLSX.utils.aoa_to_sheet([perfil.cabeceras.slice(0,579)]);
@@ -265,44 +382,8 @@ try {
     console.log('PASS formato desconocido y cuarta línea sin truncar');
     await nuevaSesion();
     await pasarPuerta();
-    let n=0;
-    for(const tipo of ['primera_visita','seguimiento']) {
-        for(const [hoja, texto, cie] of rutas) {
-            const cip='SYN-666-'+String(++n).padStart(3,'0');
-            await abrirVisita(tipo,texto,cip);
-            const {fila} = await exportar();
-            assert.equal(fila[1],cip);
-            assert.equal(fila[580],cie);
-            assert.equal(fila[8],'Secundario sintético');
-            assert.ok(await l('#postExportChecklist').innerText().then(s=>s.includes(hoja)));
-            XLSX.utils.sheet_add_aoa(wb.Sheets[hoja],[fila.slice(1)],{origin:-1});
-            console.log('PASS',tipo,hoja,cie,cip);
-            await l('#btnNuevoPaciente').click();
-            await esperar();
-        }
-    }
-    guardar(wb);
-    await nuevaSesion();
-    await pasarPuerta();
-    const leido = XLSX.read(fs.readFileSync(workbookPath));
-    for (const [hoja,,cie] of rutas) {
-        const rows = XLSX.utils.sheet_to_json(leido.Sheets[hoja]);
-        assert.equal(rows.length,2);
-        for (const r of rows) {
-            assert.equal(r.Codigo_CIE10,cie);
-            const ids = await page.evaluate(id=>HubTools.data.getPatientHistory(id).allVisits.map(v=>v.ID_Paciente),r.ID_Paciente);
-            assert.deepEqual(ids,[r.ID_Paciente]);
-        }
-    }
-    await page.goto(base+'dashboard_search.html');
-    await l('#dashboardSearchInput').fill('SYN-666-004');
-    await l('#dashboardSearchButton').click();
-    await l('#patientIdBadge').filter({hasText:'SYN-666-004'}).waitFor();
-    await l('#btnSeguimiento').click();
-    await page.waitForFunction(()=>document.querySelector('#idPaciente')?.value==='SYN-666-004');
-    assert.equal(await l('#diagnosticoPrimario').inputValue(),'les');
-    await page.goto(base+'estadisticas.html');
-    await page.waitForFunction(()=>document.querySelector('#kpiTotalPatients')?.textContent.trim()==='10');
+    if (!process.argv.includes('--solo-revision')) await comprobarPerfil(false);
+    await comprobarPerfil(true);
     await page.goto(base+'reuma_index.html');
     const carga = await page.evaluate(()=>HubTools.data.perfilLibro().carga);
     viejo.Sheets.AR = XLSX.utils.aoa_to_sheet([perfil.cabeceras.slice(0,579)]);

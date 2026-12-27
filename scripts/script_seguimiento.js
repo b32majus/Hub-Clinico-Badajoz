@@ -164,6 +164,11 @@ async function readSeguimientoBundle(patientId) {
     return { status: 'unavailable' };
 }
 
+function formatearReferencia(valor) {
+    const fecha = parseVisitDate(valor);
+    return Number.isNaN(fecha.getTime()) ? '' : fecha.toLocaleDateString('es-ES');
+}
+
 function buildPrefillPayload({ patientId, history, baseRecord, patologiaParam, source }) {
     const normalizedBaseRecord = normalizeRecord(baseRecord);
     const latestVisit = normalizeRecord(history?.latestVisit || getLast(history?.allVisits));
@@ -190,13 +195,14 @@ function buildPrefillPayload({ patientId, history, baseRecord, patologiaParam, s
     // #1160: los biomarcadores no se repiten en cada visita; se trae el último
     // registrado de todo el historial, con la fecha desde la que consta.
     const registrado = (campo) => HubTools?.normalizer?.ultimoBiomarcador?.(history?.allVisits, campo) || null;
-    const biomarcador = (campo) => registrado(campo)?.valor || latestVisit?.[campo] || normalizedBaseRecord[campo] || 'no-analizado';
+    const historicos = { ANA_LES: 'Detalle ANA LES', ANA_Sjogren: 'Detalle ANA Sjögren', FR_Sjogren: 'FR Sjögren previo' };
     const biomarcadoresRegistrados = {};
-    ['hlaB27', 'fr', 'apcc', 'ana'].forEach((campo) => {
+    ['hlaB27', 'fr', 'apcc', 'ana', ...Object.keys(historicos)].forEach((campo) => {
         const dato = registrado(campo);
         if (!dato) return;
         const fecha = parseVisitDate(dato.desde);
-        biomarcadoresRegistrados[campo] = `Registrado: ${dato.valor.toLowerCase()}`
+        const etiqueta = historicos[campo] || 'Registrado';
+        biomarcadoresRegistrados[campo] = etiqueta + ': ' + dato.valor
             + (Number.isNaN(fecha.getTime()) ? '' : ` (consta desde ${fecha.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })})`);
     });
 
@@ -204,11 +210,10 @@ function buildPrefillPayload({ patientId, history, baseRecord, patologiaParam, s
         idPaciente: patientId,
         nombrePaciente: latestVisit?.nombrePaciente || normalizedBaseRecord.nombrePaciente || normalizedBaseRecord.nombre || '',
         diagnosticoPrimario: pathology,
-        diagnosticoSecundario: normalizedBaseRecord.diagnosticoSecundario || '',
-        hlaB27: biomarcador('hlaB27'),
-        fr: biomarcador('fr'),
-        apcc: biomarcador('apcc'),
-        ana: biomarcador('ana'),
+        diagnosticoSecundario: history?.latestVisit ? latestVisit.diagnosticoSecundario : normalizedBaseRecord.diagnosticoSecundario || '',
+        primarioPrevio: latestVisit?.diagnosticoPrimario || '',
+        situacionPrevia: latestVisit?.Situacion_Diagnostica || '',
+        fechaPrevia: latestVisit?.fechaVisita ? formatearReferencia(latestVisit.fechaVisita) : '',
         biomarcadoresRegistrados,
         // D3 (#763): la visita más reciente es la única fuente del ACTUAL
         // documentado; con `history.latestVisit` presente, su campo físico
@@ -315,6 +320,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     dataModule.initDatabaseFromStorage?.();
+    HubTools.cabeceraReuma.iniciar();
     homunculusModule.initHomunculus?.();
     formModule.inicializarCollapsibles?.();
     formModule.initScoreWiring?.();
@@ -428,20 +434,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const diagnosticoSelect = document.getElementById('diagnosticoPrimario');
     diagnosticoSelect?.addEventListener('change', () => {
         HubTools.form.adaptarFormulario(diagnosticoSelect.value);
-    });
-
-    document.querySelectorAll('.biomarker-badge').forEach(btn => {
-        btn.addEventListener('click', function () {
-            let group;
-            if (this.classList.contains('hla-btn')) group = '.hla-btn';
-            else if (this.classList.contains('fr-btn')) group = '.fr-btn';
-            else if (this.classList.contains('apcc-btn')) group = '.apcc-btn';
-            else if (this.classList.contains('ana-btn')) group = '.ana-btn';
-            else return;
-
-            this.closest('.biomarker-card').querySelectorAll(group).forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-        });
     });
 
     document.querySelectorAll('.toggle-btn').forEach(btn => {

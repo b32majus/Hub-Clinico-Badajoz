@@ -449,9 +449,19 @@ function populateDashboard() {
     document.getElementById('patientGeneralDiagnosis').textContent = getPathologyLabel(window.currentPathology);
     document.getElementById('patientDiseaseYears').textContent = formatDiseaseYears(allVisits);
 
+    const detalleDx = document.getElementById('patientDiagnosisDetail');
+    if (detalleDx) {
+        const secundario = latest.Diagnostico_Secundario || latest.diagnosticoSecundario;
+        detalleDx.textContent = [
+            latest.Situacion_Diagnostica && 'Situación · ' + latest.Situacion_Diagnostica,
+            secundario && 'Secundario · ' + secundario
+        ].filter(Boolean).join('   ·   ');
+        detalleDx.hidden = !detalleDx.textContent;
+    }
+
     // Tarjeta 2: Biomarcadores Clave
     // El último registrado en todo el historial, con la fecha desde la que consta (#1160).
-    [['biomarkerHlaB27', 'hlaB27'], ['biomarkerFr', 'fr'], ['biomarkerApcc', 'apcc']].forEach(([elementId, campo]) => {
+    [['biomarkerHlaB27', 'hlaB27'], ['biomarkerFr', 'fr'], ['biomarkerApcc', 'apcc'], ['biomarkerAna', 'ana']].forEach(([elementId, campo]) => {
         const dato = HubTools.normalizer.ultimoBiomarcador(allVisits, campo);
         applyBiomarkerStatus(elementId, dato?.valor, dato?.desde);
     });

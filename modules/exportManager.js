@@ -2029,6 +2029,8 @@ function notaSeccionDiagnostico(datos, ctx) {
     }
     if (principal && secundario) principal = `${principal} Secundario: ${notaConPunto(secundario)}`;
     if (principal) lineas.push(principal);
+    const situacion = notaTexto(notaGet(datos, ['situacionDiagnostica', 'Situacion_Diagnostica']));
+    if (situacion) lineas.push('Situación diagnóstica: ' + notaConPunto(situacion));
     const fecha = notaFecha(notaGet(datos, ['fechaDiagnostico', 'Fecha_Diagnostico']));
     if (fecha) lineas.push(`Fecha de diagnóstico: ${fecha}.`);
     return lineas;

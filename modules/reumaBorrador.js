@@ -367,6 +367,13 @@
     function restaurarCampos(campos, casillas) {
         campos = campos || {};
         casillas = casillas || {};
+        // Antes de REU-07 el secundario era texto libre, incluido si decía «ar».
+        if (campos.diagnosticoSecundario && !Object.prototype.hasOwnProperty.call(campos, 'secundarioOtro')) {
+            campos = Object.assign({}, campos, {
+                secundarioOtro: campos.diagnosticoSecundario,
+                diagnosticoSecundario: '__otro'
+            });
+        }
         var lista = controles();
         for (var i = 0; i < lista.length; i++) {
             var el = lista[i];
@@ -502,12 +509,14 @@
         // 2. Líneas de tratamiento añadidas.
         restaurarTratamientos(datos.tratamientos);
         // 3. Resto de campos (los calculados se recalculan con sus eventos).
+        // ANA habilita título y patrón durante la restauración, antes de emitir cambios.
+        restaurarBiomarcadores(datos.biomarcadores);
         restaurarCampos(datos.campos, datos.casillas);
             // El tipo se restaura después de la decisión en el orden de los controles.
             if (typeof sincronizarBroteActual === 'function') sincronizarBroteActual();
         // 4. Chips y biomarcadores (clase active, sin clic: el clic alterna).
         restaurarChips(datos.chips);
-        restaurarBiomarcadores(datos.biomarcadores);
+        window.HubTools?.cabeceraReuma?.actualizarBiomarcadores();
         // 5. Homúnculo.
         restaurarHomunculo(datos.homunculo);
         // 6. «Ninguna» al final: cualquier change posterior lo quitaría.

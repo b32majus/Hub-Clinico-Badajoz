@@ -104,15 +104,28 @@
                                 </div>
                             </div>
                             <div class="nx-campo">
-                                <label class="nx-campo__etiqueta" for="diagnosticoSecundario">Diagnóstico Secundario:</label>
-                                <input class="nx-campo__control" type="text" id="diagnosticoSecundario"
-                                    placeholder="Opcional - Especificar otros diagnósticos">
+                                <label class="nx-campo__etiqueta" for="diagnosticoSecundario">Diagnóstico secundario</label>
+                                <select id="diagnosticoSecundario" class="nx-campo__control" data-no-custom-select="true">
+                                    <option value="">Opcional</option>
+                                </select>
+                                <div id="secundarioDetalle" hidden>
+                                    <label class="nx-campo__etiqueta" for="secundarioOtro">Otro diagnóstico documentado</label>
+                                    <input id="secundarioOtro" class="nx-campo__control" type="text">
+                                </div>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="situacionDiagnostica">Situación diagnóstica</label>
+                                <select id="situacionDiagnostica" class="nx-campo__control" data-no-custom-select="true" aria-describedby="situacionAyuda" disabled>
+                                    <option value="">Sin indicar</option>
+                                </select>
+                                <p id="situacionAyuda" class="nx-campo__ayuda"></p>
                             </div>
                         </div>
+                        <p id="diagnosticoAnterior" class="nx-campo__ayuda" hidden></p>
 
                         <!-- BIOMARCADORES ADAPTATIVOS -->
                         <div class="biomarkers-section">
-                            <span class="biomarkers-label">Biomarcadores:</span>
+                            <span class="biomarkers-label">Biomarcadores · resultados de esta visita</span>
                             <div class="biomarkers-grid">
                                 <!-- HLA-B27: Visible para EspA y APs -->
                                 <div class="biomarker-card" id="hlaB27Container" style="display: none;">
@@ -190,6 +203,25 @@
                                             data-value="no-analizado" title="No Analizado">
                                             <i class="fas fa-question"></i>
                                         </button>
+                                    </div>
+                                    <div id="anaDetalle" hidden>
+                                        <label class="nx-campo__etiqueta" for="anaTitulo">Título de ANA</label>
+                                        <select id="anaTitulo" class="nx-campo__control" data-no-custom-select="true">
+                                            <option value="">Sin indicar</option>
+                                            <option>1/40</option><option>1/80</option><option>1/160</option>
+                                            <option>1/320</option><option>1/640</option><option>1/1280</option>
+                                            <option value="otro">Otro título</option>
+                                        </select>
+                                        <div id="anaOtraDilucion" hidden>
+                                            <label class="nx-campo__etiqueta" for="anaDilucion">Dilución 1 /</label>
+                                            <input id="anaDilucion" class="nx-campo__control" type="number" min="1" step="1" max="9999999">
+                                        </div>
+                                        <label class="nx-campo__etiqueta" for="anaPatron">Patrón de ANA</label>
+                                        <select id="anaPatron" class="nx-campo__control" data-no-custom-select="true">
+                                            <option value="">Sin indicar</option>
+                                            <option>Homogéneo</option><option>Moteado</option><option>Nucleolar</option>
+                                            <option>Centromérico</option><option>Mixto</option><option>Otro</option>
+                                        </select>
                                     </div>
                                 </div>
                             </div>
@@ -2210,10 +2242,6 @@
                     </button>
                     <div class="collapsible-content">
                         <div class="nx-campo">
-                            <label class="nx-campo__etiqueta" for="anaLes"><i class="fas fa-vial"></i> ANA:</label>
-                            <input class="nx-campo__control" type="text" id="anaLes" placeholder="Título y patrón ANA">
-                        </div>
-                        <div class="nx-campo">
                             <label class="nx-campo__etiqueta" for="antiDnaLes"><i class="fas fa-dna"></i> Anti-DNA:</label>
                             <input class="nx-campo__control" type="text" id="antiDnaLes" placeholder="Resultado anti-DNA">
                         </div>
@@ -2580,14 +2608,6 @@
                     </button>
                     <div class="collapsible-content">
                         <div class="nx-campo">
-                            <label class="nx-campo__etiqueta" for="anaSjogren"><i class="fas fa-vial"></i> ANA:</label>
-                            <input class="nx-campo__control" type="text" id="anaSjogren" placeholder="Título y patrón ANA">
-                        </div>
-                        <div class="nx-campo">
-                            <label class="nx-campo__etiqueta" for="frSjogren"><i class="fas fa-vial"></i> FR:</label>
-                            <input class="nx-campo__control" type="text" id="frSjogren" placeholder="Factor Reumatoide">
-                        </div>
-                        <div class="nx-campo">
                             <label class="nx-campo__etiqueta" for="antiRoSjogren"><i class="fas fa-dna"></i> Anti-Ro:</label>
                             <input class="nx-campo__control" type="text" id="antiRoSjogren" placeholder="Resultado anti-Ro">
                         </div>
@@ -2881,6 +2901,7 @@
     <script src="modules/reuma_legacy_export_adapter.js?v=20261227-39434fde6db9" defer></script>
     <script src="scripts/farmacia_pautas_catalog.js?v=20261227-39434fde6db9" defer></script>
     <script src="modules/centroConfig.js?v=20261227-39434fde6db9" defer></script>
+    <script src="modules/reumaCabecera.js?v=20261227-39434fde6db9" defer></script>
     <script src="modules/formController.js?v=20261227-39434fde6db9" defer></script>
     <script src="modules/catalogoFarmacos.js?v=20261227-39434fde6db9" defer></script>
     <script src="modules/drugCatalog.js?v=20261227-39434fde6db9" defer></script>

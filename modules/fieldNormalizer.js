@@ -129,7 +129,9 @@ function medidasSistemicas(datos, patologia) {
             const a = esPcr ? pcrEnMgL({ pcr: general, pcrUnit: unidadGeneral }) : numeroEstricto(general);
             const b = numeroEstricto(especifica);
             if (grupo === 'inmuno') {
-                if (general.toLowerCase() !== especifica.toLowerCase()) partes.push('Revisar ' + etiqueta + ' (estado y detalle)');
+                const titulo = etiqueta === 'ANA' && general.toLowerCase() === 'positivo' &&
+                    /^(?:1[/:][1-9]\d*|(?:1[/:][1-9]\d* · )?(?:Homogéneo|Moteado|Nucleolar|Centromérico|Mixto|Otro))$/i.test(especifica);
+                if (!titulo && general.toLowerCase() !== especifica.toLowerCase()) partes.push('Revisar ' + etiqueta + ' (estado y detalle)');
             } else if (a === null || b === null || a !== b) {
                 partes.push('Revisar ' + etiqueta + (a === null || b === null ? ' (sin comparación)' : ' (valores distintos)'));
             }

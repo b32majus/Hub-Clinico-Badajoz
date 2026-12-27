@@ -127,7 +127,9 @@
 
         var text = 'DIAGNÓSTICO\n';
         text += 'Diagnóstico Primario: ' + primario + '\n';
-        text += 'Diagnóstico Secundario: ' + (secundario || 'Ninguno') + '\n\n';
+        const situacion = getField(datos, ['situacionDiagnostica', 'Situacion_Diagnostica'], '');
+        if (situacion) text += 'Situación diagnóstica: ' + situacion + '\n';
+        text += 'Diagnóstico Secundario: ' + (secundario || 'No registrado') + '\n\n';
         return text;
     }
 

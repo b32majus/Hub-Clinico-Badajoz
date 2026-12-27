@@ -128,7 +128,15 @@ async function caso(visita, les, completo) {
     await l('#idPaciente').fill('SYN-000-512');
     await l('#fechaVisita').fill('2026-12-27');
     if (!anterior && !completo) {
+        await l('.ana-btn.badge-positive').click();
+        await l('#anaTitulo').selectOption('1/160');
+        await l('#anaPatron').selectOption('Moteado');
         await l('.ana-btn.badge-negative').click();
+        assert.equal(await l('#anaDetalle').isVisible(),false);
+        await l('.ana-btn.badge-positive').click();
+        assert.equal(await l('#anaTitulo').inputValue(),'');
+        assert.equal(await l('#anaPatron').inputValue(),'');
+        await l('#anaTitulo').selectOption('1/160');
         if (!les) await l('.fr-btn.badge-positive').click();
     }
     await abrir('Actividad '+(les?'LES':'Sjögren'),les?'sliccOcular':'esspriDolor');
@@ -166,8 +174,7 @@ async function caso(visita, les, completo) {
     if (!completo) {
         await abrir(les?'Inmunología / Analítica':'Pruebas / Inmunología','pcr'+suf);
         if (!anterior) {
-            await l('#ana'+suf).fill('1/160');
-            if (!les) await l('#frSjogren').fill('negativo');
+            assert.equal(await l('#ana'+suf+', #frSjogren').count(),0);
         }
         await l('#pcr'+suf).fill('7');
         await l('#vsg'+suf).fill('29');
@@ -221,9 +228,9 @@ async function caso(visita, les, completo) {
         } else assert.deepEqual(f.slice(439,443),['6','3','0','3.00']);
         assert.deepEqual([f[144],f[145],f[567]],['2','13','mg/dL']);
         if (!completo) {
-            assert.equal(f[269],'NEGATIVO');
+            assert.equal(f[269],'POSITIVO');
             assert.equal(f[les?385:460],'1/160');
-            if (!les) assert.deepEqual([f[10],f[461]],['POSITIVO','negativo']);
+            if (!les) assert.deepEqual([f[10],f[461]],['POSITIVO','']);
         }
         const lab = les?395:473;
         assert.deepEqual(f.slice(lab,lab+2),completo?['','']:['7','29']);
@@ -233,9 +240,9 @@ async function caso(visita, les, completo) {
             assert.equal(salida.includes(les?'SLICC/ACR SDI':'ESSDAI'),completo);
             for (const dato of ['PCR general 2 mg/dL','VSG general 13 mm/h','EVA dolor general 7']) assert.ok(salida.includes(dato),dato);
             if (!completo) {
-                assert.match(salida,/ANA general NEGATIVO/i);
-                assert.ok(salida.includes('ANA '+nombre+' 1/160') && salida.includes('Revisar ANA'));
-                if (!les) assert.ok(salida.includes('Revisar FR'));
+                assert.match(salida,/ANA general POSITIVO/i);
+                assert.ok(salida.includes('ANA '+nombre+' 1/160') && !salida.includes('Revisar ANA'));
+                if (!les) assert.ok(salida.includes('FR general POSITIVO') && !salida.includes('Revisar FR'));
                 for (const dato of ['PCR '+nombre+' 7 mg/L','VSG '+nombre+' 29 mm/h','EVA dolor '+nombre+' 2','Revisar PCR','Revisar VSG','Revisar EVA dolor']) assert.ok(salida.includes(dato),dato);
                 if (!les) assert.ok(salida.includes('ESSPRI fatiga 3') && salida.includes('EVA fatiga Sjögren 8'));
             }

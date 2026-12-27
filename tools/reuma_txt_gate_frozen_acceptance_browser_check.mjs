@@ -402,7 +402,8 @@ async function fillClinicalBase(page, { cip, isSeguimiento }) {
     await openAncestorCollapsibles(page, '#diagnosticoPrimario');
     await page.selectOption('#diagnosticoPrimario', 'espa');
     await openAncestorCollapsibles(page, '#diagnosticoSecundario');
-    await page.fill('#diagnosticoSecundario', 'Lumbalgia inflamatoria sint\u00e9tica');
+    await page.selectOption('#diagnosticoSecundario', '__otro');
+    await page.fill('#secundarioOtro', 'Lumbalgia inflamatoria sint\u00e9tica');
     await openAncestorCollapsibles(page, '#pcrValue');
     await page.fill('#pcrValue', '8');
     await openAncestorCollapsibles(page, '#evaGlobal');

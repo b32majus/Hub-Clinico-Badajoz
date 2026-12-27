@@ -183,7 +183,7 @@ try {
         }
     });
 
-    await test('#1160: el ANA no se guarda como HLA-B27 y lo registrado se precarga desde el Excel', async () => {
+    await test('#1160: el ANA no se guarda como HLA-B27 y el FR registrado es referencia y no medición nueva', async () => {
         await abrir('seguimiento.html');
         const r = await page.evaluate(() => {
             const F = window.HubTools.form;
@@ -192,7 +192,7 @@ try {
             const d = F.recopilarDatosFormularioSeguimiento();
             return { d: [d.hlaB27, d.fr, d.apcc, d.ana], nota: document.querySelector('#frContainer .nx-campo__ayuda')?.textContent };
         });
-        assert.deepEqual(r.d, ['ND', 'POSITIVO', 'ND', 'POSITIVO']);
+        assert.deepEqual(r.d, ['ND', 'ND', 'ND', 'POSITIVO']);
         assert.equal(r.nota, 'Registrado: positivo (consta desde 10/09/2026)');
     });
 
