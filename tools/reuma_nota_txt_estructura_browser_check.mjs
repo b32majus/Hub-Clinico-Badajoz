@@ -424,7 +424,7 @@ try {
         reglas(r.texto, 'seguimiento', 'sjogren', 'sjogren');
         for (const frag of ['ESSDAI 12', 'ESSPRI 5,3', 'ANA Sjögren 1/160', 'Anti-Ro positivo', 'Schirmer 4 mm', 'Sistemas afectados: ocular, oral.', 'Lágrimas artificiales 4 veces al día', 'xeroftalmia']) assert.ok(r.texto.includes(frag), `falta «${frag}»\n${r.texto}`);
         assert.ok(!/Sequedad: 6|Fatiga: 5|DOMINIOS|Glandular: 2/.test(r.texto), 'nada ítem a ítem de ESSDAI/ESSPRI');
-        assert.ok(r.texto.includes('Analítica: PCR 5 · Colesterol total 200 mg/dL.\nInmunología: ANA Sjögren 1/160 · FR negativo · Anti-Ro positivo.\nPruebas: Schirmer 4 mm'), `Sjögren: Analítica, Inmunología y Pruebas separadas\n${r.texto}`);
+        assert.ok(r.texto.includes('Analítica: PCR Sjögren 5 mg/L · Colesterol total 200 mg/dL.\nInmunología: ANA Sjögren 1/160 · FR Sjögren negativo · Anti-Ro positivo.\nPruebas: Schirmer 4 mm'), `Sjögren: Analítica, Inmunología y Pruebas separadas\n${r.texto}`);
     });
 
     // 6) Estados prebiológicos, tratamiento con cambio y chips con «Sin cambios» a la vez.
