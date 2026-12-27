@@ -254,6 +254,7 @@
         if (!document.body) return;
         var datos = {
             v: 1,
+            libro: window.HubTools?.data?.perfilLibro?.()?.carga,
             cip: valorCip(),
             manual: !window.HubTools?.currentPatient?.get(),
             campos: {},
@@ -296,7 +297,8 @@
             var bruto = window.sessionStorage.getItem(clave());
             if (!bruto) return null;
             var datos = JSON.parse(bruto);
-            if (!datos || typeof datos !== 'object' || datos.v !== 1 || !mismoTurno() || datos.turno !== turno) return null;
+            if (!datos || typeof datos !== 'object' || datos.v !== 1 || !mismoTurno() || datos.turno !== turno ||
+                datos.libro !== window.HubTools?.data?.perfilLibro?.()?.carga) return null;
             return datos;
         } catch (e) {
             return null;

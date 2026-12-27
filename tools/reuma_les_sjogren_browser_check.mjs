@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // REU-00–05. Solo interacción pública. --referencia captura la versión de origen.
+import { prepararLibroV2 } from './reuma_synthetic_workbook.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -80,6 +81,7 @@ const workbookPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reuma-les_
     const wb = XLSX.utils.book_new();
     for (const hoja of ['ESPA', 'APS', 'AR', 'LES', 'SJOGREN']) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ ID_Paciente: 'SYN-000-000' }]), hoja);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' }]), 'Profesionales');
+    prepararLibroV2(XLSX, wb);
     fs.writeFileSync(workbookPath, XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }));
 }
 

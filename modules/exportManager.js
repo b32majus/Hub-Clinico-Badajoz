@@ -1622,6 +1622,17 @@ function entregarFilaProyectadaCSV(csvData, hojaExcel, diagnosticoNormalizado, t
  * @param {string} tipoVisita - Tipo de visita ('primera' o 'seguimiento')
  * @param {string} diagnostico - Diagnóstico principal ('espa', 'aps')
  */
+function permitirFilaReuma(datos, hoja, fila) {
+    // Los consumidores de proyecciones puras no realizan una entrega en la app.
+    if (typeof document === 'undefined' || !document.documentElement) return true;
+    const aviso = HubTools.reumaProfile?.bloqueo(HubTools.data?.perfilLibro?.(), hoja, datos, fila)
+        ?? 'No se ha podido comprobar el libro. Recarga la aplicación.';
+    if (!aviso) return true;
+    document.getElementById('postExportChecklist')?.remove();
+    notifyTxtGateBlock(aviso);
+    return false;
+}
+
 function exportarYCopiarCSV(datos, tipoVisita, diagnostico) {
     console.log('📊 Iniciando exportación CSV:', { tipoVisita, diagnostico });
     
@@ -1684,6 +1695,7 @@ function exportarYCopiarCSV(datos, tipoVisita, diagnostico) {
             throw new Error('No se pudieron generar datos CSV');
         }
         
+        if (!permitirFilaReuma(datos, hojaExcel, csvData)) return false;
         entregarFilaProyectadaCSV(csvData, hojaExcel, diagnosticoNormalizado, tipoVisita);
         
     } catch (error) {
@@ -1733,6 +1745,7 @@ function exportarAct497(proyeccion, datos) {
         return false;
     }
 
+    if (!permitirFilaReuma(datos, proyeccion.meta.sheet, proyeccion.row)) return false;
     entregarFilaProyectadaCSV(proyeccion.row, proyeccion.meta.sheet, proyeccion.meta.pathology, proyeccion.meta.tipoVisita);
     return true;
 }

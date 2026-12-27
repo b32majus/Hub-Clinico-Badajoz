@@ -107,6 +107,7 @@
  * per-witness table + expected/actual columns are the evidence).
  */
 
+import { prepararLibroV2 } from './reuma_synthetic_workbook.mjs';
 import { createReadStream, existsSync, mkdtempSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
@@ -305,6 +306,7 @@ const workbookPath = path.join(tempDir, 'reuma_txt_gate_frozen_acceptance_synthe
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([
         { Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' },
     ]), 'Profesionales');
+    prepararLibroV2(XLSX, workbook);
     fs.writeFileSync(workbookPath, XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }));
 }
 

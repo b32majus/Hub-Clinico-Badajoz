@@ -157,6 +157,7 @@
  *   PASS.
  */
 
+import { prepararLibroV2 } from './reuma_synthetic_workbook.mjs';
 import { pestanaReuma } from './lib/pestana_reuma.mjs';
 import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -297,6 +298,7 @@ const workbookPath = path.join(tempDir, 'reuma_shared_modal_copy_truth_synthetic
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([
         { Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' },
     ]), 'Profesionales');
+    prepararLibroV2(XLSX, workbook);
     fs.writeFileSync(workbookPath, XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }));
 }
 
