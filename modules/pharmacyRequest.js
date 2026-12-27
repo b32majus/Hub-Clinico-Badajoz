@@ -145,6 +145,11 @@
     function getActivityBlock(datos) {
         var pathology = normalizePath(datos);
         var text = 'EVALUACIÓN DE ACTIVIDAD\n';
+        const laboratorio = HubTools.analiticaReuma?.resumen(datos) || [];
+        if (laboratorio.length) {
+            text += laboratorio.join('\n') + '\n';
+            datos = { ...datos, pcr:'', vsg:'', PCR:'', VSG:'', pcrValue:'', vsgValue:'' };
+        }
 
         if (pathology === 'ar') {
             // Artritis Reumatoide
@@ -171,7 +176,7 @@
             if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
             if (evaMedico) text += '- EVA Médico: ' + evaMedico + '\n';
 
-            if (!das28Crp && !das28Esr && !cdai && !sdai && !rapid3 && !pcr && !vsg && !evaMedico) {
+            if (!das28Crp && !das28Esr && !cdai && !sdai && !rapid3 && !laboratorio.length && !pcr && !vsg && !evaMedico) {
                 text += '(Sin datos de actividad registrados)\n';
             }
 
@@ -193,7 +198,7 @@
             if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
             if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
 
-            if (!basdaiResult && !asdasCrp && !asdasEsr && !evaGlobal && !evaDolor && !pcr && !vsg) {
+            if (!basdaiResult && !asdasCrp && !asdasEsr && !evaGlobal && !evaDolor && !laboratorio.length && !pcr && !vsg) {
                 text += '(Sin datos de actividad registrados)\n';
             }
 
@@ -215,7 +220,7 @@
             if (rapid3Aps) text += '- RAPID3: ' + rapid3Aps + '\n';
             if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
             if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
-            if (!dapsa && !pasi && !bsa && !lei && !haq && !rapid3Aps && !pcr && !vsg) {
+            if (!dapsa && !pasi && !bsa && !lei && !haq && !rapid3Aps && !laboratorio.length && !pcr && !vsg) {
                 text += '(Sin datos de actividad registrados)\n';
             }
 
@@ -291,7 +296,7 @@
             if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
             if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
             if (evaGlobal) text += '- EVA Global: ' + evaGlobal + '\n';
-            if (!pcr && !vsg && !evaGlobal) {
+            if (!laboratorio.length && !pcr && !vsg && !evaGlobal) {
                 text += '(Sin datos de actividad registrados)\n';
             }
         }
