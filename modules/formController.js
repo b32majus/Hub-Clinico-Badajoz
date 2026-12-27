@@ -3574,6 +3574,7 @@ function updateLesSjogrenScores() {
         });
         var essdaiVal = HubTools.scores.calcularESSDAI(essdaiData);
         essdaiResultEl.value = essdaiVal;
+        HubTools.scores.coberturaESSDAI(essdaiData);
     }
 }
 

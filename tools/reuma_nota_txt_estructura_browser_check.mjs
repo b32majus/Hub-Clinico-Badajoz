@@ -417,7 +417,7 @@ try {
     });
     await test('Sjögren seguimiento: ESSDAI y ESSPRI solo total; pruebas', async () => {
         const r = await nota('seguimiento', 'sjogren', 'a', {
-            essdaiResult: '12', essdaiGlandular: '2', esspriResult: '5.3', esspriSequedad: '6', esspriFatiga: '5', esspriDolor: '5',
+            essdaiResult: '12', esspriResult: '5.3', esspriSequedad: '6', esspriFatiga: '5', esspriDolor: '5',
             evaSequedadOral: '6', sjogrenOcular: 'SI', sjogrenOral: 'SI', sjogrenManifestacionesDescripcion: 'xeroftalmia',
             anaSjogren: '1/160', antiRoSjogren: 'positivo', pcrSjogren: '5', frSjogren: 'negativo', colesterolTotal: '200', testSchirmer: '4 mm', flujoSalival: 'disminuido', tratSintomaticoSequedad: 'Lágrimas artificiales', tratSintomaticoSequedadDosis: '4 veces al día'
         });

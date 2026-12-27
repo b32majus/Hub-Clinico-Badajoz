@@ -257,6 +257,7 @@
             var pcr = getField(datos, ['pcr', 'PCR', 'pcrValue', 'pcrSjogren', 'PCR_Sjogren'], '');
             var vsg = getField(datos, ['vsg', 'VSG', 'vsgValue', 'vsgSjogren'], '');
             if (esspri) text += '- ESSPRI: ' + esspri + '\n';
+            essdai = HubTools.scores?.textoIndiceRegistrado?.(datos, 'essdaiResult', essdai) || '';
             if (essdai) text += '- ESSDAI: ' + essdai + '\n';
             if (evaSequedadOral) text += '- EVA Sequedad oral: ' + evaSequedadOral + '\n';
             if (evaSequedadOcular) text += '- EVA Sequedad ocular: ' + evaSequedadOcular + '\n';

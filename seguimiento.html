@@ -1821,7 +1821,7 @@
                             <label for="esspriResult" class="nx-campo__etiqueta"><i class="fas fa-calculator"></i> ESSPRI Result (media):</label>
                             <input type="text" id="esspriResult" readonly placeholder="Calculado automáticamente" class="nx-campo__control">
                         </div>
-                        <!-- ESSDAI: 12 dominios ponderados 0-3 -->
+                        <!-- ESSDAI: 12 dominios con niveles específicos -->
                         <div class="indices-apartado">
                             <h5><i class="fas fa-clipboard-list"></i> ESSDAI (Activity Index)</h5>
                             <p class="info-note"><i class="fas fa-info-circle"></i> Implementación operativa inicial; la definición exacta de cada nivel debe validarse clínicamente con la guía ESSDAI. Niveles: 0=Sin actividad, 1=Baja, 2=Moderada, 3=Alta.</p>
@@ -1833,7 +1833,6 @@
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
-                                        <option value="3">3 — Alta</option>
                                     </select>
                                 </div>
                                 <div class="nx-campo">
@@ -1853,7 +1852,6 @@
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
-                                        <option value="3">3 — Alta</option>
                                     </select>
                                 </div>
                                 <div class="nx-campo">
@@ -1921,7 +1919,6 @@
                                     <select id="essdaiCentralNervousSystem" class="essdai-domain nx-campo__control">
                                         <option value="">—</option>
                                         <option value="0">0 — Sin actividad</option>
-                                        <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
                                         <option value="3">3 — Alta</option>
                                     </select>
@@ -1943,13 +1940,13 @@
                                         <option value="0">0 — Sin actividad</option>
                                         <option value="1">1 — Baja</option>
                                         <option value="2">2 — Moderada</option>
-                                        <option value="3">3 — Alta</option>
                                     </select>
                                 </div>
                             </div>
                             <div class="nx-campo">
                                 <label for="essdaiResult" class="nx-campo__etiqueta">ESSDAI Resultado:</label>
                                 <input type="text" id="essdaiResult" readonly class="indice-resultado nx-campo__control" placeholder="Calculado automáticamente">
+                                <small id="coberturaESSDAI" role="status">0/12 dominios válidos</small>
                             </div>
                         </div>
                         <div class="nx-campo">

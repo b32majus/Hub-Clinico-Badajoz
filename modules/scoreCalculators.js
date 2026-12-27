@@ -743,7 +743,7 @@ function calcularSLICCSDI(datos) {
 // Nunca reescribir ni suplir una cifra del libro. Los agregados sin detalle
 // siguen siendo consultables, identificados como históricos.
 function revisarIndiceRegistrado(datos, campo, valor) {
-    const dominios = campo === 'sliccSdi' ? DOMINIOS_SDI : null;
+    const dominios = campo === 'sliccSdi' ? DOMINIOS_SDI : campo === 'essdaiResult' ? DOMINIOS_ESSDAI : null;
     if (!dominios) return { valor, historico: false };
     const revision = revisarDominios(datos, dominios);
     const numerico = ['string', 'number'].includes(typeof valor) && /^\d+(?:[.,]0+)?$/.test(String(valor).trim());
@@ -785,33 +785,25 @@ function calcularESSPRI(datos) {
 // ESSDAI (EULAR Sjögren's Syndrome Disease Activity Index)
 // 12 dominios con niveles 0-3 y pesos específicos.
 // ============================================================
-function calcularESSDAI(datos) {
-    const domains = [
-        ['essdaiConstitutional', 3],
-        ['essdaiLymphadenopathy', 4],
-        ['essdaiGlandular', 2],
-        ['essdaiArticular', 2],
-        ['essdaiCutaneous', 3],
-        ['essdaiPulmonary', 5],
-        ['essdaiRenal', 5],
-        ['essdaiMuscular', 6],
-        ['essdaiPeripheralNervousSystem', 5],
-        ['essdaiCentralNervousSystem', 5],
-        ['essdaiHematological', 2],
-        ['essdaiBiological', 1]
+// Seror et al. doi:10.1136/rmdopen-2014-000022. El SNC no admite nivel bajo.
+// [campo, mínimo, máximo, peso, nivel excluido]. Los niveles no se renumeran.
+const DOMINIOS_ESSDAI = [
+        ['essdaiConstitutional', 0, 2, 3],
+        ['essdaiLymphadenopathy', 0, 3, 4],
+        ['essdaiGlandular', 0, 2, 2],
+        ['essdaiArticular', 0, 3, 2],
+        ['essdaiCutaneous', 0, 3, 3],
+        ['essdaiPulmonary', 0, 3, 5],
+        ['essdaiRenal', 0, 3, 5],
+        ['essdaiMuscular', 0, 3, 6],
+        ['essdaiPeripheralNervousSystem', 0, 3, 5],
+        ['essdaiCentralNervousSystem', 0, 3, 5, 1],
+        ['essdaiHematological', 0, 3, 2],
+        ['essdaiBiological', 0, 2, 1]
     ];
 
-    let hasAny = false;
-    const total = domains.reduce(function (sum, domain) {
-        const key = domain[0];
-        const weight = domain[1];
-        const level = parseNumberInRange(datos?.[key], 0, 3, { fallback: null, integer: true });
-
-        if (level !== null) hasAny = true;
-        return sum + ((level || 0) * weight);
-    }, 0);
-
-    return hasAny ? total : '';
+function calcularESSDAI(datos) {
+    return revisarDominios(datos, DOMINIOS_ESSDAI).total;
 }
 
 if (typeof HubTools !== 'undefined') {
@@ -832,6 +824,7 @@ if (typeof HubTools !== 'undefined') {
     HubTools.scores.coberturaSDI = datos => informarCobertura('coberturaSDI', datos, DOMINIOS_SDI);
     HubTools.scores.calcularSLICCSDI = calcularSLICCSDI;
     HubTools.scores.calcularESSPRI = calcularESSPRI;
+    HubTools.scores.coberturaESSDAI = datos => informarCobertura('coberturaESSDAI', datos, DOMINIOS_ESSDAI);
     HubTools.scores.calcularESSDAI = calcularESSDAI;
     HubTools.scores.categorizeScore = categorizeScore;
     HubTools.scores.resolverPcrParaCalculadora = resolverPcrParaCalculadora;

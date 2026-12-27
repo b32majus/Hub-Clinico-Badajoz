@@ -707,7 +707,7 @@ function buildSjogrenV2Columns(datos, pathology) {
         getExportValue(datos, ['esspriFatiga', 'ESSPRI_Fatiga'], ''),
         getExportValue(datos, ['esspriDolor', 'ESSPRI_Dolor'], ''),
         getExportValue(datos, ['esspriResult', 'ESSPRI_Result'], ''),
-        getExportValue(datos, ['essdaiResult', 'ESSDAI_Result'], ''),
+        indiceExportable(datos, 'essdaiResult', ['essdaiResult', 'ESSDAI_Result']),
         getExportValue(datos, ['evaSequedadOral', 'EVA_Sequedad_Oral'], ''),
         getExportValue(datos, ['evaSequedadOcular', 'EVA_Sequedad_Ocular'], ''),
         getExportValue(datos, ['evaFatigaSjogren', 'EVA_Fatiga_Sjogren'], ''),
@@ -2601,7 +2601,7 @@ function notaSeccionActividadLes(datos) {
 function notaSeccionActividadSjogren(datos) {
     const lineas = [];
     const indices = [];
-    const essdai = notaIndice(notaGet(datos, ['essdaiResult']));
+    const essdai = indiceExportable(datos, 'essdaiResult', ['essdaiResult', 'ESSDAI_Result'], true);
     if (essdai) indices.push(`ESSDAI ${essdai}`);
     const esspri = notaIndice(notaGet(datos, ['esspriResult']));
     if (esspri) indices.push(`ESSPRI ${esspri}`);
