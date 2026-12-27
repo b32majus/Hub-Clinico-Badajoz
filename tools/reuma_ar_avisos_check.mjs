@@ -1,9 +1,18 @@
 // Reuma (#938): al exportar una visita de AR sin índices calculados, el aviso nombra el índice
 // como lo ve el médico (DAS28-PCR, CDAI…), no el id interno (das28CrpResult…). Solo cambia el
 // texto: se exigen los mismos campos. Datos solo sintéticos.
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const version = file => createHash('sha256').update(rd(file)).digest('hex')
+  .slice(0, 12).replace(/(\d{6})(?=\d{3})/g, '$1_');
+function checkScript(html, file) {
+  const urls = [...rd(html).matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)]
+    .map(m => m[1]).filter(url => url.split('?')[0] === file);
+  ok(urls.length === 1 && urls[0] === file + '?v=' + version(file),
+    'Caché: ' + html + ' debe cargar una vez la versión actual de ' + file);
+}
 const fails = [];
 const ok = (c, m) => { if (!c) fails.push(m); };
 
@@ -49,7 +58,7 @@ if (m) {
 
 // Caché.
 for (const f of ['primera_visita.html', 'seguimiento.html', 'dashboard_paciente.html', 'estadisticas.html']) {
-  ok(/modules\/formController\.js\?v=\d{8}[a-z]*/.test(rd(f)), 'caché: ' + f + ' debe cargar formController.js con versión de caché (?v=AAAAMMDDx)');
+  checkScript(f, 'modules/formController.js');
 }
 
 if (fails.length) {
