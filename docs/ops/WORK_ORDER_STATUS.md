@@ -1,5 +1,9 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+## NEXUS-INT-01 · Candidato de revisión · 27 de diciembre de 2026
+
+[Trabajo en paralelo](TRABAJO_PARALELO.md) · [Fichas por orden](tramos/) · [Alcance y reversión de #1196](tramos/NEXUS-INT-01.md). Base publicada 6100c094 con Enfermería #1192 y Farmacia #1194. Reuma #1180, #1184 y #1189 reunidas en una sola rama de revisión. La serie de origen se conserva. #1195 y Derma siguen aparte. Consultar GitHub y Pages antes de integrar. Los estados de las ramas previas que siguen aquí son históricos.
+
 ## Reuma · 27-12-2026 · Diez rutas de visita
 
 [REU-07 · Cabecera, diagnósticos y biomarcadores](../REU07_CABECERA.md). #1188 en revisión sobre #1184. Primera visita y seguimiento de AR, APs, EspA, LES y Sjögren. V2 conserva 646 columnas. La plantilla opcional añade `Situacion_Diagnostica` en la posición 647. Sin fusión ni publicación. QA10 y QA18 automatizadas en Chromium con libros sintéticos. Pendientes Office de escritorio y revisión humana.

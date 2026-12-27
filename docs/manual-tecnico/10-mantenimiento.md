@@ -61,6 +61,12 @@ Si el cambio autorizado modifica el inventario de páginas o carpetas, regenera 
 
 El mapa de recursos cubre cargas locales estáticas. El control de versión comprueba además dependencias y orden de carga, por ejemplo el validador antes del lector. Los eventos, las reglas clínicas, las claves de sesión y los contratos Excel requieren contraste con el código y con casos de uso.
 
+### Trabajo en paralelo y caché
+
+Sigue el [protocolo de coordinación](../ops/TRABAJO_PARALELO.md). La versión del sitio y la versión de sus recursos son independientes. El control de caché calcula primero las dependencias, después cada padre y por último las URLs que cargan las páginas. El mismo archivo tiene la misma versión en todos sus consumidores. También recorre las siete pantallas enlazadas por `enfermeria/contacto.js`. Las cargas dinámicas ajenas a ese registro requieren comprobación específica. La herramienta aborta si falta un destino o hay un ciclo.
+
+Para integrar, conserva los cambios funcionales, regenera las URLs y el mapa 09, y comprueba el diff por separado. Un cambio en un archivo compartido puede requerir cambios en varias páginas. Verifica los perfiles de Excel, el acceso a Enfermería y la continuidad de las dos visitas con los recorridos del capítulo 11.
+
 ## Evidencia mínima de entrega
 
 - Identifica la revisión y los cambios locales, la regla que se reutilizó o separó y el recorrido afectado. Incluye una razón concreta para cada excepción.

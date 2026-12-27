@@ -4,6 +4,10 @@ Status: **CURRENT LOCAL EXECUTION POLICY — Atenea C-087**
 
 This repository is a clinical product. Accepted issue/WO/spec authority and clinical safety outrank speed, aesthetics or speculative expansion. Atenea supplies execution routing; PROMueve remains product/domain authority.
 
+## NEXUS-INT-01 · Coordinación de todos los hilos
+
+Antes de editar o retomar un cambio, consulta el [protocolo común](docs/ops/TRABAJO_PARALELO.md), la rama publicada y las PR. Desde el worktree ejecuta `python3 tools/nexus_paralelo.py panorama`. En el VPS también está disponible la copia operativa `../../bin/nexus_paralelo.py`. Reserva rutas y temas antes de escribir. Amplía la reserva antes de cambiar el alcance. Ejecuta `comprobar WO` antes de subir y libera solo tu propia reserva tras registrar el cierre. Los agentes de otros clones deben contrastar las PR, las fichas y el Kanban. Una reserva o un control en verde nunca conceden autorización de GitHub.
+
 ## Read only what the work needs
 
 For bounded engineering work:
