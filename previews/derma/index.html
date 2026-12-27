@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="style_primera_visita.css" id="firstSheet" media="not all">
 <link rel="stylesheet" href="style_seguimiento.css" id="followSheet" media="not all">
 <link rel="stylesheet" href="modules/derma/pso_prototype.css">
-<script type="importmap">{"scopes":{"./modules/nexus/piezas/":{"./modules/nexus/menus.js":"./modules/derma/menu.js"}}}</script>
+<script type="importmap">{"scopes":{"./modules/nexus/piezas/":{"./modules/nexus/menus.js":"./modules/derma/menu.js","./modules/nexus/menus.js?v=20261227-082d6219c328":"./modules/derma/menu.js"}}}</script>
 </head>
 <body class="nx-pagina">
 <div class="nx-marco">
@@ -53,7 +53,7 @@
 
                 <div class="home-info-banner" role="note">
                     <i class="fas fa-circle-info home-info-banner__icon" aria-hidden="true"></i>
-                    <p class="home-info-banner__text">Para hidradenitis, busca <strong>DEMO-HS-001</strong> y selecciona la patología al abrir la visita. Para psoriasis, busca <strong>DEMO-PSO-001</strong> o <strong>DEMO-PSO-002</strong> y abre una visita. El borrador vive en esta pestaña y nunca es historia clínica.</p>
+                    <p class="home-info-banner__text">Para hidradenitis, busca <strong>DEMO-HS-001</strong> y elige HS en la visita o abre Multidisciplinar HS. Para psoriasis, busca <strong>DEMO-PSO-001</strong> o <strong>DEMO-PSO-002</strong> y abre una visita. El borrador vive en esta pestaña y nunca es historia clínica.</p>
                 </div>
 
                 <div class="home-grid">
@@ -97,6 +97,7 @@
                         <div class="action-buttons">
                             <button class="action-btn turquoise-btn" id="btnNuevaVisita"><i class="fas fa-plus" aria-hidden="true"></i><span>Nueva Visita</span></button>
                             <button class="action-btn green-btn" id="btnSeguimientoHome"><i class="fas fa-clipboard-list" aria-hidden="true"></i><span>Visita de Seguimiento</span></button>
+                            <button class="action-btn turquoise-btn" id="btnMultiHS"><i class="fas fa-users" aria-hidden="true"></i><span>Multidisciplinar HS</span></button>
                             <button class="action-btn purple-btn" id="btnDashboardServicio" disabled title="Estadísticas pendientes"><i class="fas fa-chart-pie" aria-hidden="true"></i><span>Cuadro de Mando Servicio</span></button>
                         </div>
                     </article>

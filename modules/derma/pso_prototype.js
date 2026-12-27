@@ -1197,7 +1197,7 @@ function updateExportButtons() {
   }
   const reviewFH = $('#reviewFH'), bottomFH = $('#bottomFH');
   const fhBlocked = blocked || !current.activeVisitId || current.pathology !== 'pso' || current.view !== 'visit';
-  if (reviewFH) reviewFH.disabled = current.pathology==='hs' ? blocked : fhBlocked;
+  if (reviewFH) reviewFH.disabled = current.visit === 'multidisciplinar' || (current.pathology==='hs' ? blocked : fhBlocked);
   if (bottomFH) bottomFH.disabled = fhBlocked;
   if (noteState.confirmed && noteState.signature === sig && inVisit && !fechaIsoValida(valueFor('fecha_visita'))) {
     const status = $('#d02ExportStatus');
@@ -1211,7 +1211,7 @@ function applyIdentityLock() {
   $('#secondaryDx').disabled = $('#dxStatus').disabled = blocked || !current.pathology;
   for (const id of ['#visitDate', '#birthDate', '#patientName', '#patientSex', '#pathology', '#patientNav']) {
     const el = $(id);
-    if (el) el.disabled = blocked || turnOnlyBlocked;
+    if (el) el.disabled = blocked || turnOnlyBlocked || (id==='#pathology' && current.visit === 'multidisciplinar');
   }
   const form = $('#visitForm');
   if (form) form.inert = blocked || turnOnlyBlocked;
@@ -1373,11 +1373,14 @@ function reconcilePrefillWithDate() {
   }
 }
 function render(preserveOpen = false) {
+  const conjunta = current.view === 'visit' && current.visit === 'multidisciplinar';
+  if (conjunta && current.patient && current.turn) current.pathology='hs';
+  $('.dv-pharmacy').hidden=conjunta;
   const screen = current.view === 'visit' ? current.visit : current.view;
   if (screen !== lastScreen) {
     lastScreen = screen;
     const firstSheet = $('#firstSheet'), followSheet = $('#followSheet');
-    if (firstSheet) firstSheet.media = screen === 'primera' ? 'all' : 'not all';
+    if (firstSheet) firstSheet.media = screen === 'primera' || conjunta ? 'all' : 'not all';
     if (followSheet) followSheet.media = screen === 'seguimiento' ? 'all' : 'not all';
     window.scrollTo(0, 0);
     const content = $('.nx-marco__contenido'); if (content) content.scrollTop = 0;
@@ -1409,7 +1412,7 @@ function render(preserveOpen = false) {
   $('#dvDisease').textContent=esHS?'Hidradenitis supurativa':current.pathology==='pso'?'Psoriasis':'Dermatología';
   const codigo = window.FarmaciaCodigosPatologia.buscar(esHS?'Hidradenitis supurativa':current.pathology==='pso'?'Psoriasis':'');
   $('#dxCode').textContent=codigo?'CIE-10 · '+codigo.cie10+' · '+codigo.ses:'';
-  $('#patientName').readOnly=Boolean(esHS && current.visit==='seguimiento' && fixturePatientRecord(current.patient)?.name);
+  $('#patientName').readOnly=Boolean(esHS && (conjunta || current.visit==='seguimiento') && fixturePatientRecord(current.patient)?.name);
   if (!esHS) limpiarHS();
   let ready = Boolean(current.turn) && Boolean(current.patient) && current.pathology === 'pso';
   if (ready && current.view === 'visit') ready = ensureActiveDraft();
@@ -1421,7 +1424,7 @@ function render(preserveOpen = false) {
   if (empty) empty.classList.toggle('hidden', Boolean(ready));
   const followup = current.visit === 'seguimiento';
   if (visit) visit.classList.toggle('visit--followup', followup);
-  const visitTitle = $('#visitTitle'); if (visitTitle) visitTitle.textContent = followup ? 'Visita de seguimiento' : 'Primera visita';
+  const visitTitle = $('#visitTitle'); if (visitTitle) visitTitle.textContent = conjunta ? 'Consulta multidisciplinar de HS' : followup ? 'Visita de seguimiento' : 'Primera visita';
   if (ready) {
     $('#patientCip').value = current.patient;
     $('#patientName').value = current.patientName;
@@ -1429,13 +1432,13 @@ function render(preserveOpen = false) {
     $('#birthDate').value = current.birthDate;
     $('#visitDate').value = valueFor('fecha_visita');
     $('#pathology').value = current.pathology;
-    $('#dxTitle').textContent = followup ? 'Diagnóstico' : 'Sospecha diagnóstica';
+    $('#dxTitle').textContent = (conjunta || followup) ? 'Diagnóstico' : 'Sospecha diagnóstica';
     $('#dxIcon').className = followup ? 'fas fa-notes-medical' : 'fas fa-stethoscope';
     $('#visitSubtitle').textContent = 'Borrador local de esta pestaña; no es historia clínica.';
   } else {
-    $('#dxTitle').textContent = followup ? 'Diagnóstico' : 'Sospecha diagnóstica';
+    $('#dxTitle').textContent = (conjunta || followup) ? 'Diagnóstico' : 'Sospecha diagnóstica';
     $('#dxIcon').className = followup ? 'fas fa-notes-medical' : 'fas fa-stethoscope';
-    $('#visitSubtitle').textContent = followup ? 'Seleccione diagnóstico para adaptar el formulario' : 'Seleccione sospecha diagnóstica para adaptar el formulario';
+    $('#visitSubtitle').textContent = conjunta ? 'Busca un CIP ficticio para iniciar el registro de HS.' : followup ? 'Seleccione diagnóstico para adaptar el formulario' : 'Seleccione sospecha diagnóstica para adaptar el formulario';
   }
   $$('.dv-follow').forEach(el => { el.hidden = !followup; });
   $('#emptyStateTitle').textContent = current.patient ? 'Selecciona la patología de esta visita' : 'Busca un paciente de prueba';
@@ -1586,7 +1589,7 @@ function lookupCip() {
     if (!selectPatient(id)) return;
     if (isNew) {
       $('#cipStatus').dataset.state = 'new';
-      $('#cipStatus').textContent = current.visit === 'seguimiento'
+      $('#cipStatus').textContent = current.visit === 'multidisciplinar' ? 'Sin monográfica previa. Completa la identidad ficticia para la conjunta.' : current.visit === 'seguimiento'
         ? 'CIP ficticio nuevo en esta demo: prepara el Seguimiento sin primera visita guardada. Indica nombre/sexo si procede y selecciona la patología.'
         : 'CIP ficticio nuevo preparado. Siguiente paso: escribe nombre y apellidos ficticios, indica sexo y selecciona la patología para abrir el formulario.';
       $('#patientName').focus();
@@ -1671,7 +1674,7 @@ function applyDiscardForNewCip() {
   input.value = newId;
   input.removeAttribute('aria-invalid');
   $('#cipStatus').dataset.state = 'new';
-  $('#cipStatus').textContent = 'Nueva persona de prueba preparada. Indica nombre/sexo si procede y selecciona la patología para abrir el formulario.';
+  $('#cipStatus').textContent = current.visit === 'multidisciplinar' ? 'Nueva persona de prueba. Confirma los datos de identificación.' : 'Nueva persona de prueba preparada. Indica nombre/sexo si procede y selecciona la patología para abrir el formulario.';
   maybeUpdateCipDecision();
   applyIdentityLock();
   render();
@@ -1699,7 +1702,7 @@ function activateView(view) {
   return true;
 }
 function selectVisit(visit) {
-  if (visit !== 'primera' && visit !== 'seguimiento') return false;
+  if (!['primera', 'seguimiento', 'multidisciplinar'].includes(visit)) return false;
   if (current.view === 'home' && current.patient && $('#homeSearch').value.trim().toUpperCase() !== current.patient)
     discardCurrentVisit({ persist: false });
   if (current.visit === visit && current.view === 'visit') {
@@ -1749,7 +1752,7 @@ function syncTurnUI() {
   if (bar) bar.hidden = !current.turn;
   const pro = $('#d02TurnPro'), book = $('#d02TurnBook');
   if (pro) pro.textContent = current.turn?.profesional || '';
-  if (book) book.textContent = 'Libro de prueba · Psoriasis';
+  if (book) book.textContent = 'Libro de prueba · Dermatología';
   const shellPro = document.querySelector('.nx-profesional span');
   if (shellPro) shellPro.textContent = current.turn?.profesional || 'Profesional de prueba';
   updateStorageNotice();
@@ -1965,7 +1968,7 @@ function installDemoNavigation() {
   const shell = $('nx-shell');
   if (!shell) return;
   const links = shell.querySelectorAll('.nx-shell__enlace');
-  const actions = { inicio: ['view', 'home', 'Inicio'], primera: ['visit', 'primera', 'Primera Visita'], seguimiento: ['visit', 'seguimiento', 'Seguimiento'] };
+  const actions = { inicio: ['view', 'home', 'Inicio'], primera: ['visit', 'primera', 'Primera Visita'], seguimiento: ['visit', 'seguimiento', 'Seguimiento'], multidisciplinar: ['visit','multidisciplinar','Multidisciplinar HS'] };
   function asButton(el) {
     el.removeAttribute('href');
     el.setAttribute('role', 'button'); el.tabIndex = 0;
@@ -2297,7 +2300,7 @@ function initEvents() {
     if(!identityBlocked()){markEdited();persistSession();}
   });
   $('#reviewFH').addEventListener('click',e=>{
-    if(current.pathology==='hs'){e.stopImmediatePropagation();if(!identityBlocked())abrirSolicitudHS();}
+    if(current.pathology==='hs'){e.stopImmediatePropagation();if(current.visit!=='multidisciplinar'&&!identityBlocked())abrirSolicitudHS();}
   },true);
   $('#birthDate').addEventListener('input',sincronizarHS);
   $('#visitDate')?.addEventListener('input', () => {
@@ -2361,6 +2364,7 @@ function initEvents() {
   if (fieldCoverage) fieldCoverage.textContent = 'Demo basada en el inventario de ' + PSO_VALME_FIELDS.length + ' claves de Valme. Borrador local de esta pestaña; sin historia clínica.';
   $$('[data-visit]').forEach(btn => btn.addEventListener('click', () => selectVisit(btn.dataset.visit)));
   $$('[data-view]').forEach(btn => btn.addEventListener('click', () => activateView(btn.dataset.view)));
+  $('#btnMultiHS')?.addEventListener('click', () => selectVisit('multidisciplinar'));
   $('#btnNuevaVisita')?.addEventListener('click', () => selectVisit('primera'));
   $('#btnSeguimientoHome')?.addEventListener('click', () => selectVisit('seguimiento'));
   $('#dashboardSeguimiento')?.addEventListener('click', () => selectVisit('seguimiento'));

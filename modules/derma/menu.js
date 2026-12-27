@@ -13,7 +13,11 @@ export const MENUS = Object.freeze({
     producto:'DermaNEXus', titulo:'Dermatología', icono:'fa-stethoscope',
     secciones:common.reuma.secciones.map(section=>({
       titulo:section.titulo,
-      enlaces:section.enlaces.map(item=>({...item, href:routes.get(item.href) || 'pendiente'}))
+      enlaces:section.enlaces.flatMap(item=>{
+        const href=routes.get(item.href) || 'pendiente';
+        const link={...item,href};
+        return href==='seguimiento' ? [link,{texto:'Multidisciplinar HS',href:'multidisciplinar',icono:'fa-users'}] : [link];
+      })
     }))
   }
 });

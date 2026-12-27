@@ -1,6 +1,8 @@
 // #1181 · Solo Dermatología. El turno y la identidad pertenecen al controlador de Derma.
 import { zonas as zones, lesiones, celda, analizarExploracion, comparar, diaValido } from './hs_actividad.mjs';
 import { dlqiResult, DLQI_QUESTIONS, dlqiOptionsFor, DLQI_Q7_DETAIL_OPTIONS } from './pso_dlqi.js';
+import { consultaConjunta, inicioConjunta, validaConjunta } from './hs_conjunta.js';
+let conjunta = null;
 const nombres = {
     ID01: 'CIP',
     ID02: 'Nombre y apellidos',
@@ -672,6 +674,9 @@ function exam() {
             sel('EX01', 'Alcance de la exploración', 'Completa|Focal|No realizada') +
                 dt('EX02', 'Fecha si difiere de la visita'),
         ) +
+            (conjunta
+                ? '<div id="focalZone">' + f('spot', 'Área explorada en la valoración focal') + '</div>'
+                : '') +
             '<div id="matrixPanel" class="stack">' +
             note(
                 'Introduce las lesiones en su localización. Cada lesión cuenta una vez. Los subtotales cambian al escribir. No incluyas hallazgos ecográficos.',
@@ -795,6 +800,7 @@ function assess() {
     S.score = total;
     const visible = get('EX01') !== 'No realizada';
     showIf('matrixPanel', visible);
+    if (conjunta) showIf('focalZone', get('EX01') === 'Focal');
     showIf('collision', m.coincidencias.length);
     $('EX05').disabled = get('EX01') !== 'Completa';
     for (let i = 0; i < zones.length; i++) {
@@ -1475,7 +1481,7 @@ function refresh() {
             ['ada', 'FH12'],
             ['otherbio', 'FH15'],
         ])
-            showIf(k, $(j).checked);
+            showIf(k, $(j)?.checked);
     }
 
     showIf('qDetail', get('q6') === 'No');
@@ -1490,40 +1496,42 @@ function refresh() {
             : '<b>' + r.answered + '/10</b> Sin total hasta completar las diez respuestas.',
     );
     set('progress', 'DLQI ' + r.answered + '/10 · ' + (done ? 'Revisar visita' : 'Borrador'));
-    let lookup = $('FH03'),
-        selected = v('FH03'),
-        lines = S.tx.filter(
-            (i) => ['Solicitado', 'Propuesto'].includes(get(i + 'state')) && get(i + 'drug').trim(),
+    if (!conjunta) {
+        let lookup = $('FH03'),
+            selected = v('FH03'),
+            lines = S.tx.filter(
+                (i) => ['Solicitado', 'Propuesto'].includes(get(i + 'state')) && get(i + 'drug').trim(),
+            );
+        lookup.innerHTML =
+            '<option value="">Selecciona una línea propuesta o solicitada</option>' +
+            lines
+                .map(
+                    (i) =>
+                        '<option value="' +
+                        i +
+                        '" ' +
+                        (i === selected ? 'selected' : '') +
+                        '>' +
+                        esc(get(i + 'drug')) +
+                        ' · ' +
+                        esc(get(i + 'state')) +
+                        '</option>',
+                )
+                .join('');
+        if (!lookup.value) S.FH03 = '';
+        let line = lookup.value;
+        set(
+            'fhline',
+            line
+                ? esc(
+                      ['brand', 'dose', 'unit', 'route', 'freq', 'ind']
+                          .map((k) => get(line + k))
+                          .filter(Boolean)
+                          .join(' · ') || 'Sin datos de la solicitud',
+                  )
+                : 'Añade o revisa una línea en Tratamientos.' + but('Ir a tratamiento', 'tx', 'link'),
         );
-    lookup.innerHTML =
-        '<option value="">Selecciona una línea propuesta o solicitada</option>' +
-        lines
-            .map(
-                (i) =>
-                    '<option value="' +
-                    i +
-                    '" ' +
-                    (i === selected ? 'selected' : '') +
-                    '>' +
-                    esc(get(i + 'drug')) +
-                    ' · ' +
-                    esc(get(i + 'state')) +
-                    '</option>',
-            )
-            .join('');
-    if (!lookup.value) S.FH03 = '';
-    let line = lookup.value;
-    set(
-        'fhline',
-        line
-            ? esc(
-                  ['brand', 'dose', 'unit', 'route', 'freq', 'ind']
-                      .map((k) => get(line + k))
-                      .filter(Boolean)
-                      .join(' · ') || 'Sin datos de la solicitud',
-              )
-            : 'Añade o revisa una línea en Tratamientos.' + but('Ir a tratamiento', 'tx', 'link'),
-    );
+    }
     for (let i of S.tx) {
         showIf(i + 'other', get(i + 'route') === 'Otra');
         showIf(i + 'indbox', get(i + 'ind') === 'Sí');
@@ -1532,6 +1540,10 @@ function refresh() {
         showIf(i + 'notice', S[i + 'changed'] && !$(i + 'verified').checked);
     }
     set('txstatus', S.tx.length + ' líneas en esta visita · Los cambios del borrador no sustituyen el histórico.');
+    if (conjunta) {
+        conjunta.estado();
+        return;
+    }
     showIf('fhBody', get('FH01') === 'Sí');
     set('badgeFH', get('FH01') || 'Sin envío');
     for (let k of flagIds) set('flagHint' + k, get(k) === 'Sí' ? ' · antecedente' : '');
@@ -1543,6 +1555,34 @@ function update(e) {
     let el = e.target,
         k = el.dataset.k;
     if (!k) return;
+    if (
+        conjunta &&
+        el.closest('[id^="mc"]') &&
+        (el.type === 'checkbox' || el.tagName === 'SELECT') &&
+        e.type === 'input'
+    )
+        return;
+    if (conjunta && k === 'presence' && S.presence && S.presence !== el.value) {
+        if (
+            !confirm(
+                '¿Cambiar el tipo de registro? Se descartarán las valoraciones, el plan y las respuestas del borrador actual.',
+            )
+        ) {
+            el.value = S.presence;
+            return;
+        }
+        const c = ctx,
+            guardar = save,
+            session = S.session || '',
+            presence = el.value;
+        limpiarHS();
+        montarHS(c, guardar);
+        S.session = session;
+        S.presence = presence;
+        conjunta.repintar();
+        guardar();
+        return;
+    }
     S[k] = el.type === 'checkbox' ? el.checked : el.value;
     if (k.startsWith('CO') && $('revco') && k !== 'revco') {
         S.revco = false;
@@ -1599,8 +1639,9 @@ function update(e) {
         el.value === 'Sí'
     ) {
         S.flagFH07 = false;
-        $('flagFH07').checked = false;
+        if ($('flagFH07')) $('flagFH07').checked = false;
     }
+    if (conjunta && el.closest('[id^="mc"]')) conjunta.actualizar(el);
     refresh();
     save();
 }
@@ -1642,9 +1683,10 @@ function review() {
 
 // El propietario de la sesión es el turno de Dermatología. No hay una segunda copia persistente.
 function inicial(c) {
-    const previa = c.visit === 'seguimiento' && c.patient === 'DEMO-HS-001';
+    const previa = ['seguimiento', 'multidisciplinar'].includes(c.visit) && c.patient === 'DEMO-HS-001';
     return {
         history: previa,
+        ...(c.visit === 'multidisciplinar' ? inicioConjunta() : {}),
         prior: previa ? '2026-11-18' : '',
         tx: previa ? ['L1'] : [],
         cx: [],
@@ -1677,6 +1719,7 @@ panel.id = 'view';
 root.append(estilo, panel);
 export function limpiarHS() {
     if ($('dialog')?.open) closeD();
+    conjunta = null;
     panel.replaceChildren();
     ctx = null;
     S = null;
@@ -1721,7 +1764,8 @@ export function restaurarHS(c, saved) {
         !a ||
         !h ||
         !/^DEMO-[A-Z0-9-]{3,24}$/.test(a.cip) ||
-        !['primera', 'seguimiento'].includes(a.visit) ||
+        !['primera', 'seguimiento', 'multidisciplinar'].includes(a.visit) ||
+        (a.visit === 'multidisciplinar' ? !validaConjunta(a) : a.mVersion !== undefined) ||
         a.patologia !== 'hs' ||
         typeof a.acto !== 'string' ||
         !/^HS-[a-z0-9-]+$/.test(a.acto)
@@ -1733,7 +1777,7 @@ export function restaurarHS(c, saved) {
         (h.nacimiento && !diaValido(h.nacimiento))
     )
         return false;
-    const historial = a.cip === 'DEMO-HS-001' && a.visit === 'seguimiento';
+    const historial = a.cip === 'DEMO-HS-001' && ['seguimiento', 'multidisciplinar'].includes(a.visit);
     if (a.history !== historial || a.prior !== (historial ? '2026-11-18' : '')) return false;
     const vistos = new Set();
     for (const k of Object.keys(makers)) {
@@ -1779,6 +1823,11 @@ function acciones(e) {
     const boton = e.target.closest('button[data-action]');
     if (!boton) return;
     const [action, k, i] = boton.dataset.action.split(':');
+    if (action === 'md') {
+        conjunta?.accion(k, i);
+        return;
+    }
+    if (conjunta && ['fh', 'd19', 'note', 'review'].includes(action)) return;
     switch (action) {
         case 'goTop':
             document.getElementById('visitView').scrollIntoView();
@@ -1925,7 +1974,7 @@ function notaHS() {
     );
 }
 export function abrirSolicitudHS() {
-    if (S && !host.inert) openFH();
+    if (S && !conjunta && !host.inert) openFH();
 }
 export function montarHS(c, guardar) {
     ctx = c;
@@ -1949,45 +1998,81 @@ export function montarHS(c, guardar) {
         return;
     }
     ids = [];
-    const contenido =
-        (fu ? evolution() : '') +
-        hist() +
-        risk() +
-        (!fu ? evolution() : '') +
-        exam() +
-        symptoms() +
-        dlqi() +
-        eco() +
-        meds() +
-        pre() +
-        cx() +
-        pharmacy() +
-        plan();
+    if (c.visit === 'multidisciplinar') {
+        conjunta = consultaConjunta(S, {
+            zones,
+            esc,
+            ic,
+            grid,
+            f,
+            sel,
+            dt,
+            fold,
+            box,
+            note,
+            but,
+            chips,
+            fmt,
+            get,
+            dl,
+            show,
+            root,
+            $,
+            set,
+            save,
+            fechaValida: diaValido,
+        });
+    }
+    const contenido = conjunta
+        ? conjunta.inicio(risk() + exam() + symptoms() + dlqi() + eco() + meds() + pre())
+        : (fu ? evolution() : '') +
+          hist() +
+          risk() +
+          (!fu ? evolution() : '') +
+          exam() +
+          symptoms() +
+          dlqi() +
+          eco() +
+          meds() +
+          pre() +
+          cx() +
+          pharmacy() +
+          plan();
     panel.innerHTML =
-        '<div class="between"><span id="age" class="sub"></span><span class="sub">Borrador de esta pestaña · ' +
-        esc(S.acto) +
-        '</span></div>' +
-        history() +
-        '<div class="tools"><select class="nx-campo__control" id="jump" aria-label="Ir a un bloque"><option value="">Ir a un bloque de la visita…</option>' +
-        ids.map(([i, t]) => '<option value="' + i + '">' + t + '</option>').join('') +
-        '</select><div class="line">' +
-        but('Desplegar todo', 'open', 'link') +
-        but('Plegar todo', 'collapse', 'link') +
-        '</div></div>' +
-        contenido +
-        '<div class="foot"><b id="progress"></b><div class="actions">' +
-        but('Arriba', 'goTop') +
-        but('Solicitud a Farmacia', 'fh') +
-        but('Resumen TXT', 'note') +
-        but('Revisar visita', 'review', 'btn primary') +
-        '</div></div>' +
+        (conjunta
+            ? contenido
+            : '<div class="between"><span id="age" class="sub"></span><span class="sub">Borrador de esta pestaña · ' +
+              esc(S.acto) +
+              '</span></div>' +
+              history() +
+              '<div class="tools"><select class="nx-campo__control" id="jump" aria-label="Ir a un bloque"><option value="">Ir a un bloque de la visita…</option>' +
+              ids.map(([i, t]) => '<option value="' + i + '">' + t + '</option>').join('') +
+              '</select><div class="line">' +
+              but('Desplegar todo', 'open', 'link') +
+              but('Plegar todo', 'collapse', 'link') +
+              '</div></div>' +
+              contenido +
+              '<div class="foot"><b id="progress"></b><div class="actions">' +
+              but('Arriba', 'goTop') +
+              but('Solicitud a Farmacia', 'fh') +
+              but('Resumen TXT', 'note') +
+              but('Revisar visita', 'review', 'btn primary') +
+              '</div></div>') +
         '<dialog id="dialog" aria-labelledby="modalTitle"><header><h2 id="modalTitle"></h2>' +
         but('Cerrar ×', 'close') +
         '</header><div id="dialogbody" class="stack"></div></dialog>';
     Object.keys(makers).forEach(rows);
+    conjunta?.repintar();
     mostrarDano();
     refresh();
 }
+// La cabecera fija puede solaparse con el campo al navegar por teclado o pulsar junto al borde.
+panel.addEventListener('focusin', ({ target }) => {
+    if (!target.classList.contains('count')) return;
+    const cab = target.closest('table').tHead.getBoundingClientRect();
+    const campo = target.getBoundingClientRect();
+    if (campo.top < cab.bottom + 4) window.scrollBy({ top: campo.top - cab.bottom - 8, behavior: 'instant' });
+});
 panel.addEventListener('click', acciones);
 panel.addEventListener('input', update);
 panel.addEventListener('change', (e) => {

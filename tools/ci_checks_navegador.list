@@ -94,3 +94,4 @@ reuma_treatment_pauta_browser_check.mjs
 reuma_previos_via_pauta_browser_check.mjs
 derma_pso_browser_check.mjs
 derma_hs_browser_check.mjs
+derma_hs_multi_browser_check.mjs

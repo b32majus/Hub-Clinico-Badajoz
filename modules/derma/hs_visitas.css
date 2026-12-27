@@ -908,3 +908,173 @@ summary:focus-visible {
         font-size: 16px;
     }
 }
+
+/* Consulta multidisciplinar · se comparte la presentación de los bloques HS. */
+.md [hidden] {
+    display: none !important;
+}
+.md .spread,
+.md .wrap {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.md .spread {
+    justify-content: space-between;
+}
+.md .participant > .grid {
+    flex: 1;
+    min-width: min(100%, 240px);
+}
+.md .sheet {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 18px;
+    margin: 12px 0;
+}
+.md .sheet .stack {
+    min-width: 0;
+}
+.md h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 16px;
+}
+.md h3 svg {
+    color: var(--accent);
+    height: 18px;
+    width: 18px;
+}
+.md .tag7 {
+    display: inline-flex;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    border-radius: 6px;
+    padding: 4px 9px;
+    background: #eff2f5;
+    color: #465564;
+    overflow-wrap: anywhere;
+}
+.md .tag7.teal {
+    background: #e5f4f1;
+    color: #106250;
+}
+.md .road {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 7px;
+    margin: 14px 0;
+    scroll-margin-top: 12px;
+}
+.md .step {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    color: #465366;
+    padding: 10px 8px;
+    background: white;
+    text-align: left;
+    cursor: pointer;
+}
+.md .step.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: inset 0 -2px var(--accent);
+    background: #fff6f3;
+}
+.md .step span {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #eef2f4;
+    font-size: 12px;
+}
+.md .step.active span {
+    color: white;
+    background: var(--accent);
+}
+.md .step:hover {
+    background: #fcece7;
+}
+.refnote {
+    padding: 10px 14px;
+    line-height: 1.55;
+    border-radius: 8px;
+    background: #f0f5f8;
+    border-left: 3px solid #698aa1;
+    color: #485668;
+    font-size: 14px;
+}
+.refnote.warn {
+    color: #78440d;
+    border-color: #c98924;
+    background: #fff5e3;
+}
+.md .rline {
+    display: grid;
+    grid-template-columns: minmax(110px, 1fr) 2fr;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid #dde4ea;
+    font-size: 14px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+.md .rline b {
+    color: #37475a;
+}
+.md .foot {
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+.md #mc1 {
+    margin-bottom: 14px;
+}
+.md #mdTitle {
+    font-size: 18px;
+}
+@media (max-width: 1110px) {
+    .md .step {
+        font-size: 12px;
+        gap: 4px;
+        padding: 8px 5px;
+    }
+}
+@media (max-width: 800px) {
+    .md .step {
+        flex-direction: column;
+        text-align: center;
+        padding: 6px 2px;
+        font-size: 11px;
+        overflow-wrap: anywhere;
+    }
+    .md .sheet {
+        padding: 10px;
+    }
+    .md .road {
+        gap: 4px;
+    }
+    .md .rline {
+        grid-template-columns: 1fr;
+        gap: 3px;
+    }
+    .md .sheet .grid {
+        grid-template-columns: 1fr;
+    }
+    .md .sheet .box {
+        padding: 9px;
+    }
+}
