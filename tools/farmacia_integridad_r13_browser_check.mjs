@@ -58,7 +58,9 @@ try {
     await page.selectOption('#fhPatologiaManual','Psoriasis');
     await page.fill('#fhManualCip',cip);
     await page.fill('#fhManualFarmaco','PRUEBA-A');
+    await page.selectOption('#fhTipoValidacion','inicio_nuevo');
     await page.selectOption('#fhValEstado','pending');
+    await page.fill('#fhValPendingReason','Pendiente de informe sintético');
     await page.fill('#fhValObservaciones','Prueba de conservación · 0');
     assert.equal(await page.inputValue('#fhManualFecha'),'');
     await page.click('#fhManualFechaHoy');
@@ -71,6 +73,7 @@ try {
     assert.equal(validation.professional_display,author);
     assert.equal(validation.request_date,today);
     assert.equal(validation.validation_result,'pending');
+    assert.equal(validation.validation_pending_reason,'Pendiente de informe sintético');
     assert.equal(validation.other_validation_observations,'Prueba de conservación · 0');
     assert.ok(validation.clinical_observations_json.some(o=>o.code==='estado_registro' && o.value==='pendiente'));
     assert.equal(validation.validated_drug_name,null);

@@ -115,7 +115,9 @@ async function readClipboard(page) {
 // Exports the FH validation row through the supported button and returns the
 // full clipboard TSV. Estado is chosen through the supported result select.
 async function exportValidationRow(page, estadoValue) {
+  await page.selectOption('#fhTipoValidacion','inicio_nuevo');
   await page.selectOption('#fhValEstado', estadoValue);
+  if (estadoValue === 'pending') await page.fill('#fhValPendingReason','Pendiente de informe sintético');
   if (!await page.isVisible('[data-fh-continuidad]')) throw new Error(JSON.stringify([pageErrors,consoleErrors,await page.evaluate(()=>[window.FarmaciaDataImports?.getBridgeReadModel()?.events?.length, !!sessionStorage.getItem('HubClinico_LibroFarmacia')])]));
   await page.click('[data-fh-continuidad]',{timeout:5000});
   await page.waitForFunction(()=>!/sin confirmar/.test(document.querySelector('#fhContinuidadEstado').textContent),null,{timeout:4000});

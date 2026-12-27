@@ -493,7 +493,64 @@
         });
     }
 
-    function validationRelationBlockMessage(structured) {
+    function validationDecision() {
+        var result = visibleElementValue("fhValEstado") || null;
+        return {
+            result: result,
+            pendingReason: result === "pending" ? (visibleElementValue("fhValPendingReason") || null) : null,
+            denialReason: result === "denied" ? (visibleElementValue("fhValMotivo") || null) : null,
+            pharmacyObservations: result === "validated" ? (visibleElementValue("fhValidadoJustificacion") || null) : null,
+            otherObservations: visibleElementValue("fhValObservaciones") || null,
+            validatedTreatmentRelation: getValidatedTreatmentRelation()
+        };
+    }
+
+    function pharmacyNotesLabel() {
+        return getValidatedTreatmentRelation() === "modified_from_requested"
+            ? "Motivo del ajuste y observaciones de Farmacia Hospitalaria"
+            : "Observaciones de Farmacia Hospitalaria";
+    }
+
+    // El borrador permanece en sus controles, sin perder las propuestas pendientes
+    // de revisión. Solo una decisión validada lo incluye en las salidas.
+    var previousValidationResult = "";
+    function syncDecisionPresentation() {
+        previousValidationResult = visibleElementValue("fhValEstado");
+        var label = document.querySelector('label[for="fhValidadoJustificacion"]');
+        if (label) label.textContent = pharmacyNotesLabel();
+        var title = document.querySelector("#modTratamientoValidado h3");
+        var inactive = previousValidationResult === "pending" || previousValidationResult === "denied";
+        if (title) title.textContent = inactive
+            ? "Borrador de tratamiento apartado · no se exporta"
+            : "Tratamiento validado por Farmacia";
+    }
+
+    function confirmDecisionChange(control) {
+        var next = control.value;
+        var relation = byId("fhValidatedTreatmentRelation");
+        var inactive = next === "pending" || next === "denied";
+        var wasInactive = previousValidationResult === "pending" || previousValidationResult === "denied";
+        var hasDraft = hasV2TreatmentData(validatedTreatmentV2()) || visibleElementValue("fhValidadoJustificacion");
+        if (next === previousValidationResult) return;
+        if (inactive && (!wasInactive || relation.value === "same_as_requested" || relation.value === "modified_from_requested")) {
+            if (hasDraft && !window.confirm("¿Apartar el tratamiento y las observaciones de Farmacia como borrador? No se incluirán en JARA ni en Excel. Cancelar conserva la decisión anterior.")) {
+                control.value = previousValidationResult;
+                return;
+            }
+            if (next === "pending" || relation.value !== "no_treatment_validated") relation.value = "";
+        } else if (wasInactive && !inactive) {
+            if (hasDraft && !window.confirm("Revisa el borrador de tratamiento y las observaciones de Farmacia antes de validar. ¿Quieres recuperarlos para su revisión?")) {
+                control.value = previousValidationResult;
+                return;
+            }
+            if (relation.value === "no_treatment_validated") relation.value = "";
+        } else if (next === "pending") {
+            relation.value = "";
+        }
+        syncDecisionPresentation();
+    }
+
+    function validationRelationBlockMessage() {
         var result = visibleElementValue("fhValEstado");
         var relation = getValidatedTreatmentRelation();
         if (result === "denied") {
@@ -502,11 +559,27 @@
                 ? "«Denegado» no es compatible con la relación seleccionada. Elige «No se valida tratamiento» antes de copiar."
                 : "Para registrar la denegación, elige «No se valida tratamiento» en «Relación con el tratamiento solicitado».";
         }
-        // La relación obligatoria de la fila estructurada no se exige para
-        // generar el texto o CSV de trabajo. Una denegación exige aclararla siempre.
-        if (!structured) return "";
         if (result === "validated") {
-            if (relation === "same_as_requested" || relation === "modified_from_requested") return "";
+            if (relation === "same_as_requested" || relation === "modified_from_requested") {
+                var adapter = window.FarmaciaExportV2ValidationAdapter;
+                if (!adapter || !adapter.treatmentsEqual || !adapter.treatmentIdentifiable) return "No se puede comprobar el tratamiento. Recarga la aplicación.";
+                var requested = requestedTreatmentV2();
+                var validated = validatedTreatmentV2();
+                if (!adapter.treatmentIdentifiable(requested)) return "Indica el fármaco o principio activo solicitado antes de copiar.";
+                if (!adapter.treatmentIdentifiable(validated)) return "Indica el fármaco o principio activo validado antes de copiar.";
+                var equal = adapter.treatmentsEqual(requested, validated);
+                if (relation === "same_as_requested" && !equal) {
+                    var explanation = "El tratamiento validado difiere del solicitado y la relación indica «Igual al solicitado».";
+                    if (!window.confirm(explanation + " ¿Confirmas «Modificado respecto al solicitado»? Cancela para revisar o volver a copiar la solicitud sin cambios.")) {
+                        return explanation + " Revisa la relación o usa «Validar tratamiento solicitado sin cambios».";
+                    }
+                    var select = byId("fhValidatedTreatmentRelation");
+                    select.value = "modified_from_requested";
+                    select.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+                if (relation === "modified_from_requested" && equal) return "Los dos tratamientos coinciden. Revisa el ajuste o selecciona «Igual al solicitado».";
+                return "";
+            }
             return "Elige la relación con el tratamiento solicitado («Igual al solicitado» o «Modificado respecto al solicitado») antes de copiar.";
         }
         if (result === "pending" && relation) {
@@ -545,7 +618,20 @@
 
     function confirmPresentationProposalBeforeCopy(structured) {
         lastValidationCopyCancelMessage = "";
-        var relationMessage = validationRelationBlockMessage(structured);
+        var decision = validationDecision();
+        var missing = !decision.result ? "fhValEstado"
+            : decision.result === "pending" && !decision.pendingReason ? "fhValPendingReason"
+            : decision.result === "denied" && !decision.denialReason ? "fhValMotivo" : "";
+        if (missing) {
+            lastValidationCopyCancelMessage = missing === "fhValEstado" ? "Selecciona el estado de validación antes de copiar."
+                : missing === "fhValPendingReason" ? "Indica el motivo de la validación pendiente antes de copiar."
+                : "Indica el motivo de la denegación antes de copiar.";
+            alert(lastValidationCopyCancelMessage);
+            byId(missing).focus();
+            return false;
+        }
+        if (!reviewPresentationForDecision(decision.result)) return false;
+        var relationMessage = validationRelationBlockMessage();
         if (relationMessage) {
             setValidationRelationError(relationMessage);
             var relationControl = byId("fhValidatedTreatmentRelation");
@@ -554,8 +640,13 @@
             return false;
         }
         setValidationRelationError("");
+        if (typeof checkRequestForCopy === 'function' && !checkRequestForCopy()) return false;
+        return true;
+    }
+
+    function reviewPresentationForDecision(result) {
         commitPendingTypingForCopy();
-        var keys = ['validado'];
+        var keys = result === "validated" ? ['validado'] : [];
         var requestedKey = currentRequestedGroupKey();
         if (requestedKey) keys.push(requestedKey);
         var pendingIds = [];
@@ -874,7 +965,7 @@
         var estado = byId("fhValEstado").value;
         if (estado === "validated") return "Validado";
         if (estado === "denied") return "Denegado";
-        return "Pendiente";
+        return estado === "pending" ? "Pendiente" : "—";
     }
 
     function toggleHSBlock() {
@@ -1168,7 +1259,15 @@
     }
     function allowContextChange(control, previous) {
         if (previous === control.value || !isManualOrigin() || !lastPathology) return true;
-        if (!byId('fhValEstado').value && !hasV2TreatmentData(validatedTreatmentV2()) &&
+        var clinical = ['fhManualFecha', 'fhManualPeso', 'fhManualJustificacion', 'fhManualObservaciones',
+            'fhValEstado', 'fhValCita', 'fhValMotivo', 'fhValPendingReason', 'fhValObservaciones',
+            'fhValidadoJustificacion', 'fhValidatedTreatmentRelation'].some(visibleElementValue);
+        var prebiologic = Array.from(document.querySelectorAll('[id^="fhAnalitica"]')).some(function (el) {
+            if (el.type === 'checkbox') return el.checked;
+            if (el.tagName === 'SELECT') return el.selectedIndex > 0;
+            return !!el.value;
+        });
+        if (!clinical && !prebiologic && !hasV2TreatmentData(validatedTreatmentV2()) &&
             !hasV2TreatmentData(requestedTreatmentV2()) && !otherDrugs.length) return true;
         if (!window.confirm('Se va a cambiar el servicio o la indicación. Aceptar permite revisar los datos o iniciar una solicitud nueva. Cancelar mantiene la ficha actual.')) {
             control.value = previous;
@@ -1798,62 +1897,29 @@
         });
     }
 
-    function currentTreatmentSummary() {
+    function treatmentSummary(treatment) {
         return {
-            farmaco: valueOrDash(byId("fhValidadoFarmaco").value),
-            principioActivo: valueOrDash(byId("fhValidadoPrincipioActivo").value),
-            dosis: valueOrDash(byId("fhValidadoDosis").value),
-            via: valueOrDash(byId("fhValidadoVia").value),
-            pauta: (function () {
-                var select = byId("fhValidadoPauta");
-                var value = select ? select.value : "";
-                if (value === "OTRO") return valueOrDash(byId("fhValidadoPautaOtro").value);
-                if (P && typeof P.getPautaByCodigo === "function" && typeof P.getLegacyPautaLabel === "function") {
-                    var pautaObj = P.getPautaByCodigo(value);
-                    return valueOrDash(P.getLegacyPautaLabel(pautaObj));
-                }
-                return valueOrDash(value);
-            })(),
-            induccion: byId("fhValidadoInduccion").value === "si" ? "Sí" : (byId("fhValidadoInduccion").value === "no" ? "No" : "—"),
-            presentacion: valueOrDash(byId("fhValidadoPresentacion").value),
-            observacionesFh: valueOrDash(byId("fhValidadoJustificacion").value)
+            farmaco: valueOrDash(treatment.drugName),
+            principioActivo: valueOrDash(treatment.activeIngredient),
+            dosis: valueOrDash(treatment.doseText),
+            via: valueOrDash(treatment.route),
+            pauta: valueOrDash(treatment.scheduleOtherText || treatment.scheduleLabel || treatment.scheduleCode),
+            induccion: treatment.inductionStatus === "si" ? "Sí" : (treatment.inductionStatus === "no" ? "No" : "—"),
+            presentacion: valueOrDash(treatment.presentation)
         };
     }
 
+    function currentTreatmentSummary() {
+        var decision = validationDecision();
+        var summary = treatmentSummary(decision.result === "validated" ? validatedTreatmentV2() : {});
+        summary.observacionesFh = valueOrDash(decision.pharmacyObservations);
+        return summary;
+    }
+
     function requestedTreatmentSummary() {
-        var origenVal = currentOrigenEntradaValue();
-        var mode = modoActual || resolveModoFromOrigen(origenVal);
-        if (currentPatient && origenVal !== 'manual_farmacia' && mode !== 'digestivo') {
-            var p = currentPatient;
-            return {
-                farmaco: valueOrDash(explicitRequestedDrug(p)),
-                principioActivo: valueOrDash(p.principioActivo),
-                dosis: p.dosis ? valueOrDash(p.dosis) : "Pendiente de completar por Farmacia",
-                via: p.via ? valueOrDash(p.via) : "Pendiente de completar por Farmacia",
-                pauta: p.pauta ? valueOrDash(p.pauta) : "Pendiente de completar por Farmacia",
-                induccion: "—",
-                justificacion: valueOrDash(requestedJustificationForExport())
-            };
-        }
-        var ids = requestedFieldIds();
-        return {
-            farmaco: valueOrDash(visibleElementValue(ids.farmaco)),
-            principioActivo: valueOrDash(visibleElementValue(ids.principioActivo)),
-            dosis: valueOrDash(visibleElementValue(ids.dosis)),
-            via: valueOrDash(visibleElementValue(ids.via)),
-            pauta: (function () {
-                var select = byId(ids.pauta);
-                var value = select ? select.value : "";
-                if (value === "OTRO") return valueOrDash(visibleElementValue(ids.pautaOtro));
-                if (P && typeof P.getPautaByCodigo === "function" && typeof P.getLegacyPautaLabel === "function") {
-                    var pautaObj = P.getPautaByCodigo(value);
-                    return valueOrDash(P.getLegacyPautaLabel(pautaObj));
-                }
-                return valueOrDash(value);
-            })(),
-            induccion: visibleElementValue(ids.induccion) === "si" ? "Sí" : (visibleElementValue(ids.induccion) === "no" ? "No" : "—"),
-            justificacion: valueOrDash(requestedJustificationForExport())
-        };
+        var summary = treatmentSummary(requestedTreatmentV2());
+        summary.justificacion = valueOrDash(requestedJustificationForExport());
+        return summary;
     }
 
     /* Peso y observaciones de la solicitud: solo lo escrito en el formulario
@@ -2104,6 +2170,7 @@
         Object.keys(assignments).forEach(function (id) { if (byId(id)) byId(id).value = assignments[id] || ""; });
         if (byId("fhValidadoPautaOtro")) byId("fhValidadoPautaOtro").classList.toggle("hidden", requested.scheduleCode !== "OTRO");
         if (byId("fhValidatedTreatmentRelation")) byId("fhValidatedTreatmentRelation").value = "same_as_requested";
+        syncDecisionPresentation();
         var requestedSnapshot = exactCatalogSnapshot("validacion.solicitado", visibleCipForExport(), requested.drugName);
         if (requestedSnapshot && C && typeof C.selectDrug === "function") {
             C.selectDrug({
@@ -2248,7 +2315,8 @@
             via: "fhValidadoVia", pauta: "fhValidadoPauta", pautaOtro: "fhValidadoPautaOtro",
             presentacion: "fhValidadoPresentacion"
         });
-        var useValidated = hasExplicitTherapeuticData(validated);
+        var decision = validationDecision();
+        var useValidated = decision.result === "validated" && hasExplicitTherapeuticData(validated);
         var values = useValidated ? validated : requestedTreatmentValuesForExport();
         var slot = useValidated ? "validacion.validado" : "validacion.solicitado";
         return {
@@ -2261,8 +2329,8 @@
             fechaSolicitud: visibleRequestedDateForExport(),
             tipoValidacion: visibleElementValue("fhTipoValidacion"),
             profesional: visibleElementValue("fhValFarmaceutico"),
-            motivo: visibleElementValue("fhValMotivo"),
-            obsValidacion: visibleElementValue("fhValidadoJustificacion"),
+            motivo: decision.denialReason || decision.pendingReason || "",
+            obsValidacion: decision.pharmacyObservations || "",
             otrasObservacionesActo: visibleElementValue("fhValObservaciones"),
             dermaClinicalSummary: buildDermaClinicalSummary().summary,
             prebiologico: prebiologicoForExport(),
@@ -2279,8 +2347,8 @@
         var txtBtn = byId("fhValExportTxt");
         var csvBtn = byId("fhValExportCsv");
         var excelBtn = byId("fhValExcelExportBtn");
-        if (txtBtn) txtBtn.disabled = !cipReady;
-        if (csvBtn) csvBtn.disabled = !cipReady;
+        if (txtBtn) txtBtn.disabled = !(cipReady && statusReady);
+        if (csvBtn) csvBtn.disabled = !(cipReady && statusReady);
         if (excelBtn) excelBtn.disabled = !(cipReady && statusReady) || excelBtn.dataset?.bookReady === 'no' || excelBtn.dataset?.copying === 'yes';
     }
 
@@ -3166,7 +3234,7 @@
         var patientNameValue = window.FarmaciaExportBoundary && typeof window.FarmaciaExportBoundary.patientName === "function"
             ? window.FarmaciaExportBoundary.patientName(currentPatient, visibleCipForExport() || "")
             : null;
-        var result = visibleElementValue("fhValEstado") || null;
+        var decision = validationDecision();
         return {
             technical: technical,
             context: {
@@ -3189,15 +3257,8 @@
                 sourceObservations: visibleElementValue(requestedFieldIds().observaciones) || null
             },
             requestedTreatment: requestedTreatmentV2(),
-            decision: {
-                result: result,
-                pendingReason: result === "pending" ? (visibleElementValue("fhValPendingReason") || null) : null,
-                denialReason: result === "denied" ? (visibleElementValue("fhValMotivo") || null) : null,
-                pharmacyObservations: visibleElementValue("fhValidadoJustificacion") || null,
-                otherObservations: visibleElementValue("fhValObservaciones") || null,
-                validatedTreatmentRelation: getValidatedTreatmentRelation()
-            },
-            validatedTreatment: validatedTreatmentV2(),
+            decision: decision,
+            validatedTreatment: decision.result === "validated" ? validatedTreatmentV2() : {},
             prebiologic: {
                 analysisDate: visibleElementValue("fhAnaliticaFecha") || null,
                 analysisRecentStatus: visibleElementValue("fhAnaliticaReciente") || null,
@@ -3297,6 +3358,7 @@
 
     function buildValidationLines() {
         var lines = [];
+        var decision = validationDecision();
         var validado = currentTreatmentSummary();
         var solicitado = requestedTreatmentSummary();
         var naranjoAnswers = readNaranjoAnswersFromDom();
@@ -3327,6 +3389,7 @@
         lines.push("TRATAMIENTO SOLICITADO");
         lines.push("Fármaco solicitado: " + solicitado.farmaco);
         lines.push("Principio activo: " + solicitado.principioActivo);
+        lines.push("Presentación solicitada: " + solicitado.presentacion);
         lines.push("Dosis solicitada: " + solicitado.dosis);
         lines.push("Vía: " + solicitado.via);
         lines.push("Pauta: " + solicitado.pauta);
@@ -3336,16 +3399,19 @@
         lines.push("Observaciones del servicio origen: " + valueOrDash(requestedObservationsForExport()));
 
         lines.push("");
-        lines.push("TRATAMIENTO VALIDADO POR FARMACIA");
-        lines.push("Fármaco validado: " + validado.farmaco);
-        lines.push("Principio activo: " + validado.principioActivo);
-        lines.push("Dosis prescrita: " + validado.dosis);
-        lines.push("Vía: " + validado.via);
-        lines.push("Pauta: " + validado.pauta);
-        lines.push("Inducción: " + validado.induccion);
-        lines.push("Presentación: " + validado.presentacion);
-        lines.push("Observaciones de Farmacia Hospitalaria: " + validado.observacionesFh);
-
+        if (decision.result === "validated") {
+            if (decision.validatedTreatmentRelation === "modified_from_requested") lines.push("Relación con el tratamiento solicitado: Modificado respecto al solicitado");
+            if (decision.validatedTreatmentRelation === "same_as_requested") lines.push("Relación con el tratamiento solicitado: Igual al solicitado");
+            lines.push("TRATAMIENTO VALIDADO POR FARMACIA");
+            lines.push("Fármaco validado: " + validado.farmaco);
+            lines.push("Principio activo: " + validado.principioActivo);
+            lines.push("Dosis prescrita: " + validado.dosis);
+            lines.push("Vía: " + validado.via);
+            lines.push("Pauta: " + validado.pauta);
+            lines.push("Inducción: " + validado.induccion);
+            lines.push("Presentación: " + validado.presentacion);
+            lines.push(pharmacyNotesLabel() + ": " + validado.observacionesFh);
+        }
         lines.push("");
         lines.push("OTROS FÁRMACOS / BIOLÓGICOS");
         otherDrugsLines().forEach(function (line) { lines.push(line); });
@@ -3404,7 +3470,8 @@
 
         lines.push("");
         lines.push("Estado validación: " + estadoLabel());
-        lines.push("Motivo denegación: " + valueOrDash(byId("fhValMotivo").value));
+        if (decision.pendingReason) lines.push("Motivo pendiente: " + decision.pendingReason);
+        if (decision.denialReason) lines.push("Motivo denegación: " + decision.denialReason);
         lines.push("Fecha cita Farmacia: " + valueOrDash(byId("fhValCita").value));
         lines.push("Farmacéutico responsable: " + (byId("fhValFarmaceutico").textContent.trim() || "No consta"));
         lines.push("Otras observaciones del acto de validación: " + valueOrDash(byId("fhValObservaciones").value));
@@ -3420,7 +3487,7 @@
         var klAnswers = readKarchLasagnaAnswersFromDom();
         var summary = requestedTreatmentSummary();
         var validatedSummary = currentTreatmentSummary();
-        var validatedPauta = visiblePauta("fhValidadoPauta", "fhValidadoPautaOtro");
+        var validatedPauta = validationDecision().result === "validated" ? visiblePauta("fhValidadoPauta", "fhValidadoPautaOtro") : {};
         var dermaClinical = buildDermaClinicalSummary();
         var commonByLabel = {};
         dermaClinical.common.forEach(function (field) { commonByLabel[field.label] = field.value; });
@@ -3459,7 +3526,7 @@
                 valueOrDash(byId("fhAnaliticaSerologiasVhb").value),
                 valueOrDash(byId("fhAnaliticaSerologiasVhc").value),
                 valueOrDash(byId("fhAnaliticaSerologiasVih").value),
-                valueOrDash(byId("fhValMotivo").value),
+                valueOrDash(validationDecision().denialReason),
                 snap && snap.drug_id ? snap.drug_id : "—",
                 snap && snap.source_type ? snap.source_type : "—",
                 snap && snap.codigo_nacional_snapshot ? snap.codigo_nacional_snapshot : "—",
@@ -3543,6 +3610,7 @@
     }
 
     function syncValidationVisualState() {
+        syncDecisionPresentation();
         var origin = currentOrigenEntradaValue();
         if (origin === 'manual_farmacia') {
             var restoredPathology = byId('fhPatologiaManual') ? byId('fhPatologiaManual').value : '';
@@ -3576,6 +3644,7 @@
     }
 
     function bindCoreEvents() {
+        syncDecisionPresentation();
         var origenSel = byId("fhOrigenEntrada");
         if (origenSel) origenSel.addEventListener("change", function () {
             mostrarFormulario(this.value);
@@ -3589,6 +3658,7 @@
             updateValidationModuleSummaries();
         });
         byId("fhValEstado").addEventListener("change", function (event) {
+            confirmDecisionChange(event.target);
             byId("fhValPendingReasonRow").classList.toggle("hidden", event.target.value !== "pending");
             byId("fhValMotivoRow").classList.toggle("hidden", event.target.value !== "denied");
             setValidationRelationError("");
@@ -3596,6 +3666,7 @@
         });
         var relationSelect = byId("fhValidatedTreatmentRelation");
         if (relationSelect) relationSelect.addEventListener("change", function () {
+            syncDecisionPresentation();
             setValidationRelationError("");
         });
         var validateRequestedSame = byId("btnValidateRequestedSame");
@@ -3684,6 +3755,7 @@
         populatePautaSelect("fhDigPauta", "fhDigPautaOtro");
         populatePautaSelect("fhValidadoPauta", "fhValidadoPautaOtro");
         bindCoreEvents();
+        syncDecisionPresentation();
         byId("fhValPendingReasonRow").classList.toggle("hidden", byId("fhValEstado").value !== "pending");
         byId("fhValMotivoRow").classList.toggle("hidden", byId("fhValEstado").value !== "denied");
         bindSummaryInputs();
@@ -3704,6 +3776,9 @@
         });
         // F4.3: applyContext resuelve el paciente vía la operación async publicada.
         await applyContext();
+        syncDecisionPresentation();
+        byId("fhValPendingReasonRow").classList.toggle("hidden", previousValidationResult !== "pending");
+        byId("fhValMotivoRow").classList.toggle("hidden", previousValidationResult !== "denied");
         window.FarmaciaContinuidad?.bind({ first:false, cip:visibleCipForExport,
             ready:() => sameValidationPatient(visibleCipForExport()) && Boolean(visibleElementValue("fhValEstado")),
             observations:() => {

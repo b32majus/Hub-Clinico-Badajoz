@@ -344,6 +344,8 @@
     buildValidationEvent: buildValidationEvent,
     buildValidationProjection: buildValidationProjection,
     validateValidationInput: validateValidationInput,
+    treatmentsEqual: treatmentsEqual,
+    treatmentIdentifiable: treatmentIdentifiable,
     normalizeTriState: normalizeTriState,
     normalizeTbStatus: normalizeTbStatus,
     normalizeSerologyStatus: normalizeSerologyStatus,

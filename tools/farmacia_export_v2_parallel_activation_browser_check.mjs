@@ -119,7 +119,9 @@ try {
   await page.selectOption('#fhPatologiaManual','Psoriasis');
   await page.fill('#fhManualCip','DEMO-CIP-REPETIR');
   await page.fill('#fhManualFarmaco','PRUEBA-R11');
+  await page.selectOption('#fhTipoValidacion','inicio_nuevo');
   await page.selectOption('#fhValEstado','pending');
+  await page.fill('#fhValPendingReason','Pendiente de informe sintético');
   const copy = async () => {
     await page.evaluate(()=>navigator.clipboard.writeText(''));
     await page.click('#fhValExcelExportBtn');

@@ -60,7 +60,9 @@ try {
     await page.selectOption('#fhPatologiaManual','Psoriasis');
     await page.fill('#fhManualCip',cip);
     await page.fill('#fhManualFarmaco','PRUEBA-A');
+    await page.selectOption('#fhTipoValidacion','inicio_nuevo');
     await page.selectOption('#fhValEstado','denied');
+    await page.fill('#fhManualFecha','2026-12-01');
     await page.fill('#fhValMotivo','MOTIVO DEMO');
     const beforeDenied=await page.evaluate(()=>navigator.clipboard.readText());
     await page.click('[data-fh-continuidad]');
@@ -68,7 +70,9 @@ try {
     assert.ok(await page.locator('#fhValidatedTreatmentRelation').evaluate(e=>e===document.activeElement));
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),beforeDenied);
     await page.fill('#fhValMotivo','');
+    await page.selectOption('#fhTipoValidacion','inicio_nuevo');
     await page.selectOption('#fhValEstado','pending');
+    await page.fill('#fhValPendingReason','Pendiente de informe sintético');
     await page.fill('#fhValObservaciones','Prueba de conservación · 0');
     await page.reload({waitUntil:'load'});
     await page.waitForFunction(()=>document.querySelector('#fhValObservaciones')?.value==='Prueba de conservación · 0');
@@ -78,6 +82,7 @@ try {
     await copy(23);
     const validation=await page.evaluate(()=>window.FarmaciaDataImports.getBridgeReadModel().events.find(e=>e.rows[0].canonical_row.identifier_value==='DEMO-CIP-PRUEBA-101').rows[0].canonical_row);
     assert.equal(validation.validation_result,'pending');
+    assert.equal(validation.validation_pending_reason,'Pendiente de informe sintético');
     assert.equal(validation.other_validation_observations,'Prueba de conservación · 0');
     assert.ok(validation.clinical_observations_json.some(o=>o.code==='estado_registro' && o.value==='pendiente'));
     assert.equal(validation.validated_drug_name,null);
@@ -158,7 +163,9 @@ try {
             await page.selectOption('#fhPatologiaManual',sheet==='02_REUMA'?'AR':'Crohn');
             await page.fill('#fhManualCip',value);
             await page.fill('#fhManualFarmaco','PRUEBA-SOLICITUD');
+            await page.selectOption('#fhTipoValidacion','inicio_nuevo');
             await page.selectOption('#fhValEstado','pending');
+            await page.fill('#fhValPendingReason','Pendiente de informe sintético');
             await copy(count++,false,sheet);
         }
         await abrirFH(page, base+'farmacia_primera_visita.html');
@@ -239,6 +246,7 @@ try {
         await page.fill('#fhManualFarmaco', drug);
         await page.fill('#fhManualDosis','DOSIS-'+drug);
         await page.click('#btnValidateRequestedSame');
+        await page.selectOption('#fhTipoValidacion','inicio_nuevo');
         await page.selectOption('#fhValEstado','validated');
         await copy(count++,false,sheet);
     }
