@@ -675,6 +675,7 @@
     function confirmPresentationProposalBeforeCopy() {
         if (treatmentBaselineIdentity && visibleProductIdentity() !== treatmentBaselineIdentity && !pendingTreatmentReview) {
             onPrimaryProductChange();
+            saveFirstVisitSelection();
         }
         var ids = Object.keys(proposedTreatmentFields).filter(function (id) {
             return proposedTreatmentFields[id] && fv(id);
@@ -1187,7 +1188,6 @@
             };
         }
         var baselineMatches = normalizeProductName(saved.treatmentBaselineName || '') === normalizeProductName(fv('fhPvFarmaco'));
-        if (!baselineMatches) return false;
         treatmentBaselineIdentity = saved.treatmentBaselineIdentity || '';
         treatmentBaselineName = saved.treatmentBaselineName || '';
         treatmentBaselineTreatment = saved.treatmentBaselineTreatment && typeof saved.treatmentBaselineTreatment === 'object'
@@ -1207,6 +1207,14 @@
             if (!pendingTreatmentReview.resolved || typeof pendingTreatmentReview.resolved !== 'object') pendingTreatmentReview.resolved = {};
         } else {
             pendingTreatmentReview = null;
+        }
+        // F5 puede interrumpir una búsqueda antes de que el campo emita change.
+        // Revisar contra el producto original, sin asumir la consulta como origen.
+        if (!baselineMatches && treatmentBaselineIdentity && !pendingTreatmentReview) {
+            beginTreatmentReview('producto');
+            if (!pendingTreatmentReview) setTreatmentBaseline();
+        } else if (!baselineMatches && !treatmentBaselineIdentity) {
+            setTreatmentBaseline();
         }
         return true;
     }
@@ -2036,8 +2044,10 @@
             if (farmacoInput) {
                 farmacoInput.value = pvTransientProposal && pvTransientProposal.selected_name
                     ? pvTransientProposal.selected_name
-                    : (contextualPrevious && (contextualPrevious.nombre_comercial || contextualPrevious.nombre_snapshot)) || '';
+                    : treatmentBaselineName || (contextualPrevious && (contextualPrevious.nombre_comercial || contextualPrevious.nombre_snapshot)) || '';
             }
+            renderValidationAndTreatmentUi();
+            saveFirstVisitSelection();
             return;
         }
         var identityChanged = !!treatmentBaselineIdentity && newIdentity !== treatmentBaselineIdentity;
@@ -2167,9 +2177,25 @@
             farmaco.addEventListener('input', function () {
                 // La búsqueda todavía se puede cancelar. El cambio se confirma
                 // al elegir una presentación o terminar la edición manual.
-                if (!treatmentBaselineIdentity) renderValidationAndTreatmentUi();
+                if (treatmentBaselineIdentity && visibleProductIdentity() !== treatmentBaselineIdentity) {
+                    // Retirar la atribución en cuanto empieza la búsqueda, sin
+                    // adoptar la consulta como producto ni perder lo anterior.
+                    renderValidationUi();
+                    var grid = document.getElementById('fhPvTratamientoGrid');
+                    if (grid) grid.textContent = 'Medicamento en edición. Revisa los datos al terminar la selección.';
+                } else {
+                    renderValidationAndTreatmentUi();
+                }
             });
             farmaco.addEventListener('change', onPrimaryProductChange);
+            // Al salir del campo aparece la revisión y desplaza los botones.
+            // Mantener el foco hasta el clic. La copia finaliza la edición antes
+            // de construir la salida, también si se activa con el teclado.
+            ['fhPvExportTxt', 'fhPvExportCsv', 'fhPvExcelExportBtn'].forEach(function (id) {
+                document.getElementById(id)?.addEventListener('mousedown', function (event) {
+                    if (document.activeElement === farmaco && event.button === 0) event.preventDefault();
+                });
+            });
         }
         ['fhPvDosis', 'fhPvVia', 'fhPvPautaOtro'].forEach(function (id) {
             var el = document.getElementById(id);

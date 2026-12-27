@@ -384,7 +384,7 @@
             if ((savedCip || currentCip) && savedCip !== currentCip) return;
             var currentName = byId(group.farmaco) ? String(byId(group.farmaco).value || '').trim() : '';
             var savedName = String(entry.name || '').trim();
-            if (normalizeProductName(savedName) !== normalizeProductName(currentName)) return;
+            var unfinishedEdit = entry.identity && normalizeProductName(savedName) !== normalizeProductName(currentName);
             if (entry.identity) state.identity = String(entry.identity);
             if (savedName) state.name = savedName;
             state.proposed = {};
@@ -395,6 +395,12 @@
                 && entry.pending.fields && typeof entry.pending.fields === 'object') {
                 state.pending = JSON.parse(JSON.stringify(entry.pending));
                 if (!state.pending.resolved || typeof state.pending.resolved !== 'object') state.pending.resolved = {};
+            }
+            // Al recargar a mitad de una búsqueda aún no se ha emitido change.
+            // La referencia sigue siendo el producto previo a la edición.
+            if (unfinishedEdit && !state.pending) {
+                beginGroupReview(group);
+                if (!state.pending) resetOneGroupBaseline(group.key);
             }
             renderGroupReviewUi(group);
         });

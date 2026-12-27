@@ -265,6 +265,37 @@ try {
     await page.press('#fhPvFarmaco','Tab');
     assert.equal(await page.inputValue('#fhPvDosis'),'');
     console.log('PASS selección de origen, relectura y cambio manual');
+
+    // Recargar antes del evento change interrumpe una búsqueda. Las dos
+    // pantallas deben mantener la edición separada del tratamiento original.
+    await freshTab(count);
+    await reopen(shared);
+    assert.equal(await page.inputValue('#fhPvDosis'),'DOSIS-PRUEBA-A');
+    await page.fill('#fhPvFarmaco','OTRO-ANTES-DE-F5');
+    assert.doesNotMatch(await page.innerText('#fhPvTratamientoGrid'),/\bvalidado\b/i);
+    await page.reload({waitUntil:'load'});
+    await page.waitForFunction(()=>document.querySelector('#fhPvFarmaco').value==='OTRO-ANTES-DE-F5');
+    assert.equal(await page.inputValue('#fhPvDosis'),'');
+    assert.ok(await page.isVisible('#fhPvRevisionPendiente'));
+
+    await freshTab(count);
+    await abrirFH(page, base+'farmacia_validacion.html');
+    await page.selectOption('#fhOrigenEntrada','manual_farmacia');
+    await page.selectOption('#fhServicioManual','derma');
+    await page.selectOption('#fhPatologiaManual','Psoriasis');
+    await page.fill('#fhManualCip','DEMO-CIP-PRUEBA-INTERRUPCION');
+    await page.fill('#fhManualFecha','2026-12-20');
+    await page.fill('#fhManualFarmaco','PRUEBA-ORIGEN');
+    await page.fill('#fhManualDosis','DOSIS-ORIGEN');
+    await page.click('#btnValidateRequestedSame');
+    assert.equal(await page.inputValue('#fhValidadoDosis'),'DOSIS-ORIGEN');
+    await page.fill('#fhValidadoFarmaco','OTRO-ANTES-DE-F5');
+    await page.reload({waitUntil:'load'});
+    await page.waitForFunction(()=>document.querySelector('#fhValidadoFarmaco').value==='OTRO-ANTES-DE-F5');
+    assert.equal(await page.inputValue('#fhManualDosis'),'DOSIS-ORIGEN');
+    assert.equal(await page.inputValue('#fhValidadoDosis'),'');
+    assert.notEqual(await page.inputValue('#fhValidatedTreatmentRelation'),'same_as_requested');
+    console.log('PASS interrupción durante el cambio de medicamento en ambas pantallas');
     assert.deepEqual(consoleErrors,[]);
 } catch(e) {console.error(e.message,e.stack?.split('\n').slice(-3),consoleErrors.slice(0,3));process.exitCode=1;}
 finally {await browser.close();server.close();}
