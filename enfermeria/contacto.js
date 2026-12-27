@@ -1,11 +1,11 @@
 const screens=[
-  "comun.html?v=a406559cba93",
-  "preconsulta.html?v=9c2ca3f696f1",
-  "seguimiento.html?v=511629f31769",
-  "vigilancia.html?v=9a1516b57f6f",
-  "educacion.html?v=f56c82f553bf",
+  "comun.html?v=ad777f6586d3",
+  "preconsulta.html?v=dc0b23bdc129",
+  "seguimiento.html?v=250dc8b33c6a",
+  "vigilancia.html?v=a92eb30b4f56",
+  "educacion.html?v=37ad27bfe454",
   "inicio.html?v=7da092e8f894",
-  "demanda.html?v=57c5eb55f744"
+  "demanda.html?v=d4cbff8f4ccd"
 ],labels=["Registro común", "Preconsulta y PROs", "Seguimiento", "Vigilancia e inicio", "Educación y técnica", "Inicio", "Demanda y coordinación"];
 function cambiar(i){if(!permitir(i))return;if(!Number.isInteger(i)||!screens[i])return;let f=document.getElementById('form'+i);if(!f){f=document.createElement('iframe');f.id='form'+i;f.title=labels[i];f.src=screens[i];document.body.appendChild(f)}for(let x of document.querySelectorAll('iframe'))x.hidden=x!==f;document.title='ReumaNEXus · Enfermería · '+labels[i];f.focus();barra(i);if(i===4)f.contentWindow?.alVolver?.()}
 

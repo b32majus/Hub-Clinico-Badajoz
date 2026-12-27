@@ -76,6 +76,18 @@ try {
   assert(!(await panel.innerText()).includes('DEMO-014'));
   await cerrar();
   assert.equal(await page.locator('#hist').innerText(),'Contactos (45)');
+  // Un recurso lento no debe presentar otro paciente ni una cabecera vacía.
+  await page.route('**/enfermeria/educacion.js*',async route=>{
+    await new Promise(resolve=>setTimeout(resolve,180));
+    await route.continue();
+  });
+  await page.locator('#anadir').click();
+  await page.locator('#educar').click();
+  const edu=page.frameLocator('#vinculo');
+  assert.equal(await edu.locator('#idPaciente').inputValue(),'DEMO-058');
+  assert(await edu.locator('[data-key="identidad"]').isDisabled());
+  await page.locator('#hist').click();
+  console.log('OK sesión educativa vinculada en carga lenta');
   const pre=page.frameLocator('#form1');
   await pre.locator('[data-do="fill"]').first().click();
   await page.locator('#anadir').click();
@@ -98,6 +110,13 @@ try {
   await volver();
   await check(/Contacto sin vincular/);
   console.log('OK doble captura, seguimiento y encargo distinto');
+  await cerrar();
+  await page.frameLocator('#form6').locator('[onclick="parent.cambiar(4)"]').first().click();
+  const independiente=page.frameLocator('#form4');
+  await independiente.locator('[data-do="fill"]').first().click();
+  await page.locator('#anadir').click();
+  await check(/Resumen para Reuma/);
+  console.log('OK educación independiente');
   await page.reload();
   await page.frameLocator('#form5').locator('[onclick="parent.cambiar(1)"]').first().click();
   await pre.locator('[data-do="fill"]').first().click();

@@ -39,16 +39,3 @@ window.capturar=()=>{
  }
  return {id:window.registroClave,centro:d.centro||d.Centro,paciente:cip,episodio:ref,fecha:d.fecha||d.Fecha,hora:d.hora||d.Hora,canal:d.canal??d.Canal??'',autor:'ENF-DEMO-01',patologia:dx,admiteEducacion:!!(vivo&&cip&&['Presencial','Teléfono','Videollamada'].includes(d.canal||d.Canal)),modulo:i,datos:row,resultados:r,medidas}
 }
-if(moduloEnf===4&&window.name==='vinculada'){
- const cab=parent.cabeceraEnlace()
- casos.push([cab.paciente.slice(5),cab.patologia||'Reuma',cab.patologia,cab.centro,cab.modulo===3?cab.datos.solicitud_id:'',cab.modulo===3&&cab.datos.solicitud_id?cab.datos.tratamiento:'','Sesión vinculada','Completa solo la educación o la técnica realizada en este contacto.'])
- $('case').add(new Option('Mismo contacto · '+cab.paciente,String(casos.length-1)))
- init(casos.length-1)
- Object.assign(s,{fecha:cab.fecha,hora:cab.hora,canal:cab.canal,identidad:'Comprobada'})
- $('fechaVisita').value=cab.fecha
- render()
- let css=document.createElement('style');css.textContent='[data-do="fill"],[data-do="follow"],[data-do="reset"],[data-do="excel"],[data-do="headers"],[data-do="pick:estado:Aplazada"],[data-do="pick:estado:Sin contacto"],#btnEstructurarCSV,#case,.workspaceMenu{display:none!important}'
- document.head.append(css)
- const block=()=>document.querySelectorAll('[data-key="identidad"],[data-key="canal"],[data-key="hora"]').forEach(x=>{if(!x.disabled)x.disabled=true})
- new MutationObserver(block).observe($('form'),{childList:true,subtree:true});block()
-}
