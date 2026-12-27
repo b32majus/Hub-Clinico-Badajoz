@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { eva, dlqi } from './lib/proms_fh_sinteticos.mjs';
-import { abrirFH } from './lib/entrada_fh.mjs';
+import { abrirFH, identificarFH } from './lib/entrada_fh.mjs';
 import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -281,9 +281,13 @@ try {
   const rawBuffer = rawWorkbookBuffer();
   const nurseBuffer = nursingWorkbookBuffer();
 
-  await abrirFH(page, appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
+  await page.goto(appUrl('farmacia_index.html'), { waitUntil: 'load' });
   await page.waitForFunction(() => window.FarmaciaDataImports && window.FarmaciaPatientFlowRuntime);
-  await upload('#inputExcelFarmacia', 'farmacia-raw-sintetico.xlsx', rawBuffer);
+  await identificarFH(page, {
+    name: 'farmacia-raw-sintetico.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: Buffer.from(rawBuffer)
+  });
   await page.waitForFunction(() => document.querySelector('#estadoCargaFarmacia')?.textContent.includes('Excel Farmacia cargado'));
   assert.equal(await page.locator('#fhLegacySearchPanel').count(), 1, 'the normal CIP search is the only main search');
   assert.equal(await page.locator('#fhCipInput').isEnabled(), true);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { eva, dlqi } from './lib/proms_fh_sinteticos.mjs';
-import { abrirFH } from './lib/entrada_fh.mjs';
+import { identificarFH } from './lib/entrada_fh.mjs';
 import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -203,11 +203,13 @@ page.on('pageerror', error => pageErrors.push(`${page.url()}: ${error.message}`)
 const workbook = workbookBuffer();
 
 async function upload() {
-  await page.locator('#inputExcelFarmacia').setInputFiles({
+  const file = {
     name: 'longitudinal-raw-sintetico.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: Buffer.from(workbook)
-  });
+  };
+  if (await page.isVisible('#fhExcelSesion')) await identificarFH(page, file);
+  else await page.locator('#inputExcelFarmacia').setInputFiles(file);
   await page.waitForFunction(() => document.querySelector('#estadoCargaFarmacia')?.textContent.includes('Excel Farmacia cargado'));
 }
 async function closeQuickView() {
@@ -247,7 +249,7 @@ async function returnToStart() {
 }
 
 try {
-  await abrirFH(page, appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
+  await page.goto(appUrl('farmacia_index.html'), { waitUntil: 'load' });
   await page.waitForFunction(() => window.FarmaciaDataImports && window.FarmaciaPatientFlowRuntime);
   await upload();
   await openLongitudinal(CIP_A);
