@@ -26,6 +26,7 @@ const modPath = path.join(ROOT, 'modules/farmacia_proms_servicio.js');
 const sandbox = { console };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(ROOT,'modules/cuestionarios.js'),'utf8'), sandbox);
 if (fs.existsSync(modPath)) vm.runInContext(fs.readFileSync(modPath, 'utf8'), sandbox);
 const P = sandbox.FarmaciaPromsServicio || {};
 
@@ -52,19 +53,29 @@ test('área según servicio: Derma, Reuma; el resto sin PROMs definidos', () => 
     ['', null, undefined].forEach(s => assert.equal(P.areaDeServicio(s), 'sin_servicio', String(s)));
 });
 
-test('las 10 preguntas MDHAQ son idénticas a las de Reuma (primera_visita.html)', () => {
-    const html = fs.readFileSync(path.join(ROOT, 'primera_visita.html'), 'utf8');
-    const reuma = LETRAS.map(l => {
-        const re = new RegExp('<label>([^<]+)</label>\\s*<select[^>]*id="mdhaq' + l.toUpperCase() + '"');
-        const m = html.match(re);
-        assert.ok(m, 'pregunta ' + l + ' no encontrada en Reuma');
-        return m[1].replace(/\s+/g, ' ').trim();
-    });
-    assert.equal(P.MDHAQ_ITEMS.length, 10);
-    P.MDHAQ_ITEMS.forEach((q, i) => {
-        assert.equal(q.item, LETRAS[i], 'item ' + i);
-        assert.equal(String(q.texto).replace(/\s+/g, ' ').trim(), reuma[i], 'texto ' + LETRAS[i]);
-    });
+test('MDHAQ compartido y DLQI candidato con una sola fuente', () => {
+    const { mdhaq, dlqi } = sandbox.NexusCuestionarios;
+    assert.equal(P.MDHAQ_ITEMS, mdhaq.items);
+    const md = LETRAS.map(item => ({item, score:0}));
+    assert.strictEqual(mdhaq.fnRaw(md),0);
+    assert.strictEqual(mdhaq.fnRaw(md.slice(1)),'');
+    assert.strictEqual(mdhaq.fnRaw(md.map(q => ({...q, score:3}))),30);
+    assert.strictEqual(mdhaq.fnRaw([md[1],...md.slice(1)]),'');
+    assert.strictEqual(mdhaq.fnRaw([{item:'a',score:''},...md.slice(1)]),'');
+    assert.deepEqual(Array.from(mdhaq.items,q => q.item), LETRAS);
+    assert.equal(P.dlqi.resumir, dlqi.resumir);
+    assert.match(dlqi.DLQI_QUESTIONS[8], /sexuales/);
+    for (const [main,detail,score] of [['Sí','',3],['Sin relación','',0],['No','2',2],['No','1',1],
+            ['No','0',0],['No','NR',null],['No','',null],['No','3',null]]) {
+        const val = { extra_dlqi_q7_main: main, extra_dlqi_q7_detail: detail };
+        assert.strictEqual(dlqi.dlqiResult(k => val[k] ?? '0').total,score);
+    }
+    assert.strictEqual(dlqi.dlqiScoreValue('NR',0),null);
+    assert.strictEqual(dlqi.dlqiScoreValue('NR',2),0);
+    for (const page of ['primera_visita','seguimiento']) {
+        const html = fs.readFileSync(path.join(ROOT, page+'.html'),'utf8');
+        assert.ok(html.includes('data-mdhaq-reuma') && !html.includes('id="mdhaqA"'));
+    }
 });
 
 // --- Adaptador V2 de Primera visita ---

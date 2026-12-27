@@ -32,6 +32,11 @@ for (const page of pages) {
             throw new Error(page+' necesita una carga única de '+resource+(before?' antes de '+before:''));
         }
     }
+    if (['primera_visita.html','seguimiento.html'].includes(page)) {
+        requireScript('modules/cuestionarios.js','modules/reuma_mdhaq.js');
+        requireScript('modules/reuma_mdhaq.js','modules/customSelect.js');
+    }
+    if (scripts.includes('modules/formController.js')) requireScript('modules/cuestionarios.js','modules/formController.js');
     if (page.startsWith('farmacia_')) {
         requireScript('scripts/farmacia_selector_profesional.js');
         requireScript('scripts/farmacia_common.js');
@@ -43,6 +48,7 @@ for (const page of pages) {
         requireScript('modules/confirmarDescarte.js');
     }
     if (/^farmacia_(?:primera_visita|seguimiento)\.html$/.test(page)) {
+        requireScript('modules/cuestionarios.js','modules/farmacia_proms_servicio.js');
         requireScript('modules/farmacia_proms_servicio.js','scripts/'+page.replace('.html','.js'));
     }
 }

@@ -96,6 +96,8 @@ try {
     await page.click('#fhPvExportTxt');
     await page.waitForFunction(async()=> (await navigator.clipboard.readText()).includes('DLQI incompleto (1/10'));
     assert.doesNotMatch(await page.evaluate(()=>navigator.clipboard.readText()), /DLQI total:|DLQI interpretación:/);
+    await page.check('[name="dlqi_q7_a"][data-answer="Sin relación"]');
+    await page.check('[name="dlqi_q9"][data-answer="1"]');
     await copy(24);
     await page.goto(base+'farmacia_seguimiento.html');
     await page.fill('#fhSegCip',cip);
@@ -180,6 +182,10 @@ try {
     await page.waitForFunction(async()=> (await navigator.clipboard.readText()).includes('Profesional: Perfil Sintético R13'));
     console.log('PASS autoría original conservada con otro profesional');
     assert.ok(await page.locator('input[name="dlqi_q1"]').nth(1).isChecked());
+    assert.ok(await page.isChecked('[name="dlqi_q7_a"][data-answer="Sin relación"]'));
+    assert.ok(await page.isChecked('[name="dlqi_q9"][data-answer="1"]'));
+    assert.equal(await page.textContent('#fhPvDlqiTotal'),'—');
+    console.log('PASS R26 versión y respuestas 7 y 9 tras reabrir el libro');
     assert.equal(await page.inputValue('#fhPvEvaPruritoRangeRegistrado'),'1');
     assert.equal(await page.inputValue('#fhPvEvaPruritoRange'),'0');
     assert.notEqual(await page.inputValue('#fhPvEvaDolorRangeRegistrado'),'1');
@@ -233,5 +239,26 @@ try {
     assert.ok(!csv.includes('"instrument":"EVA_DOLOR","value":11') && !csv.includes('"instrument":"DLQI","value":24'));
     assert.deepEqual(consoleErrors,[]);
     console.log('PASS N38 libro, aviso, CSV y cero');
+    // Simular un libro anterior a R26 en memoria, abrirlo desde cero y comprobar su conservación.
+    const column = matriz[0].indexOf('proms_json');
+    const old = matriz.findIndex(row => String(row[column]).includes('DLQI-D02-DEMO-1'));
+    assert.ok(old > 0);
+    const oldCell = sheet[XLSX.utils.encode_cell({r:old,c:column})];
+    const items = JSON.parse(oldCell.v);
+    const legacy = items.find(p => p.instrument === 'DLQI');
+    delete legacy.instrumentVersion;
+    oldCell.v = JSON.stringify(items);
+    delete oldCell.w;
+    await freshTab(26);
+    await reopen(cip);
+    assert.equal(await page.locator('input[data-dlqi-q]:checked').count(),0);
+    assert.match(await page.textContent('#fhPvDlqiQuestions .dlqi-period'),/otra versión/);
+    const historic = await page.evaluate(()=>{
+        const data = window.FarmaciaPatientFlowRuntime.getCurrentPatient().firstVisitData.proms_json;
+        return (typeof data === 'string' ? JSON.parse(data) : data).find(p=>p.instrument==='DLQI');
+    });
+    assert.deepEqual(historic, legacy);
+    assert.deepEqual(consoleErrors,[]);
+    console.log('PASS R26 DLQI sin versión conservado sin precargar la respuesta de sueño');
 
 } finally {await browser.close();server.close();}

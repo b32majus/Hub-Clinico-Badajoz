@@ -101,6 +101,7 @@ const sandbox = {
   Event: function Event(type) { this.type = type; }, setTimeout, clearTimeout
 };
 vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), sandbox);
 vm.runInContext(js, sandbox);
 const api = sandbox.window.FarmaciaSeguimiento;
@@ -216,7 +217,7 @@ check(html.includes('fhSegExportTxt') && html.includes('fhSegExportBridgeRawBtn'
 check(js.includes("'CIP-DEMO-FH-002': []") && js.includes("estado_linea: 'validated_not_started'"), 'FH-002/003 have no active selectable line');
 check(!/selected_line_ids.*tratamiento_id|editing_line_id.*tratamiento_id/.test(js), 'visit line identity has no treatment-ID fallback');
 
-['followupCatalogContext', 'fhSegDlqiQuestions', 'readNaranjoAnswersFromDom', 'readKarchLasagnaAnswersFromDom', 'followupOtherDrugs', 'navToDashboardPaciente', 'buildSegLines'].forEach((anchor) => {
+['followupCatalogContext', "dlqi.pintar('fhSeg'", 'readNaranjoAnswersFromDom', 'readKarchLasagnaAnswersFromDom', 'followupOtherDrugs', 'navToDashboardPaciente', 'buildSegLines'].forEach((anchor) => {
   check(js.includes(anchor) || html.includes(anchor), `preservation anchor remains: ${anchor}`);
 });
 
