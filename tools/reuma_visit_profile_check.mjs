@@ -109,3 +109,30 @@ assert.deepEqual(orina,{metodo:'24h'});
 assert.deepEqual(seleccionar(['hematuria'],'sin_hallazgos'),['sin_hallazgos']);
 assert.deepEqual(seleccionar(['no_realizado'],'cilindros'),['cilindros']);
 console.log('PASS QA11–13 en ensayo aislado con XLSX. No activa nuevas capturas.');
+
+// Perfil de revisión. La cabecera por sí sola no acredita una decisión.
+const plantilla = X.read(fs.readFileSync(new URL('../data/ReumaNEXus_REU07_REVISION.xlsx',import.meta.url)));
+const perfil07 = inspeccionar(X, plantilla);
+assert.equal(perfil07.version,perfil.revision);
+assert.equal(perfil.columnaSituacion.columna,647);
+for (const hoja of perfil.hojas) {
+    const ws = plantilla.Sheets[hoja];
+    const cab = X.utils.sheet_to_json(ws, {header:1})[0];
+    assert.deepEqual(cab,[...cabeceras,'Situacion_Diagnostica']);
+    assert.equal(perfil.proyectarLibro(bien,hoja,{},tsv).fila,tsv);
+    for(const valor of ['',...perfil.situaciones]) {
+        const d = {situacionDiagnostica:valor};
+        if(valor) assert.ok(perfil.proyectarLibro(bien,hoja,d,tsv).error);
+        const salida = perfil.proyectarLibro(perfil07,hoja,d,tsv);
+        assert.equal(salida.fila,tsv+'\t'+valor);
+        X.utils.sheet_add_aoa(ws,[salida.fila.split('\t')],{origin:-1});
+    }
+    assert.ok(perfil.proyectarLibro(perfil07,hoja,{situacionDiagnostica:'incierta'},tsv).error);
+}
+const vuelta = guardarAbrir(plantilla);
+for(const hoja of perfil.hojas) {
+    assert.deepEqual(X.utils.sheet_to_json(vuelta.Sheets[hoja],{defval:''}).map(r=>r.Situacion_Diagnostica),['',...perfil.situaciones]);
+}
+plantilla.Sheets.LES=original;
+assert.ok(inspeccionar(X,plantilla).error);
+console.log('PASS REU-07, cinco hojas, dos anchos, situación independiente y rechazo de mezcla');

@@ -681,34 +681,48 @@
         return Object.freeze({ clave: clave.toLowerCase(), tipo, ausencia, unidad, visita, destino, columna: i + 1 });
     }
     const campos = Object.freeze(cabeceras.map(campo));
+    // REU-07. El contrato V2 permanece intacto. Solo la plantilla de revisión
+    // añade una celda al final, en las cinco hojas y para ambas visitas.
+    const revision = 'reuma-reu07.1';
+    const situaciones = Object.freeze(['En estudio', 'Diagnóstico conocido', 'Confirmado en esta visita']);
+    const columnaSituacion = Object.freeze({
+        clave: 'situacion_diagnostica', tipo: 'codigo', ausencia: Object.freeze(['']),
+        unidad: null, visita: 'PV/SEG', destino: 'Situacion_Diagnostica',
+        columna: campos.length + 1, opciones: situaciones
+    });
+    const admiteSituacion = libro => libro?.version === revision;
     const claves = new Set(campos.map(c => c.clave));
     if (claves.size !== campos.length) throw Error('Claves de visita duplicadas');
     const capacidades = Object.freeze({ lineasPorGrupo: 3, muestrasIdentificadas: false, eventosPorFarmaco: false });
     function inspeccionar(X, libro) {
         const declarada = libro.Custprops?.ReumaPerfil;
         const incompat = 'Formato de Reuma no reconocido. Comprueba la versión y las cabeceras del libro.';
-        if (declarada != null && declarada !== version) return { error: incompat };
+        if (declarada != null && ![version, revision].includes(declarada)) return { error: incompat };
         const estados = {};
         for (const hoja of hojas) {
             const ws = libro.Sheets[hoja];
             if (!ws?.['!ref']) continue;
             const rango = X.utils.decode_range(ws['!ref']);
-            if (rango.s.c || rango.s.r || rango.e.c >= cabeceras.length) return { error: incompat };
+            if (rango.s.c || rango.s.r || rango.e.c > cabeceras.length) return { error: incompat };
             const nombres = [];
             for (let c = 0; c <= rango.e.c; c++) {
                 const celda = ws[X.utils.encode_cell({ r: 0, c })];
                 if (!celda?.v || celda.f) return { error: incompat };
                 nombres.push(celda.v);
             }
-            const exacta = nombres.every((v, i) => v === cabeceras[i]);
+            const ampliada = nombres.length === columnaSituacion.columna;
+            const exacta = nombres.every((v, i) => v === (i === cabeceras.length ? columnaSituacion.destino : cabeceras[i]));
             if (new Set(nombres).size !== nombres.length || !nombres.includes('ID_Paciente') ||
                 (!exacta && nombres.length >= 497)) return { error: incompat };
-            estados[hoja] = exacta && nombres.length === cabeceras.length ? version : 'consulta';
+            estados[hoja] = ampliada ? revision : exacta && nombres.length === cabeceras.length ? version : 'consulta';
         }
         const disponibles = Object.keys(estados);
         const completo = hojas.every(h => estados[h] === version);
-        if (!disponibles.length || (declarada && !completo)) return { error: incompat };
-        return { version: completo ? version : 'consulta', estados };
+        const ampliado = hojas.every(h => estados[h] === revision);
+        const detectada = ampliado ? revision : completo ? version : 'consulta';
+        if (!disponibles.length || (declarada != null && declarada !== detectada) ||
+            (!ampliado && disponibles.some(h => estados[h] === revision))) return { error: incompat };
+        return { version: detectada, estados };
     }
     function leer(fila) {
         if (fila.length !== campos.length) throw Error('Ancho de fila incompatible');
@@ -719,8 +733,10 @@
         return campos.map(c => registro[c.clave] ?? '');
     }
     function bloqueo(libro, hoja, datos, fila) {
-        if (libro?.version !== version || libro.estados?.[hoja] !== version)
+        if (![revision, version].includes(libro?.version) || !hojas.includes(hoja) || libro.estados?.[hoja] !== libro.version)
             return 'No se ha copiado la fila. Carga una plantilla V2 compatible con las cinco hojas de Reuma.';
+        if (datos.situacionDiagnostica && (!admiteSituacion(libro) || !situaciones.includes(datos.situacionDiagnostica)))
+            return 'No se ha copiado la fila. Revisa la situación diagnóstica y la versión de la plantilla.';
         if (Object.entries(datos).some(([k, v]) => /Entries$/.test(k) && Array.isArray(v) && v.length > capacidades.lineasPorGrupo))
             return 'No se ha copiado la fila. Este libro solo admite tres líneas por grupo de tratamiento. La visita sigue abierta.';
         if (datos.muestras?.length || datos.eventosTratamiento?.length || datos.observacionesEstructuradas?.length)
@@ -729,7 +745,14 @@
             return 'No se ha copiado la fila. El número de celdas o filas no coincide con el libro.';
         return '';
     }
-    const perfil = Object.freeze({ version, hojas, campos, cabeceras, capacidades, inspeccionar, leer, escribir, bloqueo });
+    // Único punto de ampliación tras la validación de la proyección V2.
+    function proyectarLibro(libro, hoja, datos, fila) {
+        const error = bloqueo(libro, hoja, datos, fila);
+        if (error) return { error };
+        return { fila: admiteSituacion(libro) ? fila + '\t' + (datos.situacionDiagnostica || '') : fila };
+    }
+    const perfil = Object.freeze({ version, hojas, campos, cabeceras, capacidades, inspeccionar, leer, escribir, bloqueo,
+        revision, situaciones, columnaSituacion, admiteSituacion, proyectarLibro });
     if (typeof module !== 'undefined' && module.exports) module.exports = perfil;
     else (root.HubTools ||= {}).reumaProfile = perfil;
 })(globalThis);
