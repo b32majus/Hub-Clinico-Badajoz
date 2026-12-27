@@ -61,6 +61,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | modules/reuma_export_boundary.js | primera_visita.html, seguimiento.html |
 | modules/reuma_legacy_export_adapter.js | primera_visita.html, seguimiento.html |
 | modules/reuma_mdhaq.js | primera_visita.html, seguimiento.html |
+| modules/reuma_visit_profile.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/scoreCalculators.js | dashboard_paciente.html, estadisticas.html, farmacia_primera_visita.html, farmacia_seguimiento.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/treatmentEventsManager.js | dashboard_paciente.html |
 | modules/utils.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
