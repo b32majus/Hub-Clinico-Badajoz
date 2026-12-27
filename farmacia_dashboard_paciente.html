@@ -9,16 +9,16 @@
     <link rel="preload" href="vendor/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="vendor/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <style>@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo; @import url("vendor/fontawesome/css/all.min.css?v=6.0.0-beta3") layer(nx.vendor);</style>
-    <link rel="stylesheet" href="css/nexus_tokens.css?v=20261227-f9ba12f854bf">
-    <link rel="stylesheet" href="css/nexus_base.css?v=20261227-f9ba12f854bf">
-    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261227-f9ba12f854bf">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js?v=20261227-f9ba12f854bf">
-    <link rel="modulepreload" href="modules/nexus/menus.js?v=20261227-f9ba12f854bf">
-    <link rel="modulepreload" href="modules/nexus/version.js?v=20261227-f9ba12f854bf">
-    <link rel="modulepreload" href="modules/nexus/avisos.js?v=20261227-f9ba12f854bf">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=20261227-f9ba12f854bf">
-    <link rel="stylesheet" href="style.css?v=20261227-f9ba12f854bf">
-    <link rel="stylesheet" href="farmacia_style.css?v=20261227-f9ba12f854bf">
+    <link rel="stylesheet" href="css/nexus_tokens.css?v=85b969b2daa2">
+    <link rel="stylesheet" href="css/nexus_base.css?v=9a390d032fda">
+    <link rel="stylesheet" href="css/nexus_piezas.css?v=8d1e848e7ef3">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js?v=993485ccb90c">
+    <link rel="modulepreload" href="modules/nexus/menus.js?v=5e4103467591">
+    <link rel="modulepreload" href="modules/nexus/version.js?v=6cead872620f">
+    <link rel="modulepreload" href="modules/nexus/avisos.js?v=6e8839986b88">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=3fb39ce7ceba">
+    <link rel="stylesheet" href="style.css?v=b3f646493ab9">
+    <link rel="stylesheet" href="farmacia_style.css?v=cce1f5825517">
 </head>
 <body class="nx-pagina">
             <div class="nx-marco">
@@ -49,7 +49,7 @@
         <input type="file" id="sidebarFileCatalog" class="hidden" accept=".xlsx,.xls">
     </div>
 </nx-shell>
-<script type="module" async src="modules/nexus/piezas/nx-shell.js?v=20261227-f9ba12f854bf"></script>
+<script type="module" async src="modules/nexus/piezas/nx-shell.js?v=993485ccb90c"></script>
                 <main class="nx-marco__contenido farmacia-paciente farmacia-paciente--dashboard">
         <nx-aviso tipo="aviso" role="note" data-solo-demo titulo="Demo Farmacia v0.2 — Datos sintéticos.">Prototipo funcional sin datos reales, sin integración JARA/SES/Farmatool y sin seguridad productiva.</nx-aviso>
 <header class="nx-cabecera">
@@ -119,37 +119,37 @@
 
                 </main>
             </div>
-            <script type="module" src="scripts/farmacia_pautas_catalog.js?v=20261227-f9ba12f854bf"></script>
-            <script type="module" src="scripts/farmacia_current_patient_session.js?v=20261227-f9ba12f854bf"></script>
-            <script type="module" src="scripts/farmacia_patient_flow_runtime.js?v=20261227-f9ba12f854bf"></script>
-            <script src="modules/cargadorExcel.js?v=20261227-f9ba12f854bf" defer></script>
-            <script src="modules/profesionalesPrueba.js?v=20261227-f9ba12f854bf" defer></script>
-            <script defer src="scripts/farmacia_modo.js?v=20261227-f9ba12f854bf"></script>
-            <script src="scripts/farmacia_selector_profesional.js?v=20261227-f9ba12f854bf" defer></script>
-            <script type="module" src="scripts/farmacia_codigos_patologia.js?v=20261227-f9ba12f854bf"></script>
-            <script src="modules/catalogoFarmacos.js?v=20261227-f9ba12f854bf" defer></script>
-            <script src="modules/buscadorPacientes.js?v=20261227-f9ba12f854bf" defer></script>
-            <script type="module" src="scripts/farmacia_common.js?v=20261227-f9ba12f854bf"></script>
+            <script type="module" src="scripts/farmacia_pautas_catalog.js?v=66c3c252c3fe"></script>
+            <script type="module" src="scripts/farmacia_current_patient_session.js?v=639c347903ae"></script>
+            <script type="module" src="scripts/farmacia_patient_flow_runtime.js?v=9366430c5ffb"></script>
+            <script src="modules/cargadorExcel.js?v=4b30d70af9e8" defer></script>
+            <script src="modules/profesionalesPrueba.js?v=e97d29288fa4" defer></script>
+            <script defer src="scripts/farmacia_modo.js?v=954259a20dc8"></script>
+            <script src="scripts/farmacia_selector_profesional.js?v=aaa3ad373a30" defer></script>
+            <script type="module" src="scripts/farmacia_codigos_patologia.js?v=d41e8d512941"></script>
+            <script src="modules/catalogoFarmacos.js?v=8e85eddc61ae" defer></script>
+            <script src="modules/buscadorPacientes.js?v=fdbc669f8a1d" defer></script>
+            <script type="module" src="scripts/farmacia_common.js?v=83877c41e576"></script>
 
-            <script type="module" src="scripts/farmacia_patient_read_contract_v2.js?v=20261227-f9ba12f854bf"></script>
-            <script type="module" src="scripts/farmacia_patient_read_facade_v2.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="scripts/farmacia_tratamiento_common.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="scripts/farmacia_longitudinal_normalizer.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="scripts/farmacia_adherence_presentation.js?v=20261227-f9ba12f854bf"></script>
-        <script type="module" src="modules/hubTools.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="scripts/farmacia_export_v2_core.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="modules/farmacia_act_contract.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="modules/farmacia_act_payloads.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="modules/farmacia_ea_invariants.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="scripts/farmacia_bridge_ea_typed_codec.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_core.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="scripts/farmacia_bridge_v2_reader.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="scripts/farmacia_bridge_v2_patient_selectors.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="scripts/farmacia_application_data_port.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="scripts/farmacia_raw_excel_data_source.js?v=20261227-f9ba12f854bf"></script>
-        <script type="module" src="modules/farmacia_ea_screen_model.js?v=20261227-f9ba12f854bf"></script>
-        <script type="module" src="modules/farmacia_ea_causality_detail.js?v=20261227-f9ba12f854bf"></script>
-        <script defer src="modules/cuestionarios.js?v=20261227-f9ba12f854bf"></script>
-    <script type="module" src="scripts/farmacia_dashboard_paciente.js?v=20261227-f9ba12f854bf"></script>
+            <script type="module" src="scripts/farmacia_patient_read_contract_v2.js?v=051f2a0adc59"></script>
+            <script type="module" src="scripts/farmacia_patient_read_facade_v2.js?v=d48b948b8fca"></script>
+    <script type="module" src="scripts/farmacia_tratamiento_common.js?v=4a0aae5b5489"></script>
+    <script type="module" src="scripts/farmacia_longitudinal_normalizer.js?v=9c7abd02ab7f"></script>
+    <script type="module" src="scripts/farmacia_adherence_presentation.js?v=8661e0d857e1"></script>
+        <script type="module" src="modules/hubTools.js?v=eb80ba58c66a"></script>
+    <script type="module" src="scripts/farmacia_export_v2_core.js?v=012eb0652bab"></script>
+    <script type="module" src="modules/farmacia_act_contract.js?v=0cfcb3b0ca47"></script>
+    <script type="module" src="modules/farmacia_act_payloads.js?v=814152ab5f2c"></script>
+    <script type="module" src="modules/farmacia_ea_invariants.js?v=be75afeba39e"></script>
+    <script type="module" src="scripts/farmacia_bridge_ea_typed_codec.js?v=08744578fdda"></script>
+    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_core.js?v=4b6a86cdd539"></script>
+    <script type="module" src="scripts/farmacia_bridge_v2_reader.js?v=b6e8b2e80a8a"></script>
+    <script type="module" src="scripts/farmacia_bridge_v2_patient_selectors.js?v=2a288edc1ddd"></script>
+    <script type="module" src="scripts/farmacia_application_data_port.js?v=33e0ad6173cf"></script>
+    <script type="module" src="scripts/farmacia_raw_excel_data_source.js?v=42a82af235df"></script>
+        <script type="module" src="modules/farmacia_ea_screen_model.js?v=0d98186f2333"></script>
+        <script type="module" src="modules/farmacia_ea_causality_detail.js?v=dc85e373f653"></script>
+        <script defer src="modules/cuestionarios.js?v=cb4b3ae92ce7"></script>
+    <script type="module" src="scripts/farmacia_dashboard_paciente.js?v=87958d20e475"></script>
         </body>
         </html>
