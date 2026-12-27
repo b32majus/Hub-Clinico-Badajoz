@@ -86,12 +86,21 @@ async function loadDatabaseFromFile(file, hooks) {
 
     try {
         hooks?.onStart?.();
+        const anterior = HubTools.data.perfilLibro?.();
+        if ((anterior || sessionStorage.getItem('hubClinicoDB')) && document.getElementById('btnEstructurarCSV')) {
+            hooks?.onError?.('Termina la visita y cambia el libro desde el inicio de Reuma.');
+            return false;
+        }
         var success = await HubTools.data.loadDatabase(file);
         if (!success) {
-            hooks?.onError?.('Error al cargar el archivo Excel. Verifique el formato y la consola.');
+            hooks?.onError?.(HubTools.data.errorLibro || 'Error al cargar el archivo Excel. Verifique el formato y la consola.');
             return false;
         }
 
+        if (anterior && anterior.carga !== HubTools.data.perfilLibro?.()?.carga) {
+            HubTools.currentPatient?.clear?.();
+            for (const key of ['HubClinico_PacienteActual','HubClinico_PrebiologicoActual','HubClinico_BorradorPrimeraVisita','HubClinico_BorradorSeguimiento']) sessionStorage.removeItem(key);
+        }
         document.dispatchEvent(new CustomEvent('databaseLoaded'));
         hooks?.onSuccess?.(HubTools.data.getProfesionales().length);
         updateDbStatus();
@@ -332,7 +341,8 @@ function initDbStatusIndicator() {
     }
 
     var input = ensureExcelFileInput();
-    if (!input.dataset.boundDbLoader) {
+    // Inicio ya vincula el mismo input a handleFileSelection. Una selección, una carga.
+    if (!input.dataset.boundDbLoader && !document.getElementById('csvBtn')) {
         input.addEventListener('change', function() {
             var file = input.files && input.files[0];
             if (!file) return;

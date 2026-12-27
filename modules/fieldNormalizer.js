@@ -102,6 +102,58 @@ function pcrEnMgL(record) {
     return null;
 }
 
+// REU-05. Las columnas conservan su origen. Sin identificador de muestra
+// no se combinan dos resultados ni se deduce una unidad de la otra entrada.
+function medidasSistemicas(datos, patologia) {
+    const sj = patologia === 'sjogren';
+    const sufijo = sj ? 'Sjogren' : 'Les';
+    const fuente = sj ? 'Sjögren' : 'LES';
+    const salida = { analitica: [], inmuno: [], pro: [] };
+    function leer(...claves) {
+        for (const clave of claves) {
+            const valor = String(datos?.[clave] ?? '').trim().replace(/[\r\n\t]+/g, ' ');
+            if (valor && !/^(?:ND|NA|N\/A|---|no[- ]analizado)$/i.test(valor)) return valor;
+        }
+        return '';
+    }
+    function par(grupo, etiqueta, clave, columna, unidad = '') {
+        const general = leer(clave, columna, clave + 'Value');
+        const especifica = leer(clave + sufijo, columna + '_' + (sj ? 'Sjogren' : 'LES'));
+        if (!general && !especifica) return;
+        const esPcr = clave === 'pcr';
+        const unidadGeneral = esPcr ? leer('pcrUnit', 'PCR_Unidad', 'pcrUnidad') : unidad;
+        const partes = [];
+        if (general) partes.push(etiqueta + ' general ' + general + (unidadGeneral ? ' ' + unidadGeneral : esPcr ? ' (unidad no indicada)' : ''));
+        if (especifica) partes.push(etiqueta + ' ' + fuente + ' ' + especifica + (unidad ? ' ' + unidad : ''));
+        if (general && especifica) {
+            const a = esPcr ? pcrEnMgL({ pcr: general, pcrUnit: unidadGeneral }) : numeroEstricto(general);
+            const b = numeroEstricto(especifica);
+            if (grupo === 'inmuno') {
+                const titulo = etiqueta === 'ANA' && general.toLowerCase() === 'positivo' &&
+                    /^(?:1[/:][1-9]\d*|(?:1[/:][1-9]\d* · )?(?:Homogéneo|Moteado|Nucleolar|Centromérico|Mixto|Otro))$/i.test(especifica);
+                if (!titulo && general.toLowerCase() !== especifica.toLowerCase()) partes.push('Revisar ' + etiqueta + ' (estado y detalle)');
+            } else if (a === null || b === null || a !== b) {
+                partes.push('Revisar ' + etiqueta + (a === null || b === null ? ' (sin comparación)' : ' (valores distintos)'));
+            }
+        }
+        salida[grupo].push(...partes);
+    }
+    par('analitica', 'PCR', 'pcr', 'PCR', 'mg/L');
+    par('analitica', 'VSG', 'vsg', 'VSG', 'mm/h');
+    par('inmuno', 'ANA', 'ana', 'ANA');
+    par('inmuno', 'FR', 'fr', 'FR');
+    for (const nombre of ['Dolor', 'Fatiga', 'Global']) {
+        par('pro', 'EVA ' + nombre.toLowerCase(), 'eva' + nombre, 'EVA_' + nombre);
+    }
+    if (sj) {
+        for (const nombre of ['Fatiga', 'Dolor']) {
+            const valor = leer('esspri' + nombre, 'ESSPRI_' + nombre);
+            if (valor && leer('eva' + nombre, 'EVA_' + nombre, 'eva' + nombre + sufijo, 'EVA_' + nombre + '_Sjogren')) salida.pro.push('ESSPRI ' + nombre.toLowerCase() + ' ' + valor);
+        }
+    }
+    return salida;
+}
+
 // #1160: CDAI y SDAI se exportaban como «16.0 - Actividad Moderada (10-22)».
 // De ese formato exacto se toma el número; lo demás se devuelve tal cual.
 function indiceSinCategoria(value) {
@@ -118,7 +170,10 @@ function cohortScore(record, field) {
         const value = field === 'cdaiResult' || field === 'sdaiResult' ? indiceSinCategoria(raw) : raw;
         if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+(?:[.,]\d+)?$/.test(value.trim()))) continue;
         const score = numeroEstricto(value);
-        if (score !== null && score >= 0) return score;
+        if (score !== null && score >= 0) {
+            if (HubTools.scores?.revisarIndiceRegistrado?.(record, field, score).valor === '') return null;
+            return score;
+        }
     }
     return null;
 }
@@ -221,6 +276,8 @@ function normalizeRecord(record, extra) {
 }
 
 if (typeof HubTools !== 'undefined') {
+    HubTools.normalizer.medidasSistemicas = medidasSistemicas;
+    HubTools.normalizer.broteActivo = valor => ['Sí leve', 'Sí moderado', 'Sí grave'].includes(valor);
     HubTools.normalizer.evaSjogren = evaSjogren;
     HubTools.normalizer.FIELD_ALIASES = FIELD_ALIASES;
     HubTools.normalizer.getCanonicalField = getCanonicalField;

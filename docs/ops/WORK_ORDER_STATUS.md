@@ -1,5 +1,17 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · 27-12-2026 · Diez rutas de visita
+
+[REU-07 · Cabecera, diagnósticos y biomarcadores](../REU07_CABECERA.md). #1188 en revisión sobre #1184. Primera visita y seguimiento de AR, APs, EspA, LES y Sjögren. V2 conserva 646 columnas. La plantilla opcional añade `Situacion_Diagnostica` en la posición 647. Sin fusión ni publicación. QA10 y QA18 automatizadas en Chromium con libros sintéticos. Pendientes Office de escritorio y revisión humana.
+
+## Reuma · 27-12-2026 · Perfil del libro
+
+[REU-06 · Contrato de ida y vuelta y propuesta para R30](../REU06_CONTRATO_Y_R30.md). #1182 sobre #1180, solo en revisión. V2 conserva su orden. El futuro ancho queda abierto. Bloqueo de copia por capacidad, ensayo aislado de observaciones y verificación en Chromium. Pendientes Office de escritorio y la corrección de la decisión terapéutica implícita. Sin fusión ni publicación.
+
+## Reuma · 27-12-2026 · #1179 · Solo rama de revisión
+
+[Plan de las visitas y del futuro lector de analítica](../ReumaNEXus_Plan_LES_Sjogren_R01.md). REU-00 a REU-05 sobre bcccb395. Pruebas sintéticas, SDI y ESSDAI, manifestaciones, brote actual y mediciones duplicadas. Sin integrar ni desplegar. REU-06 y siguientes, rediseño del Excel y #1048 siguen pendientes.
+
 ## R28 · Validación FH · 27 de diciembre de 2026
 
 [Orden y evidencias #1190](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1190). Base verificada `promueve/nexus-v4` en `970c87f2640a31676f0b9f2bf94d2095968259ea`. Rama aislada `fix/fh-r28-validacion-20261227`. Las cuatro órdenes se revisan juntas para una única publicación. El resultado de la PR, los controles y Pages acreditan cada estado.

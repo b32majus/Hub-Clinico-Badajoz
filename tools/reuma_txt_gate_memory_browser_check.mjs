@@ -167,6 +167,7 @@
  * baseline for D0/D1/D2/D4/D7/D9).
  */
 
+import { prepararLibroV2 } from './reuma_synthetic_workbook.mjs';
 import { createReadStream, existsSync, mkdtempSync, statSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
@@ -418,6 +419,7 @@ const workbookPath = path.join(tempDir, 'reuma_txt_gate_memory_synthetic.xlsx');
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([
         { Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' },
     ]), 'Profesionales');
+    prepararLibroV2(XLSX, workbook);
     fs.writeFileSync(workbookPath, XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }));
 }
 
@@ -511,7 +513,8 @@ async function fillClinicalBase(page, { cip, isSeguimiento }) {
     await openAncestorCollapsibles(page, '#diagnosticoPrimario');
     await page.selectOption('#diagnosticoPrimario', 'espa');
     await openAncestorCollapsibles(page, '#diagnosticoSecundario');
-    await page.fill('#diagnosticoSecundario', 'Lumbalgia inflamatoria sint\u00e9tica');
+    await page.selectOption('#diagnosticoSecundario', '__otro');
+    await page.fill('#secundarioOtro', 'Lumbalgia inflamatoria sint\u00e9tica');
     await openAncestorCollapsibles(page, '#pcrValue');
     await page.fill('#pcrValue', '8');
     await openAncestorCollapsibles(page, '#evaGlobal');

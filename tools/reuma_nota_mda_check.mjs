@@ -87,6 +87,7 @@ function makeElement(id, options = {}) {
   return {
     id,
     tagName: 'DIV',
+    options: [], // Selectores sin selección secundaria en estos casos de puntuación.
     style: {},
     dataset: {},
     value: '',
@@ -207,7 +208,7 @@ function loadScenario(page) {
     log() {}, info() {}, debug() {}, warn() {},
     error() { consoleErrors.push(Array.from(arguments).map(String).join(' ')); }
   };
-  const HubTools = { scores: {}, form: {}, utils: {}, homunculus: {}, data: {}, export: {} };
+  const HubTools = { normalizer: {}, scores: {}, form: {}, utils: {}, homunculus: {}, data: {}, export: {} };
   HubTools.homunculus.getHomunculusData = () => ({ nad: [], nat: [], dactilitis: [] });
   const sandbox = {
     window: {},
@@ -222,9 +223,12 @@ function loadScenario(page) {
   sandbox.window.HubTools = HubTools;
   sandbox.window.console = consoleShim;
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'fieldNormalizer.js'), 'utf8'), sandbox, { filename: 'modules/fieldNormalizer.js' });
   vm.runInContext(fs.readFileSync(SCORE_FILE, 'utf8'), sandbox, { filename: 'modules/scoreCalculators.js' });
   vm.runInContext(fs.readFileSync(EXPORT_FILE, 'utf8'), sandbox, { filename: 'modules/exportManager.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'cuestionarios.js'), 'utf8'), sandbox, { filename: 'modules/cuestionarios.js' });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'reuma_visit_profile.js'), 'utf8'), sandbox, { filename: 'modules/reuma_visit_profile.js' });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'reumaCabecera.js'), 'utf8'), sandbox, { filename: 'modules/reumaCabecera.js' });
   vm.runInContext(fs.readFileSync(FORM_FILE, 'utf8'), sandbox, { filename: 'modules/formController.js' });
   HubTools.form.initScoreWiring();
   return { doc, sandbox, consoleErrors };

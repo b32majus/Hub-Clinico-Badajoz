@@ -98,9 +98,40 @@ body:has(.nx-marco) {
 
 .diagnostic-fields {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
     gap: 20px;
 }
+
+#anaDetalle, #secundarioDetalle, #diagnosticoAnterior {
+    margin-top: 12px;
+}
+#anaDetalle .nx-campo__etiqueta {
+    margin-top: 10px;
+}
+.diagnostic-fields .nx-campo, .biomarkers-grid .biomarker-card {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.diagnostic-fields .nx-campo {
+    grid-template-columns: minmax(0, 1fr);
+}
+.diagnostic-fields .custom-select, .diagnostic-fields .custom-select__label {
+    min-width: 0;
+}
+.diagnostic-fields .custom-select__label {
+    white-space: normal;
+    text-align: left;
+}
+#diagnosticoAnterior {
+    padding: 10px 12px;
+    background: var(--nx-color-superficie);
+    border-inline-start: 3px solid var(--nx-color-info);
+    overflow-wrap: anywhere;
+}
+.biomarker-card .nx-campo__ayuda {
+    margin-top: 10px;
+}
+#situacionAyuda:empty { display: none; }
 
 /* Biomarcadores adaptativos */
 .biomarkers-section {

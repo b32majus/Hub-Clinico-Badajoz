@@ -104,15 +104,28 @@
                                 </div>
                             </div>
                             <div class="nx-campo">
-                                <label class="nx-campo__etiqueta" for="diagnosticoSecundario">Diagnóstico Secundario:</label>
-                                <input class="nx-campo__control" type="text" id="diagnosticoSecundario"
-                                    placeholder="Opcional - Especificar otros diagnósticos">
+                                <label class="nx-campo__etiqueta" for="diagnosticoSecundario">Diagnóstico secundario</label>
+                                <select id="diagnosticoSecundario" class="nx-campo__control" data-no-custom-select="true">
+                                    <option value="">Opcional</option>
+                                </select>
+                                <div id="secundarioDetalle" hidden>
+                                    <label class="nx-campo__etiqueta" for="secundarioOtro">Otro diagnóstico documentado</label>
+                                    <input id="secundarioOtro" class="nx-campo__control" type="text">
+                                </div>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="situacionDiagnostica">Situación diagnóstica</label>
+                                <select id="situacionDiagnostica" class="nx-campo__control" data-no-custom-select="true" aria-describedby="situacionAyuda" disabled>
+                                    <option value="">Sin indicar</option>
+                                </select>
+                                <p id="situacionAyuda" class="nx-campo__ayuda"></p>
                             </div>
                         </div>
+                        <p id="diagnosticoAnterior" class="nx-campo__ayuda" hidden></p>
 
                         <!-- BIOMARCADORES ADAPTATIVOS -->
                         <div class="biomarkers-section">
-                            <span class="biomarkers-label">Biomarcadores:</span>
+                            <span class="biomarkers-label">Biomarcadores · resultados de esta visita</span>
                             <div class="biomarkers-grid">
                                 <!-- HLA-B27: Visible para EspA y APs -->
                                 <div class="biomarker-card" id="hlaB27Container" style="display: none;">
@@ -190,6 +203,25 @@
                                             data-value="no-analizado" title="No Analizado">
                                             <i class="fas fa-question"></i>
                                         </button>
+                                    </div>
+                                    <div id="anaDetalle" hidden>
+                                        <label class="nx-campo__etiqueta" for="anaTitulo">Título de ANA</label>
+                                        <select id="anaTitulo" class="nx-campo__control" data-no-custom-select="true">
+                                            <option value="">Sin indicar</option>
+                                            <option>1/40</option><option>1/80</option><option>1/160</option>
+                                            <option>1/320</option><option>1/640</option><option>1/1280</option>
+                                            <option value="otro">Otro título</option>
+                                        </select>
+                                        <div id="anaOtraDilucion" hidden>
+                                            <label class="nx-campo__etiqueta" for="anaDilucion">Dilución 1 /</label>
+                                            <input id="anaDilucion" class="nx-campo__control" type="number" min="1" step="1" max="9999999">
+                                        </div>
+                                        <label class="nx-campo__etiqueta" for="anaPatron">Patrón de ANA</label>
+                                        <select id="anaPatron" class="nx-campo__control" data-no-custom-select="true">
+                                            <option value="">Sin indicar</option>
+                                            <option>Homogéneo</option><option>Moteado</option><option>Nucleolar</option>
+                                            <option>Centromérico</option><option>Mixto</option><option>Otro</option>
+                                        </select>
                                     </div>
                                 </div>
                             </div>
@@ -2014,56 +2046,57 @@
                             <div class="nx-formulario">
                                 <div class="nx-campo">
                                     <label class="nx-campo__etiqueta" for="sliccOcular">Ocular (0-2):</label>
-                                    <input type="number" id="sliccOcular" min="0" max="2" step="1" class="slicc-domain nx-campo__control" placeholder="0">
+                                    <input type="number" id="sliccOcular" min="0" max="2" step="1" class="slicc-domain nx-campo__control" placeholder="Sin revisar">
                                 </div>
                                 <div class="nx-campo">
                                     <label class="nx-campo__etiqueta" for="sliccNeuropsychiatric">Neuropsiquiátrico (0-6):</label>
-                                    <input type="number" id="sliccNeuropsychiatric" min="0" max="6" step="1" class="slicc-domain nx-campo__control" placeholder="0">
+                                    <input type="number" id="sliccNeuropsychiatric" min="0" max="6" step="1" class="slicc-domain nx-campo__control" placeholder="Sin revisar">
                                 </div>
                                 <div class="nx-campo">
                                     <label class="nx-campo__etiqueta" for="sliccRenal">Renal (0-3):</label>
-                                    <input type="number" id="sliccRenal" min="0" max="3" step="1" class="slicc-domain nx-campo__control" placeholder="0">
+                                    <input type="number" id="sliccRenal" min="0" max="3" step="1" class="slicc-domain nx-campo__control" placeholder="Sin revisar">
                                 </div>
                                 <div class="nx-campo">
                                     <label class="nx-campo__etiqueta" for="sliccPulmonary">Pulmonar (0-5):</label>
-                                    <input type="number" id="sliccPulmonary" min="0" max="5" step="1" class="slicc-domain nx-campo__control" placeholder="0">
+                                    <input type="number" id="sliccPulmonary" min="0" max="5" step="1" class="slicc-domain nx-campo__control" placeholder="Sin revisar">
                                 </div>
                                 <div class="nx-campo">
                                     <label class="nx-campo__etiqueta" for="sliccCardiovascular">Cardiovascular (0-6):</label>
-                                    <input type="number" id="sliccCardiovascular" min="0" max="6" step="1" class="slicc-domain nx-campo__control" placeholder="0">
+                                    <input type="number" id="sliccCardiovascular" min="0" max="6" step="1" class="slicc-domain nx-campo__control" placeholder="Sin revisar">
                                 </div>
                                 <div class="nx-campo">
                                     <label class="nx-campo__etiqueta" for="sliccPeripheralVascular">Vascular Periférico (0-5):</label>
-                                    <input type="number" id="sliccPeripheralVascular" min="0" max="5" step="1" class="slicc-domain nx-campo__control" placeholder="0">
+                                    <input type="number" id="sliccPeripheralVascular" min="0" max="5" step="1" class="slicc-domain nx-campo__control" placeholder="Sin revisar">
                                 </div>
                                 <div class="nx-campo">
                                     <label class="nx-campo__etiqueta" for="sliccGastrointestinal">Gastrointestinal (0-6):</label>
-                                    <input type="number" id="sliccGastrointestinal" min="0" max="6" step="1" class="slicc-domain nx-campo__control" placeholder="0">
+                                    <input type="number" id="sliccGastrointestinal" min="0" max="6" step="1" class="slicc-domain nx-campo__control" placeholder="Sin revisar">
                                 </div>
                                 <div class="nx-campo">
                                     <label class="nx-campo__etiqueta" for="sliccMusculoskeletal">Musculoesquelético (0-7):</label>
-                                    <input type="number" id="sliccMusculoskeletal" min="0" max="7" step="1" class="slicc-domain nx-campo__control" placeholder="0">
+                                    <input type="number" id="sliccMusculoskeletal" min="0" max="7" step="1" class="slicc-domain nx-campo__control" placeholder="Sin revisar">
                                 </div>
                                 <div class="nx-campo">
                                     <label class="nx-campo__etiqueta" for="sliccSkin">Piel (0-3):</label>
-                                    <input type="number" id="sliccSkin" min="0" max="3" step="1" class="slicc-domain nx-campo__control" placeholder="0">
+                                    <input type="number" id="sliccSkin" min="0" max="3" step="1" class="slicc-domain nx-campo__control" placeholder="Sin revisar">
                                 </div>
                                 <div class="nx-campo">
                                     <label class="nx-campo__etiqueta" for="sliccEndocrineDiabetes">Endocrino / Diabetes (0-1):</label>
-                                    <input type="number" id="sliccEndocrineDiabetes" min="0" max="1" step="1" class="slicc-domain nx-campo__control" placeholder="0">
+                                    <input type="number" id="sliccEndocrineDiabetes" min="0" max="1" step="1" class="slicc-domain nx-campo__control" placeholder="Sin revisar">
                                 </div>
                                 <div class="nx-campo">
                                     <label class="nx-campo__etiqueta" for="sliccGonadal">Gonadal (0-1):</label>
-                                    <input type="number" id="sliccGonadal" min="0" max="1" step="1" class="slicc-domain nx-campo__control" placeholder="0">
+                                    <input type="number" id="sliccGonadal" min="0" max="1" step="1" class="slicc-domain nx-campo__control" placeholder="Sin revisar">
                                 </div>
                                 <div class="nx-campo">
                                     <label class="nx-campo__etiqueta" for="sliccMalignancy">Malignidad (0-2):</label>
-                                    <input type="number" id="sliccMalignancy" min="0" max="2" step="1" class="slicc-domain nx-campo__control" placeholder="0">
+                                    <input type="number" id="sliccMalignancy" min="0" max="2" step="1" class="slicc-domain nx-campo__control" placeholder="Sin revisar">
                                 </div>
                             </div>
                             <div class="nx-campo">
                                 <label class="nx-campo__etiqueta" for="sliccAcrSdi">SLICC/ACR SDI Resultado:</label>
                                 <input type="text" id="sliccAcrSdi" readonly class="indice-resultado nx-campo__control" placeholder="Calculado automáticamente">
+                                <small id="coberturaSDI" role="status">0/12 dominios válidos</small>
                             </div>
                         </div>
 
@@ -2113,16 +2146,86 @@
                     </button>
                     <div class="collapsible-content">
                         <div class="manifestations-grid">
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="lesCutaneo"> Cutáneo</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="lesArticular"> Articular</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="lesRenal"> Renal</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="lesNeurologico"> Neurológico</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="lesHematologico"> Hematológico</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="lesSeroso"> Seroso</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="lesCardiopulmonar"> Cardiopulmonar</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="lesVascular"> Vascular</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="lesOcular"> Ocular</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="lesOtros"> Otros</label>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="lesCutaneo">Cutáneo</label>
+                                <select id="lesCutaneo" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="lesArticular">Articular</label>
+                                <select id="lesArticular" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="lesRenal">Renal</label>
+                                <select id="lesRenal" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="lesNeurologico">Neurológico</label>
+                                <select id="lesNeurologico" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="lesHematologico">Hematológico</label>
+                                <select id="lesHematologico" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="lesSeroso">Seroso</label>
+                                <select id="lesSeroso" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="lesCardiopulmonar">Cardiopulmonar</label>
+                                <select id="lesCardiopulmonar" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="lesVascular">Vascular</label>
+                                <select id="lesVascular" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="lesOcular">Ocular</label>
+                                <select id="lesOcular" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="lesOtros">Otros</label>
+                                <select id="lesOtros" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="nx-campo">
                             <label class="nx-campo__etiqueta" for="lesManifestacionesDescripcion"><i class="fas fa-pen"></i> Descripción:</label>
@@ -2138,10 +2241,6 @@
                         <i class="fas fa-chevron-down arrow"></i>
                     </button>
                     <div class="collapsible-content">
-                        <div class="nx-campo">
-                            <label class="nx-campo__etiqueta" for="anaLes"><i class="fas fa-vial"></i> ANA:</label>
-                            <input class="nx-campo__control" type="text" id="anaLes" placeholder="Título y patrón ANA">
-                        </div>
                         <div class="nx-campo">
                             <label class="nx-campo__etiqueta" for="antiDnaLes"><i class="fas fa-dna"></i> Anti-DNA:</label>
                             <input class="nx-campo__control" type="text" id="antiDnaLes" placeholder="Resultado anti-DNA">
@@ -2265,7 +2364,6 @@
                                         <option value="0">0 - Sin actividad</option>
                                         <option value="1">1 - Baja</option>
                                         <option value="2">2 - Moderada</option>
-                                        <option value="3">3 - Alta</option>
                                     </select>
                                 </div>
                                 <div class="nx-campo">
@@ -2285,7 +2383,6 @@
                                         <option value="0">0 - Sin actividad</option>
                                         <option value="1">1 - Baja</option>
                                         <option value="2">2 - Moderada</option>
-                                        <option value="3">3 - Alta</option>
                                     </select>
                                 </div>
                                 <div class="nx-campo">
@@ -2353,7 +2450,6 @@
                                     <select id="essdaiCentralNervousSystem" class="essdai-domain nx-campo__control">
                                         <option value="">—</option>
                                         <option value="0">0 - Sin actividad</option>
-                                        <option value="1">1 - Baja</option>
                                         <option value="2">2 - Moderada</option>
                                         <option value="3">3 - Alta</option>
                                     </select>
@@ -2375,13 +2471,13 @@
                                         <option value="0">0 - Sin actividad</option>
                                         <option value="1">1 - Baja</option>
                                         <option value="2">2 - Moderada</option>
-                                        <option value="3">3 - Alta</option>
                                     </select>
                                 </div>
                             </div>
                             <div class="nx-campo">
                                 <label class="nx-campo__etiqueta" for="essdaiResult">ESSDAI Resultado:</label>
                                 <input type="text" id="essdaiResult" readonly class="indice-resultado nx-campo__control" placeholder="Calculado automáticamente">
+                                <small id="coberturaESSDAI" role="status">0/12 dominios válidos</small>
                             </div>
                         </div>
                         <!-- EVAs -->
@@ -2416,16 +2512,86 @@
                     </button>
                     <div class="collapsible-content">
                         <div class="manifestations-grid">
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="sjogrenOcular"> Ocular</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="sjogrenOral"> Oral</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="sjogrenGlandular"> Glandular</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="sjogrenArticular"> Articular</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="sjogrenCutaneo"> Cutáneo</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="sjogrenPulmonar"> Pulmonar</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="sjogrenRenal"> Renal</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="sjogrenNeurologico"> Neurológico</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="sjogrenHematologico"> Hematológico</label>
-                            <label class="toggle-label nx-casilla"><input type="checkbox" id="sjogrenLinfomaRiesgo"> Riesgo linfoma</label>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="sjogrenOcular">Ocular</label>
+                                <select id="sjogrenOcular" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="sjogrenOral">Oral</label>
+                                <select id="sjogrenOral" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="sjogrenGlandular">Glandular</label>
+                                <select id="sjogrenGlandular" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="sjogrenArticular">Articular</label>
+                                <select id="sjogrenArticular" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="sjogrenCutaneo">Cutáneo</label>
+                                <select id="sjogrenCutaneo" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="sjogrenPulmonar">Pulmonar</label>
+                                <select id="sjogrenPulmonar" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="sjogrenRenal">Renal</label>
+                                <select id="sjogrenRenal" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="sjogrenNeurologico">Neurológico</label>
+                                <select id="sjogrenNeurologico" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="sjogrenHematologico">Hematológico</label>
+                                <select id="sjogrenHematologico" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
+                            <div class="nx-campo">
+                                <label class="nx-campo__etiqueta" for="sjogrenLinfomaRiesgo">Riesgo linfoma</label>
+                                <select id="sjogrenLinfomaRiesgo" class="nx-campo__control" data-manifestacion data-no-custom-select="true">
+                                    <option value="">Sin revisar</option>
+                                    <option value="SI">Presente</option>
+                                    <option value="NO">Ausente</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="nx-campo">
                             <label class="nx-campo__etiqueta" for="sjogrenManifestacionesDescripcion"><i class="fas fa-pen"></i> Descripción:</label>
@@ -2441,14 +2607,6 @@
                         <i class="fas fa-chevron-down arrow"></i>
                     </button>
                     <div class="collapsible-content">
-                        <div class="nx-campo">
-                            <label class="nx-campo__etiqueta" for="anaSjogren"><i class="fas fa-vial"></i> ANA:</label>
-                            <input class="nx-campo__control" type="text" id="anaSjogren" placeholder="Título y patrón ANA">
-                        </div>
-                        <div class="nx-campo">
-                            <label class="nx-campo__etiqueta" for="frSjogren"><i class="fas fa-vial"></i> FR:</label>
-                            <input class="nx-campo__control" type="text" id="frSjogren" placeholder="Factor Reumatoide">
-                        </div>
                         <div class="nx-campo">
                             <label class="nx-campo__etiqueta" for="antiRoSjogren"><i class="fas fa-dna"></i> Anti-Ro:</label>
                             <input class="nx-campo__control" type="text" id="antiRoSjogren" placeholder="Resultado anti-Ro">
@@ -2734,6 +2892,7 @@
     <script src="modules/scoreCalculators.js?v=20261227-f9ba12f854bf" defer></script>
     <script src="modules/homunculus.js?v=20261227-f9ba12f854bf" defer></script>
     <script src="modules/profesionalesPrueba.js?v=20261227-f9ba12f854bf" defer></script>
+    <script src="modules/reuma_visit_profile.js?v=20261227-f9ba12f854bf" defer></script>
     <script src="modules/dataManager.js?v=20261227-f9ba12f854bf" defer></script>
     <script src="scripts/farmacia_codigos_patologia.js?v=20261227-f9ba12f854bf" defer></script>
     <script src="modules/exportManager.js?v=20261227-f9ba12f854bf" defer></script>
@@ -2742,6 +2901,7 @@
     <script src="modules/reuma_legacy_export_adapter.js?v=20261227-f9ba12f854bf" defer></script>
     <script src="scripts/farmacia_pautas_catalog.js?v=20261227-f9ba12f854bf" defer></script>
     <script src="modules/centroConfig.js?v=20261227-f9ba12f854bf" defer></script>
+    <script src="modules/reumaCabecera.js?v=20261227-f9ba12f854bf" defer></script>
     <script src="modules/formController.js?v=20261227-f9ba12f854bf" defer></script>
     <script src="modules/catalogoFarmacos.js?v=20261227-f9ba12f854bf" defer></script>
     <script src="modules/drugCatalog.js?v=20261227-f9ba12f854bf" defer></script>

@@ -17,15 +17,15 @@ const cases = {
         { BASDAI: 4, ASDAS_CRP: 2 }
     ],
     APS: [{ DAPSA_Result: 0, RAPID3_Score: 7, HAQ_Total: 0.5 }, { HAQ_Total: 1 }, { HAQ_Total: 0 }, {}],
-    LES: [{ SLEDAI_2K: 0, SLICC_SDI: 4 }, { SLICC_SDI: 0 }],
-    SJOGREN: [{ ESSDAI_Result: 0, ESSPRI_Result: 8 }, { ESSPRI_Result: 0 }],
+    LES: [{ SLEDAI_2K: 0, SLICC_SDI: 4 }, { SLICC_SDI: 0 }, { SLICC_SDI: 1, sliccOcular: 1 }],
+    SJOGREN: [{ ESSDAI_Result: 0, ESSPRI_Result: 8 }, { ESSPRI_Result: 0 }, { ESSDAI_Result: 9, essdaiConstitutional: 3 }],
     AR: [{ CDAI_Result: '0 - Remisión', SDAI_Result: 2 }]
 };
 const expected = {
     ESPA: [['0', '1.25', ''], ['7', '0', ''], ['5', '4', ''], ['', '', ''], ['4', '2', '']],
     APS: [['', '', '0.5'], ['', '', '1'], ['', '', '0'], ['', '', '']],
-    LES: [['', '', ''], ['', '', '']],
-    SJOGREN: [['', '', ''], ['', '', '']],
+    LES: [['', '', ''], ['', '', ''], ['', '', '']],
+    SJOGREN: [['', '', ''], ['', '', ''], ['', '', '']],
     AR: [['', '', '']]
 };
 const id = (sheet, i) => 'SYN-' + sheet + '-00' + i;
@@ -89,7 +89,7 @@ try {
     await page.click('#gateConfirmBtn');
     await page.waitForSelector('#sessionGate.hidden', { state: 'attached' });
     await page.goto(base + 'estadisticas.html');
-    await count(14);
+    await count(16);
     await download(Object.keys(cases));
     await page.click('#filtersHeader');
     await table('ESPA', ['BASDAI 0.0', 'BASDAI 7.0', 'BASDAI 5.0', 'N/A', 'BASDAI 4.0']);
@@ -112,11 +112,11 @@ try {
     await choose('filterActivityIndex', 'DAPSA');
     await page.waitForSelector('#filterActivityState + button:enabled');
     assert.equal(await text('filterActivityNotice'), '');
-    await table('LES', ['SLEDAI-2K 0.0', 'SLICC/ACR SDI 0.0']);
-    await table('SJOGREN', ['ESSDAI 0.0', 'ESSPRI 0.0']);
+    await table('LES', ['SLEDAI-2K 0.0', 'SLICC/ACR SDI 0.0 (histórico sin desglose verificable)', 'N/A']);
+    await table('SJOGREN', ['ESSDAI 0.0 (histórico sin desglose verificable)', 'ESSPRI 0.0', 'N/A']);
     await table('AR', ['CDAI 0.0']);
     await page.click('#clearAllFiltersBtn');
-    await count(14);
+    await count(16);
     // Limpiar los filtros conserva la escala independiente del resumen si aún tiene datos.
     assert.equal(await page.inputValue('#kpiScale'), 'CDAI');
     assert.equal(await text('kpiScaleNotice'), '');

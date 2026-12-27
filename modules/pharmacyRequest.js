@@ -127,13 +127,21 @@
 
         var text = 'DIAGNÓSTICO\n';
         text += 'Diagnóstico Primario: ' + primario + '\n';
-        text += 'Diagnóstico Secundario: ' + (secundario || 'Ninguno') + '\n\n';
+        const situacion = getField(datos, ['situacionDiagnostica', 'Situacion_Diagnostica'], '');
+        if (situacion) text += 'Situación diagnóstica: ' + situacion + '\n';
+        text += 'Diagnóstico Secundario: ' + (secundario || 'No registrado') + '\n\n';
         return text;
     }
 
     /**
      * Genera el bloque de evaluación de actividad según patología.
      */
+    function resumenMedidas(datos, pathology) {
+        const medidas = HubTools.normalizer.medidasSistemicas(datos, pathology);
+        return [...medidas.analitica, ...medidas.inmuno, ...medidas.pro]
+            .map(valor => '- ' + valor + '\n').join('');
+    }
+
     function getActivityBlock(datos) {
         var pathology = normalizePath(datos);
         var text = 'EVALUACIÓN DE ACTIVIDAD\n';
@@ -217,35 +225,31 @@
             var slicc = getField(datos, ['sliccSdi', 'SLICC_SDI', 'SLICC_ACR_SDI', 'sliccAcrSdi', 'slicc'], '');
             var prednisona = getField(datos, ['dosisPrednisona'], '');
             var brote = getField(datos, ['broteActual'], '');
-            var pcr = getField(datos, ['pcr', 'PCR', 'pcrValue', 'pcrLes', 'PCR_LES'], '');
-            var vsg = getField(datos, ['vsg', 'VSG', 'vsgValue', 'vsgLes', 'VSG_LES'], '');
             if (sledai2k) text += '- SLEDAI-2K: ' + sledai2k + '\n';
             if (!sledai2k) {
                 var sledai = getField(datos, ['sledaiResult', 'sledai'], '');
                 if (sledai) text += '- SLEDAI: ' + sledai + '\n';
             }
+            slicc = HubTools.scores?.textoIndiceRegistrado?.(datos, 'sliccSdi', slicc) || '';
             if (slicc) text += '- SLICC/ACR SDI: ' + slicc + '\n';
             if (prednisona) text += '- Dosis prednisona: ' + prednisona + ' mg/día\n';
             if (brote) text += '- Brote actual: ' + brote + '\n';
             // Manifestaciones activas
             var manifestaciones = [];
-            var organos = ['Cutáneo', 'Articular', 'Renal', 'Neurológico', 'Hematológico', 'Seroso', 'Cardiopulmonar', 'Vascular', 'Ocular'];
-            var organosIds = ['lesCutaneo', 'lesArticular', 'lesRenal', 'lesNeurologico', 'lesHematologico', 'lesSeroso', 'lesCardiopulmonar', 'lesVascular', 'lesOcular'];
+            var organos = ['Cutáneo', 'Articular', 'Renal', 'Neurológico', 'Hematológico', 'Seroso', 'Cardiopulmonar', 'Vascular', 'Ocular', 'Otros'];
+            var organosIds = ['lesCutaneo', 'lesArticular', 'lesRenal', 'lesNeurologico', 'lesHematologico', 'lesSeroso', 'lesCardiopulmonar', 'lesVascular', 'lesOcular', 'lesOtros'];
             for (var i = 0; i < organos.length; i++) {
-                var val = getField(datos, [organosIds[i]], 'NO');
+                var val = getField(datos, [organosIds[i]], 'ND');
                 if (val.toUpperCase() === 'SI') manifestaciones.push(organos[i]);
             }
             if (manifestaciones.length > 0) text += '- Manifestaciones activas: ' + manifestaciones.join(', ') + '\n';
             // Analítica relevante
-            var ana = getField(datos, ['anaLes', 'ana'], '');
             var antiDna = getField(datos, ['antiDnaLes'], '');
             var c3 = getField(datos, ['complementoC3'], '');
             var c4 = getField(datos, ['complementoC4'], '');
-            if (ana) text += '- ANA: ' + ana + '\n';
             if (antiDna) text += '- Anti-DNA: ' + antiDna + '\n';
             if (c3 || c4) text += '- Complemento: C3 ' + (c3 || 'N/D') + ', C4 ' + (c4 || 'N/D') + '\n';
-            if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
-            if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
+            text += resumenMedidas(datos, pathology);
 
         } else if (pathology === 'sjogren') {
             // Síndrome de Sjögren
@@ -253,9 +257,8 @@
             var essdai = getField(datos, ['essdaiResult'], '');
             var evaSequedadOral = getField(datos, ['evaSequedadOral'], '');
             var evaSequedadOcular = getField(datos, ['evaSequedadOcular'], '');
-            var pcr = getField(datos, ['pcr', 'PCR', 'pcrValue', 'pcrSjogren', 'PCR_Sjogren'], '');
-            var vsg = getField(datos, ['vsg', 'VSG', 'vsgValue', 'vsgSjogren'], '');
             if (esspri) text += '- ESSPRI: ' + esspri + '\n';
+            essdai = HubTools.scores?.textoIndiceRegistrado?.(datos, 'essdaiResult', essdai) || '';
             if (essdai) text += '- ESSDAI: ' + essdai + '\n';
             if (evaSequedadOral) text += '- EVA Sequedad oral: ' + evaSequedadOral + '\n';
             if (evaSequedadOcular) text += '- EVA Sequedad ocular: ' + evaSequedadOcular + '\n';
@@ -264,24 +267,21 @@
             var organosSj = ['Ocular', 'Oral', 'Glandular', 'Articular', 'Cutáneo', 'Pulmonar', 'Renal', 'Neurológico', 'Hematológico'];
             var organosSjIds = ['sjogrenOcular', 'sjogrenOral', 'sjogrenGlandular', 'sjogrenArticular', 'sjogrenCutaneo', 'sjogrenPulmonar', 'sjogrenRenal', 'sjogrenNeurologico', 'sjogrenHematologico'];
             for (var s = 0; s < organosSj.length; s++) {
-                var val = getField(datos, [organosSjIds[s]], 'NO');
+                var val = getField(datos, [organosSjIds[s]], 'ND');
                 if (val.toUpperCase() === 'SI') manifSjogren.push(organosSj[s]);
             }
             if (manifSjogren.length > 0) text += '- Manifestaciones activas: ' + manifSjogren.join(', ') + '\n';
             // Riesgo linfoma
-            var linfoma = getField(datos, ['sjogrenLinfomaRiesgo'], 'NO');
+            var linfoma = getField(datos, ['sjogrenLinfomaRiesgo'], 'ND');
             if (linfoma.toUpperCase() === 'SI') text += '- Riesgo linfoma: SÍ\n';
             // Pruebas relevantes
-            var ana = getField(datos, ['anaSjogren', 'ana'], '');
             var antiRo = getField(datos, ['antiRoSjogren'], '');
             var antiLa = getField(datos, ['antiLaSjogren'], '');
             var schirmer = getField(datos, ['testSchirmer'], '');
-            if (ana) text += '- ANA: ' + ana + '\n';
             if (antiRo) text += '- Anti-Ro: ' + antiRo + '\n';
             if (antiLa) text += '- Anti-La: ' + antiLa + '\n';
             if (schirmer) text += '- Test Schirmer: ' + schirmer + '\n';
-            if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
-            if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
+            text += resumenMedidas(datos, pathology);
 
         } else {
             // Otra patología - texto genérico

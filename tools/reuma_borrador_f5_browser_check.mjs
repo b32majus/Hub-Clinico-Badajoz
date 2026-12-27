@@ -7,6 +7,7 @@
 // vía PATIENT_BOUND_KEYS de reumaCurrentPatient) y al cerrar la pestaña (sessionStorage). Un borrador de otro paciente
 // no se aplica. Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { prepararLibroV2 } from './reuma_synthetic_workbook.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -88,6 +89,7 @@ const workbookPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reuma-borr
         { ID_Paciente: CIP2, Nombre_Paciente: 'Sintetico Otro', Sexo: 'Hombre', Fecha_Visita: '2026-11-21', Diagnostico_Principal: 'espa' }]), 'ESPA');
     for (const hoja of ['APS', 'AR', 'LES', 'SJOGREN']) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ ID_Paciente: 'SYN-000-000' }]), hoja);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' }]), 'Profesionales');
+    prepararLibroV2(XLSX, wb);
     fs.writeFileSync(workbookPath, XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }));
 }
 // Puerta de sesión en la MISMA pestaña (HANDOFF, «Bloques Ninguna»).

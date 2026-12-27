@@ -24,6 +24,7 @@
 // Exit 0 = every case PASS; 1 = at least one FAIL or environment failure.
 // Not wired into verify:nexus (established boundary: verify:nexus is deterministic).
 
+import { prepararLibroV2 } from './reuma_synthetic_workbook.mjs';
 import { createReadStream, existsSync, mkdtempSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
@@ -134,6 +135,7 @@ const workbookPath = path.join(tempDir, 'reuma_txt_gate_integrity_synthetic.xlsx
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([
         { Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' },
     ]), 'Profesionales');
+    prepararLibroV2(XLSX, workbook);
     fs.writeFileSync(workbookPath, XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }));
 }
 

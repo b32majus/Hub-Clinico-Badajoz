@@ -1,5 +1,7 @@
 # Cómo cambiar una regla sin olvidar sus dependencias
 
+> [REU-07 · Cabecera, diagnósticos y biomarcadores](../REU07_CABECERA.md). #1188 en revisión sobre #1184. Primera visita y seguimiento de AR, APs, EspA, LES y Sjögren. V2 conserva 646 columnas. La plantilla opcional añade `Situacion_Diagnostica` en la posición 647. Sin fusión ni publicación. Revisar conjuntamente `modules/reumaCabecera.js`, los dos HTML, el perfil de libro, recolectores, borrador y salidas. Repetir las dos pruebas de reuma_visit_profile al modificar una columna o situación.
+
 R22 local sobre las instrucciones de R17 · 27 de diciembre de 2026
 
 Antes de editar, localiza la pantalla en el capítulo 01 y busca sus recursos en el [mapa de consumidores](09-dependencias.md). La tabla siguiente añade relaciones que no aparecen en una etiqueta de carga. Escribe el caso que debe seguir funcionando con datos sintéticos. Comprueba el fallo antes de modificar la regla siempre que sea reproducible.
