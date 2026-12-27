@@ -142,12 +142,14 @@ try {
         await abrirFH(page, base+'farmacia_primera_visita.html');
         await page.fill('#fhPvCip',value);
         await page.press('#fhPvCip','Enter');
+        await page.waitForFunction(c=>window.FarmaciaPatientFlowRuntime.getCurrentEnvelope()?.identifier?.identifier_value===c,value);
         await page.selectOption('#fhPvServicio',area);
         await page.selectOption('#fhPvPatologia',condition);
         await page.fill('#fhPvFecha','2026-12-26');
         await page.fill('#fhPvFarmaco','PRUEBA-C');
         await page.selectOption('#fhPvEstratificacion','Nivel 2');
         await page.selectOption('#fhPvInduccionRealizada','No');
+        await page.press('#fhPvInduccionRealizada','Tab');
         let total;
         if(sheet==='02_REUMA'){
             await page.selectOption('#fhPvProms','Sí');

@@ -2319,6 +2319,13 @@
         var snap = C && typeof C.getSnapshot === "function" ? C.getSnapshot(context) : null;
         if (snap && C && typeof C.selectDrug === "function") {
             C.selectDrug(drugFromSnapshot(snap, cn), context, { proposal_values: Object.assign({}, snap.proposal_values || {}) });
+            // El envase completa la selección del mismo registro. Al salir del buscador,
+            // el change nativo pendiente no debe deshacer la elección ni la revisión.
+            var group = treatmentGroup('validado');
+            var state = groupState(group.key);
+            if (normalizeProductName(state.name) === normalizeProductName(byId(group.farmaco).value)) {
+                state.identity = groupVisibleIdentity(group);
+            }
         }
         renderBifimedLink(cn, ayuda || ENVASE_AYUDA.elige);
     }
