@@ -1,5 +1,7 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+**27-12-2026 · En revisión · WO-ENF-035-271226.** [Enfermería de Reuma · Inventario ENF-01 a ENF-03.5](../ENF_REUMA_035.md). Maquetas independientes con datos ficticios. Sin cambios en la aplicación, integración ni piloto.
+
 ## R26.1 · Serie para revisión del 27 de diciembre de 2026
 
 La referencia de partida es `promueve/nexus-v4` en `f5d9862` tras #1162. Esta serie se entrega para revisión. El estado vigente de integración, CI y Pages se comprueba en GitHub. Las anotaciones «Solo VPS» siguientes describen el momento de cada revisión anterior.
