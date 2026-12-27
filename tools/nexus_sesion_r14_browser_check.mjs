@@ -154,7 +154,10 @@ try{
     for (const [file, actual] of versions) {
         const text = readFileSync(file,'utf8').replace(/\r\n/g,'\n');
         const expected = createHash('sha256').update(text).digest('hex').slice(0,12);
-        assert.deepEqual([...actual],[expected],file);
+        const [seen] = actual;
+        assert.equal(actual.size,1,file);
+        assert.ok(seen && !/\d{9}/.test(seen),file);
+        assert.equal(seen.replaceAll('_',''),expected,file);
     }
     console.log('PASS actualización coherente desde la base publicada');
     assert.deepEqual(consoleErrors,[]);

@@ -6,7 +6,9 @@ const write = process.argv.includes('--write');
 const pages = fs.readdirSync('.').filter(p=>p.endsWith('.html')).sort();
 const entries = [...pages, 'enfermeria/index.html'];
 const logical = text => text.replace(/\r\n/g,'\n');
-const digest = text => createHash('sha256').update(logical(text)).digest('hex').slice(0,12);
+// Separar rachas de nueve cifras para no confundir una versión con un teléfono.
+const formatId = id => id.replace(/(\d{6})(?=\d{3})/g,'$1_');
+const digest = text => formatId(createHash('sha256').update(logical(text)).digest('hex').slice(0,12));
 
 // Cada referencia depende del contenido final del hijo, incluidos sus propios enlaces.
 // Un ciclo o un recurso ausente abortan el cálculo antes de modificar el primer archivo.
@@ -35,6 +37,14 @@ function plan(roots, read) {
         versions.set(file,digest(text));
         return versions.get(file);
     }
+    // El sistema de diseño se distribuye como pareja indivisible en las páginas raíz.
+    // Una modificación en cualquiera de las dos hojas invalida solo la pareja.
+    if (roots.includes('index.html')) {
+        const system = ['css/nexus_tokens.css','css/nexus_base.css'];
+        for (const file of system) visit(file);
+        const common = digest(JSON.stringify(system.map(file=>logical(output.get(file)))));
+        for (const file of system) versions.set(file,common);
+    }
     for (const root of roots) visit(root);
     return {consumers,files,output,versions};
 }
@@ -50,13 +60,18 @@ function comprobarAislamiento() {
         ['modules/reumaCabecera.js', ['primera_visita.html','seguimiento.html'], ['farmacia_validacion.html','enfermeria/index.html']],
         ['scripts/farmacia_validacion.js', ['farmacia_validacion.html'], ['primera_visita.html','enfermeria/index.html']],
         ['enfermeria/comun.js', ['enfermeria/comun.html','enfermeria/contacto.js','enfermeria/index.html'], ['farmacia_validacion.html','primera_visita.html']],
+        ['css/nexus_base.css', ['primera_visita.html','farmacia_validacion.html'], ['modules/nexus/piezas/nx-shell.js','enfermeria/index.html']],
         ['modules/nexus/menus.js', ['modules/nexus/piezas/nx-shell.js','primera_visita.html','farmacia_validacion.html'], ['enfermeria/index.html']]
     ]) {
         const trial = plan(entries,file=>first.get(file)+(file===leaf?'\n/* prueba */':'')).output;
         for (const file of changed) if (!first.has(file) || trial.get(file)===first.get(file)) throw Error('Falta propagar '+leaf+' a '+file);
         for (const file of stable) if (!first.has(file) || trial.get(file)!==first.get(file)) throw Error('Propagación ajena de '+leaf+' a '+file);
     }
+    const ui = first.get('index.html');
+    const versions = [...ui.matchAll(/css\/nexus_(?:tokens|base)\.css\?v=([\w-]+)/g)].map(m=>m[1]);
+    if (versions.length!==2 || versions[0]!==versions[1]) throw Error('Estilos comunes desalineados');
     if (digest('a\nb')!==digest('a\r\nb')) throw Error('La huella depende del sistema operativo');
+    if (/\d{9}/.test(formatId('123456789012'))) throw Error('Versión ambigua');
     let cycle = false;
     try { plan(['a.js'],()=> 'import "./a.js"'); } catch (e) { cycle = e.message.startsWith('Ciclo de recursos'); }
     if (!cycle) throw Error('Ciclo sin detectar');

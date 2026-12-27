@@ -63,7 +63,7 @@ El mapa de recursos cubre cargas locales estáticas. El control de versión comp
 
 ### Trabajo en paralelo y caché
 
-Sigue el [protocolo de coordinación](../ops/TRABAJO_PARALELO.md). La versión del sitio y la versión de sus recursos son independientes. El control de caché calcula primero las dependencias, después cada padre y por último las URLs que cargan las páginas. El mismo archivo tiene la misma versión en todos sus consumidores. También recorre las siete pantallas enlazadas por `enfermeria/contacto.js`. Las cargas dinámicas ajenas a ese registro requieren comprobación específica. La herramienta aborta si falta un destino o hay un ciclo.
+Sigue el [protocolo de coordinación](../ops/TRABAJO_PARALELO.md). La versión del sitio y la versión de sus recursos son independientes. El control de caché calcula primero las dependencias, después cada padre y por último las URLs que cargan las páginas. El mismo archivo tiene la misma versión en todos sus consumidores. Las dos hojas fundamentales del sistema de diseño conservan una versión conjunta, calculada a partir de ambas. También recorre las siete pantallas enlazadas por `enfermeria/contacto.js`. Las cargas dinámicas ajenas a ese registro requieren comprobación específica. La herramienta aborta si falta un destino o hay un ciclo.
 
 Para integrar, conserva los cambios funcionales, regenera las URLs y el mapa 09, y comprueba el diff por separado. Un cambio en un archivo compartido puede requerir cambios en varias páginas. Verifica los perfiles de Excel, el acceso a Enfermería y la continuidad de las dos visitas con los recorridos del capítulo 11.
 
