@@ -19,11 +19,11 @@ Do not load historical Gentle/Pi/RDD/4R/OpenCode V1 material or broad product/sh
 
 ## Start from the existing situation
 
-Before proposing a step, estimating size or asking the product owner a question, find out what is already decided and what the change touches:
+Antes de proponer un paso, estimar el esfuerzo o consultar a la responsable de producto, identifica las decisiones vigentes y el alcance en estos puntos.
 
-- `docs/DECISIONES.md`, `docs/PREGUNTAS_ABIERTAS.md` and the relevant `docs/contracts/`;
-- how the base form already does it (Validation → First Visit → Follow-up);
-- the data chain: who writes it, the 166-column workbook, the reader/selectors and the screens.
+- Los acuerdos en `docs/DECISIONES.md`, las dudas en `docs/PREGUNTAS_ABIERTAS.md` y los contratos aplicables en `docs/contracts/`.
+- El funcionamiento del formulario de referencia en Validación, Primera visita y Seguimiento.
+- La cadena de datos desde la captura hasta la relectura. Comprueba el formato de cada libro en su contrato y lector. En el candidato local, el libro de continuidad de Farmacia usa 168 columnas (154 de V2 y 14 de extensión). Enfermería y Reuma tienen contratos propios. Consulta el [recorrido aplicable](docs/manual-tecnico/11-flujos-funcionales.md).
 
 Follow existing patterns (e.g. act-scoped ids). Ask only what is a genuine clinical/product choice not settled in the repo, and say where you looked. Never call a change "small" before checking the formats and consumers it crosses.
 
@@ -79,6 +79,13 @@ Read `CODING_STANDARDS.md` before product code changes. Existing tests/oracles a
 For UI work, verify the supported interaction actually demonstrates the requested behavior. DOM tampering or impossible fixtures do not count.
 
 Newly discovered debt stays separate from the requested change unless current authority explicitly includes it.
+
+### Mantenimiento de Nexus
+
+- Antes de añadir una regla, localiza su implementación y quién la consume. Usa el [mapa de recursos](docs/manual-tecnico/09-dependencias.md) y contrástalo con la [matriz funcional](docs/manual-tecnico/10-mantenimiento.md). Comprueba llamadas y eventos en el código. Limita la búsqueda al cambio autorizado.
+- Sigue los apartados 2, 5 y 6 de [CODING_STANDARDS.md](CODING_STANDARDS.md). Si varias vistas aplican la misma decisión, mantenla en una función común del dominio correspondiente. Si difieren, indica el caso que justifica mantenerlas separadas. Un hallazgo fuera de alcance queda registrado para otra intervención.
+- Al sustituir una implementación, comprueba consumidores indirectos, compatibilidad y pruebas antes de retirarla. Amplía la prueba existente y comprueba el resultado en las salidas afectadas. Conserva los casos que protegen comportamiento vigente.
+- Al cerrar, detalla qué se reutilizó o retiró, qué cambió en entrada, persistencia y relectura, qué se comprobó y qué queda pendiente. Actualiza los capítulos afectados, los contratos y el estado cuando cambien. Si no tienes permiso de edición documental, entrega el cambio exacto al responsable de la tarea. Distingue siempre candidato local, publicación y validación de centro.
 
 ## Documentation / memory
 

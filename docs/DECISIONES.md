@@ -8,6 +8,7 @@ Estados: **VIGENTE**, **SUSTITUIDA** (con por qué), **HISTÓRICA** (contexto de
 
 | Fecha | Decisión | Fuente | Estado |
 |---|---|---|---|
+| 27-12-2026 | Terminar cierra el trabajo de ambos módulos en la pestaña. Nueva entrada con nombre y Excel también en demo. Nuevo paciente pide confirmar el descarte y conserva el profesional y el libro. El nombre declarado no autentica. | Sil, R14 local, manual 06 | VIGENTE para la copia local |
 | 26-10 | La rama canónica es `promueve/nexus-v4`; `main`, `reuma-v2` y `recovery` están contenidas en ella y no se tocan | Sil, 26-10; ADR-001 | VIGENTE |
 | 26-10 | Un issue por funcionalidad con su checklist; documentación en la misma PR; sin `status:approved` por PR ni PRs posmerge | PR #853; `AGENTS.md` | VIGENTE |
 | 26-10 | Todo lo desarrollado hasta hoy es **core**; la diversificación por hospital/servicio empieza ahora. Sil decide por cada funcionalidad si va al core o a una vertical | Sil, 26-10 | VIGENTE |

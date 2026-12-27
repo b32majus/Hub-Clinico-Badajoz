@@ -1,5 +1,17 @@
 # Contrato del texto de orden clínica «Copiar texto JARA» — Farmacia
 
+## R14 · 27 de diciembre de 2026 · Copia local del VPS
+
+En Farmacia se exige nombre declarado y libro de 168 columnas antes de entrar, también en demo. «Terminar» cierra ambos. Se conservan las reglas de texto parcial de R13. Una pregunta incompleta no aporta un total DLQI. El texto y el Excel consultan la misma incompatibilidad de línea.
+
+## R13 · 27 de diciembre de 2026 · Copia local del VPS
+
+El texto parcial sigue disponible sin nuevos mínimos. Se bloquean las salidas si el CIP está pendiente de confirmar o hay decisiones incompatibles en la misma línea. La copia al portapapeles no acredita guardado. Se mantienen los requisitos previos de Excel y la plantilla única de 168 columnas.
+
+El nombre declarado en Farmacia se aplica a los actos nuevos de la sesión. No autentica ni sustituye al autor de un acto anterior. Las fechas del acto y de solicitud se distinguen de la fecha de generación. Hoy exige una acción deliberada y usa la fecha local. Una respuesta clínica ausente no se convierte en negativa ni en cero.
+
+Para conservar la respuesta expresa de optimización sin crear columnas, se anota en `visit_general_observations` con el identificador de línea. La dosis, pauta, motivos y observaciones de línea conservan sus propios campos. La omisión de la respuesta no genera una anotación.
+
 **Estado:** descriptivo del código actual. No aprueba piloto, no autoriza escritura en el sistema hospitalario y no define una integración con JARA.
 **Issue de referencia:** [#695](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/695).
 **Alcance:** el texto que se copia al portapapeles desde Validación, Primera Visita y Seguimiento de Farmacia. La copia es manual: el profesional decide después qué pega en la orden clínica.
@@ -55,8 +67,8 @@ El contrato describe lo que hace hoy el código, no lo que sería más legible:
 
 - Validación, Naranjo: las líneas `Q1`…`Q10` escriben el `value` del `select` (`si`, `no`, `desconocido`), no su etiqueta.
 - Validación, Karch-Lasagna: escribe `no_se_sabe`, `si`, `no`, `no_aplica`.
-- Seguimiento, «Movimiento terapéutico:» escribe el `value` de `#fhSegTipoRelacionTerapia` (`sin_cambios`, `optimizacion`, `suspension`), no el texto visible.
-- Seguimiento, «Efecto adverso desde última visita:» y «Presencia declarada en el acto:» escriben `si`, `no` o `no_consta`.
+- Seguimiento. Movimiento terapéutico usa la etiqueta visible o `No consta`.
+- Seguimiento. Presencia y efecto adverso se presentan como `Sí`, `No` o `No consta`.
 - Seguimiento, «Visita:» escribe `visit_id` sin saneado; en una visita demo sin identidad la línea queda vacía tras `Visita: `.
 
 ### 3.3. Bloqueos visibles de Seguimiento
@@ -101,7 +113,7 @@ Después, en este orden:
 6. Solo si `#modNaranjo` no está oculto: `ALGORITMO DE NARANJO`, `Q1`…`Q10` y `Puntuación total`/`Categoría` desde sus `textContent`.
 7. Solo si `#modKarchLasagna` no está oculto: `KARCH-LASAGNA`, `Temporalidad`, `Evento conocido`, `Alternativa`, `Retirada`, `Mejora`, `Readministración`, `Reaparición` y `Categoría`.
 8. Solo si `#modResumenCausalidad` no está oculto: `RESUMEN DE CAUSALIDAD`, `Naranjo`, `Karch-Lasagna` y `Causalidad final farmacéutica` (valor del campo).
-9. *(vacía)*, `Estado validación: …` (`Validado`/`Denegado`/`Pendiente`), `Motivo denegación`, `Fecha cita Farmacia`, `Farmacéutico responsable` (texto mostrado: identidad demo no nominal), `Otras observaciones del acto de validación`.
+9. *(vacía)*, `Estado validación: …` (`Validado`/`Denegado`/`Pendiente`), `Motivo denegación`, `Fecha cita Farmacia`, `Farmacéutico responsable` (nombre declarado o No consta), `Otras observaciones del acto de validación`.
 10. *(vacía)* y pie fijo.
 
 Solicitado y validado se escriben siempre como dos bloques separados: el texto no completa uno con el otro ni traslada la dosis, vía o pauta de un bloque al otro.
@@ -120,7 +132,7 @@ Orden literal:
 | 6 | `Servicio: …` | `#fhPvServicio` |
 | 7 | `Patología: …` | `#fhPvPatologia` |
 | 8 | `Programa SES: … · CIE-10: …` | solo si hay coincidencia |
-| 9 | `Tratamiento validado: …` | `treatment.farmaco_nombre \|\| nombre_comercial` |
+| 9 | `Tratamiento de la primera visita: …` | `treatment.farmaco_nombre \|\| nombre_comercial` |
 | 10 | `Principio activo: …` | `treatment.principio_activo` |
 | 11 | `Presentación/dosis: …` | `treatment.dosis_texto \|\| presentacion` |
 | 12 | `Vía: …` | `treatment.via` |
@@ -128,7 +140,8 @@ Orden literal:
 | 14 | `Código nacional`, `N.º registro`, `Origen catálogo`, `ID fármaco seleccionado` | solo si `getSnapshotMetaForExport()` no es `null` (requiere `selected_drug_id`) |
 | 15 | `Inducción realizada: …` | `#fhPvInduccionRealizada` |
 | 15b | `Estratificación: …` | `#fhPvEstratificacion`; `—` si no se elige |
-| 16 | `Fecha primera visita: …` | `#fhPvFecha` |
+| 15c | `Profesional: …` | Autor de la visita o `No consta` |
+| 16 | `Fecha primera visita: …` | `#fhPvFecha` o `No consta` |
 | 17 | `PROM basal: …` | `#fhPvProms` |
 | 18 | bloque PROMs detallado | solo con `PROM basal = Sí` y el bloque expandido visible |
 | 19 | `Observaciones: …` | `#fhPvNotas` |
@@ -137,16 +150,16 @@ Orden literal:
 Bloque PROMs detallado:
 
 - `--- PROMs DLQI detallado ---`; una línea `DLQI Q<n>: <puntuación> (<texto de la opción>)` por pregunta contestada; `DLQI: sin respuestas registradas` si no hay ninguna.
-- `DLQI total: <total>/30` y, si existe, `DLQI interpretación: <texto>` sin el prefijo ` — `.
+- Solo con diez respuestas, `DLQI total: <total>/30` y, si existe, `DLQI interpretación: <texto>` sin el prefijo ` — `.
 - Línea vacía, `--- PROMs EVA ---`, `EVA Dolor: <valor>/10` y `EVA Prurito: <valor>/10`.
 - Servicio Reumatología (#1108), en lugar de lo anterior: `--- PROMs RAPID3 detallado ---`; una línea `MDHAQ <letra>: <puntuación>` por pregunta contestada; `RAPID3 total: <total>/30 (<categoría>)` o `RAPID3: incompleto`; línea vacía, `--- PROMs EVA ---`, `EVA Dolor: <valor>/10` y `EVA Global: <valor>/10` (`sin registrar` si no se tocó). Servicios sin PROMs definidos (Digestivo, Alergología, Oncología, Otro): no hay bloque. Sin servicio: como Dermatología.
 
 Detalles que se ven en el código:
 
 - El tratamiento lo compone `getCurrentPrimaryTreatment`: parte del contexto y completa con los controles visibles (`#fhPvFarmaco`, `#fhPvDosis`, `#fhPvVia`, pauta). El texto imprime el resultado, no vuelve a consultar el catálogo.
-- La etiqueta `Tratamiento validado:` es fija: no cambia según el tipo de relación del tratamiento.
+- La etiqueta identifica el tratamiento recogido en la visita. La nota de Primera visita no certifica una validación. El resultado corresponde al acto de Validación.
 - Los deslizadores EVA nacen en `0` y el texto imprime el valor visible del control, de modo que `EVA Dolor: 0/10` aparece aunque el profesional no haya movido el control.
-- `DLQI total` se imprime con el `textContent` del total; antes de calcular vale `—`, y entonces la línea es `DLQI total: —/30`.
+- Con una a nueve respuestas se indica `DLQI incompleto (n/10 preguntas respondidas)` sin total ni interpretación.
 
 ## 6. Seguimiento — `buildSegLines`
 
@@ -158,10 +171,12 @@ Orden literal:
 | --- | --- | --- |
 | 1 | `=== INFORME DE SEGUIMIENTO FARMACIA ===` | fijo |
 | 2 | `Visita: …` | `common_visit.visit_id`, sin saneado |
-| 3 | `Fecha: …` | `#fhSegFecha` |
+| 3 | `Fecha: …` | `#fhSegFecha` o `No consta` |
 | 4 | `CIP: …` | `#fhSegCip` |
+| 4b | `Profesional: …` | Autor del acto o `No consta` |
 | 5 | `Origen: …` | `#fhSegServicio` |
 | 6 | `Indicación: …` | `#fhSegPatologia` |
+| 6b | `Cambio de nivel de estratificación: …` | Sí, No o No consta. Solo si se declara cambio se incluye `Nuevo nivel: …` o `No consta` |
 | 7 | `Programa SES: … · CIE-10: …` | solo si hay coincidencia |
 | 8 | *(vacía)*, `LÍNEAS EVALUADAS EN LA VISITA` | |
 
@@ -170,16 +185,16 @@ Por cada línea seleccionada y activa, en el orden de `currentBiologicLines`:
 ```
 --- Línea evaluada <n> ---
 ID línea: <line_id>
-Dispensado en esta visita: Sí|No
+Dispensado en esta visita: Sí|No|No consta
 Fármaco / Marca: <farmaco_nombre || nombre_comercial || nombre_linea>
 Principio activo: <principio_activo>
 Dosis: <dosis>
 Vía: <via>
 Pauta: <pauta_label>[ · <pauta_otro_texto>]
-Movimiento terapéutico: <valor de #fhSegTipoRelacionTerapia>
-Optimización: <Sí|No>
+Movimiento terapéutico: <etiqueta visible o No consta>
+Optimización: <Sí|No|No consta>
 Motivo optimización: <motivo o —>
-Suspensión: <Sí|No>
+Suspensión: <Sí|No|No consta>
 Motivo suspensión: <motivo o —>
 Observaciones de esta línea: <observaciones o —>
 Adherencia Morisky-Green: <resultado>
@@ -187,7 +202,7 @@ Adherencia Morisky-Green: <resultado>
 
 - `Dosis` sale de `resolveLineTherapeuticOutput`: la nueva dosis si en esta visita se marcó optimización con dosis; si no, la dosis registrada de la línea.
 - La pauta usa la nueva pauta si se marcó optimización; si el código es `OTRO`, añade el texto libre tras ` · `.
-- Los motivos solo se escriben cuando su acción (optimización o suspensión) está marcada; si no, quedan `—`. Si la acción está marcada y el motivo no se ha tocado, se escribe su valor por defecto `No aplica`.
+- Los motivos solo se escriben cuando su acción (optimización o suspensión) está marcada; si no, quedan `—`. Un motivo ausente queda en `—`. Solo se usa `No aplica` cuando se elige expresamente.
 - `Adherencia Morisky-Green` escribe siempre el resultado calculado, incluido `pendiente de completar`.
 
 Después:
@@ -211,7 +226,7 @@ Acción registrada: No consta
 ```
 
 - Si no hay EA incorporados, escribe el bloque anterior al EA 0..N: `- Efecto adverso desde última visita`, `- Gravedad`, `- Resuelto`, `- Acción`, `- Observaciones` y una línea `Causalidad <id> (<etiqueta>): Naranjo … | Karch … | Final …` o `No evaluada` por sospechoso.
-- *(vacía)*, `--- PROMs de la visita ---`, `PROMs seguimiento: <texto visible de la opción>` («Sí» o «No recogido»), `DLQI total`, `EVA Dolor`, `EVA Prurito`. DLQI y EVA solo llevan valor si se seleccionó «Sí» (valor interno «Sí, recoger DLQI + EVA dolor/prurito») y el bloque está visible; si no, `—`. Reumatología (#1108): `RAPID3 total: <total>/30 (<categoría>)` o `RAPID3: incompleto`, `EVA Dolor`, `EVA Global`. Servicios sin PROMs definidos: solo la línea `PROMs seguimiento`.
+- *(vacía)*, `--- PROMs de la visita ---`, `PROMs seguimiento: <texto visible de la opción>` («Sí» o «No recogido»), `DLQI total` (si es parcial se sustituye por `DLQI incompleto (n/10 preguntas respondidas)`), `EVA Dolor`, `EVA Prurito`. DLQI y EVA solo llevan valor si se seleccionó «Sí» (valor interno «Sí, recoger DLQI + EVA dolor/prurito») y el bloque está visible; si no, `—`. Reumatología (#1108): `RAPID3 total: <total>/30 (<categoría>)` o `RAPID3: incompleto`, `EVA Dolor`, `EVA Global`. Servicios sin PROMs definidos: solo la línea `PROMs seguimiento`.
 - *(vacía)* y pie fijo. Seguimiento no escribe el identificador demo ni la fecha del sistema.
 
 Los EA se escriben cada uno una sola vez, con su identidad explícita. La sospecha no se redacta como causalidad: la causalidad solo aparece si existe una evaluación completa, y una evaluación en edición no se exporta como resultado.
@@ -255,4 +270,4 @@ Complementos de navegador: `tools/farmacia_qa680_morisky_browser_check.mjs`, `to
 
 - Primera Visita: un EVA cuyo deslizador no se ha tocado sale `EVA Dolor: sin registrar` / `EVA Prurito: sin registrar`; tocado (aunque sea a 0) sale `N/10`. Sin respuestas de DLQI solo sale `DLQI: sin respuestas registradas`, sin total ni interpretación.
 - Seguimiento: los valores internos (`sin_cambios`, `optimizacion`, `suspension`, `no_consta`, `si`, `no` y los de acción de EA) se escriben con el texto que se ve en pantalla; un valor desconocido se deja tal cual. EVA no registrado en la visita sale `sin registrar`.
-- Sigue pendiente de confirmar con FH: Primera Visita titula siempre `Tratamiento validado:` aunque la relación no sea validado (solicitado ≠ validado).
+- Comprobar la nota y el encabezado con registro manual y con tratamiento modificado. Ninguno debe atribuir validación al tratamiento escrito.

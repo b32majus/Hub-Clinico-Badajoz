@@ -12,9 +12,7 @@ Fuentes: `package.json`, `tools/ci_runner.mjs`, `tools/ci_checks.list`,
 | Deterministas | `tools/*_check.mjs`, `tools/*.js` | Leen ficheros, construyen filas, validan esquemas. No abren navegador. |
 | Navegador | `tools/*_browser_check.mjs` | Levantan un servidor HTTP del repositorio, abren Chromium con Playwright y recorren una interacción soportada con datos sintéticos. |
 
-En este HEAD hay 339 ficheros en `tools/`; 126 están en
-`tools/ci_checks.list` (solo deterministas) y 121 nombres contienen
-`browser`.
+En R16 local hay 143 comprobaciones en la lista técnica y 152 programas de navegador, repartidos entre 91 ordinarios y 61 lentos. Las listas versionadas determinan el inventario. Cada programa puede contener varios escenarios. Un fallo temprano puede impedir que se ejecuten los demás.
 
 ## 2. Comandos base
 
@@ -74,6 +72,17 @@ listas de navegador o `verify:nexus` (las de Python, solo ahí).
 `tools/ci_listas_navegador_check.mjs` (en `ci_checks.list`) falla si alguna se
 queda fuera. Las únicas excluidas son las 5 `check-*` que comprueban los modelos
 de OpenCode. Si tarda más de 20 s, va a la lista lenta.
+
+Para reproducir ambas listas en el VPS con el entorno de Playwright preparado, ejecutar desde la raíz de sendas copias idénticas. La segunda orden fija el margen de la lista lenta.
+
+```bash
+npm run --silent check:navegador
+CI_RUNNER_TIMEOUT_MS=600000 npm run --silent check:navegador-lentas
+```
+
+Conservar salida y código de retorno por lista. Comprobar la igualdad de nombres con las listas además del total. Mantener el primer resultado y registrar por separado los reintentos. Algunos programas producen capturas en `artifacts/`.
+
+En recorridos con sesión, usar los controles de entrada y conservar la misma pestaña. Una pestaña nueva sirve para comprobar el aislamiento. Para probar fallos de persistencia, distinguir el rechazo del acceso de un fallo posterior al importar Enfermería. En Farmacia, verificar cada fila del portapapeles con las 168 cabeceras, conservar los tabuladores finales y releer el acto. Los adaptadores históricos se prueban aparte. En pruebas de fuentes distinguir peticiones de transferencias y medir el documento final con caché fría y caliente.
 
 Una sola prueba se lanza a mano, por ejemplo:
 
