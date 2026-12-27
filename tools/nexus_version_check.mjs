@@ -48,7 +48,9 @@ for (const page of pages) {
 }
 const version='?v=20261227-'+hash.digest('hex').slice(0,12);
 function verify(file,content) {
-    if (files.get(file)===content || (!files.has(file)&&fs.existsSync(file)&&fs.readFileSync(file,'utf8')===content)) return;
+    // Git puede restaurar CRLF en .md. El resto de diferencias sí invalida el mapa.
+    const current = files.get(file) ?? (fs.existsSync(file) ? fs.readFileSync(file,'utf8') : null);
+    if (current !== null && current.replace(/\r\n/g,'\n') === content.replace(/\r\n/g,'\n')) return;
     if(write) fs.writeFileSync(file,content);
     else {console.error(file+' desactualizado. Ejecuta node tools/nexus_version_check.mjs --write');process.exitCode=1;}
 }

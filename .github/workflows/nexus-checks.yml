@@ -25,9 +25,13 @@ jobs:
         with:
           node-version: '20'
 
+      # Bridge genera libros sintéticos en vez de guardar las plantillas retiradas.
+      - name: Install openpyxl for Bridge fixtures
+        run: python3 -m pip install openpyxl==3.1.5
+
       - name: Fast gates (smoke + syntax + bridge)
         run: npm run verify:fast
-        # No npm install: the fast gates have no dependencies.
+        # Los controles rápidos no requieren instalar paquetes de npm.
 
   deterministic-suite:
     name: Deterministic suite
