@@ -158,6 +158,7 @@ function makeElement(id, options = {}) {
   return {
     id,
     tagName: 'DIV',
+    options: [], // Selectores sin selección secundaria en estos casos de puntuación.
     style: {},
     dataset: {},
     value: '',
@@ -278,6 +279,8 @@ function loadScenario(page) {
   vm.runInContext(fs.readFileSync(SCORE_FILE, 'utf8'), sandbox, { filename: 'modules/scoreCalculators.js' });
   vm.runInContext(fs.readFileSync(EXPORT_FILE, 'utf8'), sandbox, { filename: 'modules/exportManager.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'cuestionarios.js'), 'utf8'), sandbox, { filename: 'modules/cuestionarios.js' });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'reuma_visit_profile.js'), 'utf8'), sandbox, { filename: 'modules/reuma_visit_profile.js' });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'reumaCabecera.js'), 'utf8'), sandbox, { filename: 'modules/reumaCabecera.js' });
   vm.runInContext(fs.readFileSync(FORM_FILE, 'utf8'), sandbox, { filename: 'modules/formController.js' });
   HubTools.form.initScoreWiring();
   return { doc, sandbox, consoleErrors };
