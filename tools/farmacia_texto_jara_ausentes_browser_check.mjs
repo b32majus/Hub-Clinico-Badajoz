@@ -164,7 +164,7 @@ try {
 
     await test('Validación manual: cambio de CIP sin arrastre en JARA ni en Excel', async () => {
         const page = await context.newPage();
-        let cancel = true;
+        let cancel = false;
         page.on('dialog', (d) => d.type() === 'confirm' && cancel ? d.dismiss() : d.accept());
         page.on('pageerror', (err) => consoleErrors.push(String(err)));
         try {
@@ -185,6 +185,8 @@ try {
             await page.selectOption('#fhTipoValidacion','inicio_nuevo');
             await page.selectOption('#fhValEstado', 'pending');
             await page.fill('#fhValPendingReason','Pendiente de informe sintético');
+            assert.equal(await page.inputValue('#fhValEstado'),'pending');
+            cancel = true;
             await cip.fill('CIP-PRUEBA-CANCELAR');
             assert.ok(await page.isDisabled('#fhValExportTxt'));
             assert.ok(await page.isDisabled('#fhValExcelExportBtn'));

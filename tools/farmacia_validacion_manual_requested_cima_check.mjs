@@ -595,6 +595,10 @@ try {
 
   await page.locator('#fhPatologiaManual').selectOption({ label: 'Psoriasis' });
   assert.equal(await page.locator('#fhManualPatologiaDisplay').inputValue(), 'Psoriasis', 'pathology rerender is visible');
+  assert.equal(await page.inputValue('#fhValEstado'), '', 'El cambio de indicación retira la decisión previa');
+  assert.equal(await page.inputValue('#fhValPendingReason'), '', 'El cambio de indicación retira el motivo previo');
+  assert.ok(await page.isDisabled('#fhValExportTxt'), 'Sin decidir no se puede copiar');
+  await page.selectOption('#fhValEstado','pending');
   await requested.fill('');
   await requested.fill(SEARCH_QUERY);
   await dropdown.waitFor({ state: 'visible' });
