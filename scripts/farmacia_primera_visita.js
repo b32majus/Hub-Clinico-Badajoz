@@ -2048,11 +2048,9 @@
             // Actualizar antes de que el foco pase a Copiar. Si la tarjeta crece entre
             // pulsar y soltar el ratón, el botón deja de estar bajo el puntero.
             farmaco.addEventListener('input', function () {
-                if (treatmentBaselineIdentity && !pendingTreatmentReview && fv('fhPvFarmaco')) {
-                    onPrimaryProductChange();
-                } else {
-                    renderValidationAndTreatmentUi();
-                }
+                // La búsqueda todavía se puede cancelar. El cambio se confirma
+                // al elegir una presentación o terminar la edición manual.
+                if (!treatmentBaselineIdentity) renderValidationAndTreatmentUi();
             });
             farmaco.addEventListener('change', onPrimaryProductChange);
         }
