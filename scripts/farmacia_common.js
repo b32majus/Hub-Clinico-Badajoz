@@ -304,6 +304,43 @@
     };
 
 
+    // Inicio conserva sus claves históricas. Las consultas comparten opciones y texto libre.
+    const indicacionesVisita = {
+        'Dermatología': [...patologiaPorServicio.dermatologia, 'Otra'],
+        'Reumatología': [...patologiaPorServicio.reumatologia, 'Otra'],
+        'Digestivo': [...patologiaPorServicio.digestivo.filter(p => p !== 'Otro'), 'Otra'],
+        'Alergología': ['Urticaria crónica espontánea', 'Otra'],
+        'Oncología': ['Indicación oncológica', 'Otra'],
+        'Medicina Interna': ['Otra'],
+        'Otro': ['Otra']
+    };
+
+    function restoreVisitChoice(id, value, other) {
+        const select = document.getElementById(id);
+        const detail = document.getElementById(id + 'Otro');
+        if (!select) return '';
+        const text = String(value || '').trim();
+        const placeholder = ['Otro', 'Otra', 'Especificar en observaciones'].includes(text);
+        select.value = placeholder ? other : text;
+        if (text && !select.value && other === 'Otra') {
+            const codes = window.FarmaciaCodigosPatologia;
+            const ses = codes?.buscar(text)?.ses;
+            const matches = Array.from(select.options).filter(o => ses && !o.disabled && codes.buscar(o.value)?.ses === ses);
+            if (matches.length === 1) select.value = matches[0].value;
+        }
+        if (text && !select.value) select.value = other;
+        if (detail) {
+            detail.classList.toggle('hidden', select.value !== other);
+            detail.value = select.value === other && !placeholder ? text : '';
+        }
+        return select.value;
+    }
+
+    function visibleVisitChoice(id, other) {
+        const selected = document.getElementById(id)?.value || '';
+        return selected === other ? (document.getElementById(id + 'Otro')?.value || '').trim() : selected;
+    }
+
     const IMPORT_STORAGE_KEYS = {
         enfermeria: 'farmaciaDemo.enfermeriaImport',
         farmacia: 'farmaciaDemo.farmaciaImport'
@@ -3984,6 +4021,31 @@
         return getPendingValidationPatients();
     }
 
+    // R29. Consultar el libro también cuando se pasa del CIP al formulario
+    // con Tab. Seleccionar al paciente aquí sustituiría la captura manual.
+    function readFirstVisitHistorySync(cip) {
+        var target = String(cip || '').trim();
+        if (!target) return null;
+        try {
+            if (!window.FarmaciaDataImports?.getBridgeReadModel?.()) return null;
+            var port = window.FarmaciaPatientFlowRuntime.getDataPort();
+            var candidates = port.findIdentifierCandidatesByValue(target);
+            if (!candidates.length) return null;
+            if (candidates.length !== 1) return { status: 'ambiguous' };
+            var patientId = candidates[0].patient_id;
+            var decisions = port.getLatestRequestValidation(patientId);
+            var visits = port.getVisitsAndLines(patientId);
+            if (!decisions || !visits) return { status: 'unavailable' };
+            return {
+                status: 'loaded',
+                validations: decisions.validations || [],
+                hasFirstVisit: !!visits.latest_first_visit
+            };
+        } catch (error) {
+            return { status: 'unavailable' };
+        }
+    }
+
     function readPatientByCipSync(cip) {
         var target = String(cip || '').trim();
         if (!target) return { status: 'no_cip', patient: null, source: null, patient_id: null, errorCode: null };
@@ -4213,7 +4275,7 @@
     window.FarmaciaDemo = {
         patients,
         profesionales,
-        patologiaPorServicio,
+        patologiaPorServicio, indicacionesVisita, restoreVisitChoice, visibleVisitChoice,
         qs,
         qsa,
         getQueryContext,
@@ -4223,6 +4285,7 @@
         readPatientContext,
         readPatientByCip,
         readPatientByCipSync,
+        readFirstVisitHistorySync,
         openBridgeBookPatientSync,
         loadLongitudinalDemoDataset,
         makeContextUrl,
