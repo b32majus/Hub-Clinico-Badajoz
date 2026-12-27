@@ -30,7 +30,7 @@ Si faltan actos o ha cambiado el contenido de uno ya registrado, se distinguen l
 
 ### ENF-041
 
-[Enfermería de Reuma](../../enfermeria/index.html) es un módulo de demostración de la portada sintética. La entrada procede del registro de módulos, perfil, manifiesto y vista de disponibilidad. La resolución se hace en PlatformContext. No se asigna un profesional de otra sesión. Los únicos pacientes son casos ficticios. El perfil sintético no acredita cualificación clínica para un hospital.
+[Enfermería de Reuma](../../enfermeria/index.html) es un módulo de demostración de la portada sintética. La entrada procede del registro de módulos, perfil, manifiesto y vista de disponibilidad. La portada resuelve la entrada en PlatformContext. «Otros módulos» acepta para Enfermería solo la ruta exacta del contenedor. ENF-04.1 identifica el formulario dentro de la versión común del sitio. No se asigna un profesional de otra sesión. Los únicos pacientes son casos ficticios. El perfil sintético no acredita cualificación clínica para un hospital.
 
 1. Abrir la portada con prefijo de proyecto y elegir Enfermería de Reuma. En Preconsulta, intentar incorporar sin completar y comprobar el bloqueo. Cargar respuestas de ejemplo y pulsar «Incorporar al contacto».
 2. Añadir educación o técnica en la misma ficha. Comprobar que la cabecera permanece bloqueada. La barra vuelve al resumen al incorporar. La captura es explícita. Los seis borradores completos permanecen independientes.
