@@ -16,3 +16,5 @@ Desde Enfermería, abrir Ficha longitudinal y elegir uno de los cinco casos. La 
 Se utilizan fechas y pestañas comunes, el registro de ENF-04.1 y el soporte de pruebas de Farmacia. Las mediciones son ejemplos independientes. El resumen de antecedentes conserva las fuentes originales, sin calcular un tratamiento vigente. No se conectan sesiones clínicas de Reuma o Farmacia. Solo se admiten vínculos de los cinco encargos conocidos mediante preconsulta atendida o seguimiento atendido y verificado. Las demás actuaciones independientes se mantienen en Contactos. El JSON por contacto no guarda el índice de vínculos. La recarga vacía la sesión.
 
 El mapa 01 y las dependencias 09 son generados. Regenerar ambos si se combina la rama con otra entrega. La prueba de navegador se ejecuta con node tools/enf_longitudinal_browser_check.mjs con Playwright en PATH. Incluye repetición, cambios de versión, relevo y cierre. Candidato de demostración para revisión, sin autorización de piloto.
+
+PR #1199 en borrador. El primer control de inventario detectó que faltaba registrar la prueba. Se amplió la reserva a tools/ci_checks_navegador.list para ejecutarla en cada revisión.
