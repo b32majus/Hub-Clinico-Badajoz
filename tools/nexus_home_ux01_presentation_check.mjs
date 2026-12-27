@@ -291,7 +291,7 @@ const tree = serializeTree(root);
   });
   const futureClassOk = futureCards.length === 1 &&
     String(futureCards[0].className || '').split(/\s+/).includes('nexus-home__module-card--future');
-  const ok = names.length === 3 &&
+  const ok = names.length === 4 && names.includes('Enfermería de Reuma') &&
     names.includes('ReumaNEXus') && names.includes('FarmaNEXus') && names.includes('DermaNEXus') &&
     futureCards.length === 1 && futureClassOk && registeredDerma.length === 0 &&
     futureTiles === 0 && futureListeners === 0 && futureHrefs === 0 && futureButtons === 0 &&
@@ -300,11 +300,11 @@ const tree = serializeTree(root);
     `names=${JSON.stringify(names)} future=${futureCards.length} regDerma=${registeredDerma.length} tiles=${futureTiles} listeners=${futureListeners} hrefs=${futureHrefs} buttons=${futureButtons} state=${JSON.stringify(futureState)}`);
 }
 
-// --- P5: available cards — Disponible + native Entrar button, exactly two tiles
+// --- P5: available cards — Disponible + native Entrar button, exactly three tiles
 {
   const cards = findAllByClass(root, 'nexus-home__module-card');
   const tiles = findAllByClass(root, 'nexus-home__tile');
-  const availableIds = ['reuma', 'farmacia'];
+  const availableIds = ['reuma', 'farmacia', 'enfermeria'];
   const stateById = {};
   for (const id of availableIds) {
     const card = cards.filter((c) => c.getAttribute('data-module-id') === id);
@@ -325,9 +325,9 @@ const tree = serializeTree(root);
       button.tagName === 'BUTTON' && button.textContent === 'Entrar' &&
       typeof (button.__listeners && button.__listeners.click) === 'function';
   });
-  const ok = cards.length === 3 && tiles.length === 2 &&
+  const ok = cards.length === 4 && tiles.length === 3 &&
     availableIds.every((id) => stateById[id] === 'Disponible') && buttonsOk;
-  record('P5 available cards: Reuma + Farmacia Disponible + native Entrar buttons (two tiles, 3 cards total)', ok,
+  record('P5 available cards: Reuma + Farmacia Disponible + native Entrar buttons (three tiles, 4 cards total)', ok,
     `cards=${cards.length} tiles=${tiles.length} states=${JSON.stringify(stateById)} buttonsOk=${buttonsOk}`);
 }
 
@@ -404,7 +404,7 @@ const tree = serializeTree(root);
   });
   const css = readText('nexus_home.css');
   const focusVisible = css.includes(':focus-visible');
-  const ok = tiles.length === 2 && tiles.every((t) => t.tagName === 'BUTTON') &&
+  const ok = tiles.length === 3 && tiles.every((t) => t.tagName === 'BUTTON') &&
     keyHandlers === 0 && tabindex === 0 && focusVisible;
   record('P7 keyboard: native buttons, no key handlers/tabindex hacks, visible focus', ok,
     `tiles=${tiles.length} keyHandlers=${keyHandlers} tabindex=${tabindex} focusVisible=${focusVisible}`);

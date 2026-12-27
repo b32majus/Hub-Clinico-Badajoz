@@ -10,6 +10,11 @@
       "moduleId": "reuma",
       "release": "4.0.0",
       "readiness": "demonstrated"
+    },
+    {
+      "moduleId": "enfermeria",
+      "release": "0.4.1",
+      "readiness": "demonstrated"
     }
   ]
 }

@@ -11,7 +11,7 @@
  * observed tree and transport, that:
  *
  *  a. a composed start with the packaged corpus renders exactly the two
- *     available tiles (reuma + farmacia) and nothing else;
+ *     available tiles (reuma + farmacia + enfermeria) and nothing else;
  *  b. simulating each available tile's click handler calls
  *     window.location.assign EXACTLY ONCE with the EXACT string returned by
  *     PromuevePlatform.PlatformContext.getModuleRoute(moduleId) for that
@@ -333,7 +333,7 @@ try {
   packagedOutcome = { ok: false, failure: { code: 'START_THREW', message: err.message } };
 }
 
-// --- CASO 1: packaged start -> exactly two navigable tiles (reuma + farmacia)
+// --- CASO 1: packaged start -> exactly three navigable tiles (reuma + farmacia + enfermeria)
 {
   try {
     const root = packaged.dom.__homeRoot;
@@ -351,12 +351,12 @@ try {
     });
     const ok =
       packagedOutcome && packagedOutcome.ok === true &&
-      tiles.length === 2 && reuma.length === 1 && farmacia.length === 1 &&
+      tiles.length === 3 && reuma.length === 1 && farmacia.length === 1 &&
       hrefs === 0 && targetBlank === 0 && routeStrings === 0;
-    record('CASO 1 composed start: exactly two available tiles (reuma + farmacia), no embedded routes', ok,
+    record('CASO 1 composed start: exactly three available tiles (reuma + farmacia + enfermeria), no embedded routes', ok,
       `outcome=${JSON.stringify(packagedOutcome && packagedOutcome.ok)} tiles=${tiles.length} reuma=${reuma.length} farmacia=${farmacia.length} hrefs=${hrefs} targetBlank=${targetBlank} routeStrings=${routeStrings}`);
   } catch (err) {
-    record('CASO 1 composed start: exactly two available tiles (reuma + farmacia), no embedded routes', false, err.message);
+    record('CASO 1 composed start: exactly three available tiles (reuma + farmacia + enfermeria), no embedded routes', false, err.message);
   }
 }
 
@@ -411,7 +411,7 @@ try {
   }
 }
 
-// --- CASO 4: both available modules have a tile and a click listener
+// --- CASO 4: all available modules have a tile and a click listener
 {
   try {
     const root = packaged.dom.__homeRoot;
@@ -421,12 +421,12 @@ try {
     const reumaTiles = tiles.filter((t) => t.getAttribute('data-module-id') === 'reuma');
     const ok =
       farmaciaTiles.length === 1 && reumaTiles.length === 1 &&
-      wired.length === tiles.length && wired.length === 2 &&
-      JSON.stringify([...wired].sort()) === JSON.stringify(['farmacia', 'reuma']);
-    record('CASO 4 both available modules: tile + click listener, nothing else wired', ok,
+      wired.length === tiles.length && wired.length === 3 &&
+      JSON.stringify([...wired].sort()) === JSON.stringify(['enfermeria', 'farmacia', 'reuma']);
+    record('CASO 4 all available modules: tile + click listener, nothing else wired', ok,
       `farmaciaTiles=${farmaciaTiles.length} reumaTiles=${reumaTiles.length} tiles=${tiles.length} wired=${JSON.stringify(wired)}`);
   } catch (err) {
-    record('CASO 4 both available modules: tile + click listener, nothing else wired', false, err.message);
+    record('CASO 4 all available modules: tile + click listener, nothing else wired', false, err.message);
   }
 }
 

@@ -12,6 +12,15 @@
       "label": "Hub Clínico Reuma",
       "entryPath": "reuma_index.html",
       "platformCapabilities": ["static-delivery", "session-scoped-state", "offline-capable"]
+    },
+    {
+      "moduleId": "enfermeria",
+      "label": "Enfermería de Reuma",
+      "entryPath": "enfermeria/index.html",
+      "platformCapabilities": [
+        "static-delivery",
+        "session-scoped-state"
+      ]
     }
   ]
 }

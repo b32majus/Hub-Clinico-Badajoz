@@ -1,0 +1,61 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; font-src data:; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><script>if (window === window.top) location.replace('index.html');</script><title>Vigilancia e inicio · ReumaNEXus · ENF-04.1</title>
+<link rel="stylesheet" href="base.css?v=05e569a065d1"><link rel="stylesheet" href="consulta.css?v=715b5f0899a7"><link rel="stylesheet" href="inicio.css?v=6646f0699037">
+<body class="nx-pagina"><div class="nx-marco">
+<nx-shell modulo="reuma">
+<div class="nx-shell__marca"><span class="nx-shell__producto">ReumaNEXus</span><span class="nx-shell__modulo">Enfermería de Reuma</span></div>
+<p class="nx-profesional"><span id="iconuser"></span>Enfermera · DEMO 01</p>
+<div class="workspaceMenu"><h2 class="nx-shell__titulo">Enfermería</h2><button class="nx-shell__enlace wide" onclick="parent.cambiar(5)" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11l9-8 9 8v10h-6v-8H9v8H3Z"/></svg>Inicio</button><button class="nx-shell__enlace wide" onclick="parent.cambiar(0)" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v15H4z M8 3v4 M16 3v4 M8 12h8 M8 16h6"/></svg>Registro común</button><button class="nx-shell__enlace wide" onclick="parent.cambiar(1)" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 5H5v16h14V5h-3 M9 3h6v4H9z M9 12h6 M9 16h6"/></svg>Preconsulta y PROs</button><button class="nx-shell__enlace wide" onclick="parent.cambiar(2)" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12h6l3-9 4 18 3-9h4"/></svg>Seguimiento</button><button class="nx-shell__enlace wide" onclick="parent.cambiar(3)" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6q0 6-8 9-8-3-8-9V6z M8 12l3 3 5-6"/></svg>Vigilancia e inicio</button><button class="nx-shell__enlace wide" onclick="parent.cambiar(4)" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 2 5-4 10-2V5q-5-2-10 1v15"/></svg>Educación y técnica</button><button class="nx-shell__enlace wide" onclick="parent.cambiar(6)" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h18v13H10l-6 4v-4H3Z M7 9h10M7 13h6"/></svg>Demanda y coordinación</button><select aria-label="Cambiar formulario" class="nx-campo__control mobile-menu" onchange="parent.cambiar(+this.value);this.value=5"><option value="5" selected>Inicio</option><option value="0" >Registro común</option><option value="1" >Preconsulta y PROs</option><option value="2" >Seguimiento</option><option value="3" >Vigilancia e inicio</option><option value="4" >Educación y técnica</option><option value="6" >Demanda y coordinación</option></select><small>Casos ficticios por módulo</small></div><div class="nx-shell__pie"><div class="nx-shell__version">ENF-04.1 · Maqueta<br>Datos ficticios · Sin conexión</div></div></nx-shell><main class="nx-marco__contenido">
+            <section id="dashboardContent" class="dashboard-content">
+                <header class="home-hero">
+                    <div class="home-hero__content">
+                        <p class="home-hero__eyebrow">Centro de control clínico</p>
+                        <p class="home-hero__hospital">Hospital Universitario de Badajoz · Enfermería</p>
+                        <h1 class="main-title">HUB Clínico de <span class="highlight">Reumatología</span></h1>
+                    </div>
+                </header>
+
+                <div class="home-info-banner" role="note">
+                    <i data-ic="talk"></i>
+                    <p class="home-info-banner__text">Elige un formulario o busca un caso de educación por CIP. Cada módulo usa ejemplos ficticios. Al recargar se borran los cambios.</p>
+                </div>
+
+                <div class="home-grid">
+                    <article class="home-card home-card--workspace">
+                        <div class="home-card__header">
+                            <div>
+                                <p class="home-card__eyebrow">Espacio de trabajo</p>
+                                <h3 class="home-card__title"><i data-ic="folder"></i> Carga y búsqueda clínica</h3>
+                            </div>
+                        </div>
+
+                        <div class="csv-section">
+
+                            <button id="csvBtn" class="csv-button" type="button">
+                                <i data-ic="folder"></i>
+                                Cargar casos de ejemplo
+                            </button>
+                            <div id="csvMessage" class="csv-message" role="status"></div>
+                            <div id="csvError" class="csv-error" role="alert"></div>
+                        </div>
+
+                        <div class="inputs-section">
+                            <div class="input-group">
+                                <label class="input-label" for="patientId">CIP</label>
+                                <div class="input-wrapper">
+                                    <input type="text" id="patientId" maxlength="12" class="horizontal-input" placeholder="Ej. DEMO-046" autocomplete="off">
+                                    <i data-ic="user"></i>
+                                </div>
+                            </div>
+                        </div>
+                    <div id="results" aria-live="polite"></div></article>
+
+                    <article class="home-card home-card--actions">
+                        <div class="home-card__header">
+                            <div>
+                                <p class="home-card__eyebrow">Acceso rápido</p>
+                                <h3 class="home-card__title"><i data-ic="arrow"></i> Rutas principales</h3>
+                            </div>
+                        </div>
+
+                        <div class="action-buttons">
+                            <button class="action-btn green-btn" onclick="parent.cambiar(0)" type="button"><i data-ic="add"></i><span>Registro común</span></button><button class="action-btn green-btn" onclick="parent.cambiar(1)" type="button"><i data-ic="list"></i><span>Preconsulta y PROs</span></button><button class="action-btn green-btn" onclick="parent.cambiar(2)" type="button"><i data-ic="pulse"></i><span>Seguimiento</span></button><button class="action-btn green-btn" onclick="parent.cambiar(3)" type="button"><i data-ic="clock"></i><span>Vigilancia e inicio</span></button><button class="action-btn green-btn" onclick="parent.cambiar(4)" type="button"><i data-ic="book"></i><span>Educación, técnica y refuerzo</span></button><button class="action-btn purple-btn" onclick="parent.cambiar(6)"><i data-ic="talk"></i><span>Demanda, incidencias y coordinación</span></button></div></article></div></section></main></div><script src="inicio.js?v=34b079efbdd4"></script></body></html>

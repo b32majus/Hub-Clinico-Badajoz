@@ -9,7 +9,7 @@ import { identificarFH } from './lib/entrada_fh.mjs';
  *
  * Scenarios (all must PASS):
  *   H1 Project root and explicit index.html both load the real Home: branding
- *      markers, exactly the two available tiles (reuma + farmacia), zero
+ *      markers, exactly the three available tiles (reuma + farmacia + enfermeria), zero
  *      error, zero anchor/href/route in #home-root, no Reuma session gate.
  *   H2 Direct loads work and survive refresh: nexus_home.html (Home),
  *      reuma_index.html (real Reuma gate, no session) and farmacia_index.html
@@ -248,7 +248,7 @@ try {
     const gate = await page.evaluate(() => !!document.getElementById('sessionGate'));
     const homeRootHtml = await page.locator('#home-root').innerHTML();
     const ok = productName === expectedDisplay.productName && siteName === expectedDisplay.siteName &&
-      tiles === 2 && reuma === 1 && farmacia === 1 && errors === 0 &&
+      tiles === 3 && await page.locator('.nexus-home__tile[data-module-id="enfermeria"]').count() === 1 && reuma === 1 && farmacia === 1 && errors === 0 &&
       anchors === 0 && hrefs === 0 && !homeRootHtml.includes('.html') && gate === false;
     return {
       ok,
@@ -266,7 +266,7 @@ try {
     const page = trackPage(await context.newPage());
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     const rootResult = await assertHomeDocument(page, 'root');
-    record('H1a project root loads the real Home (reuma + farmacia tiles, no gate)', rootResult.ok, rootResult.detail);
+    record('H1a project root loads the real Home (reuma + farmacia + enfermeria tiles, no gate)', rootResult.ok, rootResult.detail);
     const rootUrl = page.url();
     record('H1b project root URL stays on the project path', rootUrl === BASE, `url=${rootUrl}`);
     await page.goto(`${BASE}index.html`, { waitUntil: 'domcontentloaded' });
@@ -360,6 +360,38 @@ try {
   }
 
   // =========================================================================
+  // ENF-04.1: same origin and project prefix, no clinical store or URL context.
+  {
+    const context = await browser.newContext();
+    const page = trackPage(await context.newPage());
+    await page.goto(BASE);
+    const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+    const before = await storage();
+    await page.locator('.nexus-home__tile[data-module-id="enfermeria"]').click();
+    await page.waitForURL(BASE + 'enfermeria/index.html');
+    const start = page.frameLocator('#form5');
+    await start.locator('[onclick="parent.cambiar(1)"]').first().click();
+    const form = page.frameLocator('#form1');
+    await page.locator('#anadir').click();
+    await form.locator('dialog[open]').waitFor();
+    await form.locator('[data-do="close"]').first().click();
+    await form.locator('[data-do="fill"]').first().click();
+    await page.locator('#anadir').click();
+    await page.locator('#educar').click();
+    const education = page.frameLocator('#vinculo');
+    const id = await education.locator('#idPaciente').inputValue();
+    const locked = await education.locator('[data-key="identidad"]').isDisabled();
+    page.on('dialog', (dialog) => dialog.accept());
+    await page.locator('#hist').click();
+    await page.locator('#volver').click();
+    await page.waitForURL(BASE + 'index.html');
+    const home = await assertHomeDocument(page, 'ENF return');
+    record('ENF demo: block incomplete form, link education, return without clinical state',
+      home.ok && context.pages().length === 1 && id === 'DEMO-014' && locked &&
+      await storage() === before, home.detail);
+    await context.close();
+  }
+
   // H4 Reuma tile: same-tab route, gate enforced, Back restores Home.
   // =========================================================================
   {
@@ -392,7 +424,7 @@ try {
     await page.goBack({ waitUntil: 'domcontentloaded' });
     await page.locator('.nexus-home__tile').first().waitFor({ state: 'visible', timeout: 15000 });
     const backTiles = await page.locator('.nexus-home__tile').count();
-    record('H4c browser Back restores Home with both tiles', page.url() === BASE && backTiles === 2,
+    record('H4c browser Back restores Home with three tiles', page.url() === BASE && backTiles === 3,
       `url=${page.url()} tiles=${backTiles}`);
     await context.close();
   }
