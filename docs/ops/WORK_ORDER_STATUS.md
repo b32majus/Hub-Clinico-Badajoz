@@ -1,5 +1,9 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · 27-12-2026 · #1179 · Solo rama de revisión
+
+[Plan de las visitas y del futuro lector de analítica](../ReumaNEXus_Plan_LES_Sjogren_R01.md). REU-00 a REU-05 sobre bcccb395. Pruebas sintéticas, SDI y ESSDAI, manifestaciones, brote actual y mediciones duplicadas. Sin integrar ni desplegar. REU-06 y siguientes, rediseño del Excel y #1048 siguen pendientes.
+
 ## R26.1 · Serie para revisión del 27 de diciembre de 2026
 
 La referencia de partida es `promueve/nexus-v4` en `f5d9862` tras #1162. Esta serie se entrega para revisión. El estado vigente de integración, CI y Pages se comprueba en GitHub. Las anotaciones «Solo VPS» siguientes describen el momento de cada revisión anterior.

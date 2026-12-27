@@ -1,5 +1,7 @@
 # 11 · Recorridos funcionales de Nexus
 
+> [Rama de revisión #1179 · REU-00 a 05](../ReumaNEXus_Plan_LES_Sjogren_R01.md). En ambas visitas comprobar manifestaciones explícitas y F5 tras retirar brote. Comparar la nota, la fila de 646 y el texto de solicitud con valores distintos de PCR, VSG y EVA. No enviar solicitudes.
+
 Guía para mantener el candidato local R22, documentado a partir de R17 el 27 de diciembre de 2026. La base publicada es [f5d9862](https://github.com/b32majus/Hub-Clinico-Badajoz/commit/f5d9862ffebb99bfa0132aa6025bb86c683903b2). Los cambios locales se identifican en el [estado de trabajo](../ops/WORK_ORDER_STATUS.md). Consultar el código de la copia que se va a intervenir. Los ejemplos usan datos sintéticos.
 
 ## Cómo investigar una incidencia
