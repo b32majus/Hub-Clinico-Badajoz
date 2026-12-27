@@ -70,7 +70,7 @@ Si faltan actos, se muestran los recuentos sin identificadores. Cancelar mantien
 
 ## 5. Farmacia · cuestionarios, ficha y estadísticas
 
-Para investigar una puntuación distinta entre las visitas, empieza por [el módulo de cuestionarios](../../modules/farmacia_proms_servicio.js). En DLQI, `leerDLQI` y `resumirDLQI` concentran lectura y cálculo. Las visitas deciden cuándo presentar el resultado. Revisa la pregunta 7 en ambos sentidos, una respuesta cero y una incompleta antes de modificar el cálculo.
+Primero revisa [las definiciones compartidas](../../modules/cuestionarios.js) y la [matriz de consumidores](12-cuestionarios.md). El [adaptador de FH](../../modules/farmacia_proms_servicio.js) enlaza los controles y la suma. En DLQI comprueba la pregunta 7 en ambos sentidos, la 9, cero, parcial, versión y relectura histórica.
 
 Sigue el valor por `promIssue` en [el núcleo de exportación](../../scripts/farmacia_export_v2_core.js) y el [lector](../../scripts/farmacia_bridge_v2_reader.js). Compara la fecha de medición con la fecha de la visita. Si los datos se recuperan bien, revisa `presentacionProm` en [la presentación compartida](../../scripts/farmacia_patient_flow_runtime.js).
 
