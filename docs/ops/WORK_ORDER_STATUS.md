@@ -832,3 +832,7 @@ A 2026-08-07, los issues #184, #186, #188, #190, #192, #269, #271, #273 y #277 c
 Comprobación aritmética de las filas de tabla: 64 + 17 + 21 + 1 + 1 + 4 + 5 + 1 + 0 + 0 = 114, coherente con el total registrado.
 
 Los totales incluyen referencias históricas no mergeadas. Ninguna cifra equivale a aptitud para piloto o producción.
+
+### DermaNEXus · #1171 · 27-12-2026
+
+[Cálculo aislado de IHS4](../../modules/derma/ihs4.mjs) y [prueba](../../tools/derma_ihs4_check.mjs) en revisión. Se requieren los tres recuentos enteros de una misma exploración. Un valor ausente devuelve `null`. Solo los túneles drenantes puntúan. Se mantienen aparte los no drenantes. Sin interfaz, históricos, cálculo de respuesta ni cambios en Farmacia. [Referencia clínica, §5.3](https://static.elsevier.es/actasdermo/spanish/S0001731026000499.pdf#page=8).
