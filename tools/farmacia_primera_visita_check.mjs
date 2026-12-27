@@ -374,8 +374,14 @@ function sha256(value) {
 const jaraStart = js.indexOf("        const exportTxt = document.getElementById('fhPvExportTxt');");
 const csvStart = js.indexOf("        const exportCsv = document.getElementById('fhPvExportCsv');");
 const excelStart = js.indexOf('        var runtime = window.FarmaciaPatientFlowRuntime;',csvStart);
-const jaraBlock = js.slice(jaraStart, csvStart);
-const csvBlock = js.slice(csvStart, excelStart);
+// La revisión se interpone antes de ambas salidas. Se mantiene la referencia del resto del bloque.
+function contenidoTrasRevision(block) {
+  const guard = /^            if \(!confirmPresentationProposalBeforeCopy\(\)\) return;\r?\n/m;
+  assert(guard.test(block), 'R27 pide revisar la presentación antes de copiar');
+  return block.replace(guard, '');
+}
+const jaraBlock = contenidoTrasRevision(js.slice(jaraStart, csvStart));
+const csvBlock = contenidoTrasRevision(js.slice(csvStart, excelStart));
 const excelBlock = js.slice(js.indexOf('window.FarmaciaContinuidad?.bind'),js.indexOf('initDrugAutocomplete();',js.indexOf('window.FarmaciaContinuidad?.bind')));
 assert(jaraStart !== -1 && csvStart > jaraStart && excelStart > csvStart, 'límites estructurales JARA, CSV y Excel permanecen separados');
 assertEqual(sha256(jaraBlock), '0c28300d67529bb8146c452fa080581b2e765dfd41d3d4b0b1c1a37c24b97798', 'snapshot fuente del bloque JARA permanece intacto');

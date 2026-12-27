@@ -89,6 +89,13 @@ try {
     await select('Patologia', 'Dermatitis atópica');
     assert.equal(await value('Patologia'), 'Psoriasis');
     assert.equal(await clip(), before);
+    accept = false;
+    await page.fill('#fhSegObservacionesLinea','Nota sintética modificada');
+    await page.press('#fhSegObservacionesLinea','Tab');
+    await page.click(button);
+    await page.waitForFunction(()=>/bloqueada/i.test(document.getElementById('fhSegExportBridgeRawStatus').textContent));
+    assert.equal(await clip(), before, 'La revisión cancelada debe conservar el original');
+    accept = true;
     console.log('PASS cambio antes y después, cancelación, línea de otro servicio y repetición');
     await index();
     accept = false;
