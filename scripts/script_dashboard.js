@@ -449,9 +449,19 @@ function populateDashboard() {
     document.getElementById('patientGeneralDiagnosis').textContent = getPathologyLabel(window.currentPathology);
     document.getElementById('patientDiseaseYears').textContent = formatDiseaseYears(allVisits);
 
+    const detalleDx = document.getElementById('patientDiagnosisDetail');
+    if (detalleDx) {
+        const secundario = latest.Diagnostico_Secundario || latest.diagnosticoSecundario;
+        detalleDx.textContent = [
+            latest.Situacion_Diagnostica && 'Situación · ' + latest.Situacion_Diagnostica,
+            secundario && 'Secundario · ' + secundario
+        ].filter(Boolean).join('   ·   ');
+        detalleDx.hidden = !detalleDx.textContent;
+    }
+
     // Tarjeta 2: Biomarcadores Clave
     // El último registrado en todo el historial, con la fecha desde la que consta (#1160).
-    [['biomarkerHlaB27', 'hlaB27'], ['biomarkerFr', 'fr'], ['biomarkerApcc', 'apcc']].forEach(([elementId, campo]) => {
+    [['biomarkerHlaB27', 'hlaB27'], ['biomarkerFr', 'fr'], ['biomarkerApcc', 'apcc'], ['biomarkerAna', 'ana']].forEach(([elementId, campo]) => {
         const dato = HubTools.normalizer.ultimoBiomarcador(allVisits, campo);
         applyBiomarkerStatus(elementId, dato?.valor, dato?.desde);
     });
@@ -704,7 +714,11 @@ function populatePatientKPIs(latest, summary, allVisits) {
             ? getMetricLabel(getVisitMetric(latest, 'das28Crp') !== null ? 'das28Crp' : 'das28Esr')
             : getMetricLabel(primaryMetricKey);
     }
-    if (secondaryLabelEl) secondaryLabelEl.textContent = getMetricLabel(secondaryMetricKey);
+    if (secondaryLabelEl) {
+        const campo = isLES ? 'sliccSdi' : isSJOGREN ? 'essdaiResult' : '';
+        const historico = campo && HubTools.scores.revisarIndiceRegistrado(latest, campo, secondaryMetric).historico;
+        secondaryLabelEl.textContent = getMetricLabel(secondaryMetricKey) + (historico ? ' · Histórico sin desglose verificable' : '');
+    }
 
     const primaryMetricValue = primaryMetric !== null ? formatVisitScore(primaryMetric, primaryMetricKey === 'das28') : '---';
     const primaryStatus = getKPIStatus(primaryMetricKey, primaryMetric);
@@ -1837,6 +1851,8 @@ function getPcrSinUnidad(visit) {
 }
 
 function getVisitMetric(visit, metric) {
+    if (metric === 'essdai') return HubTools.normalizer.cohortScore(visit, 'essdaiResult');
+    if (metric === 'slicc') return HubTools.normalizer.cohortScore(visit, 'sliccSdi');
     if (isSjogrenPathology() && ['evaFatiga', 'evaDolor', 'evaGlobal'].includes(metric)) {
         return HubTools.normalizer.evaSjogren(visit, metric);
     }

@@ -448,6 +448,11 @@ function buildLegacyExtensionColumns(datos, pathology) {
         arValues = [...Array(35).fill('NA'), ...(pathology === 'aps' ? rapid3Aps : Array(11).fill('NA')), ...asasCaspar];
     } else {
         arValues = Array(53).fill('NA');
+        // REU-05: el estado de cabecera se guarda en ANA (269). El título
+        // y patrón de LES (385) o Sjögren (460) no lo sustituyen ni lo infieren.
+        if (pathology === 'les' || pathology === 'sjogren') {
+            arValues[0] = normalizarEstadoExport(getExportValue(datos, ['ana', 'ANA'], 'ND'), 'ND');
+        }
     }
 
     extra.push(...arValues);
@@ -606,6 +611,14 @@ function estadoSledai(datos, id) {
     return contestado ? 'NO' : 'ND';
 }
 
+function indiceExportable(datos, campo, claves, texto = false) {
+    const valor = getExportValue(datos, claves, '');
+    const scores = typeof HubTools !== 'undefined' && HubTools.scores;
+    if (!scores?.revisarIndiceRegistrado) return '';
+    return texto ? scores.textoIndiceRegistrado(datos, campo, valor)
+        : scores.revisarIndiceRegistrado(datos, campo, valor).valor;
+}
+
 function buildLESV2Columns(datos, pathology) {
     if (pathology !== 'les') {
         return Array(LES_V2_HEADERS.length).fill('NA');
@@ -615,22 +628,23 @@ function buildLESV2Columns(datos, pathology) {
         // #1062 (Sil 04-12): SLEDAI antiguo sin control; el dato real va en SLEDAI_2K.
         '',
         getExportValue(datos, ['sledai2kResult', 'SLEDAI_2K', 'SLEDAI_2K_Result'], ''),
-        getExportValue(datos, ['sliccAcrSdi', 'SLICC_SDI', 'SLICC_ACR_SDI'], ''),
+        indiceExportable(datos, 'sliccSdi', ['sliccAcrSdi', 'SLICC_SDI', 'SLICC_ACR_SDI']),
         getExportValue(datos, ['dosisPrednisona', 'Dosis_Prednisona', 'Dosis_Prednisona_Mg_Dia'], ''),
         getExportValue(datos, ['broteActual', 'Brote_Actual'], 'ND'),
-        getExportValue(datos, ['tipoBrote', 'Tipo_Brote'], 'ND'),
+        HubTools.normalizer?.broteActivo?.(getExportValue(datos, ['broteActual', 'Brote_Actual']))
+            ? getExportValue(datos, ['tipoBrote', 'Tipo_Brote'], 'ND') : 'ND',
         getExportValue(datos, ['actividadGlobalMedico', 'Actividad_Global_Medico'], ''),
         getExportValue(datos, ['actividadGlobalPaciente', 'Actividad_Global_Paciente'], ''),
-        getExportState(datos, ['lesCutaneo', 'LES_Cutaneo'], 'NO'),
-        getExportState(datos, ['lesArticular', 'LES_Articular'], 'NO'),
-        getExportState(datos, ['lesRenal', 'LES_Renal'], 'NO'),
-        getExportState(datos, ['lesNeurologico', 'LES_Neurologico'], 'NO'),
-        getExportState(datos, ['lesHematologico', 'LES_Hematologico'], 'NO'),
-        getExportState(datos, ['lesSeroso', 'LES_Seroso'], 'NO'),
-        getExportState(datos, ['lesCardiopulmonar', 'LES_Cardiopulmonar'], 'NO'),
-        getExportState(datos, ['lesVascular', 'LES_Vascular'], 'NO'),
-        getExportState(datos, ['lesOcular', 'LES_Ocular'], 'NO'),
-        getExportState(datos, ['lesOtros', 'LES_Otros'], 'NO'),
+        getExportState(datos, ['lesCutaneo', 'LES_Cutaneo'], 'ND'),
+        getExportState(datos, ['lesArticular', 'LES_Articular'], 'ND'),
+        getExportState(datos, ['lesRenal', 'LES_Renal'], 'ND'),
+        getExportState(datos, ['lesNeurologico', 'LES_Neurologico'], 'ND'),
+        getExportState(datos, ['lesHematologico', 'LES_Hematologico'], 'ND'),
+        getExportState(datos, ['lesSeroso', 'LES_Seroso'], 'ND'),
+        getExportState(datos, ['lesCardiopulmonar', 'LES_Cardiopulmonar'], 'ND'),
+        getExportState(datos, ['lesVascular', 'LES_Vascular'], 'ND'),
+        getExportState(datos, ['lesOcular', 'LES_Ocular'], 'ND'),
+        getExportState(datos, ['lesOtros', 'LES_Otros'], 'ND'),
         getExportValue(datos, ['lesManifestacionesDescripcion', 'LES_Manifestaciones_Descripcion'], ''),
         getExportValue(datos, ['anaLes', 'ANA_LES'], ''),
         getExportValue(datos, ['antiDnaLes', 'Anti_DNA'], ''),
@@ -699,22 +713,22 @@ function buildSjogrenV2Columns(datos, pathology) {
         getExportValue(datos, ['esspriFatiga', 'ESSPRI_Fatiga'], ''),
         getExportValue(datos, ['esspriDolor', 'ESSPRI_Dolor'], ''),
         getExportValue(datos, ['esspriResult', 'ESSPRI_Result'], ''),
-        getExportValue(datos, ['essdaiResult', 'ESSDAI_Result'], ''),
+        indiceExportable(datos, 'essdaiResult', ['essdaiResult', 'ESSDAI_Result']),
         getExportValue(datos, ['evaSequedadOral', 'EVA_Sequedad_Oral'], ''),
         getExportValue(datos, ['evaSequedadOcular', 'EVA_Sequedad_Ocular'], ''),
         getExportValue(datos, ['evaFatigaSjogren', 'EVA_Fatiga_Sjogren'], ''),
         getExportValue(datos, ['evaDolorSjogren', 'EVA_Dolor_Sjogren'], ''),
         getExportValue(datos, ['evaGlobalSjogren', 'EVA_Global_Sjogren'], ''),
-        getExportState(datos, ['sjogrenOcular', 'Sjogren_Ocular_Man'], 'NO'),
-        getExportState(datos, ['sjogrenOral', 'Sjogren_Oral_Man'], 'NO'),
-        getExportState(datos, ['sjogrenGlandular', 'Sjogren_Glandular'], 'NO'),
-        getExportState(datos, ['sjogrenArticular', 'Sjogren_Articular_Man'], 'NO'),
-        getExportState(datos, ['sjogrenCutaneo', 'Sjogren_Cutaneo'], 'NO'),
-        getExportState(datos, ['sjogrenPulmonar', 'Sjogren_Pulmonar'], 'NO'),
-        getExportState(datos, ['sjogrenRenal', 'Sjogren_Renal'], 'NO'),
-        getExportState(datos, ['sjogrenNeurologico', 'Sjogren_Neurologico'], 'NO'),
-        getExportState(datos, ['sjogrenHematologico', 'Sjogren_Hematologico'], 'NO'),
-        getExportState(datos, ['sjogrenLinfomaRiesgo', 'Sjogren_Linfoma_Riesgo'], 'NO'),
+        getExportState(datos, ['sjogrenOcular', 'Sjogren_Ocular_Man'], 'ND'),
+        getExportState(datos, ['sjogrenOral', 'Sjogren_Oral_Man'], 'ND'),
+        getExportState(datos, ['sjogrenGlandular', 'Sjogren_Glandular'], 'ND'),
+        getExportState(datos, ['sjogrenArticular', 'Sjogren_Articular_Man'], 'ND'),
+        getExportState(datos, ['sjogrenCutaneo', 'Sjogren_Cutaneo'], 'ND'),
+        getExportState(datos, ['sjogrenPulmonar', 'Sjogren_Pulmonar'], 'ND'),
+        getExportState(datos, ['sjogrenRenal', 'Sjogren_Renal'], 'ND'),
+        getExportState(datos, ['sjogrenNeurologico', 'Sjogren_Neurologico'], 'ND'),
+        getExportState(datos, ['sjogrenHematologico', 'Sjogren_Hematologico'], 'ND'),
+        getExportState(datos, ['sjogrenLinfomaRiesgo', 'Sjogren_Linfoma_Riesgo'], 'ND'),
         getExportValue(datos, ['sjogrenManifestacionesDescripcion', 'Sjogren_Manifestaciones_Descripcion'], ''),
         getExportValue(datos, ['anaSjogren', 'ANA_Sjogren'], ''),
         getExportValue(datos, ['frSjogren', 'FR_Sjogren'], ''),
@@ -1112,9 +1126,9 @@ function generarFilaCSV_Base(datos, tipoVisita, pathology) {
     setLegacyColumn(row, 100, datos.imc || '');
     setLegacyColumn(row, 101, datos.ta || '');
 
-    setLegacyColumn(row, 102, datos.evaGlobal || '');
-    setLegacyColumn(row, 103, datos.evaDolor || '');
-    setLegacyColumn(row, 104, datos.evaFatiga || '');
+    setLegacyColumn(row, 102, datos.evaGlobal ?? '');
+    setLegacyColumn(row, 103, datos.evaDolor ?? '');
+    setLegacyColumn(row, 104, datos.evaFatiga ?? '');
     setLegacyColumn(row, 105, datos.rigidezMatutinaMin || '');
     setLegacyColumn(row, 106, normalizarEstadoExport(datos.dolorNocturno, '') === 'SI' ? 'SI' : '');
 
@@ -1161,8 +1175,8 @@ function generarFilaCSV_Base(datos, tipoVisita, pathology) {
     setLegacyColumn(row, 142, entesitis['trocanter-izq']);
     setLegacyColumn(row, 143, datos.otrasEntesitis || '');
 
-    setLegacyColumn(row, 144, datos.pcr || '');
-    setLegacyColumn(row, 145, datos.vsg || '');
+    setLegacyColumn(row, 144, datos.pcr ?? '');
+    setLegacyColumn(row, 145, datos.vsg ?? '');
     setLegacyColumn(row, 146, datos.otrosHallazgosAnalitica || '');
     setLegacyColumn(row, 147, datos.hallazgosRadiografia || '');
     setLegacyColumn(row, 148, datos.hallazgosRMN || '');
@@ -1608,6 +1622,15 @@ function entregarFilaProyectadaCSV(csvData, hojaExcel, diagnosticoNormalizado, t
  * @param {string} tipoVisita - Tipo de visita ('primera' o 'seguimiento')
  * @param {string} diagnostico - Diagnóstico principal ('espa', 'aps')
  */
+function filaParaLibroReuma(datos, hoja, fila) {
+    if (typeof document === 'undefined' || !document.documentElement) return fila;
+    const salida = HubTools.reumaProfile?.proyectarLibro(HubTools.data?.perfilLibro?.(), hoja, datos, fila);
+    if (salida?.fila) return salida.fila;
+    document.getElementById('postExportChecklist')?.remove();
+    notifyTxtGateBlock(salida?.error || 'No se ha podido comprobar el libro. Recarga la aplicación.');
+    return null;
+}
+
 function exportarYCopiarCSV(datos, tipoVisita, diagnostico) {
     console.log('📊 Iniciando exportación CSV:', { tipoVisita, diagnostico });
     
@@ -1670,6 +1693,8 @@ function exportarYCopiarCSV(datos, tipoVisita, diagnostico) {
             throw new Error('No se pudieron generar datos CSV');
         }
         
+        csvData = filaParaLibroReuma(datos, hojaExcel, csvData);
+        if (!csvData) return false;
         entregarFilaProyectadaCSV(csvData, hojaExcel, diagnosticoNormalizado, tipoVisita);
         
     } catch (error) {
@@ -1719,7 +1744,9 @@ function exportarAct497(proyeccion, datos) {
         return false;
     }
 
-    entregarFilaProyectadaCSV(proyeccion.row, proyeccion.meta.sheet, proyeccion.meta.pathology, proyeccion.meta.tipoVisita);
+    const filaLibro = filaParaLibroReuma(datos, proyeccion.meta.sheet, proyeccion.row);
+    if (!filaLibro) return false;
+    entregarFilaProyectadaCSV(filaLibro, proyeccion.meta.sheet, proyeccion.meta.pathology, proyeccion.meta.tipoVisita);
     return true;
 }
 // Issue #1068 (Sil, 05-12): nota TXT de Reuma con estructura de informe.
@@ -2002,6 +2029,8 @@ function notaSeccionDiagnostico(datos, ctx) {
     }
     if (principal && secundario) principal = `${principal} Secundario: ${notaConPunto(secundario)}`;
     if (principal) lineas.push(principal);
+    const situacion = notaTexto(notaGet(datos, ['situacionDiagnostica', 'Situacion_Diagnostica']));
+    if (situacion) lineas.push('Situación diagnóstica: ' + notaConPunto(situacion));
     const fecha = notaFecha(notaGet(datos, ['fechaDiagnostico', 'Fecha_Diagnostico']));
     if (fecha) lineas.push(`Fecha de diagnóstico: ${fecha}.`);
     return lineas;
@@ -2337,7 +2366,8 @@ function notaSeccionPruebas(datos, ctx) {
             const valor = notaDato(raw);
             if (valor) inmuno.push(`${etiqueta} ${valor}`);
         };
-        anadir('ANA', 'anaLes');
+        const medidas = HubTools.normalizer.medidasSistemicas(datos, 'les');
+        inmuno.push(...medidas.inmuno);
         anadir('Anti-DNA', 'antiDnaLes');
         anadir('Anti-Sm', 'antiSmLes');
         anadir('Anti-Ro', 'antiRoLes');
@@ -2352,8 +2382,7 @@ function notaSeccionPruebas(datos, ctx) {
             const valor = notaDato(raw);
             if (valor) analitica.push(`${etiqueta} ${valor}`);
         };
-        anadirAnalitica('PCR', 'pcrLes');
-        anadirAnalitica('VSG', 'vsgLes');
+        analitica.push(...medidas.analitica);
         anadirAnalitica('Creatinina', 'creatininaLes');
         anadirAnalitica('Proteinuria', 'proteinuriaLes');
         anadirAnalitica('Sedimento urinario', 'sedimentoUrinarioLes');
@@ -2374,8 +2403,8 @@ function notaSeccionPruebas(datos, ctx) {
             const valor = notaDato(raw);
             if (valor) inmuno.push(`${etiqueta} ${valor}`);
         };
-        anadir('ANA', 'anaSjogren');
-        anadir('FR', 'frSjogren');
+        const medidas = HubTools.normalizer.medidasSistemicas(datos, 'sjogren');
+        inmuno.push(...medidas.inmuno);
         anadir('Anti-Ro', 'antiRoSjogren');
         anadir('Anti-La', 'antiLaSjogren');
         anadir('C3', 'complementoC3Sjogren');
@@ -2389,8 +2418,7 @@ function notaSeccionPruebas(datos, ctx) {
             const valor = notaDato(raw);
             if (valor) analitica.push(`${etiqueta} ${valor}`);
         };
-        anadirAnalitica('PCR', 'pcrSjogren');
-        anadirAnalitica('VSG', 'vsgSjogren');
+        analitica.push(...medidas.analitica);
         notaAnadirLipidos(datos, analitica);
         anadirAnalitica('Otros hallazgos', 'otrosHallazgosAnaliticaSjogren');
         const lineaAnalitica = notaLineaInmunologia('Analítica', analitica);
@@ -2562,12 +2590,12 @@ function notaSeccionActividadLes(datos) {
     const indices = [];
     const sledai = notaIndice(notaGet(datos, ['sledai2kResult'])) || notaIndice(notaGet(datos, ['sledaiResult']));
     if (sledai) indices.push(`SLEDAI-2K ${sledai}`);
-    const slicc = notaIndice(notaGet(datos, ['sliccAcrSdi']));
+    const slicc = indiceExportable(datos, 'sliccSdi', ['sliccAcrSdi', 'SLICC_SDI', 'SLICC_ACR_SDI'], true);
     if (slicc) indices.push(`SLICC/ACR SDI ${slicc}`);
     if (indices.length) lineas.push(`${indices.join(' · ')}.`);
 
     const broteCrudo = notaTexto(notaGet(datos, ['broteActual']));
-    if (broteCrudo && broteCrudo.toLowerCase() !== 'no') {
+    if (HubTools.normalizer?.broteActivo?.(broteCrudo)) {
         const brote = broteCrudo.charAt(0).toLowerCase() + broteCrudo.slice(1);
         const tipo = notaTexto(notaGet(datos, ['tipoBrote']));
         lineas.push(tipo ? `Brote actual: ${brote} (${tipo}).` : notaConPunto(`Brote actual: ${brote}`));
@@ -2580,9 +2608,7 @@ function notaSeccionActividadLes(datos) {
     };
     anadir('Actividad global médico', 'actividadGlobalMedico');
     anadir('Actividad global paciente', 'actividadGlobalPaciente');
-    anadir('EVA dolor', 'evaDolorLes');
-    anadir('EVA fatiga', 'evaFatigaLes');
-    anadir('EVA global', 'evaGlobalLes');
+    pro.push(...HubTools.normalizer.medidasSistemicas(datos, 'les').pro);
     if (pro.length) lineas.push(`${pro.join(' · ')}.`);
 
     const calidad = notaTexto(notaGet(datos, ['calidadVidaComentarioLes']));
@@ -2593,7 +2619,7 @@ function notaSeccionActividadLes(datos) {
 function notaSeccionActividadSjogren(datos) {
     const lineas = [];
     const indices = [];
-    const essdai = notaIndice(notaGet(datos, ['essdaiResult']));
+    const essdai = indiceExportable(datos, 'essdaiResult', ['essdaiResult', 'ESSDAI_Result'], true);
     if (essdai) indices.push(`ESSDAI ${essdai}`);
     const esspri = notaIndice(notaGet(datos, ['esspriResult']));
     if (esspri) indices.push(`ESSPRI ${esspri}`);
@@ -2603,14 +2629,12 @@ function notaSeccionActividadSjogren(datos) {
     [
         ['EVA sequedad oral', 'evaSequedadOral'],
         ['EVA sequedad ocular', 'evaSequedadOcular'],
-        ['EVA fatiga', 'evaFatigaSjogren'],
-        ['EVA dolor', 'evaDolorSjogren'],
-        ['EVA global', 'evaGlobalSjogren']
     ].forEach(([etiqueta, clave]) => {
         const raw = notaGet(datos, [clave]);
         if (!notaEsDato(raw)) return;
         eva.push(`${etiqueta} ${notaNumero(raw)}`);
     });
+    eva.push(...HubTools.normalizer.medidasSistemicas(datos, 'sjogren').pro);
     if (eva.length) lineas.push(`${eva.join(' · ')}.`);
     return lineas;
 }

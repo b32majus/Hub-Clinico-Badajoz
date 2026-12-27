@@ -254,6 +254,7 @@
         if (!document.body) return;
         var datos = {
             v: 1,
+            libro: window.HubTools?.data?.perfilLibro?.()?.carga,
             cip: valorCip(),
             manual: !window.HubTools?.currentPatient?.get(),
             campos: {},
@@ -296,7 +297,8 @@
             var bruto = window.sessionStorage.getItem(clave());
             if (!bruto) return null;
             var datos = JSON.parse(bruto);
-            if (!datos || typeof datos !== 'object' || datos.v !== 1 || !mismoTurno() || datos.turno !== turno) return null;
+            if (!datos || typeof datos !== 'object' || datos.v !== 1 || !mismoTurno() || datos.turno !== turno ||
+                datos.libro !== window.HubTools?.data?.perfilLibro?.()?.carga) return null;
             return datos;
         } catch (e) {
             return null;
@@ -365,6 +367,13 @@
     function restaurarCampos(campos, casillas) {
         campos = campos || {};
         casillas = casillas || {};
+        // Antes de REU-07 el secundario era texto libre, incluido si decía «ar».
+        if (campos.diagnosticoSecundario && !Object.prototype.hasOwnProperty.call(campos, 'secundarioOtro')) {
+            campos = Object.assign({}, campos, {
+                secundarioOtro: campos.diagnosticoSecundario,
+                diagnosticoSecundario: '__otro'
+            });
+        }
         var lista = controles();
         for (var i = 0; i < lista.length; i++) {
             var el = lista[i];
@@ -383,6 +392,13 @@
                 continue;
             }
             if (el.id === 'diagnosticoPrimario') continue;
+            // Del formato anterior solo una marca afirmativa era inequívoca.
+            if (el.hasAttribute('data-manifestacion') && casillas[el.id] === true &&
+                !Object.prototype.hasOwnProperty.call(campos, el.id)) {
+                el.value = 'SI';
+                emitir(el, 'change');
+                continue;
+            }
             if (!Object.prototype.hasOwnProperty.call(campos, el.id)) continue;
             var valor = campos[el.id] == null ? '' : String(campos[el.id]);
             if (String(el.value == null ? '' : el.value) === valor) continue;
@@ -493,10 +509,14 @@
         // 2. Líneas de tratamiento añadidas.
         restaurarTratamientos(datos.tratamientos);
         // 3. Resto de campos (los calculados se recalculan con sus eventos).
+        // ANA habilita título y patrón durante la restauración, antes de emitir cambios.
+        restaurarBiomarcadores(datos.biomarcadores);
         restaurarCampos(datos.campos, datos.casillas);
+            // El tipo se restaura después de la decisión en el orden de los controles.
+            if (typeof sincronizarBroteActual === 'function') sincronizarBroteActual();
         // 4. Chips y biomarcadores (clase active, sin clic: el clic alterna).
         restaurarChips(datos.chips);
-        restaurarBiomarcadores(datos.biomarcadores);
+        window.HubTools?.cabeceraReuma?.actualizarBiomarcadores();
         // 5. Homúnculo.
         restaurarHomunculo(datos.homunculo);
         // 6. «Ninguna» al final: cualquier change posterior lo quitaría.

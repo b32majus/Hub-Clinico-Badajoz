@@ -1,5 +1,7 @@
 # Cómo cambiar una regla sin olvidar sus dependencias
 
+> [REU-07 · Cabecera, diagnósticos y biomarcadores](../REU07_CABECERA.md). #1188 en revisión sobre #1184. Primera visita y seguimiento de AR, APs, EspA, LES y Sjögren. V2 conserva 646 columnas. La plantilla opcional añade `Situacion_Diagnostica` en la posición 647. Sin fusión ni publicación. Revisar conjuntamente `modules/reumaCabecera.js`, los dos HTML, el perfil de libro, recolectores, borrador y salidas. Repetir las dos pruebas de reuma_visit_profile al modificar una columna o situación.
+
 R22 local sobre las instrucciones de R17 · 27 de diciembre de 2026
 
 Antes de editar, localiza la pantalla en el capítulo 01 y busca sus recursos en el [mapa de consumidores](09-dependencias.md). La tabla siguiente añade relaciones que no aparecen en una etiqueta de carga. Escribe el caso que debe seguir funcionando con datos sintéticos. Comprueba el fallo antes de modificar la regla siempre que sea reproducible.
@@ -58,6 +60,12 @@ node tools/nexus_version_check.mjs
 Si el cambio autorizado modifica el inventario de páginas o carpetas, regenera 01 con `node scripts/generar_mapa_manual.mjs` y describe las páginas nuevas. Para cambios de recursos usa `node tools/nexus_version_check.mjs --write`, que también puede reescribir URLs de carga. Revisa las diferencias y repite las comprobaciones. No edites a mano la tabla generada de 09.
 
 El mapa de recursos cubre cargas locales estáticas. El control de versión comprueba además dependencias y orden de carga, por ejemplo el validador antes del lector. Los eventos, las reglas clínicas, las claves de sesión y los contratos Excel requieren contraste con el código y con casos de uso.
+
+### Trabajo en paralelo y caché
+
+Sigue el [protocolo de coordinación](../ops/TRABAJO_PARALELO.md). La versión del sitio y la versión de sus recursos son independientes. El control de caché calcula primero las dependencias, después cada padre y por último las URLs que cargan las páginas. El mismo archivo tiene la misma versión en todos sus consumidores. Las dos hojas fundamentales del sistema de diseño conservan una versión conjunta, calculada a partir de ambas. También recorre las siete pantallas enlazadas por `enfermeria/contacto.js`. Las cargas dinámicas ajenas a ese registro requieren comprobación específica. La herramienta aborta si falta un destino o hay un ciclo.
+
+Para integrar, conserva los cambios funcionales, regenera las URLs y el mapa 09, y comprueba el diff por separado. Un cambio en un archivo compartido puede requerir cambios en varias páginas. Verifica los perfiles de Excel, el acceso a Enfermería y la continuidad de las dos visitas con los recorridos del capítulo 11.
 
 ## Evidencia mínima de entrega
 

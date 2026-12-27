@@ -704,8 +704,7 @@ function calcularSLEDAI2K(datos) {
 // SLICC/ACR SDI (Systemic Lupus International Collaborating Clinics Damage Index)
 // Entrada estructurada por dominios/subtotales (no checklist individual).
 // ============================================================
-function calcularSLICCSDI(datos) {
-    const domains = [
+const DOMINIOS_SDI = [
         ['sliccOcular', 0, 2],
         ['sliccNeuropsychiatric', 0, 6],
         ['sliccRenal', 0, 3],
@@ -720,17 +719,50 @@ function calcularSLICCSDI(datos) {
         ['sliccMalignancy', 0, 2]
     ];
 
-    let hasAny = false;
-    const total = domains.reduce(function (sum, domain) {
-        const key = domain[0];
-        const min = domain[1];
-        const max = domain[2];
-        const value = parseNumberInRange(datos?.[key], min, max, { fallback: null, integer: true });
-        if (value !== null) hasAny = true;
-        return sum + (value || 0);
-    }, 0);
+// REU-01. Solo se puntúan subtotales enteros documentados. Un 0 sí es dato.
+function revisarDominios(datos, dominios) {
+    let validos = 0, suma = 0, informados = 0;
+    for (const [id, min, max, peso = 1, excluido] of dominios) {
+        const raw = datos?.[id];
+        if (raw == null || /^(?:ND|NA|N\/A|---)?$/i.test(String(raw).trim())) continue;
+        informados++;
+        if (!['number', 'string'].includes(typeof raw) || !/^\d+$/.test(String(raw).trim())) continue;
+        const valor = Number(raw);
+        if (valor < min || valor > max || valor === excluido) continue;
+        validos++;
+        suma += valor * peso;
+    }
+    const completo = validos === dominios.length;
+    return { validos, informados, completo, total: completo ? suma : '' };
+}
 
-    return hasAny ? total : '';
+function calcularSLICCSDI(datos) {
+    return revisarDominios(datos, DOMINIOS_SDI).total;
+}
+
+// Nunca reescribir ni suplir una cifra del libro. Los agregados sin detalle
+// siguen siendo consultables, identificados como históricos.
+function revisarIndiceRegistrado(datos, campo, valor) {
+    const dominios = campo === 'sliccSdi' ? DOMINIOS_SDI : campo === 'essdaiResult' ? DOMINIOS_ESSDAI : null;
+    if (!dominios) return { valor, historico: false };
+    const revision = revisarDominios(datos, dominios);
+    const numerico = ['string', 'number'].includes(typeof valor) && /^\d+(?:[.,]0+)?$/.test(String(valor).trim());
+    const historico = numerico && !revision.informados;
+    const coincide = revision.completo && numerico && Number(String(valor).replace(',', '.')) === revision.total;
+    return { valor: historico || coincide ? valor : '', historico };
+}
+
+function textoIndiceRegistrado(datos, campo, valor) {
+    const lectura = revisarIndiceRegistrado(datos, campo, valor);
+    return String(lectura.valor) + (lectura.historico ? ' (histórico sin desglose verificable)' : '');
+}
+
+function informarCobertura(id, datos, dominios) {
+    const aviso = document.getElementById(id);
+    if (!aviso) return;
+    const { validos, informados, completo } = revisarDominios(datos, dominios);
+    aviso.textContent = validos + '/' + dominios.length + ' dominios válidos' +
+        (informados > validos ? ' · Revisa los valores fuera de rango' : completo ? '' : ' · Sin total hasta completar');
 }
 
 // ============================================================
@@ -753,33 +785,25 @@ function calcularESSPRI(datos) {
 // ESSDAI (EULAR Sjögren's Syndrome Disease Activity Index)
 // 12 dominios con niveles 0-3 y pesos específicos.
 // ============================================================
-function calcularESSDAI(datos) {
-    const domains = [
-        ['essdaiConstitutional', 3],
-        ['essdaiLymphadenopathy', 4],
-        ['essdaiGlandular', 2],
-        ['essdaiArticular', 2],
-        ['essdaiCutaneous', 3],
-        ['essdaiPulmonary', 5],
-        ['essdaiRenal', 5],
-        ['essdaiMuscular', 6],
-        ['essdaiPeripheralNervousSystem', 5],
-        ['essdaiCentralNervousSystem', 5],
-        ['essdaiHematological', 2],
-        ['essdaiBiological', 1]
+// Seror et al. doi:10.1136/rmdopen-2014-000022. El SNC no admite nivel bajo.
+// [campo, mínimo, máximo, peso, nivel excluido]. Los niveles no se renumeran.
+const DOMINIOS_ESSDAI = [
+        ['essdaiConstitutional', 0, 2, 3],
+        ['essdaiLymphadenopathy', 0, 3, 4],
+        ['essdaiGlandular', 0, 2, 2],
+        ['essdaiArticular', 0, 3, 2],
+        ['essdaiCutaneous', 0, 3, 3],
+        ['essdaiPulmonary', 0, 3, 5],
+        ['essdaiRenal', 0, 3, 5],
+        ['essdaiMuscular', 0, 3, 6],
+        ['essdaiPeripheralNervousSystem', 0, 3, 5],
+        ['essdaiCentralNervousSystem', 0, 3, 5, 1],
+        ['essdaiHematological', 0, 3, 2],
+        ['essdaiBiological', 0, 2, 1]
     ];
 
-    let hasAny = false;
-    const total = domains.reduce(function (sum, domain) {
-        const key = domain[0];
-        const weight = domain[1];
-        const level = parseNumberInRange(datos?.[key], 0, 3, { fallback: null, integer: true });
-
-        if (level !== null) hasAny = true;
-        return sum + ((level || 0) * weight);
-    }, 0);
-
-    return hasAny ? total : '';
+function calcularESSDAI(datos) {
+    return revisarDominios(datos, DOMINIOS_ESSDAI).total;
 }
 
 if (typeof HubTools !== 'undefined') {
@@ -795,8 +819,12 @@ if (typeof HubTools !== 'undefined') {
     HubTools.scores.calcularCDAI = calcularCDAI;
     HubTools.scores.calcularSDAI = calcularSDAI;
     HubTools.scores.calcularSLEDAI2K = calcularSLEDAI2K;
+    HubTools.scores.revisarIndiceRegistrado = revisarIndiceRegistrado;
+    HubTools.scores.textoIndiceRegistrado = textoIndiceRegistrado;
+    HubTools.scores.coberturaSDI = datos => informarCobertura('coberturaSDI', datos, DOMINIOS_SDI);
     HubTools.scores.calcularSLICCSDI = calcularSLICCSDI;
     HubTools.scores.calcularESSPRI = calcularESSPRI;
+    HubTools.scores.coberturaESSDAI = datos => informarCobertura('coberturaESSDAI', datos, DOMINIOS_ESSDAI);
     HubTools.scores.calcularESSDAI = calcularESSDAI;
     HubTools.scores.categorizeScore = categorizeScore;
     HubTools.scores.resolverPcrParaCalculadora = resolverPcrParaCalculadora;

@@ -4,6 +4,8 @@ Una línea por decisión: fecha, qué se decidió, fuente y estado. Esto es un *
 
 Estados: **VIGENTE**, **SUSTITUIDA** (con por qué), **HISTÓRICA** (contexto de su época), **DIFERIDA**.
 
+- **27-12-2026 · Reuma · #1179 · Aprobada para revisión.** [REU-00 a 05](ReumaNEXus_Plan_LES_Sjogren_R01.md) preserva las 646 posiciones y #1083. Mantener el tratamiento existente. El lector de analítica PDF/texto y la incorporación longitudinal quedan diferidos a #1048.
+
 - **27-12-2026 · R26.1 · Aprobada para revisión.** #1163, #1164, #1165 y #1166. Conservar los tramos A–D como PR encadenadas, sin merge. Comprobar la coincidencia entre ramas, PR, VPS y Kanban al cerrar. Separar confirmación local, revisión, integración y despliegue. Ver [publicación](manual-tecnico/02-publicacion.md) y [estado de trabajo](ops/WORK_ORDER_STATUS.md).
 
 ## 1. Producto y proceso (Sil)

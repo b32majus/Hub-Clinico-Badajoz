@@ -1,0 +1,404 @@
+#!/usr/bin/env node
+// REU-06 y REU-07. Portapapeles real, libro sintético y reapertura en otra sesión.
+import perfil from '../modules/reuma_visit_profile.js';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+function loadPlaywrightFromNpx() {
+    for (const binDirectory of String(process.env.PATH || '').split(path.delimiter)) {
+        const nodeModules = path.resolve(binDirectory, '..');
+        for (const candidate of [nodeModules, path.join(nodeModules, 'lib', 'node_modules')]) {
+            if (existsSync(path.join(candidate, 'playwright', 'package.json'))) {
+                return createRequire(path.join(candidate, '__fh_d4b2_loader.cjs'))('playwright');
+            }
+        }
+    }
+    throw new Error('Playwright not found. Run with a PATH exposing a playwright node_modules.');
+}
+const { chromium } = loadPlaywrightFromNpx();
+function chromiumExecutable() {
+    if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+    const bundled = chromium.executablePath();
+    if (existsSync(bundled)) return bundled;
+    const cache = process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(process.env.HOME || '', '.cache', 'ms-playwright');
+    if (!existsSync(cache)) return bundled;
+    const candidates = readdirSync(cache)
+        .filter((entry) => entry.startsWith('chromium_headless_shell-'))
+        .sort().reverse()
+        .map((entry) => path.join(cache, entry, 'chrome-headless-shell-linux64', 'chrome-headless-shell'));
+    return candidates.find(existsSync) || bundled;
+}
+
+const mime = new Map([
+    ['.html', 'text/html; charset=utf-8'], ['.js', 'text/javascript; charset=utf-8'],
+    ['.css', 'text/css; charset=utf-8'], ['.json', 'application/json'],
+    ['.svg', 'image/svg+xml'], ['.png', 'image/png']
+]);
+const server = createServer((request, response) => {
+    const relative = decodeURIComponent(new URL(request.url || '/', 'http://127.0.0.1').pathname).replace(/^\/+/, '') || 'farmacia_index.html';
+    const file = path.resolve(ROOT, relative);
+    if (file !== ROOT && !file.startsWith(ROOT + path.sep)) return response.writeHead(403).end();
+    try {
+        if (!statSync(file).isFile()) throw new Error('not_file');
+        response.writeHead(200, { 'content-type': mime.get(path.extname(file).toLowerCase()) || 'application/octet-stream', 'cache-control': 'no-store' });
+        createReadStream(file).pipe(response);
+    } catch {
+        response.writeHead(404).end('Not found');
+    }
+});
+await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+const browser = await chromium.launch({ executablePath: chromiumExecutable(), headless: true });
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+await context.grantPermissions(['clipboard-read','clipboard-write']);
+let page = await context.newPage();
+page.on('dialog', (dialog) => dialog.accept());
+const consoleErrors = [];
+page.on('console', (message) => { if (message.type() === 'error' && message.text().indexOf('Failed to load resource') === -1) consoleErrors.push(message.text()); });
+page.on('pageerror', (error) => consoleErrors.push(String(error)));
+
+
+
+
+const XLSX = createRequire(import.meta.url)(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
+const wb = XLSX.utils.book_new();
+const workbookPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reuma-perfil-')), 'reuma_perfil_sintetico.xlsx');
+{
+
+    for (const hoja of ['ESPA', 'APS', 'AR', 'LES', 'SJOGREN']) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([[...perfil.cabeceras]]), hoja);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' }]), 'Profesionales');
+    fs.writeFileSync(workbookPath, XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }));
+}
+
+async function pasarPuerta() {
+    await page.goto(base + 'reuma_index.html', { waitUntil: 'load' });
+    await page.setInputFiles('#gateExcelInput', workbookPath);
+    await page.waitForSelector('#gateStepSelect:not(.hidden)', { timeout: 20000 });
+    const prof = await page.evaluate(() => [...document.getElementById('gateProfessionalSelect').options].map((o) => o.value).find(Boolean) || '');
+    await page.selectOption('#gateProfessionalSelect', prof);
+    await page.click('#gateConfirmBtn');
+    await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
+}
+
+page.setDefaultTimeout(12000);
+const l = (s) => page.locator(s);
+const esperar = () => page.waitForTimeout(300);
+async function elegir(id, texto) {
+    if (await l('#'+id).isVisible() && !await l('#'+id+' + .custom-select__trigger').isVisible()) {
+        return l('#'+id).selectOption({label:texto});
+    }
+    await l('#'+id+' + .custom-select__trigger').click();
+    await l('[role="option"]:visible').filter({hasText:texto}).first().click();
+}
+async function abrir(t, campo) {
+    if (await l('#'+campo).isVisible()) return;
+    await l('.header-icon-text:visible').filter({hasText:t}).first().click();
+}
+async function exportar(ancho = 646) {
+    await page.evaluate(()=>navigator.clipboard.writeText(''));
+    await l('#btnExportarTXT').click();
+    await page.waitForFunction(async()=> (await navigator.clipboard.readText()).length>10).catch(async e=>{
+        console.log('TXT',consoleErrors, (await l('body').innerText()).slice(-570));
+        throw e;
+    });
+    const nota = await page.evaluate(() => navigator.clipboard.readText());
+    await l('#btnEstructurarCSV').click();
+    await l('#postExportChecklist').waitFor().catch(async error => {
+        console.log('Excel',consoleErrors,(await l('body').innerText()).slice(-800));
+        throw error;
+    });
+    const fila = (await page.evaluate(() => navigator.clipboard.readText())).split('\t');
+    assert.equal(fila.length,ancho);
+    return {fila:[null,...fila],nota}; // Posiciones desde 1.
+}
+
+const rutas = [
+    ['AR', 'Reumatoide', 'M06.9'], ['APS', 'Psoriásica', 'L40.50'],
+    ['ESPA', 'Espondiloartritis', 'M45.9'], ['LES', 'Lupus', 'M32.9'], ['SJOGREN', 'Sjögren', 'M35.00']
+];
+const guardar = libro => fs.writeFileSync(workbookPath, XLSX.write(libro, { type: 'buffer', bookType: 'xlsx' }));
+async function nuevaSesion() {
+    await page.context().close();
+    const sesion = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await sesion.grantPermissions(['clipboard-read','clipboard-write']);
+    page = await sesion.newPage();
+    page.setDefaultTimeout(12000);
+    page.on('dialog', d => d.accept());
+    page.on('pageerror', e => consoleErrors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error' && !m.text().includes('Failed to load resource')) consoleErrors.push(m.text()); });
+}
+async function isReallyHitTestable(page, selector) {
+    return page.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return false;
+        el.scrollIntoView({ block: 'center' });
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false;
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !!top && (top === el || el.contains(top));
+    }, selector);
+}
+
+async function openAncestorCollapsibles(page, selector) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+        if (await isReallyHitTestable(page, selector)) return true;
+        const headers = page.locator(selector).first().locator(
+            'xpath=ancestor::*[contains(@class,"collapsible-section")]/button[contains(@class,"collapsible-header")]'
+        );
+        const count = await headers.count();
+        if (!count) return false;
+        let clicked = false;
+        for (let i = 0; i < count; i++) {
+            const header = headers.nth(i);
+            const isActive = await header.evaluate((el) => el.classList.contains('active'));
+            if (!isActive) {
+                await header.click();
+                clicked = true;
+                await page.waitForTimeout(650);
+            }
+        }
+        if (!clicked) return isReallyHitTestable(page, selector);
+    }
+    return isReallyHitTestable(page, selector);
+}
+
+/**
+ * Satisfies the pre-existing AR form validation through supported
+ * interactions only: real homunculus NAD/NAT region clicks, the real ANA
+ * biomarker badge and real inputs (the readonly DAS28/CDAI/SDAI results are
+ * populated by the app's own score wiring). No DOM value is written directly.
+ */
+async function satisfyArForm(page, kind) {
+    const rigidezId = kind === 'primera' ? '#rigidezMatutinaAR' : '#rigidezMatutinaARSeg';
+    for (const selector of ['#pcrValue', '#vsgValue', '#evaGlobal', '#evaMedico', rigidezId, '#das28NAD', '.homunculus-svg-wrapper']) {
+        const visible = await openAncestorCollapsibles(page, selector);
+        if (!visible) throw new Error('no fue posible hacer visible ' + selector + ' mediante interacción soportada');
+    }
+
+    await page.locator('.homunculus-mode-btn[data-mode="nad"]').click();
+    await page.locator('[data-region-id="hombro-derecho"]').first().click();
+    await page.locator('.homunculus-mode-btn[data-mode="nat"]').click();
+    await page.locator('[data-region-id="hombro-izquierdo"]').first().click();
+    await page.locator('.ana-btn[data-value="positivo"]').first().click();
+
+    await page.locator('#pcrValue').first().fill('30');
+    // #668: la unidad PCR ya no viene preseleccionada; sin ella no se calcula DAS28-CRP.
+    await page.locator('#pcrUnit').first().selectOption('mg/L');
+    await page.locator('#vsgValue').first().fill('20');
+    await page.locator('#evaGlobal').first().fill('3');
+    await page.locator('#evaMedico').first().fill('2');
+    await page.locator(rigidezId).first().fill('30');
+    await page.waitForTimeout(350);
+}
+
+async function abrirVisita(tipo, texto, cip) {
+    await page.goto(base+tipo+'.html');
+    await esperar();
+    await elegir('diagnosticoPrimario', texto);
+    if (tipo === 'primera_visita' && texto === 'Lupus') {
+        await elegir('diagnosticoPrimario','Psoriásica');
+        assert.ok(await openAncestorCollapsibles(page,'#tratamientosPsoriasisSection .group-label'));
+        await elegir('psoriasisTopicoSelect','Análogos Vitamina D');
+        await elegir('diagnosticoPrimario','Lupus');
+    }
+    if (texto === 'Espondiloartritis') await l('.hla-btn.badge-positive').click();
+    if (await l('#situacionDiagnostica').isEnabled()) await l('#situacionDiagnostica').selectOption('Diagnóstico conocido');
+    await elegir('diagnosticoPrimario', texto === 'Lupus' ? 'Sjögren' : 'Lupus');
+    assert.equal(await l('#situacionDiagnostica').inputValue(),'');
+    assert.equal(await l('.hla-btn.badge-positive').getAttribute('aria-pressed'),'false');
+    await elegir('diagnosticoPrimario', texto);
+    await l('#idPaciente').fill(cip);
+    await l('#fechaVisita').fill('2026-12-27');
+    await l('#diagnosticoSecundario').selectOption('__otro');
+    await l('#secundarioOtro').fill('Secundario sintético');
+    if (tipo === 'primera_visita') await l('#nombrePaciente').fill('Caso '+cip);
+    if (texto === 'Reumatoide') await satisfyArForm(page,tipo==='primera_visita'?'primera':'seguimiento');
+}
+async function bloqueo(mensaje) {
+    await page.evaluate(()=>navigator.clipboard.writeText(''));
+    await l('#btnExportarTXT').click();
+    await page.waitForFunction(async()=> (await navigator.clipboard.readText()).length>10).catch(async e=>{
+        console.log('TXT',consoleErrors, (await l('body').innerText()).slice(-570));
+        throw e;
+    });
+    const nota = await page.evaluate(() => navigator.clipboard.readText());
+    assert.ok(nota.length > 10);
+    await l('#btnEstructurarCSV').click();
+    await page.getByText(mensaje, { exact: false }).first().waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), nota);
+    assert.equal(await l('#postExportChecklist').count(),0);
+    assert.equal(await l('#idPaciente').inputValue(),'SYN-777-888');
+}
+async function linea(scope) {
+    await l(scope+' .drug-autocomplete__input').fill('leflunomida');
+    await l(scope+' .drug-autocomplete__item:visible').filter({hasText:/leflunomida/i}).first().click();
+}
+async function comprobarPerfil(revision) {
+    const libro = revision ? XLSX.read(fs.readFileSync(path.join(ROOT,'data','ReumaNEXus_REU07_REVISION.xlsx'))) : wb;
+    guardar(libro);
+    await nuevaSesion();
+    await pasarPuerta();
+    let n=0;
+    for(const tipo of ['primera_visita','seguimiento']) {
+        for(const [hoja, texto, cie] of rutas) {
+            const cip='SYN-666-'+String(++n).padStart(3,'0');
+            await abrirVisita(tipo,texto,cip);
+            assert.equal(await l('#situacionDiagnostica').isDisabled(),!revision);
+            const primario = hoja.toLowerCase();
+            const asociado = hoja === 'AR' ? 'sjogren' : 'ar';
+            const etiqueta = await l('#diagnosticoPrimario option[value="'+asociado+'"]').innerText();
+            assert.ok(await l('#diagnosticoSecundario option[value="'+primario+'"]').isDisabled());
+            assert.equal(await l('#secundarioOtro').inputValue(),'Secundario sintético');
+            if (n !== 4) {
+                await l('#diagnosticoSecundario').selectOption(asociado);
+                assert.equal(await l('#secundarioOtro').inputValue(),'');
+                assert.ok(!(await l('#secundarioOtro').isVisible()));
+            }
+            const estado = perfil.situaciones[(n-1)%3];
+            if (revision) await l('#situacionDiagnostica').selectOption(estado);
+            assert.equal(await l('#diagnosticoPrimario').inputValue(),primario);
+            assert.ok((await l('#codigoCie10Diagnostico').textContent()).includes(cie));
+            if (hoja==='LES') {
+                await l('.ana-btn.badge-positive').click();
+                await l('#anaTitulo').selectOption('1/160');
+                await l('#anaPatron').selectOption('Moteado');
+                if (revision && n===4) {
+                    await page.waitForTimeout(1250);
+                    await page.reload();
+                    await page.waitForFunction(()=>document.querySelector('#anaPatron').value==='Moteado');
+                    assert.equal(await l('#situacionDiagnostica').inputValue(),estado);
+                    assert.equal(await l('#secundarioOtro').inputValue(),'Secundario sintético');
+                    await l('#btnSolicitudFH').click();
+                    await page.waitForFunction(()=>navigator.clipboard.readText().then(s=>s.includes('SOLICITUD A FARMACIA')));
+                    const fh=await page.evaluate(()=>navigator.clipboard.readText());
+                    assert.ok(fh.includes(estado) && fh.includes('Secundario sintético'));
+                }
+            }
+            if (hoja==='SJOGREN') await l('.fr-btn.badge-negative').click();
+            const {fila,nota} = await exportar(revision ? 647 : 646);
+            if (revision) {
+                assert.equal(fila[647],estado);
+                assert.ok(nota.includes(estado));
+            } else assert.ok(!nota.includes('Situación diagnóstica'));
+            assert.equal(fila[8],n===4 ? 'Secundario sintético' : etiqueta);
+            assert.equal(fila[9],'ND');
+            assert.ok(!fila.includes('Análogos Vitamina D') && !nota.includes('Análogos Vitamina D'));
+            if (hoja==='LES') assert.deepEqual([fila[269],fila[385]],['POSITIVO','1/160 · Moteado']);
+            if (hoja==='SJOGREN') assert.deepEqual([fila[10],fila[461]],['NEGATIVO','']);
+
+            assert.equal(fila[1],cip);
+            assert.equal(fila[580],cie);
+
+            assert.ok(await l('#postExportChecklist').innerText().then(s=>s.includes(hoja)));
+            XLSX.utils.sheet_add_aoa(libro.Sheets[hoja],[fila.slice(1)],{origin:-1});
+            console.log('PASS',tipo,hoja,cie,cip);
+            await l('#btnNuevoPaciente').click();
+            await esperar();
+        }
+    }
+    guardar(libro);
+    await nuevaSesion();
+    await pasarPuerta();
+    const leido = XLSX.read(fs.readFileSync(workbookPath));
+    for (const [hoja,,cie] of rutas) {
+        const rows = XLSX.utils.sheet_to_json(leido.Sheets[hoja]);
+        assert.equal(rows.length,2);
+        for (const r of rows) {
+            assert.equal(r.Codigo_CIE10,cie);
+            if (revision) assert.equal(r.Situacion_Diagnostica,perfil.situaciones[(Number(r.ID_Paciente.slice(-3))-1)%3]);
+            const ids = await page.evaluate(id=>HubTools.data.getPatientHistory(id).allVisits.map(v=>v.ID_Paciente),r.ID_Paciente);
+            assert.deepEqual(ids,[r.ID_Paciente]);
+        }
+    }
+    await page.goto(base+'dashboard_search.html');
+    await l('#dashboardSearchInput').fill('SYN-666-004');
+    await l('#dashboardSearchButton').click();
+    await l('#patientIdBadge').filter({hasText:'SYN-666-004'}).waitFor();
+    const panel = await l('#patientDiagnosisDetail').innerText();
+    assert.ok(panel.includes('Secundario sintético'));
+    assert.equal(panel.includes('En estudio'),revision);
+    await l('#btnSeguimiento').click();
+    await page.waitForFunction(()=>document.querySelector('#idPaciente')?.value==='SYN-666-004');
+    assert.equal(await l('#diagnosticoPrimario').inputValue(),'les');
+    await l('#diagnosticoAnterior').waitFor();
+    assert.equal(await l('#situacionDiagnostica').inputValue(),'');
+    assert.equal(await l('#secundarioOtro').inputValue(),'Secundario sintético');
+    assert.equal((await l('#diagnosticoAnterior').innerText()).includes('En estudio'),revision);
+    assert.ok((await l('#anaContainer [data-previo]').innerText()).includes('1/160 · Moteado'));
+    assert.ok(await l('.ana-btn.badge-unknown').evaluate(el=>el.classList.contains('active')));
+    await l('#fechaVisita').fill('2026-12-27');
+    const {fila: nueva} = await exportar(revision ? 647 : 646);
+    assert.deepEqual([nueva[269],nueva[385]],['ND','']);
+    if (revision) assert.equal(nueva[647],'');
+    await page.goto(base+'estadisticas.html');
+    await page.waitForFunction(()=>document.querySelector('#kpiTotalPatients')?.textContent.trim()==='10');
+    console.log('PASS perfil completo', revision ? 'REU-07' : 'V2');
+}
+
+try {
+    const viejo = XLSX.read(fs.readFileSync(workbookPath));
+    viejo.Sheets.AR = XLSX.utils.aoa_to_sheet([perfil.cabeceras.slice(0,579)]);
+    guardar(viejo);
+    await pasarPuerta();
+    await abrirVisita('primera_visita','Espondiloartritis','SYN-777-888');
+    await bloqueo('plantilla V2 compatible');
+    await page.reload();
+    await page.waitForFunction(()=>document.querySelector('#idPaciente').value==='SYN-777-888');
+    guardar(wb);
+    const cambio = page.waitForEvent('filechooser');
+    await l('#dbStatusIndicator').click();
+    await (await cambio).setFiles(workbookPath);
+    await page.getByText('Termina la visita y cambia el libro', {exact:false}).first().waitFor();
+    assert.equal(await l('#idPaciente').inputValue(),'SYN-777-888');
+    assert.equal(await page.evaluate(()=>HubTools.data.perfilLibro().version),'consulta');
+    console.log('PASS libro parcial, bloqueo, F5 e intento de cambiar de libro con captura intacta');
+    await nuevaSesion();
+    viejo.Sheets.AR.A1.v = 'Desconocida';
+    guardar(viejo);
+    await page.goto(base+'reuma_index.html');
+    await page.setInputFiles('#gateExcelInput',workbookPath);
+    await l('#gateLoadError:not(.hidden)').waitFor();
+    assert.match(await l('#gateLoadError').textContent(),/no reconocido/);
+    guardar(wb);
+    await pasarPuerta();
+    await abrirVisita('primera_visita','Espondiloartritis','SYN-777-888');
+    await abrir('Plan Terapéutico','fameDose');
+    await linea('.drug-autocomplete:has(#fameSelect)');
+    for(let i=1;i<=3;i++) {
+        await l('[data-type="plan-fame"]').click();
+        await linea('#planFamesExtras .treatment-extra:last-child');
+    }
+    await bloqueo('tres líneas por grupo');
+    assert.equal(await l('#planFamesExtras .treatment-extra').count(),3);
+    console.log('PASS formato desconocido y cuarta línea sin truncar');
+    await nuevaSesion();
+    await pasarPuerta();
+    if (!process.argv.includes('--solo-revision')) await comprobarPerfil(false);
+    await comprobarPerfil(true);
+    await page.goto(base+'reuma_index.html');
+    const carga = await page.evaluate(()=>HubTools.data.perfilLibro().carga);
+    viejo.Sheets.AR = XLSX.utils.aoa_to_sheet([perfil.cabeceras.slice(0,579)]);
+    guardar(viejo);
+    const cambioInicio = page.waitForEvent('filechooser');
+    await l('#csvBtn').click();
+    await (await cambioInicio).setFiles(workbookPath);
+    await page.waitForFunction(c=>HubTools.data.perfilLibro()?.carga!==c,carga);
+    assert.equal(await page.evaluate(()=>HubTools.data.perfilLibro().version),'consulta');
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('HubClinico_PacienteActual')),null);
+    assert.deepEqual(consoleErrors,[]);
+    console.log('PASS XLSX reabierto, panel, seguimiento y estadísticas, 10 pacientes y consola limpia');
+} finally {
+    await browser.close();
+    server.close();
+    fs.unlinkSync(workbookPath);
+    fs.rmdirSync(path.dirname(workbookPath));
+}

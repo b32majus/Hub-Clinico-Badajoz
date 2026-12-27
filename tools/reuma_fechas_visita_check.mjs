@@ -4,9 +4,18 @@
 // F3 número escrito como texto → ilegible; F4 fecha imposible → ilegible (no se corrige sola);
 // F5 lo que ya funcionaba sigue igual; F6 quien lee la fecha de la fila no la convierte antes a texto;
 // F7 al ordenar, las fechas ilegibles van siempre al final.
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const version = file => createHash('sha256').update(rd(file)).digest('hex')
+  .slice(0, 12).replace(/(\d{6})(?=\d{3})/g, '$1_');
+function checkScript(html, file) {
+  const urls = [...rd(html).matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)]
+    .map(m => m[1]).filter(url => url.split('?')[0] === file);
+  ok(urls.length === 1 && urls[0] === file + '?v=' + version(file),
+    'Caché: ' + html + ' debe cargar una vez la versión actual de ' + file);
+}
 const fails = [];
 const ok = (c, m) => { if (!c) fails.push(m); };
 const quiet = { log() {}, warn() {}, error() {}, info() {} };
@@ -141,8 +150,7 @@ try {
   ctxD.sortVisitsData('basdai', 'asc');
   ok(vm.runInContext('visitsTableState.data.map(function (r) { return r.basdai; }).join(",")', ctxD) === '2,5,7', 'R3 las columnas numéricas siguen ordenándose igual');
 } catch (e) { fails.push('R3 no ejecutable: ' + e.message); }
-const dashHtml = rd('dashboard_paciente.html').match(/scripts\/script_dashboard\.js\?v=(\d{8}[a-z]?)/);
-ok(dashHtml && dashHtml[1] >= '20261113a', 'Caché: dashboard_paciente.html debe pedir script_dashboard.js?v=20261113a o posterior');
+checkScript('dashboard_paciente.html', 'scripts/script_dashboard.js');
 
 // F7. Los tres sitios que ordenan visitas o eventos por fecha usan el comparador común.
 const histBody = (dm.match(/function getPatientHistory\([^)]*\) \{[\s\S]*?\n\}\n/) || [''])[0];
@@ -156,13 +164,9 @@ ok(!/new Date\(valA\)\.getTime\(\)/.test(estSort), 'F7 Estadísticas ya no debe 
 
 // Caché: las páginas que cargan los ficheros tocados piden una versión nueva.
 for (const html of ['primera_visita.html', 'seguimiento.html', 'dashboard_paciente.html', 'estadisticas.html', 'dashboard_search.html', 'reuma_index.html', 'manage_professionals.html']) {
-  const h = rd(html);
-  const m = h.match(/modules\/dataManager\.js\?v=(\d{8}[a-z]?)/);
-  ok(!!m, 'Caché: ' + html + ' debe cargar modules/dataManager.js con ?v=');
-  if (m) ok(m[1] >= '20261113a', 'Caché: ' + html + ' debe pedir dataManager.js?v=20261113a o posterior; pide ' + m[1]);
+  checkScript(html, 'modules/dataManager.js');
 }
-const em = rd('estadisticas.html').match(/scripts\/script_estadisticas\.js\?v=(\d{8}[a-z]?)/);
-ok(em && em[1] >= '20261113a', 'Caché: estadisticas.html debe pedir script_estadisticas.js?v=20261113a o posterior');
+checkScript('estadisticas.html', 'scripts/script_estadisticas.js');
 
 if (fails.length) { console.error('FAIL reuma_fechas_visita_check (' + fails.length + ')\n- ' + fails.join('\n- ')); process.exit(1); }
 console.log('OK reuma_fechas_visita_check');

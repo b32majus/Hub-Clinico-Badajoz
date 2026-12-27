@@ -275,6 +275,7 @@ function validateSheetHeaders(sheetName, actualHeaders) {
  * @returns {Promise<boolean>} - Devuelve 'true' si la carga fue exitosa, 'false' si falló.
  */
 async function loadDatabase(file) {
+    HubTools.data.errorLibro = '';
     try {
         const data = await file.arrayBuffer();
         if (typeof XLSX === 'undefined' && typeof window !== 'undefined' && window.NexusExcel) {
@@ -283,6 +284,17 @@ async function loadDatabase(file) {
         const workbook = XLSX.read(data);
 
         const dbData = {};
+        if (HubTools.reumaProfile) {
+            const perfil = HubTools.reumaProfile.inspeccionar(XLSX, workbook);
+            if (perfil.error) {
+                HubTools.data.errorLibro = perfil.error;
+                return false;
+            }
+            dbData.__reumaLibro = { ...perfil, carga: crypto.getRandomValues(new Uint32Array(4)).join('-') };
+            if (perfil.version === 'consulta') {
+                HubTools.utils?.mostrarNotificacion?.('Libro parcial o antiguo. Solo consulta. La copia de filas está desactivada.', 'warning');
+            }
+        }
 
         // Verificar que las hojas clínicas esperadas existen
         var requiredSheets = ['ESPA', 'APS', 'AR', 'LES', 'SJOGREN'];
@@ -1844,6 +1856,7 @@ if (typeof HubTools !== 'undefined') {
 
     HubTools.data.initDatabaseFromStorage = initDatabaseFromStorage;
     HubTools.data.loadDatabase = loadDatabase;
+    HubTools.data.perfilLibro = () => appState.db?.__reumaLibro;
 
     HubTools.data.getProfesionales = getProfesionales;
 

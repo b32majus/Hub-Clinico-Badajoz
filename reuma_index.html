@@ -9,15 +9,15 @@
     <link rel="preload" href="vendor/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="vendor/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <style>@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo; @import url("vendor/fontawesome/css/all.min.css?v=6.0.0-beta3") layer(nx.vendor);</style>
-    <link rel="stylesheet" href="css/nexus_tokens.css?v=20261227-f9ba12f854bf">
-    <link rel="stylesheet" href="css/nexus_base.css?v=20261227-f9ba12f854bf">
-    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261227-f9ba12f854bf">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js?v=20261227-f9ba12f854bf">
-    <link rel="modulepreload" href="modules/nexus/menus.js?v=20261227-f9ba12f854bf">
-    <link rel="modulepreload" href="modules/nexus/version.js?v=20261227-f9ba12f854bf">
-    <link rel="modulepreload" href="modules/nexus/avisos.js?v=20261227-f9ba12f854bf">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=20261227-f9ba12f854bf">
-    <link rel="stylesheet" href="style.css?v=20261227-f9ba12f854bf">
+    <link rel="stylesheet" href="css/nexus_tokens.css?v=0e00e952b4fa">
+    <link rel="stylesheet" href="css/nexus_base.css?v=0e00e952b4fa">
+    <link rel="stylesheet" href="css/nexus_piezas.css?v=8d1e848e7ef3">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js?v=46cde2cc4440">
+    <link rel="modulepreload" href="modules/nexus/menus.js?v=5e410346_7591">
+    <link rel="modulepreload" href="modules/nexus/version.js?v=6cead872620f">
+    <link rel="modulepreload" href="modules/nexus/avisos.js?v=6e8839986b88">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=3fb39ce7ceba">
+    <link rel="stylesheet" href="style.css?v=b3f646493ab9">
     <!-- Cargar SheetJS para manejo de Excel -->
 
     <!-- MÓDULOS HUBTOOLS - ORDEN CRÍTICO: hubTools.js PRIMERO -->
@@ -77,7 +77,7 @@
                 </div>
             </div>
 </nx-shell>
-<script type="module" async src="modules/nexus/piezas/nx-shell.js?v=20261227-f9ba12f854bf"></script>
+<script type="module" async src="modules/nexus/piezas/nx-shell.js?v=46cde2cc4440"></script>
 
         <main class="nx-marco__contenido">
             <section id="dashboardContent" class="dashboard-content">
@@ -155,20 +155,21 @@
     </div>
 
     <!-- Scripts al final: en <head> bloqueaban el pintado de toda la página (~1 s más que Farmacia, Sil 21-11). -->
-    <script src="modules/cargadorExcel.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="modules/hubTools.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="modules/utils.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="modules/reumaCurrentPatient.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="modules/customSelect.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="modules/fieldNormalizer.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="modules/mockPatients.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="modules/scoreCalculators.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="modules/homunculus.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="modules/profesionalesPrueba.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="modules/dataManager.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="scripts/farmacia_codigos_patologia.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="modules/exportManager.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="modules/buscadorPacientes.js?v=20261227-f9ba12f854bf" defer></script>
-    <script src="script.js?v=20261227-f9ba12f854bf" defer></script>
+    <script src="modules/cargadorExcel.js?v=4b30d70af9e8" defer></script>
+    <script src="modules/hubTools.js?v=eb80ba58c66a" defer></script>
+    <script src="modules/utils.js?v=42986270a0c8" defer></script>
+    <script src="modules/reumaCurrentPatient.js?v=4faf4c83e073" defer></script>
+    <script src="modules/customSelect.js?v=a571a6ad7157" defer></script>
+    <script src="modules/fieldNormalizer.js?v=b16972f34df2" defer></script>
+    <script src="modules/mockPatients.js?v=407aa4496ba8" defer></script>
+    <script src="modules/scoreCalculators.js?v=38e1b352b5eb" defer></script>
+    <script src="modules/homunculus.js?v=7a350d154688" defer></script>
+    <script src="modules/profesionalesPrueba.js?v=e97d29288fa4" defer></script>
+    <script src="modules/reuma_visit_profile.js?v=9e2f84a4dbb8" defer></script>
+    <script src="modules/dataManager.js?v=9d9321a02b35" defer></script>
+    <script src="scripts/farmacia_codigos_patologia.js?v=d41e8d512941" defer></script>
+    <script src="modules/exportManager.js?v=cfb4a4a036f4" defer></script>
+    <script src="modules/buscadorPacientes.js?v=fdbc669f8a1d" defer></script>
+    <script src="script.js?v=fd2c0c252745" defer></script>
 </body>
 </html>

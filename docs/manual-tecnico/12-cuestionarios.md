@@ -1,5 +1,7 @@
 # Cuestionarios compartidos · R26 · 27 de diciembre de 2026
 
+> [Rama de revisión #1179 · REU-00 a 05](../ReumaNEXus_Plan_LES_Sjogren_R01.md). El SDI y el ESSDAI exigen 12 dominios válidos. En ESSDAI constitucional, glandular y biológico admiten 0, 1 y 2. SNC admite 0, 2 y 3. ESSPRI es independiente. Las manifestaciones clínicas no cambian la regla del SLEDAI-2K.
+
 Candidato local de demostración con datos sintéticos. Referencia anterior R25 aceptada. Publicación de GitHub pendiente.
 
 ## Qué se modifica en cada lugar

@@ -142,3 +142,6 @@ reuma_css_capas_check.mjs
 reuma_formularios_nx_campo_check.mjs
 
 nexus_version_check.mjs
+nexus_paralelo_check.mjs
+reuma_les_sjogren_check.mjs
+reuma_visit_profile_check.mjs

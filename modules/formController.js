@@ -135,6 +135,7 @@ function adaptarFormulario(diagnostico) {
     actualizarCodigoCie10(diagnostico);
     actualizarConsultaMonografica(diagnostico);
     currentPathology = diagnostico;
+    HubTools.cabeceraReuma?.adaptar(diagnostico);
 
     // Ocultar todos los elementos específicos primero
     ocultarTodosElementosEspecificos();
@@ -338,6 +339,14 @@ function mostrarElementosAR() {
     debugLog('✅ Elementos AR mostrados correctamente');
 }
 
+function sincronizarBroteActual() {
+    const activo = HubTools.normalizer?.broteActivo?.(document.getElementById('broteActual')?.value);
+    const grupo = document.getElementById('tipoBroteGroup');
+    const tipo = document.getElementById('tipoBrote');
+    if (grupo) grupo.style.display = activo ? 'block' : 'none';
+    if (!activo && tipo) tipo.value = '';
+}
+
 function mostrarElementosLES() {
     debugLog('📋 Mostrando elementos específicos de LES');
 
@@ -354,15 +363,10 @@ function mostrarElementosLES() {
     hideElementsBySelector('.espa-aps-only');
 
     // Mostrar secciones compatibles (tratamiento, PROs)
-    // El handler de brote actual (toggle tipo de brote)
     const broteSelect = document.getElementById('broteActual');
     if (broteSelect) {
-        broteSelect.addEventListener('change', function () {
-            const tipoGroup = document.getElementById('tipoBroteGroup');
-            if (tipoGroup) {
-                tipoGroup.style.display = (this.value && this.value !== 'No') ? 'block' : 'none';
-            }
-        });
+        broteSelect.addEventListener('change', sincronizarBroteActual);
+        sincronizarBroteActual();
     }
 
     debugLog('✅ Elementos LES mostrados correctamente');
@@ -652,7 +656,7 @@ function inicializarCollapsibleHeightSync() {
 // =====================================
 
 function validarFormulario() {
-    const errores = [];
+    const errores = HubTools.cabeceraReuma?.validar() || [];
 
     if (!document.getElementById('idPaciente').value.trim()) {
         errores.push('CIP');
@@ -673,7 +677,7 @@ function validarFormulario() {
 }
 
 function validarFormularioSeguimiento() {
-    const errores = [];
+    const errores = HubTools.cabeceraReuma?.validar() || [];
 
     if (!document.getElementById('idPaciente')?.value?.trim()) {
         errores.push('CIP');
@@ -782,6 +786,11 @@ const SLEDAI_2K_ITEM_IDS = [
     'sledaiPericarditis', 'sledaiLowComplement', 'sledaiIncreasedDNABinding',
     'sledaiFever', 'sledaiThrombocytopenia', 'sledaiLeukopenia'
 ];
+
+function estadoManifestacion(id) {
+    const valor = document.getElementById(id)?.value;
+    return valor === 'SI' || valor === 'NO' ? valor : 'ND';
+}
 
 const SLICC_DOMAIN_IDS = [
     'sliccOcular', 'sliccNeuropsychiatric', 'sliccRenal', 'sliccPulmonary',
@@ -1590,17 +1599,8 @@ function recopilarDatosFormulario() {
     const profesional = document.getElementById('currentProfessional')?.textContent || 'No especificado';
 
     const diagnosticoPrimario = document.getElementById('diagnosticoPrimario').value;
-    const diagnosticoSecundario = document.getElementById('diagnosticoSecundario').value;
     const codigoConsulta = leerCodigoConsulta();
-
-    const hlaB27Btn = document.querySelector('.hla-btn.active');
-    const hlaB27 = hlaB27Btn ? hlaB27Btn.dataset.value : 'no-analizado';
-
-    const frBtn = document.querySelector('.fr-btn.active');
-    const fr = frBtn ? frBtn.dataset.value : 'no-analizado';
-
-    const apccBtn = document.querySelector('.apcc-btn.active');
-    const apcc = apccBtn ? apccBtn.dataset.value : 'no-analizado';
+    const cabecera = HubTools.cabeceraReuma.recoger();
 
     const inicioSintomas = document.getElementById('inicioSintomas').value;
     const inicioPsoriasis = document.getElementById('inicioPsoriasis') ? document.getElementById('inicioPsoriasis').value : '';
@@ -1625,9 +1625,9 @@ function recopilarDatosFormulario() {
     const previoFamesEntries = collectTreatmentEntries('previoFameSelect', 'previoFameDose', 'famesExtras', 'previoFamePauta');
     const previoBiologicosEntries = collectTreatmentEntries('previoBiologicoSelect', 'previoBiologicoDose', 'biologicosExtras', 'previoBiologicoPauta');
 
-    const psoriasisSistemicosEntries = collectTreatmentEntries('psoriasisSistemicoSelect', 'psoriasisSistemicoDose', null);
-    const psoriasisTopicosEntries = collectTreatmentEntries('psoriasisTopicoSelect', 'psoriasisTopicoDose', 'psoriasisTopicosExtras');
-    const psoriasisFototerapiasEntries = collectTreatmentEntries('psoriasisFototerapiaSelect', 'psoriasisFototerapiaDose', 'psoriasisFototerapiasExtras');
+    const psoriasisSistemicosEntries = diagnosticoPrimario === 'aps' ? collectTreatmentEntries('psoriasisSistemicoSelect', 'psoriasisSistemicoDose', null) : [];
+    const psoriasisTopicosEntries = diagnosticoPrimario === 'aps' ? collectTreatmentEntries('psoriasisTopicoSelect', 'psoriasisTopicoDose', 'psoriasisTopicosExtras') : [];
+    const psoriasisFototerapiasEntries = diagnosticoPrimario === 'aps' ? collectTreatmentEntries('psoriasisFototerapiaSelect', 'psoriasisFototerapiaDose', 'psoriasisFototerapiasExtras') : [];
 
     const sistemicoSlot1 = getTreatmentSlot(planSistemicosEntries, 0);
     const fameSlot1 = getTreatmentSlot(planFamesEntries, 0);
@@ -1818,9 +1818,6 @@ function recopilarDatosFormulario() {
     };
 
     // --- AR-specific data ---
-    const anaBtn = document.querySelector('.ana-btn.active');
-    const ana = anaBtn ? anaBtn.dataset.value : 'no-analizado';
-
     const das28CrpResult = document.getElementById('das28CrpResult')?.value || '';
     const das28EsrResult = document.getElementById('das28EsrResult')?.value || '';
     const cdaiResult = document.getElementById('cdaiResult')?.value || '';
@@ -1930,23 +1927,22 @@ function recopilarDatosFormulario() {
     const sliccAcrSdi = document.getElementById('sliccAcrSdi')?.value || '';
     const dosisPrednisona = document.getElementById('dosisPrednisona')?.value || '';
     const broteActual = document.getElementById('broteActual')?.value || '';
-    const tipoBrote = document.getElementById('tipoBrote')?.value || '';
+    const tipoBrote = HubTools.normalizer?.broteActivo?.(broteActual) ? (document.getElementById('tipoBrote')?.value || '') : '';
     const actividadGlobalMedico = document.getElementById('actividadGlobalMedico')?.value || '';
     const actividadGlobalPaciente = document.getElementById('actividadGlobalPaciente')?.value || '';
     // Manifestaciones LES
-    const lesCutaneo = document.getElementById('lesCutaneo')?.checked ? 'SI' : 'NO';
-    const lesArticular = document.getElementById('lesArticular')?.checked ? 'SI' : 'NO';
-    const lesRenal = document.getElementById('lesRenal')?.checked ? 'SI' : 'NO';
-    const lesNeurologico = document.getElementById('lesNeurologico')?.checked ? 'SI' : 'NO';
-    const lesHematologico = document.getElementById('lesHematologico')?.checked ? 'SI' : 'NO';
-    const lesSeroso = document.getElementById('lesSeroso')?.checked ? 'SI' : 'NO';
-    const lesCardiopulmonar = document.getElementById('lesCardiopulmonar')?.checked ? 'SI' : 'NO';
-    const lesVascular = document.getElementById('lesVascular')?.checked ? 'SI' : 'NO';
-    const lesOcular = document.getElementById('lesOcular')?.checked ? 'SI' : 'NO';
-    const lesOtros = document.getElementById('lesOtros')?.checked ? 'SI' : 'NO';
+    const lesCutaneo = estadoManifestacion('lesCutaneo');
+    const lesArticular = estadoManifestacion('lesArticular');
+    const lesRenal = estadoManifestacion('lesRenal');
+    const lesNeurologico = estadoManifestacion('lesNeurologico');
+    const lesHematologico = estadoManifestacion('lesHematologico');
+    const lesSeroso = estadoManifestacion('lesSeroso');
+    const lesCardiopulmonar = estadoManifestacion('lesCardiopulmonar');
+    const lesVascular = estadoManifestacion('lesVascular');
+    const lesOcular = estadoManifestacion('lesOcular');
+    const lesOtros = estadoManifestacion('lesOtros');
     const lesManifestacionesDescripcion = document.getElementById('lesManifestacionesDescripcion')?.value || '';
     // Inmunología LES
-    const anaLes = document.getElementById('anaLes')?.value || '';
     const antiDnaLes = document.getElementById('antiDnaLes')?.value || '';
     const antiSmLes = document.getElementById('antiSmLes')?.value || '';
     const antiRoLes = document.getElementById('antiRoLes')?.value || '';
@@ -1978,20 +1974,18 @@ function recopilarDatosFormulario() {
     const evaDolorSjogren = document.getElementById('evaDolorSjogren')?.value || '';
     const evaGlobalSjogren = document.getElementById('evaGlobalSjogren')?.value || '';
     // Manifestaciones Sjögren
-    const sjogrenOcular = document.getElementById('sjogrenOcular')?.checked ? 'SI' : 'NO';
-    const sjogrenOral = document.getElementById('sjogrenOral')?.checked ? 'SI' : 'NO';
-    const sjogrenGlandular = document.getElementById('sjogrenGlandular')?.checked ? 'SI' : 'NO';
-    const sjogrenArticular = document.getElementById('sjogrenArticular')?.checked ? 'SI' : 'NO';
-    const sjogrenCutaneo = document.getElementById('sjogrenCutaneo')?.checked ? 'SI' : 'NO';
-    const sjogrenPulmonar = document.getElementById('sjogrenPulmonar')?.checked ? 'SI' : 'NO';
-    const sjogrenRenal = document.getElementById('sjogrenRenal')?.checked ? 'SI' : 'NO';
-    const sjogrenNeurologico = document.getElementById('sjogrenNeurologico')?.checked ? 'SI' : 'NO';
-    const sjogrenHematologico = document.getElementById('sjogrenHematologico')?.checked ? 'SI' : 'NO';
-    const sjogrenLinfomaRiesgo = document.getElementById('sjogrenLinfomaRiesgo')?.checked ? 'SI' : 'NO';
+    const sjogrenOcular = estadoManifestacion('sjogrenOcular');
+    const sjogrenOral = estadoManifestacion('sjogrenOral');
+    const sjogrenGlandular = estadoManifestacion('sjogrenGlandular');
+    const sjogrenArticular = estadoManifestacion('sjogrenArticular');
+    const sjogrenCutaneo = estadoManifestacion('sjogrenCutaneo');
+    const sjogrenPulmonar = estadoManifestacion('sjogrenPulmonar');
+    const sjogrenRenal = estadoManifestacion('sjogrenRenal');
+    const sjogrenNeurologico = estadoManifestacion('sjogrenNeurologico');
+    const sjogrenHematologico = estadoManifestacion('sjogrenHematologico');
+    const sjogrenLinfomaRiesgo = estadoManifestacion('sjogrenLinfomaRiesgo');
     const sjogrenManifestacionesDescripcion = document.getElementById('sjogrenManifestacionesDescripcion')?.value || '';
     // Pruebas / Inmunología Sjögren
-    const anaSjogren = document.getElementById('anaSjogren')?.value || '';
-    const frSjogren = document.getElementById('frSjogren')?.value || '';
     const antiRoSjogren = document.getElementById('antiRoSjogren')?.value || '';
     const antiLaSjogren = document.getElementById('antiLaSjogren')?.value || '';
     const complementoC3Sjogren = document.getElementById('complementoC3Sjogren')?.value || '';
@@ -2033,11 +2027,7 @@ function recopilarDatosFormulario() {
 
     const datosCompletos = {
         idPaciente, nombrePaciente, fechaVisita, sexoPaciente, fechaNacimiento, tipoVisita, profesional,
-        diagnosticoPrimario, diagnosticoSecundario, codigoConsulta,
-        hlaB27: normalizarEstado(hlaB27),
-        fr: normalizarEstado(fr),
-        apcc: normalizarEstado(apcc),
-        ana: normalizarEstado(ana),
+        diagnosticoPrimario, codigoConsulta, ...cabecera,
         inicioSintomas, inicioPsoriasis, dolorAxial, rigidezMatutina, duracionRigidez, irradiacionNalgas, clinicaAxialPresente,
         nad, nat, dactilitis, homunculusNadMap, homunculusNatMap, dactilitisMap,
         peso, talla, imc, ta,
@@ -2079,7 +2069,7 @@ function recopilarDatosFormulario() {
         actividadGlobalMedico, actividadGlobalPaciente,
         lesCutaneo, lesArticular, lesRenal, lesNeurologico, lesHematologico, lesSeroso,
         lesCardiopulmonar, lesVascular, lesOcular, lesOtros, lesManifestacionesDescripcion,
-        anaLes, antiDnaLes, antiSmLes, antiRoLes, antiLaLes,
+        antiDnaLes, antiSmLes, antiRoLes, antiLaLes,
         complementoC3, complementoC4, proteinuriaLes, sedimentoUrinarioLes,
         creatininaLes, pcrLes, vsgLes, hemogramaAlteracionesLes, otrosHallazgosAnaliticaLes,
         evaDolorLes, evaFatigaLes, evaGlobalLes, calidadVidaComentarioLes,
@@ -2090,7 +2080,7 @@ function recopilarDatosFormulario() {
         sjogrenOcular, sjogrenOral, sjogrenGlandular, sjogrenArticular, sjogrenCutaneo,
         sjogrenPulmonar, sjogrenRenal, sjogrenNeurologico, sjogrenHematologico, sjogrenLinfomaRiesgo,
         sjogrenManifestacionesDescripcion,
-        anaSjogren, frSjogren, antiRoSjogren, antiLaSjogren,
+        antiRoSjogren, antiLaSjogren,
         complementoC3Sjogren, complementoC4Sjogren,
         crioglobulinasSjogren, proteinogramaSjogren,
         biopsiaGlandulaSalival, testSchirmer, tincionOcular, flujoSalival, ecografiaGlandular,
@@ -2182,36 +2172,8 @@ function prefillSeguimientoForm(visitData) {
         }
     }
 
-    if (visitData.diagnosticoSecundario) {
-        const diagSecInput = document.getElementById('diagnosticoSecundario');
-        if (diagSecInput) diagSecInput.value = visitData.diagnosticoSecundario;
-    }
-
-    // 3. BIOMARCADORES (HLA-B27, FR, Anti-CCP, ANA)
-    if (visitData.hlaB27) {
-        setBiomarkerValue('hla-btn', visitData.hlaB27);
-    }
-    if (visitData.fr) {
-        setBiomarkerValue('fr-btn', visitData.fr);
-    }
-    if (visitData.apcc) {
-        setBiomarkerValue('apcc-btn', visitData.apcc);
-    }
-    if (visitData.ana) {
-        setBiomarkerValue('ana-btn', visitData.ana);
-    }
-    // El valor traído de visitas anteriores se acompaña de la fecha desde la que consta (#1160).
-    const registrados = visitData.biomarcadoresRegistrados || {};
-    [['hlaB27Container', 'hlaB27'], ['frContainer', 'fr'], ['apccContainer', 'apcc'], ['anaContainer', 'ana']].forEach(([id, campo]) => {
-        const tarjeta = document.getElementById(id);
-        if (!tarjeta) return;
-        tarjeta.querySelector('.nx-campo__ayuda')?.remove();
-        if (!registrados[campo]) return;
-        const nota = document.createElement('p');
-        nota.className = 'nx-campo__ayuda';
-        nota.textContent = registrados[campo];
-        tarjeta.appendChild(nota);
-    });
+    // Lo previo se muestra fechado y no cuenta como determinación de esta visita.
+    HubTools.cabeceraReuma.historial(visitData);
 
     // 4. COMORBILIDADES (toggle buttons)
     if (visitData.comorbilidades && Array.isArray(visitData.comorbilidades)) {
@@ -2320,13 +2282,8 @@ function recopilarDatosFormularioSeguimiento() {
     const profesional = document.getElementById('currentProfessional')?.textContent || 'No especificado';
 
     const diagnosticoPrimario = getValue('diagnosticoPrimario');
-    const diagnosticoSecundario = getValue('diagnosticoSecundario');
     const codigoConsulta = leerCodigoConsulta();
-
-    const hlaB27 = normalizarEstado(document.querySelector('.hla-btn.active')?.dataset?.value || 'no-analizado');
-    const fr = normalizarEstado(document.querySelector('.fr-btn.active')?.dataset?.value || 'no-analizado');
-    const apcc = normalizarEstado(document.querySelector('.apcc-btn.active')?.dataset?.value || 'no-analizado');
-    const ana = normalizarEstado(document.querySelector('.ana-btn.active')?.dataset?.value || 'no-analizado');
+    const cabecera = HubTools.cabeceraReuma.recoger();
 
     const peso = getValue('peso');
     const talla = getValue('talla');
@@ -2507,21 +2464,20 @@ function recopilarDatosFormularioSeguimiento() {
     const sliccAcrSdi = getValue('sliccAcrSdi');
     const dosisPrednisona = getValue('dosisPrednisona');
     const broteActual = getValue('broteActual');
-    const tipoBrote = getValue('tipoBrote');
+    const tipoBrote = HubTools.normalizer?.broteActivo?.(broteActual) ? (getValue('tipoBrote')) : '';
     const actividadGlobalMedico = getValue('actividadGlobalMedico');
     const actividadGlobalPaciente = getValue('actividadGlobalPaciente');
-    const lesCutaneo = isChecked('lesCutaneo') ? 'SI' : 'NO';
-    const lesArticular = isChecked('lesArticular') ? 'SI' : 'NO';
-    const lesRenal = isChecked('lesRenal') ? 'SI' : 'NO';
-    const lesNeurologico = isChecked('lesNeurologico') ? 'SI' : 'NO';
-    const lesHematologico = isChecked('lesHematologico') ? 'SI' : 'NO';
-    const lesSeroso = isChecked('lesSeroso') ? 'SI' : 'NO';
-    const lesCardiopulmonar = isChecked('lesCardiopulmonar') ? 'SI' : 'NO';
-    const lesVascular = isChecked('lesVascular') ? 'SI' : 'NO';
-    const lesOcular = isChecked('lesOcular') ? 'SI' : 'NO';
-    const lesOtros = isChecked('lesOtros') ? 'SI' : 'NO';
+    const lesCutaneo = estadoManifestacion('lesCutaneo');
+    const lesArticular = estadoManifestacion('lesArticular');
+    const lesRenal = estadoManifestacion('lesRenal');
+    const lesNeurologico = estadoManifestacion('lesNeurologico');
+    const lesHematologico = estadoManifestacion('lesHematologico');
+    const lesSeroso = estadoManifestacion('lesSeroso');
+    const lesCardiopulmonar = estadoManifestacion('lesCardiopulmonar');
+    const lesVascular = estadoManifestacion('lesVascular');
+    const lesOcular = estadoManifestacion('lesOcular');
+    const lesOtros = estadoManifestacion('lesOtros');
     const lesManifestacionesDescripcion = getValue('lesManifestacionesDescripcion');
-    const anaLes = getValue('anaLes');
     const antiDnaLes = getValue('antiDnaLes');
     const antiSmLes = getValue('antiSmLes');
     const antiRoLes = getValue('antiRoLes');
@@ -2551,19 +2507,17 @@ function recopilarDatosFormularioSeguimiento() {
     const evaFatigaSjogren = getValue('evaFatigaSjogren');
     const evaDolorSjogren = getValue('evaDolorSjogren');
     const evaGlobalSjogren = getValue('evaGlobalSjogren');
-    const sjogrenOcular = isChecked('sjogrenOcular') ? 'SI' : 'NO';
-    const sjogrenOral = isChecked('sjogrenOral') ? 'SI' : 'NO';
-    const sjogrenGlandular = isChecked('sjogrenGlandular') ? 'SI' : 'NO';
-    const sjogrenArticular = isChecked('sjogrenArticular') ? 'SI' : 'NO';
-    const sjogrenCutaneo = isChecked('sjogrenCutaneo') ? 'SI' : 'NO';
-    const sjogrenPulmonar = isChecked('sjogrenPulmonar') ? 'SI' : 'NO';
-    const sjogrenRenal = isChecked('sjogrenRenal') ? 'SI' : 'NO';
-    const sjogrenNeurologico = isChecked('sjogrenNeurologico') ? 'SI' : 'NO';
-    const sjogrenHematologico = isChecked('sjogrenHematologico') ? 'SI' : 'NO';
-    const sjogrenLinfomaRiesgo = isChecked('sjogrenLinfomaRiesgo') ? 'SI' : 'NO';
+    const sjogrenOcular = estadoManifestacion('sjogrenOcular');
+    const sjogrenOral = estadoManifestacion('sjogrenOral');
+    const sjogrenGlandular = estadoManifestacion('sjogrenGlandular');
+    const sjogrenArticular = estadoManifestacion('sjogrenArticular');
+    const sjogrenCutaneo = estadoManifestacion('sjogrenCutaneo');
+    const sjogrenPulmonar = estadoManifestacion('sjogrenPulmonar');
+    const sjogrenRenal = estadoManifestacion('sjogrenRenal');
+    const sjogrenNeurologico = estadoManifestacion('sjogrenNeurologico');
+    const sjogrenHematologico = estadoManifestacion('sjogrenHematologico');
+    const sjogrenLinfomaRiesgo = estadoManifestacion('sjogrenLinfomaRiesgo');
     const sjogrenManifestacionesDescripcion = getValue('sjogrenManifestacionesDescripcion');
-    const anaSjogren = getValue('anaSjogren');
-    const frSjogren = getValue('frSjogren');
     const antiRoSjogren = getValue('antiRoSjogren');
     const antiLaSjogren = getValue('antiLaSjogren');
     const complementoC3Sjogren = getValue('complementoC3Sjogren');
@@ -2628,8 +2582,7 @@ function recopilarDatosFormularioSeguimiento() {
         // T22-02: explicit preexisting-treatment baseline (optional; verbatim
         // typed values or '').
         tratamientoActual, fechaInicioTratamiento,
-        diagnosticoPrimario, diagnosticoSecundario, codigoConsulta,
-        hlaB27, fr, apcc, ana,
+        diagnosticoPrimario, codigoConsulta, ...cabecera,
         peso, talla, imc, ta,
         nad, nat, dactilitis,
         evaGlobal, evaDolor, evaFatiga, rigidezMatutinaMin, dolorNocturno, pcr, pcrUnit, vsg, colesterolTotal, trigliceridos,
@@ -2659,7 +2612,7 @@ function recopilarDatosFormularioSeguimiento() {
         actividadGlobalMedico, actividadGlobalPaciente,
         lesCutaneo, lesArticular, lesRenal, lesNeurologico, lesHematologico, lesSeroso,
         lesCardiopulmonar, lesVascular, lesOcular, lesOtros, lesManifestacionesDescripcion,
-        anaLes, antiDnaLes, antiSmLes, antiRoLes, antiLaLes,
+        antiDnaLes, antiSmLes, antiRoLes, antiLaLes,
         complementoC3, complementoC4, proteinuriaLes, sedimentoUrinarioLes,
         creatininaLes, pcrLes, vsgLes, hemogramaAlteracionesLes, otrosHallazgosAnaliticaLes,
         evaDolorLes, evaFatigaLes, evaGlobalLes, calidadVidaComentarioLes,
@@ -2670,7 +2623,7 @@ function recopilarDatosFormularioSeguimiento() {
         sjogrenOcular, sjogrenOral, sjogrenGlandular, sjogrenArticular, sjogrenCutaneo,
         sjogrenPulmonar, sjogrenRenal, sjogrenNeurologico, sjogrenHematologico, sjogrenLinfomaRiesgo,
         sjogrenManifestacionesDescripcion,
-        anaSjogren, frSjogren, antiRoSjogren, antiLaSjogren,
+        antiRoSjogren, antiLaSjogren,
         complementoC3Sjogren, complementoC4Sjogren,
         crioglobulinasSjogren, proteinogramaSjogren,
         biopsiaGlandulaSalival, testSchirmer, tincionOcular, flujoSalival, ecografiaGlandular,
@@ -3543,6 +3496,7 @@ function updateLesSjogrenScores() {
         });
         var sliccVal = HubTools.scores.calcularSLICCSDI(sliccData);
         sliccResultEl.value = sliccVal;
+        HubTools.scores.coberturaSDI(sliccData);
     }
 
     // --- ESSPRI ---
@@ -3573,6 +3527,7 @@ function updateLesSjogrenScores() {
         });
         var essdaiVal = HubTools.scores.calcularESSDAI(essdaiData);
         essdaiResultEl.value = essdaiVal;
+        HubTools.scores.coberturaESSDAI(essdaiData);
     }
 }
 
