@@ -1,0 +1,73 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; font-src data:; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><script>if (window === window.top) location.replace('index.html');</script><title>Demanda e incidencias · ReumaNEXus · ENF-03.6</title>
+<link rel="stylesheet" href="base.css?v=05e569a065d1"><link rel="stylesheet" href="demanda.css?v=f4cdb1513f34">
+<body class="nx-pagina"><div class="nx-marco">
+<nx-shell modulo="reuma">
+<div class="nx-shell__marca"><span class="nx-shell__producto">ReumaNEXus</span><span class="nx-shell__modulo">Enfermería de Reuma</span></div>
+<p class="nx-profesional"><span id="iconuser"></span>Enfermera · DEMO 01</p>
+<div class="workspaceMenu"><h2 class="nx-shell__titulo">Enfermería</h2><button class="nx-shell__enlace wide" onclick="parent.cambiar(5)" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11l9-8 9 8v10h-6v-8H9v8H3Z"/></svg>Inicio</button><button class="nx-shell__enlace wide" onclick="parent.cambiar(0)" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v15H4z M8 3v4 M16 3v4 M8 12h8 M8 16h6"/></svg>Registro común</button><button class="nx-shell__enlace wide" onclick="parent.cambiar(1)" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 5H5v16h14V5h-3 M9 3h6v4H9z M9 12h6 M9 16h6"/></svg>Preconsulta y PROs</button><button class="nx-shell__enlace wide" onclick="parent.cambiar(2)" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12h6l3-9 4 18 3-9h4"/></svg>Seguimiento</button><button class="nx-shell__enlace wide" onclick="parent.cambiar(3)" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6q0 6-8 9-8-3-8-9V6z M8 12l3 3 5-6"/></svg>Vigilancia e inicio</button><button class="nx-shell__enlace wide" onclick="parent.cambiar(4)" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 2 5-4 10-2V5q-5-2-10 1v15"/></svg>Educación y técnica</button><button class="nx-shell__enlace wide" onclick="parent.cambiar(6)" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h18v13H10l-6 4v-4H3Z M7 9h10M7 13h6"/></svg>Demanda y coordinación</button><select aria-label="Cambiar formulario" class="nx-campo__control mobile-menu" onchange="parent.cambiar(+this.value);this.value=6"><option value="5" >Inicio</option><option value="0" >Registro común</option><option value="1" >Preconsulta y PROs</option><option value="2" >Seguimiento</option><option value="3" >Vigilancia e inicio</option><option value="4">Educación y técnica</option><option value="6" selected>Demanda y coordinación</option></select><small>Casos ficticios por módulo</small></div><div class="nx-shell__extra"><label class="nx-campo" for="case"><span class="nx-campo__etiqueta">Caso de ejemplo</span><select id="case" class="nx-campo__control"></select></label>
+<div id="brief"></div><button class="nx-boton nx-boton--secundario nx-boton--pequeno" data-do="fill">Completar ejemplo</button></div>
+<nav id="nav" class="nx-shell__nav" aria-label="Ir a una sección"></nav>
+<div class="nx-shell__pie"><button data-do="about" class="nx-shell__enlace">Guía de demanda</button><button data-do="reset" class="nx-shell__enlace">Reiniciar caso</button><div class="nx-shell__version">ENF-03.6 · Espacio de Enfermería<br>Sin conexión a datos reales</div></div></nx-shell>
+<main class="nx-marco__contenido"><div class="form-container">
+<header class="nx-cabecera" id="head"><div><p class="nx-cabecera__ruta">Reumatología · Enfermería</p>
+<h1 class="nx-cabecera__titulo">Demanda e incidencias · <span id="dx"></span></h1></div><div class="row"><span class="demo">Datos ficticios</span><button data-do="about" class="nx-boton nx-boton--discreto nx-boton--pequeno">Guía</button></div></header>
+<div id="notice" role="status" aria-live="polite"></div>
+<section class="patient-info-section" id="patient"><div class="row spread"><h2 class="seccion-titulo" id="ptitle">Datos del paciente</h2><button class="link" data-do="fold" aria-expanded="true" id="fold">Contraer datos</button></div>
+<div id="compact" hidden></div><div id="cab"><div class="patient-fields">
+                        <div class="nx-campo">
+                            <label for="idPaciente" class="nx-campo__etiqueta">CIP</label>
+                            <input type="text" id="idPaciente" class="nx-campo__control" readonly>
+                        </div>
+                        <div class="nx-campo">
+                            <label for="nombrePaciente" class="nx-campo__etiqueta">Nombre y Apellidos</label>
+                            <input type="text" id="nombrePaciente" readonly class="nx-campo__control">
+                        </div>
+                        <div class="nx-campo">
+                            <label for="fechaVisita" class="nx-campo__etiqueta">Fecha de la Visita</label>
+                            <input type="date" id="fechaVisita" class="nx-campo__control">
+                        </div>
+                        <div class="nx-campo">
+                            <label for="sexoPaciente" class="nx-campo__etiqueta">Sexo</label>
+                            <select id="sexoPaciente" class="nx-campo__control" disabled>
+                                <option value="">Seleccionar</option>
+                                <option value="Hombre">Hombre</option>
+                                <option value="Mujer">Mujer</option>
+                                <option value="Otro">Otro</option>
+                            </select>
+                        </div>
+                        <div class="nx-campo">
+                            <label for="fechaNacimiento" class="nx-campo__etiqueta">Fecha de nacimiento</label>
+                            <input type="date" id="fechaNacimiento" class="nx-campo__control" readonly>
+                        </div>
+                        <div class="nx-campo">
+                            <label for="fechaInicioTratamiento" class="nx-campo__etiqueta">Fecha de Inicio de Tratamiento</label>
+                            <input type="date" id="fechaInicioTratamiento" readonly class="nx-campo__control">
+                        </div>
+                        <div class="nx-campo form-group-full-width">
+                            <label for="tratamientoActual" class="nx-campo__etiqueta">Tratamiento Actual</label>
+                            <input type="text" id="tratamientoActual" readonly class="nx-campo__control">
+                        </div>
+                    </div><div class="diagnostic-section"><h3 class="diagnostic-title">Diagnóstico</h3><div class="diagnostic-fields">
+                            <div class="nx-campo">
+                                <label for="diagnosticoPrimario" class="nx-campo__etiqueta">Diagnóstico Primario</label>
+                                <select id="diagnosticoPrimario" class="nx-campo__control" disabled>
+                                    <option value="">Seleccionar patología...</option>
+                                    <option value="espa">Espondiloartritis Axial (EspA)</option>
+                                    <option value="aps">Artritis Psoriásica (APs)</option>
+                                    <option value="ar">Artritis Reumatoide (AR)</option>
+                                    <option value="les">Lupus eritematoso sistémico (LES)</option>
+                                    <option value="sjogren">Síndrome de Sjögren</option>
+                                </select>
+
+
+                            </div>
+                            <div class="nx-campo">
+                                <label for="diagnosticoSecundario" class="nx-campo__etiqueta">Diagnóstico Secundario</label>
+                                <input type="text" id="diagnosticoSecundario" class="nx-campo__control" readonly>
+                            </div>
+                        </div></div></div><div id="order"></div></section>
+<div id="form"></div>
+</div></main></div>
+<div class="bar"><div id="barText"></div><div class="row"><button id="review" data-do="review" class="nx-boton nx-boton--secundario">Vista de Reuma</button><button id="btnEstructurarCSV" data-do="excel" class="nx-boton nx-boton--principal">Copiar fila para Excel</button></div></div>
+<dialog id="dlg" aria-labelledby="modalHead"><div class="row spread top"><h2 id="modalHead"></h2><button class="link" data-do="close" aria-label="Cerrar ventana">Cerrar ×</button></div><div id="modal"></div><div id="dialogMsg" role="status"></div><div id="buttons" class="row"></div></dialog>
+<script src="demanda.js?v=361561e30dd4"></script><script src="adaptador.js?v=a996525d116c"></script></body></html>

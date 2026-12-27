@@ -355,7 +355,7 @@ try {
       }
       a1 = productName === expectedDisplay.productName &&
         siteName === expectedDisplay.siteName &&
-        tileCount === 2 && farmaciaTileCount === 1 && reumaTileCount === 1 &&
+        tileCount === 3 && await page.locator('.nexus-home__tile[data-module-id="enfermeria"]').count() === 1 && farmaciaTileCount === 1 && reumaTileCount === 1 &&
         emptyCount === 0 && errorCount === 0 &&
         anchorCount === 0 && hrefCount === 0 && !homeRootHtml.includes('.html') &&
         homeConsoleErrors.length === 0 && homePageErrors.length === 0 &&
@@ -408,7 +408,7 @@ try {
         sameTab && routeTargetStatus === 404 &&
         pageErrors.length === 0 &&
         postHomeErrorsAdjudicated &&
-        tilesAfterBack === 2 && urlAfterBack === homeUrl;
+        tilesAfterBack === 3 && urlAfterBack === homeUrl;
       a2Detail = `navigated=${JSON.stringify(navigatedUrl)} expected=${JSON.stringify(`${origin}${routeTargetPath}`)} ` +
         `pathname=${JSON.stringify(navigated.pathname)} search=${JSON.stringify(navigated.search)} hash=${JSON.stringify(navigated.hash)} ` +
         `sameTab=${sameTab} pagesOpened=${pagesOpened.length} tabs=${context.pages().length} ` +

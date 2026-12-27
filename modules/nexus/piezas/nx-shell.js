@@ -19,9 +19,9 @@
 // guardar), pide confirmación, cierra el trabajo de Nexus en esta pestaña (ADR-009 R5).
 // No borra el Excel en disco, preferencias visuales ni claves de otras aplicaciones.
 
-import { MENUS } from '../menus.js?v=20261227-e7f1c7d881e6';
-import { VERSION_SITIO } from '../version.js?v=20261227-e7f1c7d881e6';
-import { confirmar, avisar } from '../avisos.js?v=20261227-e7f1c7d881e6';
+import { MENUS } from '../menus.js?v=20261227-ec08ba9fbe30';
+import { VERSION_SITIO } from '../version.js?v=20261227-ec08ba9fbe30';
+import { confirmar, avisar } from '../avisos.js?v=20261227-ec08ba9fbe30';
 
 export const CLAVE_PROFESIONAL = 'hubSelectedProfessional';
 export const RUTA_MANIFIESTO = 'data/platform/home/deployment-manifest.json';
@@ -146,7 +146,10 @@ export class NxShell extends HTMLElement {
         const modulos = Array.isArray(manifiesto && manifiesto.modules) ? manifiesto.modules : [];
         const enlaces = modulos
             .filter((m) => m && m.enabled === true && m.available === true && m.moduleId !== modulo
-                && typeof m.entryPath === 'string' && PAGINA_VALIDA.test(m.entryPath))
+                && typeof m.entryPath === 'string'
+                && (m.moduleId === 'enfermeria'
+                    ? m.entryPath === 'enfermeria/index.html'
+                    : PAGINA_VALIDA.test(m.entryPath)))
             .map((m) => {
                 const propio = MENUS[m.moduleId];
                 const texto = propio ? propio.titulo : String(m.label || m.moduleId);

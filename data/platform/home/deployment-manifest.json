@@ -33,13 +33,25 @@
         "session-scoped-state",
         "offline-capable"
       ]
+    },
+    {
+      "moduleId": "enfermeria",
+      "label": "Enfermería de Reuma",
+      "entryPath": "enfermeria/index.html",
+      "enabled": true,
+      "qualificationState": "QUALIFIED_FOR_SITE",
+      "available": true,
+      "platformCapabilities": [
+        "static-delivery",
+        "session-scoped-state"
+      ]
     }
   ],
   "provenance": {
     "registryVersion": "1",
     "profileVersion": "1",
-    "registrySha256": "7d2531e33d9e47fac1a07d11fd81609a5ae8986bf359b74e1a819b7ea86726e5",
-    "profileSha256": "283d2cc83a7fa24a670e2123ccf7cf1b79833305ac866b5a30a3f513930b7629",
+    "registrySha256": "16065b870ede3324e5bf694475e3d37843a0a874b5d3957f48a6bf2b60b09c90",
+    "profileSha256": "03aef99027a65e4204ec6af431f4393e7129a91aacb2fcb98062c863284b64cf",
     "generator": "tools/deployment_manifest_build.mjs v1"
   }
 }

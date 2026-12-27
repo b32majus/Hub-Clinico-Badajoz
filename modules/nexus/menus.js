@@ -4,6 +4,13 @@
 // href: nombre de la página en la raíz del sitio. icono: clase de Font Awesome (vendor/).
 
 export const MENUS = Object.freeze({
+    // ENF-04.1 mantiene seis vistas dentro de un contacto, sin rutas clínicas sueltas.
+    enfermeria: {
+        producto: 'ReumaNEXus',
+        titulo: 'Enfermería de Reuma',
+        icono: 'fa-user-nurse',
+        secciones: [],
+    },
     farmacia: {
         producto: 'FarmaNEXus',
         titulo: 'Farmacia Hospitalaria',

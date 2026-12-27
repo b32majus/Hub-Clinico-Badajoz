@@ -1,0 +1,5016 @@
+»)
+ * gana a estas; hay que quitarla de la pantalla que adopta la pieza.
+ */
+
+@layer nx.piezas {
+  /* ---------- Página: tipografía y fondo comunes, solo si se pide ---------- */
+  .nx-pagina {
+    margin: 0;
+    background: var(--nx-color-fondo);
+    color: var(--nx-color-texto);
+    font-family: var(--nx-fuente);
+    font-size: var(--nx-texto-base);
+    line-height: var(--nx-interlineado);
+  }
+
+  .nx-pagina *,
+  .nx-pagina *::before,
+  .nx-pagina *::after {
+    box-sizing: border-box;
+  }
+
+  /* La barra y sus piezas llevan su propio box-sizing: las pantallas antiguas no usan .nx-pagina (cambiaría todo su contenido). */
+  nx-shell,
+  nx-shell *,
+  nx-shell *::before,
+  nx-shell *::after {
+    box-sizing: border-box;
+  }
+
+  .nx-solo-lector {
+    position: absolute;
+    inline-size: var(--nx-borde-fino);
+    block-size: var(--nx-borde-fino);
+    margin: calc(-1 * var(--nx-borde-fino));
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---------- Botón ---------- */
+  .nx-boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--nx-espacio-2);
+    min-block-size: var(--nx-control-alto);
+    padding: var(--nx-espacio-2) var(--nx-espacio-4);
+    border: var(--nx-borde-fino) solid transparent;
+    border-radius: var(--nx-radio-md);
+    background: var(--nx-color-superficie);
+    color: var(--nx-color-principal);
+    font: inherit;
+    font-size: var(--nx-texto-base);
+    font-weight: var(--nx-peso-semi);
+    line-height: var(--nx-interlineado-titulo);
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--nx-transicion), border-color var(--nx-transicion);
+  }
+
+  .nx-boton--principal {
+    background: var(--nx-color-principal);
+    color: var(--nx-color-sobre-principal);
+  }
+
+  .nx-boton--principal:hover {
+    background: var(--nx-color-principal-hover);
+  }
+
+  .nx-boton--secundario {
+    border-color: var(--nx-color-tenue);
+  }
+
+  .nx-boton--secundario:hover,
+  .nx-boton--discreto:hover {
+    background: var(--nx-color-principal-suave);
+  }
+
+  .nx-boton--discreto {
+    background: transparent;
+  }
+
+  .nx-boton--peligro {
+    background: var(--nx-color-error);
+    color: var(--nx-color-sobre-principal);
+  }
+
+  .nx-boton--peligro:hover {
+    background: var(--nx-color-error-hover);
+  }
+
+  .nx-boton--pequeno {
+    min-block-size: var(--nx-control-alto-sm);
+    padding: var(--nx-espacio-1) var(--nx-espacio-3);
+    font-size: var(--nx-texto-sm);
+  }
+
+  /* Solo icono: lleva aria-label con lo que hace */
+  .nx-boton--icono {
+    min-inline-size: var(--nx-control-alto);
+    padding-inline: var(--nx-espacio-2);
+  }
+
+  .nx-boton:disabled,
+  .nx-boton[aria-disabled="true"] {
+    border-color: var(--nx-color-borde);
+    background: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto-suave);
+    cursor: not-allowed;
+  }
+
+  /* Cargando: aria-busy="true" + texto que lo diga («Guardando…») */
+  .nx-boton[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  .nx-boton[aria-busy="true"]::before {
+    content: "";
+    inline-size: var(--nx-texto-base);
+    block-size: var(--nx-texto-base);
+    border: var(--nx-borde-medio) solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: var(--nx-radio-pildora);
+    animation: nx-girar var(--nx-giro) linear infinite;
+  }
+
+  @keyframes nx-girar {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  .nx-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nx-espacio-2);
+  }
+
+  .nx-acciones--final {
+    justify-content: flex-end;
+  }
+
+  /* ---------- Campo, casilla y buscador ---------- */
+  .nx-campo {
+    display: grid;
+    gap: var(--nx-espacio-1);
+    align-content: start;
+  }
+
+  .nx-campo__etiqueta {
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-sm);
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .nx-campo__obligatorio {
+    color: var(--nx-color-texto-suave);
+    font-weight: var(--nx-peso-normal);
+  }
+
+  .nx-campo__control {
+    inline-size: 100%;
+    min-block-size: var(--nx-control-alto);
+    padding: var(--nx-espacio-2) var(--nx-espacio-3);
+    border: var(--nx-borde-fino) solid var(--nx-color-tenue);
+    border-radius: var(--nx-radio-md);
+    background: var(--nx-color-superficie);
+    color: var(--nx-color-texto);
+    font: inherit;
+    font-size: var(--nx-texto-base);
+    line-height: var(--nx-interlineado-titulo);
+  }
+
+  textarea.nx-campo__control {
+    min-block-size: calc(var(--nx-control-alto) * 2);
+    resize: vertical;
+  }
+
+  .nx-campo__control:hover {
+    border-color: var(--nx-color-texto-suave);
+  }
+
+  .nx-campo__control[aria-invalid="true"] {
+    border-color: var(--nx-color-error);
+  }
+
+  /* Dato precargado que no se edita: fondo suave, el texto sigue legible */
+  .nx-campo__control[readonly] {
+    background: var(--nx-color-superficie-suave);
+  }
+
+  .nx-campo__control:disabled {
+    border-color: var(--nx-color-borde);
+    background: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto-suave);
+    cursor: not-allowed;
+  }
+
+  .nx-campo__ayuda {
+    margin: 0;
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-sm);
+  }
+
+  /* El texto empieza por «Error:»; el color no basta */
+  .nx-campo__error {
+    margin: 0;
+    color: var(--nx-color-error);
+    font-size: var(--nx-texto-sm);
+    font-weight: var(--nx-peso-medio);
+  }
+
+  /* Cuando el error sale de un script que no puede llevar «Error:» en su texto */
+  .nx-campo__error--prefijo:not(:empty)::before {
+    content: "Error: ";
+  }
+
+  /* Recordatorio bajo un campo: empieza por «Atención:»; el color no basta */
+  .nx-campo__aviso {
+    margin: 0;
+    padding: var(--nx-espacio-1) var(--nx-espacio-2);
+    border: var(--nx-borde-fino) solid var(--nx-color-aviso-borde);
+    border-radius: var(--nx-radio-sm);
+    background: var(--nx-color-aviso-fondo);
+    color: var(--nx-color-aviso);
+    font-size: var(--nx-texto-sm);
+  }
+
+  .nx-campo__aviso::before {
+    content: "Atención: ";
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .nx-campo__aviso[hidden] {
+    display: none;
+  }
+
+  /* Etiqueta del campo con una ayuda al lado */
+  .nx-campo__cabecera {
+    display: flex;
+    align-items: center;
+    gap: var(--nx-espacio-2);
+  }
+
+  /* ---------- Ayuda emergente (nx-ayuda) ---------- */
+  nx-ayuda {
+    display: inline-flex;
+  }
+
+  /* El icono (círculo con «i», Font Awesome) es el propio botón: sin marco ni fondo */
+  .nx-ayuda__boton {
+    inline-size: var(--nx-espacio-5);
+    block-size: var(--nx-espacio-5);
+    padding: 0;
+    border: 0;
+    border-radius: var(--nx-radio-pildora);
+    background: transparent;
+    color: var(--nx-color-info);
+    font-size: var(--nx-texto-lg);
+    line-height: 1;
+    cursor: help;
+  }
+
+  /* Posición fija: ninguna tarjeta con overflow lo recorta. top y left los pone nx-ayuda.js al abrirla */
+  .nx-ayuda__texto {
+    position: fixed;
+    z-index: 2;
+    inline-size: var(--nx-ancho-ayuda);
+    max-inline-size: 90%;
+    padding: var(--nx-espacio-3);
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-md);
+    background: var(--nx-color-superficie);
+    box-shadow: var(--nx-sombra-md);
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-sm);
+    font-weight: var(--nx-peso-normal);
+    line-height: var(--nx-interlineado);
+    visibility: hidden;
+    transition: visibility var(--nx-retardo-ayuda); /* al ocultarse, sigue visible un instante: da tiempo a bajar el ratón al texto */
+  }
+
+  /* Puente invisible entre el botón y el texto: el ratón puede bajar al texto sin que se cierre */
+  .nx-ayuda__texto::before {
+    content: "";
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline: 0;
+    block-size: var(--nx-espacio-2);
+  }
+
+  nx-ayuda:not([data-oculta]):is(:hover, :has(:focus-visible), [data-abierta]) .nx-ayuda__texto {
+    visibility: visible;
+  }
+
+  /* Escape o cerrar con el botón: se oculta al momento */
+  nx-ayuda[data-oculta] .nx-ayuda__texto {
+    transition: none;
+  }
+
+  .nx-casilla {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--nx-espacio-2);
+    min-block-size: var(--nx-control-alto-sm);
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-base);
+    cursor: pointer;
+  }
+
+  .nx-casilla input {
+    inline-size: var(--nx-texto-lg);
+    block-size: var(--nx-texto-lg);
+    margin: 0;
+    accent-color: var(--nx-color-principal);
+  }
+
+  .nx-buscador {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--nx-espacio-2);
+  }
+
+  .nx-buscador > .nx-campo {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  /* Sugerencias de un buscador (#1115): lista bajo el campo, la pinta modules/buscadorPacientes.js.
+     El campo lleva role=combobox; la opción activa se marca con aria-selected (fondo suave, como la página actual de la barra). */
+  .nx-sugerencias__ancla {
+    position: relative;
+  }
+
+  .nx-sugerencias {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    z-index: 2;
+    margin: var(--nx-espacio-1) 0 0;
+    padding: var(--nx-espacio-1);
+    list-style: none;
+    max-block-size: calc(var(--nx-control-alto) * 8);
+    overflow-y: auto;
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-md);
+    background: var(--nx-color-superficie);
+    box-shadow: var(--nx-sombra-md);
+  }
+
+  .nx-sugerencias__opcion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--nx-espacio-2);
+    padding: var(--nx-espacio-2) var(--nx-espacio-3);
+    border-radius: var(--nx-radio-sm);
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-sm);
+    cursor: pointer;
+  }
+
+  .nx-sugerencias__opcion:hover,
+  .nx-sugerencias__opcion[aria-selected="true"] {
+    background: var(--nx-color-principal-suave);
+  }
+
+  .nx-sugerencias__principal {
+    font-weight: var(--nx-peso-semi);
+    white-space: nowrap;
+  }
+
+  .nx-sugerencias__secundario {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--nx-color-texto-suave);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nx-sugerencias__mas {
+    padding: var(--nx-espacio-2) var(--nx-espacio-3);
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-xs);
+  }
+
+  /* Un campo cabe en menos ancho que una tarjeta: 3/4 de su mínimo (unos 220 px, como los formularios de antes) */
+  .nx-formulario {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--nx-ancho-tarjeta-min) * 0.75)), 1fr));
+    gap: var(--nx-espacio-4) var(--nx-espacio-5);
+  }
+
+  /* Pocos campos por fila: se reparten todo el ancho en vez de dejar columnas vacías */
+  .nx-formulario--estirar { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--nx-ancho-tarjeta-min) * 0.75)), 1fr)); }
+  /* Fila de campos con etiquetas de distinto largo: los controles quedan a la misma altura */
+  .nx-formulario--alinear-abajo {
+    align-items: end;
+  }
+
+  /* ---------- Tabla ---------- */
+  /* El marco desplaza en horizontal: lleva role="region", aria-label y tabindex="0" */
+  .nx-tabla-marco {
+    overflow-x: auto;
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-lg);
+    background: var(--nx-color-superficie);
+  }
+
+  /* Cabecera fija: el marco desplaza también en vertical */
+  .nx-tabla-marco--alto {
+    max-block-size: var(--nx-alto-tabla);
+    overflow-y: auto;
+  }
+
+  .nx-tabla {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--nx-texto-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nx-tabla caption {
+    padding: var(--nx-espacio-3) var(--nx-espacio-4);
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-base);
+    font-weight: var(--nx-peso-semi);
+    text-align: start;
+  }
+
+  .nx-tabla th,
+  .nx-tabla td {
+    padding: var(--nx-espacio-2) var(--nx-espacio-4);
+    border-block-end: var(--nx-borde-fino) solid var(--nx-color-borde);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .nx-tabla thead th {
+    position: sticky;
+    inset-block-start: 0;
+    background: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto);
+    font-weight: var(--nx-peso-semi);
+    vertical-align: bottom;
+    text-wrap: balance;
+  }
+
+  .nx-tabla tbody tr:last-child > * {
+    border-block-end: 0;
+  }
+
+  .nx-tabla tbody tr:hover {
+    background: var(--nx-color-fondo);
+  }
+
+  .nx-tabla .nx-tabla__num {
+    text-align: end;
+  }
+
+  .nx-tabla .nx-tabla__vacio {
+    text-align: center;
+    color: var(--nx-color-texto-suave);
+  }
+
+  .nx-tabla--compacta th,
+  .nx-tabla--compacta td {
+    padding: var(--nx-espacio-1) var(--nx-espacio-3);
+  }
+
+  /* ---------- Pestañas (<nx-pestanas>, modules/nexus/piezas/nx-pestanas.js) ---------- */
+  nx-pestanas {
+    display: block;
+  }
+
+  .nx-pestanas__lista {
+    display: flex;
+    gap: var(--nx-espacio-1);
+    overflow-x: auto;
+    border-block-end: var(--nx-borde-fino) solid var(--nx-color-borde);
+  }
+
+  .nx-pestanas__pestana {
+    position: relative;
+    flex: none;
+    min-block-size: var(--nx-control-alto);
+    padding: var(--nx-espacio-2) var(--nx-espacio-4);
+    border: 0;
+    border-radius: var(--nx-radio-md) var(--nx-radio-md) 0 0;
+    background: transparent;
+    color: var(--nx-color-texto-suave);
+    font: inherit;
+    font-size: var(--nx-texto-base);
+    font-weight: var(--nx-peso-semi);
+    cursor: pointer;
+  }
+
+  .nx-pestanas__pestana:hover {
+    background: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto);
+  }
+
+  .nx-pestanas__pestana:focus-visible {
+    outline-offset: calc(-1 * var(--nx-foco-ancho));
+  }
+
+  /* La elegida: color y raya debajo (nunca solo color) */
+  .nx-pestanas__pestana[aria-selected="true"] {
+    color: var(--nx-color-principal);
+  }
+
+  .nx-pestanas__pestana[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    border-block-end: var(--nx-borde-grueso) solid var(--nx-color-principal);
+  }
+
+  .nx-pestanas__panel {
+    padding-block: var(--nx-espacio-4);
+  }
+
+  /* ---------- Tarjeta ---------- */
+  .nx-rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--nx-ancho-tarjeta-min)), 1fr));
+    gap: var(--nx-espacio-4);
+  }
+
+  .nx-tarjeta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nx-espacio-3);
+    padding: var(--nx-espacio-5);
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-lg);
+    background: var(--nx-color-superficie);
+    box-shadow: var(--nx-sombra-sm);
+    overflow-wrap: break-word;
+  }
+
+  .nx-tarjeta__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--nx-espacio-2);
+  }
+
+  .nx-tarjeta__titulo {
+    margin: 0;
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-lg);
+    font-weight: var(--nx-peso-semi);
+    line-height: var(--nx-interlineado-titulo);
+  }
+
+  .nx-tarjeta__subtitulo {
+    margin: 0;
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-sm);
+  }
+
+  .nx-tarjeta__cuerpo {
+    flex: 1 1 auto;
+    margin: 0;
+    color: var(--nx-color-texto);
+  }
+
+  .nx-tarjeta__pie {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--nx-espacio-2);
+    margin-block-start: auto;
+  }
+
+  /* Pares dato: valor dentro de una tarjeta */
+  .nx-datos {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--nx-espacio-1) var(--nx-espacio-4);
+    margin: 0;
+  }
+
+  .nx-datos dt {
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-sm);
+  }
+
+  .nx-datos dd {
+    margin: 0;
+    font-weight: var(--nx-peso-medio);
+  }
+
+  /* ---------- Etiqueta de estado (el texto dice el estado) ---------- */
+  .nx-etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--nx-espacio-1);
+    padding: 0 var(--nx-espacio-2);
+    border: var(--nx-borde-fino) solid currentColor;
+    border-radius: var(--nx-radio-pildora);
+    background: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-sm);
+    font-weight: var(--nx-peso-semi);
+    line-height: var(--nx-interlineado);
+    white-space: nowrap;
+  }
+
+  .nx-etiqueta--ok {
+    background: var(--nx-color-ok-fondo);
+    color: var(--nx-color-ok);
+  }
+
+  .nx-etiqueta--aviso {
+    background: var(--nx-color-aviso-fondo);
+    color: var(--nx-color-aviso);
+  }
+
+  .nx-etiqueta--error {
+    background: var(--nx-color-error-fondo);
+    color: var(--nx-color-error);
+  }
+
+  .nx-etiqueta--info {
+    background: var(--nx-color-info-fondo);
+    color: var(--nx-color-info);
+  }
+
+  .nx-etiqueta--plazo-1 {
+    border-color: var(--nx-color-plazo-1-borde);
+    background: var(--nx-color-plazo-1-fondo);
+    color: var(--nx-color-plazo-1);
+  }
+
+  .nx-etiqueta--plazo-2 {
+    border-color: var(--nx-color-plazo-2-borde);
+    background: var(--nx-color-plazo-2-fondo);
+    color: var(--nx-color-plazo-2);
+  }
+
+  /* ---------- Aviso de renovación (#1044 tramo 3): un fármaco por renovar, con sus dos acciones ---------- */
+  .nx-chip-renovacion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nx-espacio-2) var(--nx-espacio-3);
+    padding: var(--nx-espacio-3);
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-md);
+    background: var(--nx-color-superficie);
+  }
+
+  .nx-chip-renovacion + .nx-chip-renovacion {
+    margin-block-start: var(--nx-espacio-2);
+  }
+
+  .nx-chip-renovacion__texto {
+    flex: 1 1 calc(var(--nx-ancho-tarjeta-min) * 0.75);
+    margin: 0;
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-sm);
+  }
+
+  /* ---------- Cifra (tramo 7): un recuento con su nombre ---------- */
+  .nx-cifras {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--nx-ancho-cifra-min)), 1fr));
+    gap: var(--nx-espacio-3);
+  }
+
+  .nx-cifra {
+    padding: var(--nx-espacio-3) var(--nx-espacio-4);
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-md);
+    background: var(--nx-color-superficie);
+  }
+
+  .nx-cifra__etiqueta {
+    margin: 0;
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-sm);
+  }
+
+  .nx-cifra__valor {
+    margin: var(--nx-espacio-1) 0 0;
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-3xl);
+    font-weight: var(--nx-peso-negrita);
+    line-height: var(--nx-interlineado-titulo);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Solicitud pendiente (tramo 7, H-20): fila de una cola de trabajo ---------- */
+  .nx-solicitudes {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nx-solicitud {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nx-espacio-3);
+    padding-block: var(--nx-espacio-4);
+    border-block-end: var(--nx-borde-fino) solid var(--nx-color-borde);
+  }
+
+  .nx-solicitud:first-child {
+    padding-block-start: 0;
+  }
+
+  .nx-solicitud:last-child {
+    padding-block-end: 0;
+    border-block-end: 0;
+  }
+
+  .nx-solicitud__cabecera {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--nx-espacio-3);
+  }
+
+  .nx-solicitud__titulo {
+    margin: 0;
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-base);
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .nx-solicitud__subtitulo {
+    margin: var(--nx-espacio-1) 0 0;
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-sm);
+  }
+
+  .nx-solicitud__datos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--nx-ancho-dato-min)), 1fr));
+    gap: var(--nx-espacio-1) var(--nx-espacio-5);
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-sm);
+  }
+
+  .nx-solicitud__dato i {
+    inline-size: var(--nx-icono-ancho);
+    color: var(--nx-color-tenue);
+    text-align: center;
+  }
+
+  .nx-solicitud__nota {
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-sm);
+  }
+
+  .nx-solicitud__prebio {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nx-espacio-2);
+    padding: var(--nx-espacio-2) var(--nx-espacio-3);
+    border-radius: var(--nx-radio-sm);
+    background: var(--nx-color-superficie-suave);
+    font-size: var(--nx-texto-sm);
+  }
+
+  .nx-solicitud__prebio-titulo {
+    display: flex;
+    align-items: center;
+    gap: var(--nx-espacio-2);
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .nx-solicitud__prebio--ok .nx-solicitud__prebio-titulo { color: var(--nx-color-ok); }
+  .nx-solicitud__prebio--aviso .nx-solicitud__prebio-titulo { color: var(--nx-color-aviso); }
+  .nx-solicitud__prebio--error .nx-solicitud__prebio-titulo { color: var(--nx-color-error); }
+
+  .nx-solicitud__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--nx-espacio-1);
+  }
+
+  .nx-solicitud__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--nx-espacio-2);
+  }
+
+  /* ---------- Cabecera de pantalla (tramo 7) ---------- */
+  .nx-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--nx-espacio-3) var(--nx-espacio-5);
+    margin-block: var(--nx-espacio-5);
+    padding-block-end: var(--nx-espacio-4);
+    border-block-end: var(--nx-borde-fino) solid var(--nx-color-borde);
+  }
+
+  .nx-cabecera__ruta {
+    margin: 0 0 var(--nx-espacio-1);
+    color: var(--nx-color-modulo-texto);
+    font-size: var(--nx-texto-sm);
+    font-weight: var(--nx-peso-medio);
+  }
+
+  .nx-cabecera__titulo {
+    margin: 0;
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-2xl);
+    font-weight: var(--nx-peso-semi);
+    line-height: var(--nx-interlineado-titulo);
+  }
+
+  .nx-cabecera__texto {
+    max-inline-size: var(--nx-ancho-lectura);
+    margin: var(--nx-espacio-2) 0 0;
+    color: var(--nx-color-texto-suave);
+  }
+
+  .nx-cabecera__estado {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--nx-espacio-2);
+    margin: 0;
+  }
+
+  /* ---------- Aviso (<nx-aviso>) y zona de avisos ---------- */
+  nx-aviso {
+    --nx-aviso-color: var(--nx-color-info);
+    --nx-aviso-fondo: var(--nx-color-info-fondo);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: var(--nx-espacio-1) var(--nx-espacio-3);
+    padding: var(--nx-espacio-3) var(--nx-espacio-4);
+    border: var(--nx-borde-fino) solid var(--nx-aviso-color);
+    border-radius: var(--nx-radio-md);
+    background: var(--nx-aviso-fondo);
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-sm);
+  }
+
+  nx-aviso[tipo="error"] {
+    --nx-aviso-color: var(--nx-color-error);
+    --nx-aviso-fondo: var(--nx-color-error-fondo);
+  }
+
+  nx-aviso[tipo="aviso"] {
+    --nx-aviso-color: var(--nx-color-aviso);
+    --nx-aviso-fondo: var(--nx-color-aviso-fondo);
+  }
+
+  nx-aviso[tipo="ok"] {
+    --nx-aviso-color: var(--nx-color-ok);
+    --nx-aviso-fondo: var(--nx-color-ok-fondo);
+  }
+
+  .nx-aviso__etiqueta {
+    grid-column: 1;
+    grid-row: 1;
+    color: var(--nx-aviso-color);
+    font-weight: var(--nx-peso-negrita);
+  }
+
+  .nx-aviso__titulo,
+  .nx-aviso__texto {
+    grid-column: 2;
+  }
+
+  .nx-aviso__titulo {
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .nx-aviso__cerrar {
+    grid-column: 3;
+    grid-row: 1;
+    min-block-size: var(--nx-control-alto-sm);
+    padding: var(--nx-espacio-1) var(--nx-espacio-3);
+    border: var(--nx-borde-fino) solid var(--nx-color-tenue);
+    border-radius: var(--nx-radio-sm);
+    background: var(--nx-color-superficie);
+    color: var(--nx-color-texto);
+    font: inherit;
+    font-size: var(--nx-texto-sm);
+    font-weight: var(--nx-peso-semi);
+    cursor: pointer;
+  }
+
+  .nx-aviso__cerrar:hover {
+    background: var(--nx-color-superficie-suave);
+  }
+
+  /* Zona única «Avisos» que crea avisar(): abajo a la derecha, encima del contenido */
+  .nx-avisos {
+    position: fixed;
+    inset-block-end: var(--nx-espacio-4);
+    inset-inline-end: var(--nx-espacio-4);
+    z-index: var(--nx-capa-avisos);
+    display: flex;
+    flex-direction: column;
+    gap: var(--nx-espacio-2);
+    inline-size: min(var(--nx-ancho-avisos), calc(100% - 2 * var(--nx-espacio-4)));
+    max-block-size: calc(100% - 2 * var(--nx-espacio-4));
+    overflow-y: auto;
+  }
+
+  .nx-avisos > nx-aviso {
+    box-shadow: var(--nx-sombra-md);
+  }
+
+  /* ---------- Ventana emergente (<dialog class="nx-dialogo">, confirmar()) ---------- */
+  .nx-dialogo {
+    inline-size: min(var(--nx-ancho-dialogo), calc(100% - 2 * var(--nx-espacio-4)));
+    max-block-size: calc(100% - 2 * var(--nx-espacio-6));
+    padding: var(--nx-espacio-5);
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-lg);
+    background: var(--nx-color-superficie);
+    color: var(--nx-color-texto);
+    box-shadow: var(--nx-sombra-lg);
+    font-family: var(--nx-fuente);
+    line-height: var(--nx-interlineado);
+  }
+
+  /* Que la página de detrás no se desplace (guía de <dialog>) */
+  .nx-dialogo:modal {
+    overscroll-behavior: contain;
+  }
+
+  .nx-dialogo::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: var(--nx-color-velo);
+  }
+
+  .nx-dialogo__titulo {
+    margin: 0 0 var(--nx-espacio-2);
+    font-size: var(--nx-texto-xl);
+    font-weight: var(--nx-peso-semi);
+    line-height: var(--nx-interlineado-titulo);
+  }
+
+  .nx-dialogo__texto {
+    max-inline-size: var(--nx-ancho-lectura);
+    margin: 0 0 var(--nx-espacio-5);
+  }
+
+  .nx-dialogo__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--nx-espacio-2);
+    margin: 0;
+  }
+
+  /* ---------- Vacío ---------- */
+  .nx-vacio {
+    display: grid;
+    justify-items: center;
+    gap: var(--nx-espacio-2);
+    padding: var(--nx-espacio-6) var(--nx-espacio-4);
+    border: var(--nx-borde-fino) dashed var(--nx-color-tenue);
+    border-radius: var(--nx-radio-lg);
+    color: var(--nx-color-texto-suave);
+    text-align: center;
+  }
+
+  .nx-vacio__titulo {
+    margin: 0;
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-base);
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .nx-vacio__texto {
+    max-inline-size: var(--nx-ancho-lectura);
+    margin: 0;
+  }
+
+  /* ---------- Marco de página y barra lateral <nx-shell> (tramo 5) ---------- */
+  .nx-marco {
+    display: grid;
+    grid-template-columns: var(--nx-ancho-lateral) minmax(0, 1fr);
+    min-block-size: var(--nx-alto-pantalla);
+    background: var(--nx-color-fondo);
+  }
+
+  .nx-marco__contenido {
+    min-inline-size: 0;
+    padding: var(--nx-espacio-6);
+  }
+
+  nx-shell {
+    --nx-shell-color: var(--nx-color-principal);
+    position: sticky;
+    inset-block-start: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--nx-espacio-4);
+    block-size: var(--nx-alto-pantalla);
+    overflow-y: auto;
+    padding: var(--nx-espacio-5) var(--nx-espacio-4) var(--nx-espacio-4);
+    background: var(--nx-color-superficie);
+    border-inline-end: var(--nx-borde-fino) solid var(--nx-color-borde);
+    font-size: var(--nx-texto-sm);
+  }
+
+  nx-shell[modulo="farmacia"] {
+    --nx-shell-color: var(--nx-color-farmacia-texto);
+  }
+
+  nx-shell[modulo="reuma"] {
+    --nx-shell-color: var(--nx-color-reuma-texto);
+  }
+
+  nx-shell[modulo="derma"] {
+    --nx-shell-color: var(--nx-color-derma-texto);
+  }
+
+  .nx-shell__marca {
+    display: grid;
+    gap: var(--nx-espacio-1);
+    padding-inline: var(--nx-espacio-3);
+    color: var(--nx-color-texto);
+    text-decoration: none;
+  }
+
+  .nx-shell__producto {
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-xs);
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .nx-shell__modulo {
+    color: var(--nx-shell-color);
+    font-size: var(--nx-texto-lg);
+    font-weight: var(--nx-peso-negrita);
+    line-height: var(--nx-interlineado-titulo);
+  }
+
+  .nx-shell__marca:hover .nx-shell__modulo {
+    text-decoration: underline;
+  }
+
+  .nx-profesional {
+    display: flex;
+    align-items: center;
+    gap: var(--nx-espacio-2);
+    margin: 0;
+    padding-inline: var(--nx-espacio-3);
+    font-weight: var(--nx-peso-medio);
+  }
+
+  .nx-shell__extra {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nx-espacio-3);
+  }
+
+  .nx-shell__nav {
+    display: grid;
+    gap: var(--nx-espacio-3);
+  }
+
+  .nx-shell__seccion {
+    display: grid;
+    gap: var(--nx-espacio-1);
+  }
+
+  .nx-shell__titulo {
+    margin: 0;
+    padding-inline: var(--nx-espacio-3);
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-xs);
+    font-weight: var(--nx-peso-semi);
+    line-height: var(--nx-interlineado);
+  }
+
+  .nx-shell__lista {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nx-shell__enlace {
+    display: flex;
+    align-items: center;
+    gap: var(--nx-espacio-3);
+    min-block-size: var(--nx-control-alto-sm);
+    padding-inline: var(--nx-espacio-3);
+    border-radius: var(--nx-radio-md);
+    color: var(--nx-color-texto);
+    font-weight: var(--nx-peso-medio);
+    text-decoration: none;
+    transition: background-color var(--nx-transicion);
+  }
+
+  .nx-shell__enlace:hover {
+    background: var(--nx-color-superficie-suave);
+  }
+
+  .nx-shell__enlace[aria-current="page"] {
+    background: var(--nx-color-principal-suave);
+    color: var(--nx-color-principal);
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .nx-shell__icono {
+    flex: none;
+    inline-size: var(--nx-icono-ancho);
+    color: var(--nx-color-texto-suave);
+    text-align: center;
+  }
+
+  .nx-shell__enlace[aria-current="page"] .nx-shell__icono {
+    color: inherit;
+  }
+
+  .nx-shell__pie {
+    display: grid;
+    gap: var(--nx-espacio-2);
+    margin-block: auto calc(-1 * var(--nx-espacio-4));
+    padding-block: var(--nx-espacio-4);
+    position: sticky;
+    inset-block-end: 0;
+    background: var(--nx-color-superficie);
+    border-block-start: var(--nx-borde-fino) solid var(--nx-color-borde);
+  }
+
+  .nx-shell__version {
+    display: grid;
+    margin: 0;
+    padding-inline: var(--nx-espacio-3);
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-xs);
+  }
+
+  .nx-shell__terminar {
+    inline-size: 100%;
+  }
+
+  /* ---------- Pantallas más estrechas: solo recolocar ---------- */
+  @media (max-width: 64em) {
+    .nx-marco {
+      grid-template-columns: var(--nx-ancho-lateral-estrecho) minmax(0, 1fr);
+    }
+
+    .nx-marco__contenido {
+      padding: var(--nx-espacio-5);
+    }
+
+    .nx-tarjeta {
+      padding: var(--nx-espacio-4);
+    }
+  }
+
+  @media (max-width: 40em) {
+    .nx-marco {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    nx-shell {
+      position: static;
+      block-size: auto;
+      overflow-y: visible;
+      border-inline-end: 0;
+      border-block-end: var(--nx-borde-fino) solid var(--nx-color-borde);
+    }
+
+    .nx-shell__lista {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--nx-espacio-1);
+    }
+
+    .nx-shell__pie {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+
+    .nx-shell__terminar {
+      inline-size: auto;
+    }
+
+    .nx-buscador {
+      flex-wrap: wrap;
+    }
+
+    .nx-datos {
+      grid-template-columns: 1fr;
+    }
+
+    .nx-datos dd {
+      margin-block-end: var(--nx-espacio-2);
+    }
+  }
+
+  @media (max-width: 36em) {
+    .nx-marco__contenido {
+      padding: var(--nx-espacio-4);
+    }
+
+    .nx-dialogo__acciones {
+      flex-direction: column-reverse;
+      align-items: stretch;
+    }
+
+    .nx-avisos {
+      inset-inline: var(--nx-espacio-2);
+      inset-block-end: var(--nx-espacio-2);
+      inline-size: auto;
+    }
+
+    nx-aviso {
+      grid-template-columns: 1fr auto;
+    }
+
+    .nx-aviso__titulo,
+    .nx-aviso__texto {
+      grid-column: 1 / -1;
+    }
+
+    .nx-aviso__cerrar {
+      grid-column: 2;
+    }
+  }
+  /* Bloque de casillas con «Ninguna» (#1062 tramo 2). Pulsar «Ninguna» marca el bloque como
+     respondido: sus casillas sin marcar salen NO en el Excel. Marcar una casilla lo deshace. */
+  .nx-bloque__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nx-espacio-2) var(--nx-espacio-3);
+    margin-block-end: var(--nx-espacio-3);
+  }
+
+  .nx-bloque__cabecera > :first-child {
+    margin-block-end: 0;
+  }
+
+  .nx-bloque__ninguna {
+    margin-inline-start: auto;
+  }
+
+  .nx-bloque__ninguna[aria-pressed="true"] {
+    background: var(--nx-color-principal-suave);
+    border-color: var(--nx-color-principal);
+  }
+
+  .nx-bloque__deshacer {
+    color: var(--nx-color-texto-suave);
+    font-weight: var(--nx-peso-normal);
+  }
+
+  .nx-bloque__ninguna[aria-pressed="false"] .nx-bloque__marca,
+  .nx-bloque__ninguna[aria-pressed="false"] .nx-bloque__deshacer {
+    display: none;
+  }
+
+  .nx-bloque[data-ninguna="si"] > :not(.nx-bloque__cabecera, .nx-bloque__aparte) {
+    opacity: 0.55;
+  }
+}
+
+@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo;
+@layer modulo {
+/* ========================================
+   ARCHIVO CSS CONSOLIDADO PARA PRIMERA VISITA
+   Combina: style_form_espa.css + elementos relevantes de style_premium.css + optimizaciones profesionales
+   ======================================== */
+
+:root {
+    --primary-blue: var(--nx-color-modulo);
+    --text-muted: var(--nx-color-texto-suave);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto);
+    margin: 0;
+    padding: 0;
+}
+
+/* Layout con sidebar */
+body:has(.nx-marco) {
+    display: block;
+    padding: 0;
+}
+
+.form-container {
+    width: 100%;
+    max-width: 1400px;
+    background-color: var(--nx-color-superficie);
+    border-radius: 20px;
+    box-shadow: 0 10px 40px color-mix(in srgb, var(--nx-color-texto) 8%, transparent);
+    padding: 30px 45px;
+    margin: 0 auto;
+}
+
+/* cuando está dentro de nx-marco__contenido (con sidebar) */
+.nx-marco__contenido .form-container {
+    max-width: 100%;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: transparent;
+    padding: 25px 30px;
+}
+
+/* Botón de volver al hub */
+
+/* Sección de Datos del Paciente */
+.patient-info-section {
+    background: linear-gradient(135deg, var(--nx-color-fondo) 0%, var(--nx-color-superficie) 100%);
+    border: 1px solid var(--nx-color-borde);
+    border-radius: 12px;
+    padding: 18px 24px;
+    margin-bottom: 20px;
+}
+
+:is(.section-title, .seccion-titulo) {
+    font-size: 1.3em;
+    color: var(--nx-color-texto);
+    margin: 0 0 12px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.patient-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 15px;
+}
+
+/* Sección de diagnóstico */
+.diagnostic-section {
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 2px solid var(--nx-color-info-borde);
+}
+
+.diagnostic-title {
+    font-size: 1.15em;
+    color: var(--nx-color-info);
+    margin: 0 0 15px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+}
+
+.diagnostic-title i {
+    color: var(--nx-color-modulo-texto);
+    font-size: 1.1em;
+}
+
+.diagnostic-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+/* Biomarcadores adaptativos */
+.biomarkers-section {
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid var(--nx-color-info-borde);
+}
+
+.biomarkers-label {
+    font-weight: 700;
+    color: var(--nx-color-info);
+    font-size: 1.05em;
+    display: block;
+    margin-bottom: 16px;
+}
+
+.biomarkers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 18px;
+    align-items: stretch;
+}
+
+.biomarker-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 18px;
+    background: var(--nx-color-superficie);
+    border: 2px solid var(--nx-color-info-borde);
+    border-radius: 14px;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--nx-color-info) 8%, transparent);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.biomarker-card:hover {
+    border-color: var(--nx-color-info);
+    box-shadow: 0 10px 26px color-mix(in srgb, var(--nx-color-info) 15%, transparent);
+    transform: translateY(-3px);
+}
+
+.biomarker-name {
+    font-weight: 600;
+    color: var(--nx-color-texto);
+    font-size: 0.95em;
+    letter-spacing: 0.02em;
+}
+
+.biomarker-badges {
+    display: flex;
+    gap: 10px;
+}
+
+.biomarker-badge {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 2px solid var(--nx-color-info-borde);
+    background: var(--nx-color-info-fondo);
+    color: var(--nx-color-texto-suave);
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05em;
+    padding: 0;
+}
+
+.biomarker-badge:hover:not(.active) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--nx-color-texto) 12%, transparent);
+}
+
+.biomarker-badge.active {
+    border-width: 3px;
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--nx-color-texto) 18%, transparent);
+}
+
+.badge-positive.active {
+    background: var(--nx-color-error);
+    border-color: var(--nx-color-error);
+    color: var(--nx-color-sobre-principal);
+}
+
+.badge-negative.active {
+    background: var(--nx-color-ok);
+    border-color: var(--nx-color-ok);
+    color: var(--nx-color-sobre-principal);
+}
+
+.badge-unknown.active {
+    background: var(--nx-color-aviso-fondo);
+    border-color: var(--nx-color-aviso-borde);
+    color: var(--nx-color-aviso);
+}
+
+/* Secciones Colapsables */
+.collapsible-section {
+    margin-bottom: 15px;
+    border: 1px solid var(--nx-color-borde);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.collapsible-header {
+    background-color: var(--nx-color-fondo);
+    color: var(--nx-color-texto);
+    padding: 10px 18px;
+    width: 100%;
+    border: none;
+    text-align: left;
+    outline: none;
+    font-size: 1.05em;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background-color 0.3s ease;
+}
+
+.collapsible-header:hover {
+    background-color: var(--nx-color-superficie-suave);
+}
+
+.collapsible-header .arrow {
+    transition: transform 0.3s ease;
+}
+
+.collapsible-header.active .arrow {
+    transform: rotate(180deg);
+}
+
+.header-icon-text {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.collapsible-content {
+    padding: 0 25px;
+    background-color: var(--nx-color-superficie);
+    max-height: 0;
+    overflow: hidden;
+    /* content-visibility con allow-discrete: se oculta al TERMINAR la animación de cierre. */
+    transition: max-height 0.4s ease-out, padding 0.4s ease-out, content-visibility 0.4s allow-discrete;
+    border-top: 1px solid var(--nx-color-borde);
+}
+
+/* Carga (#956, 25-11): el navegador no coloca el contenido de una sección cerrada hasta abrirla
+   (al entrar en Primera visita hacía el doble de trabajo de maquetación). El JS que abre la sección
+   pone .active ANTES de medir scrollHeight, así que la altura sale bien. */
+.collapsible-header:not(.active)+.collapsible-content {
+    content-visibility: hidden;
+}
+
+.collapsible-header.active+.collapsible-content {
+    padding: 15px 25px;
+}
+
+.collapsible-content h3 {
+    font-size: 1.15em;
+    color: var(--nx-color-texto);
+    margin: 20px 0 10px 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--nx-color-borde);
+}
+
+/* Grupos de Formulario y Campos */
+
+/* T1 #610: campos fecha compactos y contenidos (Primera Visita / Seguimiento).
+   Se mantiene width:100% para adaptarse a contenedores estrechos y se acota el
+   ancho máximo para evitar el ancho excesivo en pantallas grandes. */
+
+.nx-campo input[type="date"],
+.plan-date-input,
+.plan-date-input-improved {
+    max-width: 200px;
+}
+
+.readonly-input {
+    background-color: var(--nx-color-fondo);
+    cursor: not-allowed;
+}
+
+/* Campos condicionales */
+.conditional-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.conditional-field-hidden {
+    display: none !important;
+}
+
+.inline-label {
+    margin-bottom: 0;
+    flex-shrink: 0;
+}
+
+.small-input {
+    width: 80px;
+    padding: 6px 8px;
+    flex-grow: 0;
+}
+
+/* Custom Checkbox Styles */
+
+/* Toggle Buttons */
+.form-group-toggle-buttons {
+    margin-bottom: 30px;
+}
+
+.nx-bloque__cabecera .group-label {
+    margin-bottom: 0;
+}
+
+.group-label {
+    display: block;
+    margin-bottom: 15px;
+    font-weight: 500;
+    color: var(--nx-color-texto-suave);
+    font-size: 1.05em;
+}
+
+.toggle-button-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.toggle-btn {
+    background-color: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto-suave);
+    border: 1px solid var(--nx-color-borde);
+    padding: 7px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.85em;
+    font-weight: 500;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    user-select: none;
+}
+
+.toggle-btn:hover {
+    background-color: var(--nx-color-superficie-suave);
+    border-color: var(--nx-color-tenue);
+}
+
+.toggle-btn.active {
+    background-color: var(--nx-color-principal);
+    color: var(--nx-color-sobre-principal);
+    border-color: var(--nx-color-principal);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--nx-color-info) 30%, transparent);
+}
+
+/* T2 #611 (Atenea C-087, volume): accessible chips for four discrete PV selects
+   (Dolor Axial, Rigidez Matutina, Irradiación a Nalgas, Maniobras Sacroilíacas).
+   The original <select> remains the single data authority; .pv-chip-native hides
+   it from view while .pv-chips presents the same options, so a single visible
+   control exists per field. Active state is conveyed by background, weight and a
+   check mark (never colour alone), and chips inherit the local toggle vocabulary. */
+.pv-chip-native {
+    display: none !important;
+}
+
+.pv-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.pv-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background-color: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto-suave);
+    border: 1px solid var(--nx-color-borde);
+    padding: 7px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.85em;
+    font-weight: 500;
+    font-family: inherit;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pv-chip:hover:not(:disabled) {
+    background-color: var(--nx-color-superficie-suave);
+    border-color: var(--nx-color-tenue);
+}
+
+.pv-chip:focus-visible {
+    outline: 2px solid var(--nx-color-principal);
+    outline-offset: 2px;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--nx-color-principal) 30%, transparent);
+}
+
+.pv-chip[aria-pressed="true"] {
+    background-color: var(--nx-color-principal);
+    color: var(--nx-color-sobre-principal);
+    border-color: var(--nx-color-principal);
+    font-weight: 600;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--nx-color-info) 30%, transparent);
+}
+
+.pv-chip__mark {
+    display: none;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.pv-chip[aria-pressed="true"] .pv-chip__mark {
+    display: inline-block;
+}
+
+.pv-chip[aria-pressed="true"] .pv-chip__mark::before {
+    content: "\2713";
+}
+
+.pv-chip:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* C2 G4-1 (#611): a SELECTED blank chip (data-value="") is not an affirmative
+   answer. It keeps aria-pressed="true" semantics but must read as neutral: no
+   green/success surface, no white "active" text and no checkmark. Nonblank
+   selected chips keep the active surface/mark above. */
+.pv-chip[data-value=""][aria-pressed="true"] {
+    background-color: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto-suave);
+    border-color: var(--nx-color-borde);
+    font-weight: 500;
+    box-shadow: none;
+}
+
+.pv-chip[data-value=""][aria-pressed="true"] .pv-chip__mark {
+    display: none;
+}
+
+/* Tóxicos */
+.block-label {
+    margin-bottom: 15px;
+}
+
+.toxic-item-wrapper {
+    display: grid;
+    gap: 20px;
+}
+
+.toxic-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--nx-color-borde);
+}
+
+.toxic-item:last-child {
+    border-bottom: none;
+}
+
+.toxic-description {
+    flex-grow: 1;
+    margin-top: 0;
+    margin-left: 0;
+}
+
+.toxic-description input[type="text"] {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--nx-color-tenue);
+    border-radius: 8px;
+    font-size: 0.9em;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    background-color: var(--nx-color-superficie);
+}
+
+.toxic-description input[type="text"]:focus {
+    border-color: var(--nx-color-principal);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-color-info) 20%, transparent);
+    outline: none;
+}
+
+/* Tratamientos */
+
+#tratamientosPreviosContainer {
+    margin-top: 15px;
+}
+
+.treatment-item {
+    display: grid;
+    grid-template-columns: 2fr 1fr auto;
+    gap: 15px;
+    align-items: center;
+    margin-bottom: 10px;
+    padding: 6px 0;
+}
+
+.treatment-item input {
+    margin-bottom: 0;
+    color: var(--nx-color-texto-suave);
+    font-family: 'Inter', sans-serif;
+}
+
+.add-btn {
+    background-color: var(--nx-color-ok);
+    color: var(--nx-color-sobre-principal);
+    border: none;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85em;
+    font-weight: 500;
+    margin-top: 20px;
+    transition: background-color 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.add-btn:hover {
+    background-color: var(--nx-color-ok);
+}
+
+/* Constantes Vitales - Grid */
+
+/* Anamnesis Group Container - Para campos agrupados */
+.anamnesis-group-container {
+    background: color-mix(in srgb, var(--nx-color-fondo) 50%, transparent);
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 20%, transparent);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 25px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+@media (max-width: 768px) {
+    .anamnesis-group-container {
+        grid-template-columns: 1fr;
+        gap: 15px;
+        padding: 15px;
+    }
+}
+
+/* Form group full width */
+.form-group-full-width {
+    margin-bottom: 25px;
+    grid-column: 1 / -1;
+}
+
+.form-group-full-width input[type="text"],
+.form-group-full-width input[type="date"],
+.form-group-full-width input[type="number"],
+.form-group-full-width textarea,
+.form-group-full-width select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--nx-color-tenue);
+    border-radius: 8px;
+    font-size: 0.9em;
+    font-family: 'Inter', sans-serif;
+    color: var(--nx-color-texto-suave);
+    box-sizing: border-box;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    background-color: var(--nx-color-superficie);
+}
+
+/* Exploración Física */
+.exploration-section {
+    display: flex;
+    gap: 25px;
+    margin-top: 20px;
+}
+
+.homunculus-container {
+    flex: 2 1 500px;
+    background-color: var(--nx-color-fondo);
+    border: 1px solid var(--nx-color-borde);
+    border-radius: 12px;
+    padding: 14px;
+}
+
+.homunculus-container h4 {
+    margin-top: 0;
+    font-size: 1.2em;
+    color: var(--nx-color-texto);
+    margin-bottom: 15px;
+}
+
+.homunculus-scores {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 15px;
+    font-size: 0.85em;
+    background: linear-gradient(135deg, var(--nx-color-fondo) 0%, var(--nx-color-superficie) 100%);
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 2px solid var(--nx-color-borde);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--nx-color-texto) 5%, transparent);
+}
+
+.score-label {
+    font-weight: bold;
+    padding: 5px 10px;
+    border-radius: 25px;
+    background-color: color-mix(in srgb, var(--nx-color-texto) 5%, transparent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+}
+
+.score-label.score-nad {
+    color: var(--nx-color-texto);
+    background-color: color-mix(in srgb, var(--nx-color-nad) 22%, var(--nx-color-superficie));
+}
+
+.score-label.score-nat {
+    color: var(--nx-color-nat);
+    background-color: color-mix(in srgb, var(--nx-color-nat) 12%, var(--nx-color-superficie));
+}
+
+.score-label.score-dactilitis {
+    color: var(--nx-color-dactilitis);
+    background-color: color-mix(in srgb, var(--nx-color-dactilitis) 12%, var(--nx-color-superficie));
+}
+
+.homunculus-controls {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.homunculus-mode-btn {
+    background-color: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto-suave);
+    border: 1px solid var(--nx-color-borde);
+    padding: 7px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.85em;
+    font-weight: 500;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.homunculus-mode-btn.active {
+    color: var(--nx-color-sobre-principal);
+    border-color: transparent;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--nx-color-texto) 20%, transparent);
+}
+
+.homunculus-mode-btn.mode-nad.active,
+.homunculus-mode-btn.mode-nad:hover {
+    background-color: var(--nx-color-nad);
+    color: var(--nx-color-texto);
+    border-color: var(--nx-color-nad);
+}
+
+.homunculus-mode-btn.mode-nat.active,
+.homunculus-mode-btn.mode-nat:hover {
+    background-color: var(--nx-color-nat);
+    border-color: var(--nx-color-nat);
+    color: var(--nx-color-sobre-principal);
+}
+
+.homunculus-mode-btn.mode-dactilitis.active,
+.homunculus-mode-btn.mode-dactilitis:hover {
+    background-color: var(--nx-color-dactilitis);
+    border-color: var(--nx-color-dactilitis);
+    color: var(--nx-color-sobre-principal);
+}
+
+/* SVG Homúnculo */
+.homunculus-svg-wrapper {
+    position: relative;
+    width: 100%;
+    padding-bottom: 80%;
+    height: 0;
+    overflow: visible;
+    margin-bottom: 25px;
+    border: 1px solid var(--nx-color-borde);
+    border-radius: 10px;
+    background-color: var(--nx-color-superficie);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#humanBodySvg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.body-region {
+    fill: color-mix(in srgb, var(--nx-color-tenue) 15%, transparent);
+    stroke: var(--nx-color-texto-suave);
+    stroke-width: 1.5;
+    cursor: pointer;
+    transition: fill 0.25s ease, stroke 0.25s ease, opacity 0.25s ease;
+    transform-origin: center;
+}
+
+.body-region:hover {
+    fill: color-mix(in srgb, var(--nx-color-info) 40%, transparent);
+    stroke: var(--nx-color-modulo-texto);
+    stroke-width: 2;
+}
+
+.body-region.marked-nad {
+    fill: var(--nx-color-nad);
+    stroke: var(--nx-color-nad);
+    stroke-width: 2.5;
+}
+
+.body-region.marked-nat {
+    fill: var(--nx-color-nat);
+    stroke: var(--nx-color-nat);
+    stroke-width: 2.5;
+}
+
+.body-region.marked-dactilitis {
+    fill: var(--nx-color-dactilitis);
+    stroke: var(--nx-color-dactilitis);
+    stroke-width: 2.5;
+}
+
+.body-region.double-marked-nad-nat {
+    fill: url(#doubleMarkPattern) !important;
+    stroke: var(--nx-color-nat);
+    stroke-width: 3;
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--nx-color-nat) 40%, transparent));
+}
+
+.clear-btn {
+    background: linear-gradient(135deg, var(--nx-color-tenue) 0%, var(--nx-color-tenue) 100%);
+    margin-left: auto;
+    margin-right: auto;
+    display: block;
+}
+
+.clear-btn:hover {
+    background: linear-gradient(135deg, var(--nx-color-error) 0%, var(--nx-color-error) 100%);
+    transform: scale(1.02);
+    box-shadow: 0 4px 15px color-mix(in srgb, var(--nx-color-error) 30%, transparent);
+}
+
+/* Leyenda de numeración de dedos */
+.digit-numbering-legend {
+    background-color: var(--nx-color-info-fondo);
+    border: 2px solid var(--nx-color-modulo-texto);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-top: 12px;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--nx-color-info) 15%, transparent);
+}
+
+.digit-numbering-legend .legend-title {
+    font-size: 0.9em;
+    font-weight: 700;
+    color: var(--nx-color-modulo-texto);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.digit-numbering-legend .legend-item {
+    font-size: 0.8em;
+    color: var(--nx-color-texto-suave);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.digit-numbering-legend .legend-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--nx-color-error);
+    color: var(--nx-color-sobre-principal);
+    font-weight: bold;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 0.9em;
+}
+
+/* Metrología */
+.metrologia-container {
+    flex: 1 1 350px;
+    background-color: var(--nx-color-fondo);
+    border: 1px solid var(--nx-color-borde);
+    border-radius: 12px;
+    padding: 14px;
+}
+
+.entesitis-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 20px;
+}
+
+.metrologia-subtitle {
+    color: var(--nx-color-texto-suave);
+    font-size: 0.95em;
+    margin: 14px 0 10px 0;
+    font-weight: 600;
+    border-bottom: 2px solid var(--nx-color-borde);
+    padding-bottom: 6px;
+}
+
+/* Otros Hallazgos */
+.other-findings-title {
+    margin-top: 50px;
+    margin-bottom: 20px;
+    padding-top: 20px;
+    padding-bottom: 12px;
+}
+
+.other-findings-group-container {
+    margin-bottom: 20px;
+}
+
+/* CRITERIOS DIAGNÓSTICOS - ASAS (EspA) */
+.asas-criterios-box {
+    background-color: var(--nx-color-fondo);
+    border: 1px solid var(--nx-color-borde);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 20px;
+    overflow: visible;
+}
+
+.asas-criterios-box .first-asas-checkbox {
+    margin-bottom: 25px;
+}
+
+.asas-criterios-box .asas-criterio-item {
+    margin-bottom: 15px;
+    padding-left: 10px;
+}
+
+.criterios-detail {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease-out, opacity 0.4s ease-out;
+}
+
+.criterios-detail.expanded {
+    max-height: 500px;
+    /* A large enough value */
+    opacity: 1;
+}
+
+.criterios-detail[style*="opacity: 1"] {
+    padding-bottom: 15px;
+}
+
+.asas-result-box {
+    background-color: var(--nx-color-ok-fondo);
+    border: 1px solid var(--nx-color-ok);
+    border-radius: 10px;
+    padding: 12px 16px;
+    text-align: center;
+    font-size: 1em;
+    font-weight: 600;
+    color: var(--nx-color-ok);
+    margin-bottom: 25px;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--nx-color-texto) 5%, transparent);
+}
+
+.result-text {
+    margin-left: 12px;
+}
+
+.result-text.high {
+    color: var(--nx-color-ok);
+}
+
+.result-text.low {
+    color: var(--nx-color-aviso);
+}
+
+/* T2 #585: CASPAR neutral classification — CASPAR-scoped only. Do NOT extend
+   to shared .result-text.high/.low (sibling indices e.g. ASAS rely on them). */
+#resultadoCASPAR.result-text.neutral {
+    color: inherit;
+}
+
+/* CRITERIOS CASPAR (APs) */
+.caspar-info-box {
+    background: linear-gradient(135deg, var(--nx-color-info-fondo) 0%, var(--nx-color-info-fondo) 100%);
+    padding: 15px 20px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+}
+
+.caspar-info-box p {
+    margin: 8px 0;
+    font-size: 0.95em;
+    color: var(--nx-color-info);
+}
+
+.caspar-criterios-box {
+    background: var(--nx-color-fondo);
+    padding: 16px;
+    border-radius: 10px;
+    border: 2px solid var(--nx-color-borde);
+}
+
+.caspar-criterio-item {
+    margin: 12px 0;
+    padding: 10px;
+    background: var(--nx-color-superficie);
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.caspar-criterio-item:hover {
+    background: var(--nx-color-info-fondo);
+    transform: translateX(5px);
+}
+
+.caspar-result-box {
+    margin-top: 20px;
+    padding: 12px 16px;
+    background: linear-gradient(135deg, var(--nx-color-aviso-fondo) 0%, var(--nx-color-aviso-fondo) 100%);
+    border-radius: 10px;
+    border: 2px solid var(--nx-color-aviso);
+    font-weight: 700;
+    font-size: 1em;
+    color: var(--nx-color-aviso);
+    text-align: center;
+}
+
+/* Tratamientos estructurados */
+.treatment-panel {
+    background: color-mix(in srgb, var(--nx-color-fondo) 90%, transparent);
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 25%, transparent);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-top: 16px;
+    box-shadow: 0 10px 25px color-mix(in srgb, var(--nx-color-texto) 15%, transparent);
+}
+
+.treatment-grid {
+    display: grid;
+    gap: 12px;
+}
+
+.treatment-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.treatment-label {
+    flex: 0 0 190px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--nx-color-texto);
+}
+
+.treatment-controls {
+    flex: 1;
+    display: flex;
+    gap: 10px;
+    min-width: 220px;
+    align-items: center;
+}
+
+.add-treatment-line-btn,
+.remove-treatment-line-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.2rem;
+    padding: 4px 8px;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.add-treatment-line-btn {
+    color: var(--nx-color-ok);
+}
+
+.add-treatment-line-btn:hover {
+    color: var(--nx-color-ok);
+    transform: scale(1.1);
+}
+
+.remove-treatment-line-btn {
+    color: var(--nx-color-error);
+}
+
+.remove-treatment-line-btn:hover {
+    color: var(--nx-color-error);
+    transform: scale(1.1);
+}
+
+.treatment-extra {
+    margin-left: 0;
+    padding-left: 0;
+    background: color-mix(in srgb, var(--nx-color-superficie) 50%, transparent);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-top: 8px;
+}
+
+.treatment-select {
+    flex: 1 1 220px;
+    min-width: 180px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 35%, transparent);
+    background: var(--nx-color-superficie);
+    font-size: 0.9rem;
+    color: var(--nx-color-texto);
+}
+
+.treatment-dose-input {
+    flex: 1 1 160px;
+    min-width: 150px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 35%, transparent);
+    background: var(--nx-color-superficie);
+    font-size: 0.9rem;
+    color: var(--nx-color-texto);
+}
+
+.treatment-dose-input:disabled {
+    background: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto-suave);
+}
+
+/* Pauta de tratamiento (issue #919): mismo alto/borde que .treatment-dose-input.
+   Vía e inducción (issue #1069) usan el mismo borde, radio, relleno, fondo,
+   letra y estado :disabled; solo cambia el ancho. */
+.treatment-pauta-select,
+.treatment-via-select,
+.treatment-induccion-select {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 35%, transparent);
+    background: var(--nx-color-superficie);
+    font-size: 0.9rem;
+    color: var(--nx-color-texto);
+}
+
+.treatment-pauta-select {
+    flex: 0 1 170px;
+    min-width: 130px;
+}
+
+.treatment-via-select {
+    flex: 0 1 110px;
+    min-width: 90px;
+}
+
+.treatment-induccion-select {
+    flex: 0 1 150px;
+    min-width: 130px;
+}
+
+.treatment-pauta-select:disabled,
+.treatment-via-select:disabled,
+.treatment-induccion-select:disabled {
+    background: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto-suave);
+}
+
+.treatment-pauta-otro {
+    flex: 1 1 160px;
+    min-width: 150px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 35%, transparent);
+    background: var(--nx-color-superficie);
+    font-size: 0.9rem;
+    color: var(--nx-color-texto);
+}
+
+.treatment-pauta-otro[hidden] {
+    display: none;
+}
+
+/* Plan de revisión */
+.plan-next-review-card {
+    margin-top: 18px;
+    background: color-mix(in srgb, var(--nx-color-fondo) 90%, transparent);
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 25%, transparent);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 320px;
+    box-shadow: 0 10px 22px color-mix(in srgb, var(--nx-color-texto) 12%, transparent);
+}
+
+.plan-next-review-card label {
+    font-weight: 600;
+    color: var(--nx-color-texto);
+    font-size: 0.92rem;
+}
+
+.plan-date-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 35%, transparent);
+    background: var(--nx-color-superficie);
+    font-size: 0.95rem;
+    color: var(--nx-color-texto);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    box-sizing: border-box;
+}
+
+.plan-date-input:focus {
+    outline: none;
+    border-color: var(--nx-color-principal);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-color-principal) 15%, transparent);
+}
+
+/* Comentarios adicionales */
+
+
+/* Botones de Acción Final */
+
+
+.action-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.95em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.action-btn i {
+    font-size: 1.2em;
+}
+
+.action-btn:hover {
+    transform: translateY(-3px);
+    opacity: 0.9;
+}
+
+.primary-btn {
+    background-color: var(--nx-color-principal);
+    color: var(--nx-color-sobre-principal);
+}
+
+.primary-btn:hover {
+    background-color: var(--nx-color-info);
+}
+
+/* «Estructurar CSV» y «Nuevo Paciente»: acciones secundarias (24-11, Sil: botones sin verde ni ámbar) */
+.success-btn,
+.warning-btn {
+    background-color: var(--nx-color-superficie);
+    color: var(--nx-color-texto);
+    border: 1px solid var(--nx-color-tenue);
+}
+
+.success-btn:hover,
+.warning-btn:hover {
+    background-color: var(--nx-color-fondo);
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+    .form-container {
+        padding: 25px 30px;
+    }
+
+    .patient-fields {
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 15px;
+    }
+
+    .diagnostic-fields {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .exploration-section {
+        flex-direction: column;
+        gap: 25px;
+    }
+
+    .homunculus-container,
+    .metrologia-container {
+        flex: 1 1 100%;
+    }
+
+    .homunculus-scores {
+        grid-template-columns: 1fr;
+    }
+
+    .collapsible-content {
+        padding: 15px;
+    }
+
+    .treatment-label {
+        flex: 1 1 100%;
+    }
+
+    .treatment-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+@media (max-width: 576px) {
+    body {
+        padding: 15px 10px;
+    }
+
+    .form-container {
+        padding: 20px;
+    }
+
+    .collapsible-header {
+        font-size: 1.1em;
+        padding: 12px 18px;
+    }
+
+    .collapsible-content {
+        padding: 0 20px;
+    }
+
+    .collapsible-header.active+.collapsible-content {
+        padding: 18px 20px;
+    }
+
+    .action-btn {
+        width: 100%;
+        padding: 12px 20px;
+        font-size: 1em;
+    }
+
+    .form-group-toggle-buttons .toggle-button-group {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .toxic-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .treatment-item {
+        grid-template-columns: 1fr auto;
+    }
+
+    .digit-numbering-legend {
+        padding: 12px 15px;
+    }
+}
+
+/* Plan Terapéutico Mejorado */
+.treatment-panel-improved {
+    background: color-mix(in srgb, var(--nx-color-fondo) 90%, transparent);
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 25%, transparent);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-top: 20px;
+    box-shadow: 0 10px 25px color-mix(in srgb, var(--nx-color-texto) 15%, transparent);
+}
+
+.treatment-grid-improved {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.treatment-line-improved {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--nx-color-tenue) 10%, transparent);
+}
+
+.treatment-line-improved:last-child {
+    border-bottom: none;
+}
+
+.treatment-line-improved.treatment-extra {
+    background: color-mix(in srgb, var(--nx-color-superficie) 50%, transparent);
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--nx-color-tenue) 15%, transparent);
+}
+
+.treatment-label-improved {
+    flex: 0 0 180px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--nx-color-texto);
+    text-align: left;
+}
+
+.treatment-controls-improved {
+    flex: 1;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-width: 300px;
+}
+
+.treatment-select-improved {
+    flex: 1 1 200px;
+    min-width: 160px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 35%, transparent);
+    background: var(--nx-color-superficie);
+    font-size: 0.9rem;
+    color: var(--nx-color-texto);
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--nx-color-texto) 5%, transparent);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.treatment-select-improved:focus {
+    outline: none;
+    border-color: var(--nx-color-principal);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-color-principal) 15%, transparent);
+}
+
+.treatment-dose-input-improved {
+    flex: 1 1 180px;
+    min-width: 160px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 35%, transparent);
+    background: var(--nx-color-fondo);
+    font-size: 0.9rem;
+    color: var(--nx-color-texto-suave);
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--nx-color-texto) 5%, transparent);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.treatment-dose-input-improved:not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--nx-color-tenue) 50%, transparent);
+}
+
+.treatment-dose-input-improved:not(:disabled):focus {
+    outline: none;
+    border-color: var(--nx-color-principal);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-color-principal) 15%, transparent);
+    background: var(--nx-color-superficie);
+    color: var(--nx-color-texto);
+}
+
+.treatment-dose-input-improved:enabled {
+    background: var(--nx-color-superficie);
+    color: var(--nx-color-texto);
+    cursor: text;
+}
+
+.plan-next-review-card-improved {
+    background: color-mix(in srgb, var(--nx-color-fondo) 90%, transparent);
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 25%, transparent);
+    border-radius: 16px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 350px;
+    box-shadow: 0 10px 22px color-mix(in srgb, var(--nx-color-texto) 12%, transparent);
+    margin-top: 20px;
+}
+
+.plan-next-review-card-improved label {
+    font-weight: 600;
+    color: var(--nx-color-texto);
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+}
+
+.plan-date-input-improved {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 35%, transparent);
+    background: var(--nx-color-superficie);
+    font-size: 0.95rem;
+    color: var(--nx-color-texto);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    box-sizing: border-box;
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--nx-color-texto) 5%, transparent);
+}
+
+.plan-date-input-improved:focus {
+    outline: none;
+    border-color: var(--nx-color-principal);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-color-principal) 15%, transparent);
+}
+
+/* Responsive para el nuevo diseño */
+@media (max-width: 768px) {
+    .treatment-line-improved {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .treatment-label-improved {
+        flex: none;
+        width: 100%;
+        text-align: left;
+    }
+
+    .treatment-controls-improved {
+        width: 100%;
+        min-width: auto;
+    }
+
+    .treatment-select-improved,
+    .treatment-dose-input-improved {
+        flex: 1 1 100%;
+        min-width: auto;
+    }
+
+    .plan-next-review-card-improved {
+        max-width: 100%;
+    }
+}
+
+/* Animaciones */
+@keyframes slideIn {
+    from {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOut {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+
+    to {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateY(0);
+        opacity: 1;
+    }
+
+    to {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+}
+
+/* ========================================
+   ESTILOS COMPARTIDOS: ÍNDICES DE ACTIVIDAD
+   Usados por primera_visita.html Y seguimiento.html
+   ======================================== */
+
+/* Apartados dentro de Pruebas Complementarias */
+.pruebas-apartado {
+    background-color: var(--nx-color-fondo);
+    padding: 16px 20px;
+    margin-bottom: 15px;
+    border-radius: 10px;
+}
+
+.pruebas-apartado h5 {
+    color: var(--nx-color-texto);
+    font-size: 1em;
+    margin-top: 0;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+}
+
+.pruebas-apartado h5 i {
+    color: var(--nx-color-modulo-texto);
+}
+
+/* Apartados de Índices */
+.indices-apartado {
+    background-color: var(--nx-color-fondo);
+    padding: 16px 20px;
+    margin-bottom: 15px;
+    border-radius: 10px;
+}
+
+.indices-apartado h5 {
+    color: var(--nx-color-texto);
+    font-size: 1em;
+    margin-top: 0;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+}
+
+.indices-apartado h5 i {
+    color: var(--nx-color-modulo-texto);
+}
+
+/* Nota informativa */
+.info-note {
+    background-color: var(--nx-color-modulo-suave);
+    border: 1px solid var(--nx-color-modulo-borde);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 15px;
+    font-size: 0.85em;
+    color: var(--nx-color-modulo-texto);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.info-note i {
+    color: var(--nx-color-modulo-texto);
+}
+
+.info-note--sm {
+    font-size: 0.82em;
+    margin-bottom: 6px;
+}
+
+.two-col-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.inline-icon {
+    vertical-align: middle;
+    margin-right: 8px;
+}
+
+.haq-section-title {
+    color: var(--nx-color-texto);
+    font-weight: 600;
+    margin: 8px 0 4px;
+    font-size: 0.95em;
+}
+
+.scale-hint {
+    margin-top: 6px;
+    padding: 6px 10px;
+    background: var(--nx-color-modulo-suave);
+    border-radius: 6px;
+    font-size: 0.9em;
+}
+
+/* Campos readonly de ASDAS */
+.asdas-readonly-input {
+    background-color: var(--nx-color-aviso-fondo) !important;
+    border-color: var(--nx-color-aviso) !important;
+    font-weight: 600;
+    color: var(--nx-color-aviso) !important;
+    cursor: not-allowed;
+    text-align: center;
+}
+
+/* Resultados de índices destacados */
+.indice-resultado {
+    background-color: var(--nx-color-ok-fondo) !important;
+    border: 2px solid var(--nx-color-ok) !important;
+    font-size: 1em !important;
+    font-weight: bold !important;
+    color: var(--nx-color-ok) !important;
+    text-align: center;
+    padding: 8px !important;
+    border-radius: 8px;
+    cursor: not-allowed;
+}
+
+/* C2 G4-2 (#612): the DAPSA numeric total must not read as a green "good"
+   clinical result. Scoped to #dapsaResult only; the shared .indice-resultado
+   rule above still styles every other index field. Neutral surface, neutral
+   border, legible dark text at blank/Incompleto and at every computed category. */
+#dapsaResult.indice-resultado {
+    background-color: var(--nx-color-superficie-suave) !important;
+    border: 2px solid var(--nx-color-tenue) !important;
+    color: var(--nx-color-texto) !important;
+}
+
+/* Clases de visibilidad condicional por patología */
+.espa-only {
+    display: none;
+}
+
+.espa-only.show {
+    display: block;
+}
+
+.aps-only {
+    display: none;
+}
+
+.aps-only.show {
+    display: block;
+}
+
+.ar-only {
+    display: none;
+}
+
+.ar-only.show {
+    display: block;
+}
+
+.espa-aps-only {
+    display: none;
+}
+
+.espa-aps-only.show {
+    display: block;
+}
+
+/* Categoría de actividad del índice (texto coloreado junto al resultado) */
+.indice-categoria {
+    font-size: 1.05em;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 8px;
+    display: inline-block;
+    margin-top: 4px;
+    transition: all 0.3s ease;
+}
+
+/* T3 #612: DAPSA-only accessible category feedback. Scoped to DAPSA so shared
+   .indice-categoria / other indices (CASPAR, ASDAS, CDAI, ...) are unchanged.
+   Meaning is carried by the explicit text and a uniform neutral pill; the
+   dashed outline distinguishes the non-evaluable state without relying on
+   colour or implying a good/bad therapeutic reading. */
+.dapsa-categoria-feedback {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.dapsa-categoria-feedback .dapsa-categoria-prefix {
+    margin-right: 6px;
+    font-size: 0.95em;
+    font-weight: 600;
+    color: var(--nx-color-texto);
+}
+
+#dapsaCategoria.dapsa-categoria {
+    margin-top: 0;
+    color: var(--nx-color-texto);
+    background-color: var(--nx-color-superficie-suave);
+    border: 2px solid var(--nx-color-tenue);
+}
+
+#dapsaCategoria.dapsa-categoria[data-dapsa-estado="incompleto"] {
+    color: var(--nx-color-texto-suave);
+    background-color: var(--nx-color-superficie);
+    border-color: var(--nx-color-tenue);
+    border-style: dashed;
+}
+
+/* ========================================
+   ACR/EULAR Criteria Groups
+   ======================================== */
+
+.acr-criterio-group {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    background: var(--nx-color-fondo);
+    border-radius: 8px;
+}
+
+.acr-criterio-label {
+    display: block;
+    font-size: 1.05em;
+    font-weight: 700;
+    color: var(--nx-color-info);
+    margin-bottom: 8px;
+}
+
+.acr-criterio-label i {
+    color: var(--nx-color-info);
+    margin-right: 6px;
+    font-size: 1.1em;
+}
+
+.criterio-acr-select {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--nx-color-borde);
+    font-size: 0.95em;
+    background: var(--nx-color-superficie);
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.criterio-acr-select:focus {
+    border-color: var(--nx-color-info);
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nx-color-info) 15%, transparent);
+}
+
+/* ========================================
+   MDHAQ (RAPID3 Función Física)
+   ======================================== */
+
+.mdhaq-questions {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--nx-color-borde);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+/* ========================================
+   MDHAQ / RAPID3 — Preguntas de función física
+   ======================================== */
+
+.mdhaq-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--nx-color-superficie);
+    border-bottom: 1px solid var(--nx-color-borde);
+}
+
+.mdhaq-item:last-child {
+    border-bottom: none;
+}
+
+.mdhaq-item:nth-child(even) {
+    background: var(--nx-color-fondo);
+}
+
+.mdhaq-item label {
+    min-width: 0;
+    font-size: 0.85em;
+    color: var(--nx-color-texto);
+    line-height: 1.35;
+    margin: 0;
+    white-space: normal;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+.mdhaq-select {
+    width: 48px;
+    min-width: 48px;
+    max-width: 120px;
+    justify-self: end;
+    padding: 3px 4px;
+    border: 1px solid var(--nx-color-borde);
+    border-radius: 4px;
+    font-size: 0.9em;
+    font-weight: 600;
+    text-align: center;
+    background: var(--nx-color-superficie);
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.mdhaq-select:focus {
+    border-color: var(--nx-color-info);
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nx-color-info) 12%, transparent);
+}
+
+/* ========================================
+   MDA (MINIMAL DISEASE ACTIVITY)
+   ======================================== */
+
+.mda-criterios-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.mda-criterio {
+    background: var(--nx-color-superficie);
+    border: 2px solid var(--nx-color-borde);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.3s ease;
+    font-size: 0.9em;
+}
+
+.mda-criterio:hover {
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--nx-color-texto) 8%, transparent);
+    transform: translateY(-2px);
+}
+
+.mda-criterio-icon {
+    font-size: 1.2em;
+    color: var(--nx-color-texto-suave);
+}
+
+.mda-criterio-text {
+    font-weight: 600;
+    color: var(--nx-color-texto-suave);
+    font-size: 0.9em;
+}
+
+.mda-criterio-valor {
+    background: var(--nx-color-fondo);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 700;
+    color: var(--nx-color-info);
+    font-size: 0.95em;
+    min-width: 45px;
+    text-align: center;
+}
+
+.mda-criterio-status {
+    font-size: 1.4em;
+    font-weight: 700;
+}
+
+.mda-resultado-box {
+    background: linear-gradient(135deg, var(--nx-color-fondo) 0%, var(--nx-color-superficie) 100%);
+    border: 3px solid var(--nx-color-borde);
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 15px;
+}
+
+.mda-resultado-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.mda-resultado-label {
+    font-size: 1em;
+    font-weight: 600;
+    color: var(--nx-color-texto-suave);
+}
+
+.mda-resultado-score {
+    font-size: 1.5em;
+    font-weight: 700;
+    color: var(--nx-color-info);
+}
+
+.mda-resultado-status {
+    padding: 12px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 1.1em;
+    font-weight: 700;
+    color: var(--nx-color-sobre-principal);
+    background: linear-gradient(135deg, var(--nx-color-aviso) 0%, var(--nx-color-aviso) 100%);
+    box-shadow: 0 4px 15px color-mix(in srgb, var(--nx-color-aviso) 30%, transparent);
+    transition: all 0.3s ease;
+}
+
+/* ========================================
+   RAPID3
+   ======================================== */
+
+.rapid3-components {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.rapid3-components--spaced {
+    margin-top: 15px;
+}
+
+.rapid3-component {
+    background: var(--nx-color-superficie);
+    border: 2px solid var(--nx-color-borde);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.rapid3-component:hover {
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--nx-color-texto) 8%, transparent);
+    transform: translateY(-2px);
+    border-color: var(--nx-color-principal);
+}
+
+.rapid3-component-label {
+    display: block;
+    font-size: 0.85em;
+    color: var(--nx-color-texto-suave);
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.rapid3-component-valor {
+    font-size: 1.6em;
+    font-weight: 700;
+    color: var(--nx-color-principal);
+    display: block;
+}
+
+.rapid3-resultado-box {
+    background: linear-gradient(135deg, var(--nx-color-principal-suave) 0%, var(--nx-color-principal-suave) 100%);
+    border: 3px solid var(--nx-color-principal);
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 20px;
+}
+
+.rapid3-resultado-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.rapid3-resultado-label {
+    font-size: 1em;
+    font-weight: 600;
+    color: var(--nx-color-principal);
+}
+
+.rapid3-resultado-score {
+    font-size: 1.8em;
+    font-weight: 700;
+    color: var(--nx-color-principal);
+}
+
+.rapid3-resultado-categoria {
+    padding: 10px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 0.95em;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--nx-color-principal) 0%, var(--nx-color-principal-suave) 100%);
+    color: var(--nx-color-principal);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--nx-color-principal) 20%, transparent);
+}
+
+/* ========================================
+   HAQ-DI (HEALTH ASSESSMENT QUESTIONNAIRE)
+   ======================================== */
+
+.haq-categories {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.haq-category {
+    background: var(--nx-color-superficie);
+    border: 2px solid var(--nx-color-borde);
+    border-radius: 10px;
+    padding: 14px;
+    transition: all 0.3s ease;
+}
+
+.haq-category:hover {
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--nx-color-texto) 8%, transparent);
+    border-color: var(--nx-color-modulo-texto);
+}
+
+.haq-category-title {
+    display: block;
+    font-weight: 700;
+    color: var(--nx-color-info);
+    margin-bottom: 10px;
+    font-size: 0.95em;
+}
+
+.haq-score {
+    width: 100%;
+    padding: 8px 10px;
+    border: 2px solid var(--nx-color-borde);
+    border-radius: 8px;
+    font-size: 0.9em;
+    font-weight: 600;
+    color: var(--nx-color-texto-suave);
+    background: var(--nx-color-superficie);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.haq-score:hover {
+    border-color: var(--nx-color-modulo-texto);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-color-info) 10%, transparent);
+}
+
+.haq-score:focus {
+    border-color: var(--nx-color-principal);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--nx-color-info) 15%, transparent);
+    outline: none;
+}
+
+.haq-aids {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 0.85em;
+    color: var(--nx-color-texto-suave);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+}
+
+.haq-aid {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+
+.haq-resultado-box {
+    background: linear-gradient(135deg, var(--nx-color-info-fondo) 0%, var(--nx-color-info-fondo) 100%);
+    border: 3px solid var(--nx-color-modulo-texto);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+}
+
+.haq-resultado-label {
+    font-size: 1.05em;
+    font-weight: 600;
+    color: var(--nx-color-modulo-texto);
+}
+
+.haq-resultado-score {
+    font-size: 2em;
+    font-weight: 700;
+    color: var(--nx-color-modulo-texto);
+}
+
+.haq-resultado-interpretacion {
+    font-size: 0.85em;
+    color: var(--nx-color-modulo-texto);
+    margin-left: 20px;
+    font-weight: 600;
+}
+
+/* ========================================
+   LEI (LEEDS ENTHESITIS INDEX)
+   ======================================== */
+
+.lei-section {
+    background: var(--nx-color-superficie);
+    border: 2px solid var(--nx-color-info-borde);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 20px;
+}
+
+.lei-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px 30px;
+    margin-bottom: 15px;
+}
+
+.lei-point {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+}
+
+.lei-resultado-box {
+    background: linear-gradient(135deg, var(--nx-color-aviso-fondo) 0%, var(--nx-color-aviso-fondo) 100%);
+    border: 3px solid var(--nx-color-aviso);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.lei-resultado-label {
+    font-size: 1em;
+    font-weight: 600;
+    color: var(--nx-color-aviso);
+}
+
+.lei-resultado-score {
+    font-size: 1.8em;
+    font-weight: 700;
+    color: var(--nx-color-aviso);
+}
+
+/* ========================================
+   PSORIASIS ASSESSMENT (PASI/BSA)
+   ======================================== */
+
+.psoriasis-assessment-section {
+    background: var(--nx-color-aviso-fondo);
+    border: 2px solid var(--nx-color-aviso-borde);
+    border-radius: 10px;
+    padding: 14px;
+    margin-top: 20px;
+}
+
+.psoriasis-assessment-section h6 {
+    color: var(--nx-color-aviso);
+    font-size: 0.95em;
+    margin: 0 0 15px 0;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.psoriasis-assessment-section h6 i {
+    color: var(--nx-color-aviso);
+}
+
+/* ========================================
+   RESPONSIVE: ÍNDICES DE ACTIVIDAD
+   ======================================== */
+
+@media (max-width: 992px) {
+
+    .pruebas-apartado,
+    .indices-apartado {
+        padding: 16px 20px;
+    }
+
+    .mda-criterios-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .rapid3-components {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .lei-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+}
+
+@media (max-width: 576px) {
+
+    .pruebas-apartado h5,
+    .indices-apartado h5 {
+        font-size: 1.1em;
+    }
+
+    .indice-resultado {
+        font-size: 1.1em !important;
+    }
+
+    .mda-criterio {
+        grid-template-columns: auto 1fr;
+        gap: 10px;
+    }
+
+    .mda-criterio-valor {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .mda-criterio-status {
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: end;
+    }
+
+    .mda-resultado-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .rapid3-component-valor {
+        font-size: 1.6em;
+    }
+
+    .rapid3-resultado-score {
+        font-size: 1.8em;
+    }
+
+    .haq-resultado-box {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .haq-resultado-interpretacion {
+        margin-left: 0;
+    }
+
+    .lei-resultado-box {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+}
+
+@media (min-width: 1200px) {
+    .mda-criterios-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+    }
+
+    .rapid3-components {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 25px;
+    }
+
+    .lei-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px 35px;
+    }
+
+    .haq-categories {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px 30px;
+    }
+}
+
+/* Contrato explicito de unidades PCR (#443 / SIL-REV-006) */
+.pcr-unit-select {
+    max-width: 140px;
+}
+
+.pcr-unit-mirror {
+    font-weight: 600;
+    color: var(--nx-color-aviso);
+}
+
+.pcr-conversion-note {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.85em;
+    color: var(--nx-color-info);
+    background-color: var(--nx-color-info-fondo);
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+
+.pcr-conversion-note[hidden] {
+    display: none;
+}
+
+/* ============================================================
+   Autocompletado de fármacos desde el catálogo publicado
+   (TRAIN-NEXUS-CLINICAL-SAFETY-REUMA-06 / ticket #444)
+   ============================================================ */
+.drug-autocomplete {
+    position: relative;
+    flex: 1 1 220px;
+    min-width: 180px;
+}
+
+.treatment-controls-improved .drug-autocomplete {
+    flex: 1 1 200px;
+    min-width: 160px;
+}
+
+.drug-autocomplete__input {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 35%, transparent);
+    background: var(--nx-color-superficie);
+    font-size: 0.9rem;
+    color: var(--nx-color-texto);
+}
+
+.treatment-controls-improved .drug-autocomplete__input {
+    padding: 10px 14px;
+    border-radius: 12px;
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--nx-color-texto) 5%, transparent);
+}
+
+.drug-autocomplete__input:focus {
+    outline: none;
+    border-color: var(--nx-color-principal);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-color-principal) 15%, transparent);
+}
+
+.drug-autocomplete__input:disabled {
+    background: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto-suave);
+    cursor: not-allowed;
+}
+
+.drug-autocomplete__list {
+    position: fixed;
+    z-index: 60;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 240px;
+    overflow-y: auto;
+    background: var(--nx-color-superficie);
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 45%, transparent);
+    border-radius: 10px;
+    box-shadow: 0 12px 26px color-mix(in srgb, var(--nx-color-texto) 18%, transparent);
+}
+
+.drug-autocomplete__list[hidden] {
+    display: none;
+}
+
+.drug-autocomplete__item {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    text-align: left;
+    font-size: 0.88rem;
+    color: var(--nx-color-texto);
+    cursor: pointer;
+}
+
+.drug-autocomplete__item:hover,
+.drug-autocomplete__item.is-active {
+    background: var(--nx-color-info-fondo);
+}
+
+.drug-autocomplete__item--clear {
+    color: var(--nx-color-texto-suave);
+    font-style: italic;
+}
+
+.drug-autocomplete__name {
+    display: block;
+}
+
+.drug-autocomplete__detalle {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.78rem;
+    color: var(--nx-color-texto-suave);
+}
+
+/* Tramo 7 (#956): estilos que estaban en `style=` de primera_visita.html. */
+.pv-peso-titulo {
+    margin-top: 12px;
+}
+
+.pv-campo-extra {
+    margin-top: 10px;
+}
+
+.treatment-dose-input--debajo {
+    margin-top: 4px;
+}
+
+/* tramo 7: el nombre de la patología dentro del título del catálogo */
+.nx-cabecera__titulo .highlight {
+    color: var(--nx-color-modulo-texto);
+}
+}
+
+/* ========================================
+   ARCHIVO CSS CONSOLIDADO PARA SEGUIMIENTO
+   Combina: style_seguimiento_espa.css + elementos específicos de style_premium.css + optimizaciones profesionales
+   ======================================== */
+
+@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo;
+/* Importar estilos base consolidados de primera visita */
+
+
+@layer modulo {
+/* ========================================
+   ESTILOS ESPECÍFICOS PARA SEGUIMIENTO
+   ======================================== */
+
+/* Destacar inputs readonly con datos históricos del paciente */
+.patient-info-section input[readonly] {
+    background-color: var(--nx-color-modulo-suave);
+    border-color: var(--nx-color-modulo-borde);
+    font-weight: 500;
+    color: var(--nx-color-modulo-texto);
+}
+
+/* Pruebas e índices heredan la hoja importada de Primera visita. */
+
+/* Nota informativa */
+.info-note {
+    background-color: var(--nx-color-modulo-suave);
+    border: 1px solid var(--nx-color-modulo-borde);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 15px;
+    font-size: 0.85em;
+    color: var(--nx-color-modulo-texto);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.info-note i {
+    color: var(--nx-color-modulo-texto);
+}
+
+.info-note--sm {
+    font-size: 0.82em;
+    margin-bottom: 6px;
+}
+
+.two-col-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.inline-icon {
+    vertical-align: middle;
+    margin-right: 8px;
+}
+
+.haq-section-title {
+    color: var(--nx-color-texto);
+    font-weight: 600;
+    margin: 8px 0 4px;
+    font-size: 0.95em;
+}
+
+.scale-hint {
+    margin-top: 6px;
+    padding: 6px 10px;
+    background: var(--nx-color-modulo-suave);
+    border-radius: 6px;
+    font-size: 0.9em;
+}
+
+.form-group-checkbox--top-spaced {
+    margin-top: 10px;
+}
+
+/* Campos readonly de ASDAS (auto-calculados desde homúnculo y analítica) */
+.asdas-readonly-input {
+    background-color: var(--nx-color-aviso-fondo) !important;
+    border-color: var(--nx-color-aviso) !important;
+    font-weight: 600;
+    color: var(--nx-color-aviso) !important;
+    cursor: not-allowed;
+    text-align: center;
+}
+
+/* Resultados de índices destacados */
+.indice-resultado {
+    background-color: var(--nx-color-ok-fondo) !important;
+    border: 2px solid var(--nx-color-ok) !important;
+    font-size: 1em !important;
+    font-weight: bold !important;
+    color: var(--nx-color-ok) !important;
+    text-align: center;
+    padding: 8px !important;
+    border-radius: 8px;
+    cursor: not-allowed;
+}
+
+/* C2 G4-2 (#612): the DAPSA numeric total must not read as a green "good"
+   clinical result. Scoped to #dapsaResult only; the shared .indice-resultado
+   rule above still styles every other index field. Neutral surface, neutral
+   border, legible dark text at blank/Incompleto and at every computed category. */
+#dapsaResult.indice-resultado {
+    background-color: var(--nx-color-superficie-suave) !important;
+    border: 2px solid var(--nx-color-tenue) !important;
+    color: var(--nx-color-texto) !important;
+}
+
+/* Campos condicionales ocultos por defecto */
+.conditional-field-hidden {
+    display: none !important;
+    margin-top: 15px;
+}
+
+/* Animaciones adicionales para secciones colapsables */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes expandHeight {
+    from {
+        max-height: 0;
+        opacity: 0;
+    }
+
+    to {
+        max-height: 1000px;
+        opacity: 1;
+    }
+}
+
+/* Mejorar transición de secciones colapsables */
+.collapsible-content {
+    transition: max-height 0.4s ease-out, opacity 0.3s ease-out, padding 0.4s ease-out, content-visibility 0.4s allow-discrete;
+    opacity: 0;
+    overflow: hidden;
+}
+
+.collapsible-header.active+.collapsible-content {
+    opacity: 1;
+    animation: expandHeight 0.4s ease-out;
+}
+
+/* Asegurar que las secciones colapsables funcionen correctamente */
+.collapsible-section {
+    overflow: hidden;
+    border-radius: 12px;
+}
+
+.collapsible-header {
+    position: relative;
+    z-index: 2;
+    user-select: none;
+}
+
+.collapsible-header:focus {
+    outline: 2px solid var(--nx-color-principal);
+    outline-offset: 2px;
+}
+
+/* Ajuste específico para el icono del usuario en datos del paciente */
+.patient-info-section :is(.section-title, .seccion-titulo) i.fa-user-check {
+    color: var(--nx-color-modulo-texto);
+}
+
+/* Contenedor para Manifestaciones y Comorbilidades lado a lado */
+.manifestaciones-comorbilidades-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    margin-bottom: 22px;
+}
+
+.form-group-toggle-buttons.half-width {
+    margin-bottom: 0;
+}
+
+/* Switch de Continuar/Cambiar Tratamiento */
+.treatment-switch-container {
+    margin-bottom: 30px;
+}
+
+.switch-buttons-group {
+    display: flex;
+    gap: 15px;
+    margin-top: 10px;
+}
+
+.switch-btn {
+    flex: 1;
+    background-color: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto-suave);
+    border: 2px solid var(--nx-color-borde);
+    padding: 12px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.95em;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.switch-btn:hover {
+    background-color: var(--nx-color-superficie-suave);
+    border-color: var(--nx-color-tenue);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px color-mix(in srgb, var(--nx-color-texto) 10%, transparent);
+}
+
+.switch-btn.active {
+    background-color: var(--nx-color-ok);
+    color: var(--nx-color-sobre-principal);
+    border-color: var(--nx-color-ok);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--nx-color-ok) 30%, transparent);
+}
+
+.switch-btn i {
+    font-size: 1.2em;
+}
+
+/* Secciones de contenido de tratamiento */
+.treatment-content-section {
+    margin-top: 25px;
+}
+
+/* ========================================
+   MDA (MINIMAL DISEASE ACTIVITY) - APs
+   ======================================== */
+
+.mda-criterios-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.mda-criterio {
+    background: var(--nx-color-superficie);
+    border: 2px solid var(--nx-color-borde);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.3s ease;
+    font-size: 0.9em;
+}
+
+.mda-criterio:hover {
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--nx-color-texto) 8%, transparent);
+    transform: translateY(-2px);
+}
+
+.mda-criterio-icon {
+    font-size: 1.2em;
+    color: var(--nx-color-texto-suave);
+}
+
+.mda-criterio-text {
+    font-weight: 600;
+    color: var(--nx-color-texto-suave);
+    font-size: 0.9em;
+}
+
+.mda-criterio-valor {
+    background: var(--nx-color-fondo);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 700;
+    color: var(--nx-color-info);
+    font-size: 0.95em;
+    min-width: 45px;
+    text-align: center;
+}
+
+.mda-criterio-status {
+    font-size: 1.4em;
+    font-weight: 700;
+}
+
+.mda-resultado-box {
+    background: linear-gradient(135deg, var(--nx-color-fondo) 0%, var(--nx-color-superficie) 100%);
+    border: 3px solid var(--nx-color-borde);
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 15px;
+}
+
+.mda-resultado-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.mda-resultado-label {
+    font-size: 1em;
+    font-weight: 600;
+    color: var(--nx-color-texto-suave);
+}
+
+.mda-resultado-score {
+    font-size: 1.5em;
+    font-weight: 700;
+    color: var(--nx-color-info);
+}
+
+.mda-resultado-status {
+    padding: 12px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 1.1em;
+    font-weight: 700;
+    color: var(--nx-color-texto);
+    background: var(--nx-color-fondo);
+    border: 1px solid var(--nx-color-borde);
+    transition: all 0.3s ease;
+}
+
+/* ========================================
+   RAPID3 (ROUTINE ASSESSMENT OF PATIENT INDEX DATA 3)
+   ======================================== */
+
+.rapid3-components {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.rapid3-components--spaced {
+    margin-top: 15px;
+}
+
+.rapid3-component {
+    background: var(--nx-color-superficie);
+    border: 2px solid var(--nx-color-borde);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.rapid3-component:hover {
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--nx-color-texto) 8%, transparent);
+    transform: translateY(-2px);
+    border-color: var(--nx-color-principal);
+}
+
+.rapid3-component-label {
+    display: block;
+    font-size: 0.85em;
+    color: var(--nx-color-texto-suave);
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.rapid3-component-valor {
+    font-size: 1.6em;
+    font-weight: 700;
+    color: var(--nx-color-principal);
+    display: block;
+}
+
+.rapid3-resultado-box {
+    background: linear-gradient(135deg, var(--nx-color-principal-suave) 0%, var(--nx-color-principal-suave) 100%);
+    border: 3px solid var(--nx-color-principal);
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 20px;
+}
+
+.rapid3-resultado-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.rapid3-resultado-label {
+    font-size: 1em;
+    font-weight: 600;
+    color: var(--nx-color-principal);
+}
+
+.rapid3-resultado-score {
+    font-size: 1.8em;
+    font-weight: 700;
+    color: var(--nx-color-principal);
+}
+
+.rapid3-resultado-categoria {
+    padding: 10px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 0.95em;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--nx-color-principal) 0%, var(--nx-color-principal-suave) 100%);
+    color: var(--nx-color-principal);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--nx-color-principal) 20%, transparent);
+}
+
+/* ========================================
+   HAQ-DI (HEALTH ASSESSMENT QUESTIONNAIRE)
+   ======================================== */
+
+.haq-categories {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.haq-category {
+    background: var(--nx-color-superficie);
+    border: 2px solid var(--nx-color-borde);
+    border-radius: 10px;
+    padding: 14px;
+    transition: all 0.3s ease;
+}
+
+.haq-category:hover {
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--nx-color-texto) 8%, transparent);
+    border-color: var(--nx-color-modulo-texto);
+}
+
+.haq-category-title {
+    display: block;
+    font-weight: 700;
+    color: var(--nx-color-info);
+    margin-bottom: 10px;
+    font-size: 0.95em;
+}
+
+.haq-score {
+    width: 100%;
+    padding: 8px 10px;
+    border: 2px solid var(--nx-color-borde);
+    border-radius: 8px;
+    font-size: 0.9em;
+    font-weight: 600;
+    color: var(--nx-color-texto-suave);
+    background: var(--nx-color-superficie);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.haq-score:hover {
+    border-color: var(--nx-color-modulo-texto);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-color-info) 10%, transparent);
+}
+
+.haq-score:focus {
+    border-color: var(--nx-color-principal);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--nx-color-info) 15%, transparent);
+    outline: none;
+}
+
+.haq-aids {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 0.85em;
+    color: var(--nx-color-texto-suave);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+}
+
+.haq-aid {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+
+.haq-resultado-box {
+    background: linear-gradient(135deg, var(--nx-color-info-fondo) 0%, var(--nx-color-info-fondo) 100%);
+    border: 3px solid var(--nx-color-modulo-texto);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+}
+
+.haq-resultado-label {
+    font-size: 1.05em;
+    font-weight: 600;
+    color: var(--nx-color-modulo-texto);
+}
+
+.haq-resultado-score {
+    font-size: 2em;
+    font-weight: 700;
+    color: var(--nx-color-modulo-texto);
+}
+
+.haq-resultado-interpretacion {
+    font-size: 0.85em;
+    color: var(--nx-color-modulo-texto);
+    margin-left: 20px;
+    font-weight: 600;
+}
+
+/* ========================================
+   LEI (LEEDS ENTHESITIS INDEX)
+   ======================================== */
+
+.lei-section {
+    background: var(--nx-color-superficie);
+    border: 2px solid var(--nx-color-info-borde);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 20px;
+}
+
+.lei-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px 30px;
+    margin-bottom: 15px;
+}
+
+.lei-point {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+}
+
+.lei-resultado-box {
+    background: linear-gradient(135deg, var(--nx-color-aviso-fondo) 0%, var(--nx-color-aviso-fondo) 100%);
+    border: 3px solid var(--nx-color-aviso);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.lei-resultado-label {
+    font-size: 1em;
+    font-weight: 600;
+    color: var(--nx-color-aviso);
+}
+
+.lei-resultado-score {
+    font-size: 1.8em;
+    font-weight: 700;
+    color: var(--nx-color-aviso);
+}
+
+/* ========================================
+   PSORIASIS ASSESSMENT (PASI/BSA)
+   ======================================== */
+
+.psoriasis-assessment-section {
+    background: var(--nx-color-aviso-fondo);
+    border: 2px solid var(--nx-color-aviso-borde);
+    border-radius: 10px;
+    padding: 14px;
+    margin-top: 20px;
+}
+
+.psoriasis-assessment-section h6 {
+    color: var(--nx-color-aviso);
+    font-size: 0.95em;
+    margin: 0 0 15px 0;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.psoriasis-assessment-section h6 i {
+    color: var(--nx-color-aviso);
+}
+
+/* ========================================
+   RESPONSIVE ADJUSTMENTS FOR APs COMPONENTS
+   ======================================== */
+
+@media (max-width: 992px) {
+
+    .pruebas-apartado,
+    .indices-apartado {
+        padding: 16px 20px;
+    }
+
+    .manifestaciones-comorbilidades-container {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .switch-buttons-group {
+        flex-direction: column;
+    }
+
+    .mda-criterios-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .rapid3-components {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .lei-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+}
+
+@media (max-width: 576px) {
+
+    .pruebas-apartado h5,
+    .indices-apartado h5 {
+        font-size: 1.1em;
+    }
+
+    .indice-resultado {
+        font-size: 1.1em !important;
+    }
+
+    .switch-btn {
+        padding: 12px 15px;
+        font-size: 0.95em;
+    }
+
+    .mda-criterio {
+        grid-template-columns: auto 1fr;
+        gap: 10px;
+    }
+
+    .mda-criterio-valor {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .mda-criterio-status {
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: end;
+    }
+
+    .mda-resultado-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .rapid3-component-valor {
+        font-size: 1.6em;
+    }
+
+    .rapid3-resultado-score {
+        font-size: 1.8em;
+    }
+
+    .haq-resultado-box {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .haq-resultado-interpretacion {
+        margin-left: 0;
+    }
+
+    .lei-resultado-box {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+}
+
+/* ========================================
+   OPTIMIZACIONES DESKTOP FIRST (1200px+)
+   ======================================== */
+
+@media (min-width: 1200px) {
+
+    /* MDA: 3 columnas para mejor aprovechamiento */
+    .mda-criterios-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+    }
+
+    /* RAPID3: mantener 3 columnas pero con más espacio */
+    .rapid3-components {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 25px;
+    }
+
+    /* Grids de formulario: 3 columnas en desktop */
+
+
+    /* LEI: 3 columnas para compactar */
+    .lei-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px 35px;
+    }
+
+    /* Psoriasis: mantener 2 columnas pero con más espacio */
+
+    /* HAQ: mostrar 2 categorías por fila */
+    .haq-categories {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px 30px;
+    }
+
+    /* Aumentar tamaños de fuente para desktop */
+
+    :is(.section-title, .seccion-titulo) {
+        font-size: 1.7em;
+    }
+
+    .collapsible-header {
+        font-size: 1.35em;
+        padding: 16px 24px;
+    }
+
+    h5 {
+        font-size: 1.25em;
+    }
+
+
+
+    /* Optimizar espaciado de secciones */
+    .collapsible-section {
+        margin-bottom: 22px;
+    }
+
+    .indices-apartado {
+        padding: 22px 28px;
+    }
+
+    /* Biomarkers en fila horizontal */
+    .biomarkers-grid {
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 24px;
+    }
+
+    /* Metrología: 2 columnas para medidas */
+
+
+
+}
+
+/* ========================================
+   POST-HOMÚNCULO STACK LAYOUT
+   ======================================== */
+
+.post-homunculus-stack {
+    margin-top: 35px;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+}
+
+/* ========================================
+   ENTESITIS MEJORADA
+   ======================================== */
+
+.entesitis-title {
+    color: var(--nx-color-info);
+    font-size: 1.15em;
+    margin: 35px 0 15px 0;
+    font-weight: 600;
+}
+
+.entesitis-section {
+    background: var(--nx-color-superficie);
+    border: 2px solid var(--nx-color-info-borde);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 25px;
+}
+
+.entesitis-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 20px;
+    margin-bottom: 20px;
+}
+
+/* ========================================
+   DESCRIPCIÓN DOLOR PERIFÉRICO
+   ======================================== */
+
+.dolor-periferico-description {
+    background: var(--nx-color-aviso-fondo);
+    border: 2px solid var(--nx-color-aviso-borde);
+    border-radius: 10px;
+    padding: 14px;
+    margin: 15px 0;
+}
+
+.dolor-periferico-description label {
+    font-weight: 700;
+    color: var(--nx-color-aviso);
+    margin-bottom: 10px;
+}
+
+.dolor-periferico-description textarea {
+    border-color: var(--nx-color-aviso-borde);
+    background: var(--nx-color-superficie);
+}
+
+.dolor-periferico-description textarea:focus {
+    border-color: var(--nx-color-aviso);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-color-aviso) 10%, transparent);
+}
+
+/* ========================================
+   METROLOGÍA MEJORADA
+   ======================================== */
+
+.metrologia-subtitle {
+    color: var(--nx-color-texto-suave);
+    font-size: 1em;
+    margin: 18px 0 12px 0;
+    font-weight: 600;
+    border-bottom: 2px solid var(--nx-color-borde);
+    padding-bottom: 6px;
+}
+
+.metrologia-subtitle:first-of-type {
+    margin-top: 8px;
+}
+
+/* ========================================
+   BASDAI (Bath Ankylosing Spondylitis Disease Activity Index)
+   ======================================== */
+
+.espa-only {
+    display: none;
+}
+
+.espa-only.show {
+    display: block;
+}
+
+.aps-only {
+    display: none;
+}
+
+.aps-only.show {
+    display: block;
+}
+.les-only {
+    display: none;
+}
+
+.les-only.show {
+    display: block;
+}
+
+.sjogren-only {
+    display: none;
+}
+
+.sjogren-only.show {
+    display: block;
+}
+
+/* ========================================
+   FORM GRID ESPECÍFICO PARA CONSTANTES VITALES
+   ======================================== */
+
+.constantes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.sintomas-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+/* ========================================
+   INPUTS READONLY ESPECÍFICOS
+   ======================================== */
+
+.patient-info-section input[readonly],
+.readonly-input {
+    background-color: var(--nx-color-fondo);
+    border-color: var(--nx-color-tenue);
+}
+
+/* ========================================
+   MEJORAS VISUALES DEL HOMÚNCULO ESPECÍFICAS
+   ======================================== */
+
+.homunculus-scores {
+    background: linear-gradient(135deg, var(--nx-color-fondo) 0%, var(--nx-color-superficie) 100%);
+    padding: 12px 18px;
+    border-radius: 10px;
+    border: 2px solid var(--nx-color-borde);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--nx-color-texto) 5%, transparent);
+}
+
+.score-label {
+    font-weight: 600;
+}
+
+.homunculus-double-mark-box {
+    background: linear-gradient(135deg, var(--nx-color-aviso-fondo) 0%, var(--nx-color-aviso-fondo) 100%);
+    border: 2px solid var(--nx-color-aviso);
+    padding: 12px 18px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+    font-weight: 600;
+    color: var(--nx-color-aviso);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--nx-color-aviso) 20%, transparent);
+    display: flex;
+    align-items: center;
+}
+
+.clear-btn {
+    background: linear-gradient(135deg, var(--nx-color-tenue) 0%, var(--nx-color-tenue) 100%);
+    transition: all 0.3s ease;
+}
+
+.clear-btn:hover {
+    background: linear-gradient(135deg, var(--nx-color-error) 0%, var(--nx-color-error) 100%);
+    transform: scale(1.02);
+    box-shadow: 0 4px 15px color-mix(in srgb, var(--nx-color-error) 30%, transparent);
+}
+
+.entesitis-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* ========================================
+   AR-ONLY VISIBILITY
+   ======================================== */
+.ar-only {
+    display: none;
+}
+
+.ar-only.show {
+    display: block;
+}
+
+/* Categoría de actividad del índice (texto coloreado) */
+.indice-categoria {
+    font-size: 1.05em;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 8px;
+    display: inline-block;
+    margin-top: 4px;
+    transition: all 0.3s ease;
+}
+
+/* T3 #612: DAPSA-only accessible category feedback. Scoped to DAPSA so shared
+   .indice-categoria / other indices (CASPAR, ASDAS, CDAI, ...) are unchanged.
+   Meaning is carried by the explicit text and a uniform neutral pill; the
+   dashed outline distinguishes the non-evaluable state without relying on
+   colour or implying a good/bad therapeutic reading. */
+.dapsa-categoria-feedback {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.dapsa-categoria-feedback .dapsa-categoria-prefix {
+    margin-right: 6px;
+    font-size: 0.95em;
+    font-weight: 600;
+    color: var(--nx-color-texto);
+}
+
+#dapsaCategoria.dapsa-categoria {
+    margin-top: 0;
+    color: var(--nx-color-texto);
+    background-color: var(--nx-color-superficie-suave);
+    border: 2px solid var(--nx-color-tenue);
+}
+
+#dapsaCategoria.dapsa-categoria[data-dapsa-estado="incompleto"] {
+    color: var(--nx-color-texto-suave);
+    background-color: var(--nx-color-superficie);
+    border-color: var(--nx-color-tenue);
+    border-style: dashed;
+}
+
+/* ========================================
+   ACR/EULAR Criteria Groups
+   ======================================== */
+
+.acr-criterio-group {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    background: var(--nx-color-fondo);
+    border-radius: 8px;
+}
+
+.acr-criterio-label {
+    display: block;
+    font-size: 1.05em;
+    font-weight: 700;
+    color: var(--nx-color-info);
+    margin-bottom: 8px;
+}
+
+.acr-criterio-label i {
+    color: var(--nx-color-info);
+    margin-right: 6px;
+    font-size: 1.1em;
+}
+
+.criterio-acr-select {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--nx-color-borde);
+    font-size: 0.95em;
+    background: var(--nx-color-superficie);
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.criterio-acr-select:focus {
+    border-color: var(--nx-color-info);
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nx-color-info) 15%, transparent);
+}
+
+/* ========================================
+   MDHAQ (RAPID3 Función Física)
+   ======================================== */
+
+.mdhaq-questions {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--nx-color-borde);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.mdhaq-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 10px;
+    background: var(--nx-color-superficie);
+    gap: 10px;
+    border-bottom: 1px solid var(--nx-color-borde);
+}
+
+.mdhaq-item:last-child {
+    border-bottom: none;
+}
+
+.mdhaq-item:nth-child(even) {
+    background: var(--nx-color-fondo);
+}
+
+.mdhaq-item label {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.85em;
+    color: var(--nx-color-texto);
+    line-height: 1.25;
+    margin: 0;
+}
+
+/*
+ * Shared .custom-select is width: 100%; constrain it locally so MDHAQ labels stay readable.
+ */
+.mdhaq-item .custom-select {
+    flex: 0 0 auto;
+    width: 96px;
+    min-width: 96px;
+}
+
+.mdhaq-select {
+    width: 48px;
+    min-width: 48px;
+    padding: 3px 4px;
+    border: 1px solid var(--nx-color-borde);
+    border-radius: 4px;
+    font-size: 0.9em;
+    font-weight: 600;
+    text-align: center;
+    background: var(--nx-color-superficie);
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.mdhaq-select:focus {
+    border-color: var(--nx-color-info);
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nx-color-info) 12%, transparent);
+}
+
+/* ============================================
+   BADGE PREBIOLÓGICO
+   ============================================ */
+.prebiologic-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    font-weight: 600;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.badge-apto {
+    background-color: var(--nx-color-ok);
+    color: var(--nx-color-sobre-principal);
+}
+
+.badge-en-curso {
+    background-color: var(--nx-color-aviso);
+    color: var(--nx-color-texto);
+}
+
+.badge-no-apto {
+    background-color: var(--nx-color-error);
+    color: var(--nx-color-sobre-principal);
+}
+
+.badge-no-evaluado {
+    background-color: var(--nx-color-tenue);
+    color: var(--nx-color-sobre-principal);
+}
+
+.patient-prebiologic-badge {
+    margin-bottom: 10px;
+}
+
+/* Contrato explicito de unidades PCR (#443 / SIL-REV-006) */
+.pcr-unit-select {
+    max-width: 140px;
+}
+
+.pcr-unit-mirror {
+    font-weight: 600;
+    color: var(--nx-color-aviso);
+}
+
+.pcr-conversion-note {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.85em;
+    color: var(--nx-color-info);
+    background-color: var(--nx-color-info-fondo);
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+
+.pcr-conversion-note[hidden] {
+    display: none;
+}
+
+/* ============================================================
+   Autocompletado de fármacos desde el catálogo publicado
+   (TRAIN-NEXUS-CLINICAL-SAFETY-REUMA-06 / ticket #444)
+   ============================================================ */
+.drug-autocomplete {
+    position: relative;
+    flex: 1 1 220px;
+    min-width: 180px;
+}
+
+.treatment-controls-improved .drug-autocomplete {
+    flex: 1 1 200px;
+    min-width: 160px;
+}
+
+.drug-autocomplete__input {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 35%, transparent);
+    background: var(--nx-color-superficie);
+    font-size: 0.9rem;
+    color: var(--nx-color-texto);
+}
+
+.treatment-controls-improved .drug-autocomplete__input {
+    padding: 10px 14px;
+    border-radius: 12px;
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--nx-color-texto) 5%, transparent);
+}
+
+.drug-autocomplete__input:focus {
+    outline: none;
+    border-color: var(--nx-color-principal);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-color-principal) 15%, transparent);
+}
+
+.drug-autocomplete__input:disabled {
+    background: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto-suave);
+    cursor: not-allowed;
+}
+
+.drug-autocomplete__list {
+    position: fixed;
+    z-index: 60;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 240px;
+    overflow-y: auto;
+    background: var(--nx-color-superficie);
+    border: 1px solid color-mix(in srgb, var(--nx-color-tenue) 45%, transparent);
+    border-radius: 10px;
+    box-shadow: 0 12px 26px color-mix(in srgb, var(--nx-color-texto) 18%, transparent);
+}
+
+.drug-autocomplete__list[hidden] {
+    display: none;
+}
+
+.drug-autocomplete__item {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    text-align: left;
+    font-size: 0.88rem;
+    color: var(--nx-color-texto);
+    cursor: pointer;
+}
+
+.drug-autocomplete__item:hover,
+.drug-autocomplete__item.is-active {
+    background: var(--nx-color-info-fondo);
+}
+
+.drug-autocomplete__item--clear {
+    color: var(--nx-color-texto-suave);
+    font-style: italic;
+}
+
+.drug-autocomplete__name {
+    display: block;
+}
+
+.drug-autocomplete__detalle {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.78rem;
+    color: var(--nx-color-texto-suave);
+}
+
+/* Tramo 7 (#956): estilos que estaban en `style=` de seguimiento.html (mismos nombres que en style_primera_visita.css). */
+.pv-peso-titulo {
+    margin-top: 12px;
+}
+
+.pv-campo-extra {
+    margin-top: 10px;
+}
+
+.treatment-dose-input--debajo {
+    margin-top: 4px;
+}
+
+/* tramo 7: el nombre de la patología dentro del título del catálogo */
+.nx-cabecera__titulo .highlight {
+    color: var(--nx-color-modulo-texto);
+}
+}
+
+body.nx-pagina{font-family:var(--nx-fuente);font-size:15px;--muted:var(--nx-color-texto-suave);--line:var(--nx-color-borde);--ink:var(--nx-color-principal);--soft:var(--nx-color-principal-suave);--mod:var(--nx-color-modulo-texto);--bg:var(--nx-color-superficie)}
+[hidden]{display:none!important}h1,h2,h3,p{margin:0}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}svg{display:block;flex:none}small,.muted,.state{font-size:13px;font-weight:400;color:var(--muted)}.nx-shell__enlace,.link{font:inherit;border:0;background:transparent;text-align:left}.link{font-weight:550;font-size:13px;color:var(--ink)}.link:hover{text-decoration:underline}.nx-shell__enlace{font-weight:500;line-height:1.35;padding-block:6px;color:var(--nx-color-texto)}.nx-shell__enlace svg{color:var(--muted)}.nx-shell__marca{padding-left:6px}.nx-shell__marca:hover .nx-shell__modulo{text-decoration:none}.nx-profesional{padding-left:6px;color:var(--muted)}.nx-shell__pie{gap:1px;position:static;padding-top:8px}.nx-shell__version{padding-top:6px}.nx-shell__lista button{width:100%}.nx-shell__titulo{color:var(--muted)}.nx-shell__extra{gap:10px}#brief{font-size:13px;color:var(--muted);padding:10px 11px;background:var(--nx-color-fondo);border-radius:8px}#brief b{color:var(--nx-color-texto)}.nx-marco__contenido{padding:0 28px 112px}.nx-marco__contenido .form-container{padding:0;margin:auto;max-width:1230px}
+.nx-cabecera{margin:22px 0 16px;padding-bottom:15px;align-items:center}.nx-cabecera__titulo{font-weight:700;letter-spacing:-.03em}.nx-cabecera__ruta{font-weight:600}.demo{font-size:12px;background:var(--nx-color-aviso-fondo);color:var(--nx-color-aviso);padding:4px 8px;border-radius:5px;font-weight:600}
+#dx{color:var(--mod)}.row,.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.spread,.bar{justify-content:space-between}.patient-info-section,.pane{padding:17px 21px;margin-bottom:16px;border:1px solid var(--line);border-radius:12px}.patient-info-section{background:var(--bg)}.pane{background:var(--bg)}.seccion-titulo{font-size:18px;letter-spacing:-.025em;margin:0}.row+.grid,.row+.pv-chips,.patient-fields,.smallgap{margin-top:13px}.patient-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px}.form-group-full-width{grid-column:1/-1}.diagnostic-section{margin-top:14px;padding-top:11px;border-top-width:1px}.diagnostic-title{font-size:15px;margin-bottom:8px}.diagnostic-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}#compact{margin:7px 0;font-size:14px}#order{display:flex;gap:9px;justify-content:space-between;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:12px}
+.nx-campo{gap:4px;min-width:0}.nx-campo__etiqueta,.label{font-size:13px;font-weight:600}.nx-campo__control{font-size:14px;min-width:0;min-block-size:36px;border-color:#abb3c3;padding:7px 9px;max-width:100%}.patient-info-section :is(input[readonly],select:disabled){background:var(--nx-color-modulo-suave);border-color:var(--nx-color-modulo-borde);color:var(--mod);opacity:1;font-weight:500;cursor:default;-webkit-text-fill-color:var(--mod)}.label{margin-bottom:6px}.label small{margin-left:8px}.pv-chips{gap:7px}.pv-chip{font-size:13px;padding:7px 12px;min-height:34px;text-align:left}.pv-chip:hover:not(:disabled):not([aria-pressed=true]){background:var(--soft)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:12px 16px}.contact{grid-template-columns:2fr 1.15fr 1fr 115px}.mt{margin-top:12px}.mb{margin-bottom:12px}.collapsible-header{font-family:inherit;background:var(--bg);padding:15px 20px;gap:10px}.collapsible-header.active{background:var(--soft);color:var(--ink)}.collapsible-header.active+.collapsible-content{max-height:none;overflow:visible;padding:17px 21px;transition:none}.collapsible-content>.question,.collapsible-content>.grid,.collapsible-content>label{margin-block:14px}.collapsible-content>.question:last-child{margin-bottom:0}.collapsible-header .state{font-size:12px}.ready{color:var(--nx-color-ok)}.info-note{margin-top:14px;font-weight:600}.hint,#notice:not(:empty),#dialogMsg:not(:empty){font-size:14px;padding:10px 13px;border-radius:7px;background:var(--soft);color:var(--ink);margin:12px 0}.warn,#errors:not(:empty){color:var(--nx-color-aviso);background:var(--nx-color-aviso-fondo)}details{margin-top:12px}summary{cursor:pointer;font-size:13px;color:var(--ink);font-weight:550;padding:4px 0}details[open] summary{margin-bottom:9px}.mdhaq-questions{margin:12px 0}.mdhaq-select{width:68px}.profields{align-items:end;grid-template-columns:repeat(2,minmax(0,1fr))}.out{border-top:1px solid var(--line);padding:14px 0 0;margin-top:14px}.out .label{display:none}.out>.grid,.out>.nx-campo{margin-top:10px}.out strong{font-size:14px}#errors:not(:empty){padding:12px;margin-top:14px;border-radius:9px}#errors button,#modal>.nx-boton{display:flex;text-align:left;justify-content:start}#errors button{color:var(--nx-color-aviso)}
+.bar{position:fixed;bottom:0;left:var(--nx-ancho-lateral);right:0;z-index:5;padding:13px 28px;border-top:1px solid var(--line);background:white;box-shadow:0 -4px 15px #1f243007}.bar .nx-boton{font-size:14px}#barText{font-size:14px;max-width:51%}.nx-boton{font-family:inherit}section{scroll-margin:20px}
+dialog{background:white;color:var(--nx-color-texto);border:0;border-radius:16px;width:min(760px,95vw);max-height:87vh;padding:0;box-shadow:0 12px 64px #25183127}dialog::backdrop{background:#1b172d70}#modal,dialog .top,#buttons{padding:18px 24px}dialog .top,#buttons{background:white;position:sticky;z-index:1}dialog .top{top:0;border-bottom:1px solid var(--line)}dialog h2{font-size:21px}#dialogMsg:not(:empty){margin:0 24px 12px}#buttons{bottom:0;border-top:1px solid var(--line);justify-content:flex-end}#modal h3{margin:18px 0 4px;color:var(--ink);font-size:16px}#modal p,#modal ul{margin:5px 0 10px}#modal ul{padding-left:22px}#modal li{margin:6px 0}#modal pre,#manual{white-space:pre-wrap;overflow-wrap:anywhere;width:100%;padding:12px;background:var(--nx-color-fondo);font:13px/1.5 var(--nx-fuente-mono)}#manual{height:170px}
+@media(min-width:1450px){.patient-fields{grid-template-columns:repeat(6,minmax(0,1fr))}.patient-fields .form-group-full-width{grid-column:1/-1}}
+@media(max-width:1150px){.contact{grid-template-columns:1.6fr 1fr 1fr}.smallgap{align-items:start}.bar .nx-boton{padding:8px 11px}.patient-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-marco__contenido{padding-inline:18px}}
+@media(max-width:64em){.bar{left:var(--nx-ancho-lateral-estrecho);padding:10px 16px}.contact{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{position:static;grid-column:2}.nx-marco__contenido{padding-bottom:22px}.bar #barText{max-width:100%}}
+@media(max-width:850px){.patient-fields,.diagnostic-fields,.profields{grid-template-columns:minmax(0,1fr)}.patient-info-section,.pane,.collapsible-header.active+.collapsible-content{padding:15px}.nx-cabecera{gap:6px}.nx-cabecera__titulo{font-size:21px}}
+@media(max-width:40em){nx-shell{display:block;padding:14px 15px}.nx-shell__marca{display:flex;align-items:center;gap:12px}.nx-shell__extra{margin-top:12px;grid-template-columns: minmax(0,1fr) auto;align-items:end}.nx-shell__extra button{font-size:12px;max-width:143px;min-height:36px;padding:3px 6px}#brief{grid-column:1/-1;grid-row:2}.nx-profesional,.nx-shell__version,#nav,.nx-shell__pie button:first-child{display:none}.nx-shell__pie{display:flex;position:absolute;right:10px;top:8px;bottom:auto;padding:0;margin:0;border:0}.nx-shell__pie button{font-size:12px}.nx-marco__contenido{padding:0 12px 24px}.bar{padding:15px}.nx-cabecera{margin-top:15px}.contact{grid-template-columns:1fr 1fr}.contact>label:first-child{grid-column:1/-1}.nx-campo__control{font-size:16px}.collapsible-header{padding:12px 13px;font-size:15px}.collapsible-header .state{display:none}#buttons{position:static}.bar .row{flex:1 0 100%;gap:6px}.bar .row button{flex:1;padding:7px}.out .row{gap:6px}}
+@media(max-width:425px){.nx-shell__marca{display:block}.nx-shell__producto{display:none}.nx-shell__modulo{font-size:16px}.nx-shell__extra{display:flex;flex-wrap:wrap;gap:6px}.nx-shell__extra>label{width:100%}.nx-shell__extra button{max-width:100%;width:100%;font-size:13px}#brief{font-size:12px;padding:6px}.nx-cabecera__titulo{font-size:19px}.nx-cabecera__ruta{display:none}.contact{grid-template-columns:1fr}}
+
+.collapsible-header.active+.collapsible-content,.collapsible-content{animation:none;transition:none}.form-group-full-width{margin-bottom:0}.nx-marco__contenido .form-container .patient-fields{margin-bottom:0}.nx-shell__extra button{min-height:36px}.nx-cabecera__titulo{line-height:1.3}
+@media(min-width:1450px){.patient-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1024px) and (min-width:641px){.bar{margin-left:var(--nx-ancho-lateral-estrecho)}}
+@media(max-width:640px){.nx-shell__pie{margin:0}.nx-shell__extra #brief{margin-top:0}}
