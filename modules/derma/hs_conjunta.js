@@ -80,6 +80,15 @@ export function consultaConjunta(
     function session7() {
         const inRoom = S.presence === 'Presente';
         return (
+            (S.enlace
+                ? tip(
+                      '<b>Derivación de HS vinculada</b> · ' +
+                          [S.enlace, fmt(S.derFecha), S.derServicio, S.derMotivo, S.derEstado]
+                              .map(esc)
+                              .join(' · ') +
+                          ' · Datos de origen. Confirma la asistencia y la situación actual.',
+                  )
+                : '') +
             grid(
                 f('session', 'N.º de sesión') +
                     note('Fecha de sesión y CIP en la cabecera de la visita.') +
@@ -519,6 +528,8 @@ export function consultaConjunta(
         };
         const efectiva = (x) => fechaValida(x) && x <= fecha;
         falta('Completa la fecha, la sesión y la asistencia.', fecha, S.session, S.presence);
+        if (S.enlace && fecha && S.derFecha > fecha)
+            pendientes.push('La sesión es anterior a la visita de procedencia.');
         if (!clinica) {
             if (S.presence === 'No acudió') falta('Registra quién contacta y cuándo.', S.rebook, S.retry);
             if (S.presence === 'Comité sin paciente')
@@ -699,6 +710,8 @@ export function consultaConjunta(
     function registro() {
         const l = linea;
         let html = l('Sesión', S.session, fmt(get('date')), S.presence, S.cip, S.acto);
+        if (S.enlace)
+            html += l('Derivación vinculada', S.enlace, fmt(S.derFecha), S.derServicio, S.derMotivo, S.derEstado);
         if (S.presence === 'No acudió') return html + l('Contacto', S.rebook, fmt(S.retry), S.why);
         if (S.presence === 'Comité sin paciente')
             return (

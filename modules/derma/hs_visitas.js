@@ -2,6 +2,7 @@
 import { zonas as zones, lesiones, celda, analizarExploracion, comparar, diaValido } from './hs_actividad.mjs';
 import { dlqiResult, DLQI_QUESTIONS, dlqiOptionsFor, DLQI_Q7_DETAIL_OPTIONS } from './pso_dlqi.js';
 import { consultaConjunta, inicioConjunta, validaConjunta } from './hs_conjunta.js';
+import { CLAVE_SESION_DERMA, VERSION_SESION_DERMA } from './pso_turno.js';
 let conjunta = null;
 const nombres = {
     ID01: 'CIP',
@@ -1235,7 +1236,11 @@ function cx() {
                     sel('MD01', '', 'Recidiva|Complejidad|Valoración quirúrgica|Otro') +
                         f('MD02') +
                         sel('MD03', '', 'Propuesta|Solicitada|Citada|Atendida|Cancelada'),
-                ) + note('Los acuerdos de la consulta conjunta se documentarán en su propio encuentro.'),
+                ) +
+                    note(
+                        'Con una derivación solicitada o citada, abre un encuentro independiente. El borrador actual se conserva aquí. Cada pestaña tiene su propio turno de prueba.',
+                    ) +
+                    but('Abrir multidisciplinar HS en otra pestaña', 'derivar'),
             ) +
             fold(
                 'Comité de HS · referencia si consta',
@@ -1575,8 +1580,18 @@ function update(e) {
             guardar = save,
             session = S.session || '',
             presence = el.value;
+        const origen = S.enlace
+            ? {
+                  enlace: S.enlace,
+                  derFecha: S.derFecha,
+                  derEstado: S.derEstado,
+                  derMotivo: S.derMotivo,
+                  derServicio: S.derServicio,
+              }
+            : {};
         limpiarHS();
         montarHS(c, guardar);
+        Object.assign(S, origen);
         S.session = session;
         S.presence = presence;
         conjunta.repintar();
@@ -1818,11 +1833,64 @@ export function restaurarHS(c, saved) {
     S = a;
     return true;
 }
+const nuevoActo = () => 'HS-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+function abrirDerivacion() {
+    if (conjunta || !['primera', 'seguimiento'].includes(S.visit)) return;
+    if (!['Solicitada', 'Citada'].includes(S.MD03) || !S.MD01 || !S.MD02?.trim() || !diaValido(get('date'))) {
+        show(
+            'Revisar derivación',
+            note('Indica la fecha de visita, el motivo, la procedencia y una derivación solicitada o citada.'),
+        );
+        return;
+    }
+    const original = datosHS(ctx);
+    const turno = original.turno;
+    const datos = {
+        ...inicial({ ...ctx, visit: 'multidisciplinar' }),
+        cip: S.cip,
+        visit: 'multidisciplinar',
+        patologia: 'hs',
+        acto: nuevoActo(),
+        enlace: S.acto,
+        derFecha: original.cabecera.fecha,
+        derEstado: S.MD03,
+        derMotivo: S.MD01,
+        derServicio: S.MD02.trim(),
+    };
+    const cabecera = { ...original.cabecera, fecha: '', estado: '', secundario: '' };
+    const payload = {
+        version: VERSION_SESION_DERMA,
+        turno,
+        caso: null,
+        borrador: null,
+        hs: { version: 1, turno, cabecera, datos },
+    };
+    // Reemplazar solo el borrador de la pestaña nueva. Ningún dato de la visita viaja en la URL.
+    const destino = window.open('about:blank', '_blank');
+    try {
+        if (!destino) throw Error('Pestaña bloqueada');
+        destino.opener = null;
+        destino.sessionStorage.setItem(CLAVE_SESION_DERMA, JSON.stringify(payload));
+        destino.location.replace(location.origin + location.pathname);
+    } catch {
+        destino?.close();
+        show(
+            'No se pudo abrir la conjunta',
+            note(
+                'Comprueba las ventanas emergentes y el almacenamiento de la pestaña. Tu borrador de origen sigue aquí.',
+            ),
+        );
+    }
+}
 function acciones(e) {
     if (!S || host.inert) return;
     const boton = e.target.closest('button[data-action]');
     if (!boton) return;
     const [action, k, i] = boton.dataset.action.split(':');
+    if (action === 'derivar') {
+        abrirDerivacion();
+        return;
+    }
     if (action === 'md') {
         conjunta?.accion(k, i);
         return;
@@ -1989,7 +2057,7 @@ export function montarHS(c, guardar) {
             cip: c.patient,
             visit: c.visit,
             patologia: 'hs',
-            acto: 'HS-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10),
+            acto: nuevoActo(),
         };
     document.getElementById('txStart').value = S.history ? '02/09/2026' : '';
     document.getElementById('txCurrent').value = S.history ? 'Biológico A · demo' : '';
