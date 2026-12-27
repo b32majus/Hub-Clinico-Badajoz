@@ -1,5 +1,7 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+**27-12-2026 · WO-ENF-041-271226.** [Enfermería de Reuma · contacto compartido ENF-04.1](ENF_REUMA_041.md). Maqueta en revisión, sin cambios de aplicación.
+
 **27-12-2026 · WO-ENF-REV01-271226.** [Revisión transversal de seis formularios](ENF_REUMA_REV01.md). Diseño en revisión. Hallazgos pendientes sin cambios de aplicación.
 
 **27-12-2026 · En revisión · WO-ENF-036-271226.** [Enfermería de Reuma · Inventario ENF-01 a ENF-03.6](ENF_REUMA_035.md). Maquetas independientes con datos ficticios. Sin cambios en la aplicación, integración ni piloto.
