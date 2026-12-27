@@ -1,5 +1,7 @@
 # Contrato de Datos Reuma v2
 
+> [REU-07 · Cabecera, diagnósticos y biomarcadores](REU07_CABECERA.md). #1188 en revisión sobre #1184. Primera visita y seguimiento de AR, APs, EspA, LES y Sjögren. V2 conserva 646 columnas. La plantilla opcional añade `Situacion_Diagnostica` en la posición 647. Sin fusión ni publicación.
+
 > [REU-06 · Contrato de ida y vuelta y propuesta para R30](REU06_CONTRATO_Y_R30.md). #1182 sobre #1180, solo en revisión. V2 conserva su orden. El futuro ancho queda abierto. Bloqueo de copia por capacidad, ensayo aislado de observaciones y verificación en Chromium. Pendientes Office de escritorio y la corrección de la decisión terapéutica implícita. Sin fusión ni publicación.
 
 > [Rama de revisión #1179 · REU-00 a 05](ReumaNEXus_Plan_LES_Sjogren_R01.md). Sin cambio de orden. 368 y 443 solo con doce dominios válidos en nuevas capturas. 374–383 y 449–458 usan SI, NO, ND y NA fuera de patología. 371 solo tiene detalle con brote activo. Orígenes y unidades se conservan por separado. ANA general en 269 para AR, LES y Sjögren. En LES y Sjögren se distingue el estado de cabecera del título y patrón en 385 o 460, incluso si discrepan. FR general sigue en 10 y FR de Sjögren en 461.

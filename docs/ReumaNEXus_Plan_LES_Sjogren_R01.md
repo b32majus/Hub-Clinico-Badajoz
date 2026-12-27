@@ -1,5 +1,7 @@
 # ReumaNEXus · Plan de implementación de lupus y Sjögren
 
+> [REU-07 · Cabecera, diagnósticos y biomarcadores](REU07_CABECERA.md). #1188 en revisión sobre #1184. Primera visita y seguimiento de AR, APs, EspA, LES y Sjögren. V2 conserva 646 columnas. La plantilla opcional añade `Situacion_Diagnostica` en la posición 647. Sin fusión ni publicación.
+
 PROMueve Extremadura · 27 de diciembre de 2026 · R01 · Plan de referencia previo a la ejecución
 
 ## Estado de la rama de revisión · #1179
