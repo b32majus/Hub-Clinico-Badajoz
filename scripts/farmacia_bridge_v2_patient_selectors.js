@@ -418,6 +418,23 @@
             return records;
         }
 
+        function validationRecords(patientEvents) {
+            var contextFields = ['service_code', 'service_label', 'pathology_code', 'pathology_label', 'occurred_at', 'recorded_at'];
+            var records = [];
+            patientEvents.forEach(function (event) {
+                if (event.event_type !== 'pharmacy_validation') return;
+                var row = firstCanonicalRow(event);
+                if (!row) return;
+                var record = projectFields(row, REQUEST_FIELDS.concat(VALIDATION_FIELDS).concat(contextFields));
+                record.source_event_id = event.source_event_id;
+                record.event_id = event.event_id;
+                record.occurred_at = row.occurred_at || event.occurred_at || null;
+                record.recorded_at = row.recorded_at || event.recorded_at || null;
+                records.push(record);
+            });
+            return records;
+        }
+
         function getPatientQuickView(patientId) {
             var patient = summaryFor(patientId);
             if (!patient) return null;
@@ -450,6 +467,7 @@
                 timeline: timeline,
                 latest_request: projectFields(validationRow, REQUEST_FIELDS),
                 latest_validation: projectFields(validationRow, VALIDATION_FIELDS),
+                validations: validationRecords(timeline),
                 latest_first_visit: getLatestEventOfType(patientId, 'pharmacy_first_visit'),
                 latest_followup: getLatestEventOfType(patientId, 'pharmacy_followup'),
                 lines: getLatestLineSnapshots(patientId),

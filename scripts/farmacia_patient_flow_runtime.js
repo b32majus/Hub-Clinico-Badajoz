@@ -325,6 +325,7 @@
         var activeLines = lines.filter(function (line) { return line.active_at_event === true; });
         var currentLine = activeLines.length === 1 ? activeLines[0] : null;
         var treatment = validatedTreatment(validation);
+        var validations = Array.isArray(explicit.validations) ? explicit.validations : [];
         var adherence = latestRecord(explicit.adherence);
         var adverse = latestRecord(explicit.safety && explicit.safety.adverse_events);
         var proms = structuredProms(explicit.proms);
@@ -401,6 +402,7 @@
             ultimaSolicitud: request.request_date || '',
             solicitud: clone(request),
             validacion: clone(validation),
+            validaciones: clone(validations),
             farmaco_solicitado: request.requested_drug_name || '',
             principio_activo_solicitado: request.requested_active_ingredient || '',
             dosis_solicitada: request.requested_dose_text || '',
@@ -412,6 +414,9 @@
             observaciones_solicitud: request.request_source_observations || '',
             tratamientoValidado: treatment,
             firstVisitData: clone(firstVisitRow),
+            primeraLineaRegistrada: firstVisitRow.line_id ? lineFromSnapshot({
+                line_id: firstVisitRow.line_id, treatment_id: firstVisitRow.treatment_id, snapshot: firstVisitRow
+            }) : null,
             followupData: clone(followupRow),
             biologicos: lines,
             lineasActivas: activeLines,
@@ -642,6 +647,7 @@
             return {
                 latest_request: latest.latest_request || null,
                 latest_validation: latest.latest_validation || null,
+                validations: latest.validations || [],
                 visits_and_lines: visits,
                 proms: dataPort.getProms(patientId) || [],
                 adherence: dataPort.getAdherence(patientId) || [],
@@ -948,6 +954,7 @@
     root.FarmaciaPatientFlowRuntime = Object.freeze({
         NAV_MARKER: NAV_MARKER,
         presentacionProm: presentacionProm,
+        validatedTreatment: validatedTreatment,
         create: create,
         setDataPort: function (port) { return current().setDataPort(port); },
         getDataPort: function () { return current().getDataPort(); },

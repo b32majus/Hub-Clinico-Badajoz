@@ -198,6 +198,50 @@ try {
     assert.ok(await page.isEnabled('#fhSegExportBridgeRawBtn'),await page.textContent('#fhSegExportBridgeRawStatus'));
     await copy(count++,true);
     console.log('PASS paciente previo');
+    // Dos solicitudes compatibles exigen una elección. La posterior de otro
+    // servicio no determina el tratamiento de la visita de Dermatología.
+    const shared = 'DEMO-CIP-PRUEBA-MULTI';
+    await freshTab(count);
+    for (const [service, pathology, drug, sheet] of [
+        ['derma', 'Psoriasis', 'PRUEBA-A', '01_DERMA'],
+        ['derma', 'Psoriasis', 'PRUEBA-B', '01_DERMA'],
+        ['reuma', 'AR', 'PRUEBA-C', '02_REUMA']
+    ]) {
+        await abrirFH(page, base+'farmacia_validacion.html');
+        await page.selectOption('#fhOrigenEntrada','manual_farmacia');
+        await page.selectOption('#fhServicioManual',service);
+        await page.selectOption('#fhPatologiaManual',pathology);
+        await page.fill('#fhManualCip', shared);
+        await page.fill('#fhManualFecha','2026-12-20');
+        await page.fill('#fhManualFarmaco', drug);
+        await page.fill('#fhManualDosis','DOSIS-'+drug);
+        await page.click('#btnValidateRequestedSame');
+        await page.selectOption('#fhValEstado','validated');
+        await copy(count++,false,sheet);
+    }
+    await abrirFH(page,base+'farmacia_primera_visita.html');
+    await page.fill('#fhPvCip',shared);
+    await page.press('#fhPvCip','Enter');
+    await page.waitForSelector('#fhPvValidacionOrigen');
+    await page.selectOption('#fhPvServicio','Dermatología');
+    await page.selectOption('#fhPvPatologia','Psoriasis');
+    assert.equal(await page.inputValue('#fhPvFarmaco'),'');
+    const options = page.locator('#fhPvValidacionOrigen option');
+    assert.ok(await options.filter({hasText:'PRUEBA-C'}).isDisabled());
+    await page.selectOption('#fhPvValidacionOrigen',await options.filter({hasText:'PRUEBA-A'}).getAttribute('value'));
+    assert.equal(await page.inputValue('#fhPvDosis'),'DOSIS-PRUEBA-A');
+    await page.fill('#fhPvFecha','2026-12-26');
+    await page.selectOption('#fhPvEstratificacion','Nivel 2');
+    await page.selectOption('#fhPvInduccionRealizada','No');
+    await copy(count++);
+    await reopen(shared);
+    assert.equal(await page.inputValue('#fhPvFarmaco'),'PRUEBA-A');
+    assert.equal(await page.inputValue('#fhPvDosis'),'DOSIS-PRUEBA-A');
+    assert.match(await page.textContent('#fhPvValidacionEstado'),/PRUEBA-A/);
+    await page.fill('#fhPvFarmaco','OTRO-MANUAL');
+    await page.press('#fhPvFarmaco','Tab');
+    assert.equal(await page.inputValue('#fhPvDosis'),'');
+    console.log('PASS selección de origen, relectura y cambio manual');
     assert.deepEqual(consoleErrors,[]);
 } catch(e) {console.error(e.message,e.stack?.split('\n').slice(-3),consoleErrors.slice(0,3));process.exitCode=1;}
 finally {await browser.close();server.close();}

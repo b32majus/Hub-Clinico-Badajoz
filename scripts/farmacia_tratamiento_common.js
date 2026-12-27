@@ -525,6 +525,27 @@
         };
     }
 
+    // Identidad visible del producto: solo normaliza el nombre mostrado. No
+    // infiere nada desde dosis, vía, pauta, CIP ni fecha.
+    function normalizeProductName(value) {
+        return stringValue(value)
+            .toLocaleLowerCase("es")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/\s+/g, " ");
+    }
+
+    // A igual nombre, dos códigos de presentación distintos requieren revisión.
+    function productIdentityKey(name, metadata) {
+        var source = metadata || {};
+        var code = firstNonEmpty(
+            source.codigo_nacional, source.codigo_nacional_snapshot, source.nationalCode, source.validated_national_code,
+            source.selected_drug_id, source.selectedDrugId, source.drug_id, source.validated_selected_drug_id,
+            source.nregistro, source.nregistro_snapshot, source.registrationNumber, source.validated_registration_number
+        );
+        return normalizeProductName(name) + '|' + normalizeProductName(code);
+    }
+
     return {
         EMPTY_TREATMENT: clone(EMPTY_TREATMENT),
         normalizeTreatmentInput: normalizeTreatmentInput,
@@ -543,6 +564,8 @@
         mapViaToSelect: mapViaToSelect,
         applyPautaNormalization: applyPautaNormalization,
         buildTreatmentCsvFields: buildTreatmentCsvFields,
-        buildTreatmentSummary: buildTreatmentSummary
+        buildTreatmentSummary: buildTreatmentSummary,
+        normalizeProductName: normalizeProductName,
+        productIdentityKey: productIdentityKey
     };
 });

@@ -78,6 +78,34 @@
         return true;
     }
 
+    /* Confirmación explícita común antes de copiar (JARA/Excel) cuando los
+       valores visibles de dosis/vía proceden de la propuesta de una
+       presentación concreta de CIMA. No modifica campos ni portapapeles. */
+    function confirmPresentationProposal(options) {
+        var state = options || {};
+        var ids = Array.isArray(state.pendingIds) ? state.pendingIds : [];
+        if (!ids.length) return true;
+        var labels = state.labels || {};
+        var values = state.values || {};
+        var parts = [];
+        ids.forEach(function (id) {
+            var raw = values[id];
+            if (raw === null || raw === undefined) return;
+            var text = String(raw).trim();
+            if (!text) return;
+            parts.push((labels[id] || id) + ': ' + text);
+        });
+        if (!parts.length) return true;
+        var prefix = state.prefix || 'La presentación seleccionada propone estos valores';
+        var message = prefix + ': ' + parts.join(' \u00B7 ') + '. \u00BFConfirmas los valores visibles antes de copiar?';
+        var confirmFn = typeof state.confirm === 'function'
+            ? state.confirm
+            : (typeof window !== 'undefined' && typeof window.confirm === 'function'
+                ? function (text) { return window.confirm(text); }
+                : null);
+        return !!confirmFn && confirmFn(message) === true;
+    }
+
     function emptyNode(node) {
         while (node && node.firstChild) node.removeChild(node.firstChild);
     }
@@ -468,6 +496,7 @@
         hasWrittenData: hasWrittenData,
         replacementDecision: replacementDecision,
         confirmReplacement: confirmReplacement,
+        confirmPresentationProposal: confirmPresentationProposal,
         MESSAGES: MESSAGES
     };
 })();

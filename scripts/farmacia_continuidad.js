@@ -103,6 +103,10 @@
                 var retry = previous && previous.cip === cip && previous.source === pending;
                 var ref = retry ? previous.ref : (match ? book.patient_refs[match.patient_id] : id('ref'));
                 var ctx = retry ? previous.ctx : technical(opts.first, match ? match.patient_id : id('patient'), opts.date?.());
+                if (typeof opts.beforeCopy === 'function' && opts.beforeCopy() === false) {
+                    note.textContent = 'Copia cancelada. Revisa y confirma los valores visibles antes de copiar.';
+                    return;
+                }
                 var projection = opts.build(ctx), row = projection.rows[0];
                 if (projection.rows.length !== 1 || row.identifier_value !== cip || row.patient_id !== ctx.patientId) throw new Error('CIP_CONFLICT');
                 var reader = root.FarmaciaBridgeV2Reader, sheet = reader.openingSheet(row);
