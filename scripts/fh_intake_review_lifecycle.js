@@ -52,7 +52,7 @@ import {
   normalizeValue,
   decisionState,
   writeEligibility,
-} from './fh_intake_apply.js?v=20261227-f90b5d9fc79e';
+} from './fh_intake_apply.js?v=20261227-2586e1426e45';
 
 /** D11 reparse lifecycle state: the form was edited after an apply in this review. */
 export const STATE_MANUALLY_EDITED_AFTER_APPLY = 'MANUALLY_EDITED_AFTER_APPLY';
