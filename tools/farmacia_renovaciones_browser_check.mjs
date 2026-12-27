@@ -11,6 +11,7 @@
 //   paciente y en Seguimiento, con «Renovado» / «No se renueva» que copian la fila como en la página.
 // Hoy fijo: 11-12-2026 (reloj de Playwright). Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { libro11, agregarRen } from './farmacia_enfermeria_11_fixture.mjs';
 import { abrirFH } from './lib/entrada_fh.mjs';
 import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
@@ -140,7 +141,7 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 let passed = 0;
 const failures = [];
 async function test(name, fn) {
-    try { await fn(); passed += 1; console.log(`PASS ${name}`); } catch (error) { failures.push(name); console.log(`FAIL ${name} — ${error.message}`); }
+    try { await fn(); passed += 1; console.log(`PASS ${name}`); } catch (error) { failures.push(name); console.log(`FAIL ${name} — ${error.stack}`); }
 }
 
 const browser = await chromium.launch({ executablePath: chromiumExecutable(), headless: true });
@@ -160,6 +161,7 @@ async function cargarLibro(fichero) {
     await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
     await esperarImports();
     await page.setInputFiles('#inputExcelFarmacia', fichero);
+    await page.waitForFunction(name=>window.FarmaciaDataImports?.getState('farmacia')?.fileName===name,path.basename(fichero));
     await page.waitForFunction(() => !!(window.FarmaciaDataImports.getBridgeReadModel && window.FarmaciaDataImports.getBridgeReadModel()), null, { timeout: 10000 });
 }
 async function abrir(hash = '') {
@@ -493,6 +495,118 @@ try {
         await page.waitForFunction(() => (document.getElementById('inicioRenovacionesTotal') || {}).textContent === '3', null, { timeout: 5000 });
         await abrir();
         assert.deepEqual((await filasTabla('tablaRenovaciones')).map((f) => f[2]), ['SINT03', 'SINT04']);
+    });
+
+    async function importarRen(b,total) {
+        await abrirFH(page,base+'farmacia_index.html');
+        await page.setInputFiles('#inputExcelEnfermeria',{name:'v12.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(XLSX.write(b,{type:'array',bookType:'xlsx'}))});
+        await page.waitForFunction(n=>window.FarmaciaDataImports?.getState('enfermeria')?.renovaciones?.length === n,total);
+    }
+
+    await test('R21 · lote, retorno, dos fechas, no renovación y recarga del libro de FH', async () => {
+        await cargarLibro(LIBRO);
+        await abrir();
+        await page.selectOption('#renovServicio','Dermatología');
+        const lote = lineas(await copiarCon('#renovEnfermeria')).map(l => l.split('\t'));
+        assert.equal(lote.length,4);
+        assert.ok(lote.every(r => r.length === 5 && r[4] === 'Pendiente'));
+        assert.equal(new Set(lote.map(r => r[3])).size,4);
+        const b = libro11(XLSX);
+        const respuestas = lote.map((r,k) => r.slice(0,4).concat([k===2 ? 'No se renueva' : 'Renovada', '10/12/2026', k===1 ? '09/12/2026' : '']));
+        respuestas[3][1] = 'Fármaco incompatible';
+        agregarRen(b,respuestas,XLSX);
+        await importarRen(b,4);
+        await abrir();
+        await page.click('#renovEnfermeria');
+        assert.match(await texto('#avisosEstadoCopia'),/ya contiene/);
+        const pendientes = () => abrirFH(page,base+'farmacia_actividad_servicio.html',{waitUntil:'load'});
+        await pendientes();
+        const panel = '#actividadRespuestas';
+        assert.match(await texto(panel),/Renovadas · 2 .*No se renueva · 1/);
+        assert.match(await texto(panel),/Sin coincidencia.*· 1/);
+        const botones = panel+' article button';
+        const cierre = [];
+        for (const [j,dia] of ['2026-12-10','2026-12-09'].entries()) {
+            const tsv = await copiarCon(botones+' >> nth='+j);
+            assert.equal(tsv.split('\t').length,168);
+            const [r] = filasCopiadas(tsv);
+            assert.equal(core.validateRow(r).valid,true);
+            assert.equal(r.row_role,'renewal_done');
+            assert.equal(r.occurred_at,dia);
+            assert.ok(r.source_event_id.startsWith(j ? 'WL-EFECTIVA-' : 'WL-ENF-'));
+            assert.ok(await page.locator(botones).nth(j).isDisabled());
+            cierre.push(tsv);
+        }
+        await page.locator(panel+' article a').click();
+        await page.waitForURL(/farmacia_seguimiento.html.*entrada=renovacion/);
+        assert.ok(!page.url().includes('SINT03'));
+        await page.waitForFunction(()=>document.querySelector('#fhSegCip')?.value==='SINT03');
+        assert.notEqual(await page.inputValue('#fhSegSuspension'),'Sí');
+        await cargarLibro(escribirLibro('gestiones.xlsx',{'01_DERMA':cierre}));
+        await pendientes();
+        assert.match(await texto(panel),/Renovadas · 0 .*No se renueva · 1/);
+        assert.match(await texto(panel),/Sin coincidencia inequívoca en el libro de Farmacia · 1/);
+    });
+
+    await test('R22 · suspensión explícita con línea activa y libro de continuidad',async()=>{
+        const bk = XLSX.read(readFileSync(path.join(ROOT,'templates','PROMueve_FH_Continuidad_DEMO.xlsx')),{type:'buffer'});
+        const sh = bk.Sheets['01_DERMA'],rs = XLSX.utils.sheet_to_json(sh,{header:1});
+        const leer = (n,k)=>rs[n][rs[0].indexOf(k)];
+        // Añadir una primera visita sintética con identidad y línea declaradas para el caso 008.
+        const origen = rs.findIndex(r=>r[rs[0].indexOf('row_role')]==='"first_visit_line"');
+        const destino = rs.findIndex(r=>r[rs[0].indexOf('identifier_value')]==='"DEMO-CIP-DER-008"');
+        assert.ok(origen>0 && destino>0);
+        const claves = {patient_id:'patient_id',identifier_value:'identifier_value',patient_name:'patient_name',line_id:'validated_line_id',
+            line_drug_name:'validated_drug_name',line_active_ingredient:'validated_active_ingredient',treatment_id:'validated_treatment_id'};
+        const visita = rs[origen].map((x,i)=>{
+            const k = rs[0][i];
+            if (k === 'occurred_at') return JSON.stringify('2026-03-01');
+            if (Object.hasOwn(claves,k)) return leer(destino,claves[k]);
+            return String(x ?? '').replaceAll('003','008A');
+        });
+        XLSX.utils.sheet_add_aoa(sh,[visita],{origin:-1});
+        async function cargar(nombre) {
+            const file=path.join(TMP,nombre);
+            writeFileSync(file,XLSX.write(bk,{type:'buffer',bookType:'xlsx'}));
+            await cargarLibro(file);
+        }
+        await cargar('visita.xlsx');
+        await abrir();
+        await page.selectOption('#renovServicio','Dermatología');
+        const lote = lineas(await copiarCon('#renovEnfermeria')).map(l=>l.split('\t'));
+        const caso = lote.find(r=>r[0]==='DEMO-CIP-DER-008');
+        assert.ok(caso);
+        const b=libro11(XLSX);
+        agregarRen(b,[caso.slice(0,4).concat(['No se renueva','10/12/2026'])],XLSX);
+        await importarRen(b,1);
+        await abrirFH(page,base+'farmacia_actividad_servicio.html',{waitUntil:'load'});
+        await page.locator('#actividadRespuestas article a').click();
+        await page.waitForURL(/entrada=renovacion/);
+        await page.waitForFunction(()=>document.querySelector('#fhSegCip')?.value==='DEMO-CIP-DER-008');
+        assert.match(await texto('#fhSegRenovaciones'),/line-fh-syn-der-008/);
+        await page.selectOption('#fhSegServicio','Dermatología');
+        await page.selectOption('#fhSegPatologia','Psoriasis');
+        await page.selectOption('#fhSegTipoRelacionTerapia','suspension');
+        await page.selectOption('#fhSegSuspension','Sí');
+        assert.ok(await page.isDisabled('#fhSegExportBridgeRawBtn'));
+        await page.fill('#fhSegFecha','2026-12-10');
+        await page.press('#fhSegFecha','Tab');
+        assert.ok(await page.isDisabled('#fhSegExportBridgeRawBtn'));
+        await page.selectOption('#fhSegMotivoSusp','Decisión clínica');
+        assert.ok(await page.isEnabled('#fhSegExportBridgeRawBtn'),await texto('#fhSegExportBridgeRawStatus'));
+        const copia=await copiarCon('#fhSegExportBridgeRawBtn');
+        const bloques=lineas(copia).map(l=>l.split('\t'));
+        assert.ok(bloques.every(r=>r.length===168));
+        XLSX.utils.sheet_add_aoa(sh,bloques,{origin:-1});
+        await cargar('suspension.xlsx');
+        const acto = await page.evaluate(()=>window.FarmaciaDataImports.getBridgeReadModel().events.flatMap(e=>e.rows.map(r=>r.canonical_row))
+            .find(f=>f.line_id==='line-fh-syn-der-008' && f.row_role==='followup_line'));
+        assert.equal(acto.suspension_status,'yes');
+        assert.equal(acto.suspension_reason,'Decisión clínica');
+        assert.equal(acto.occurred_at.slice(0,10),'2026-12-10');
+        await abrirFH(page,base+'farmacia_actividad_servicio.html',{waitUntil:'load'});
+        assert.match(await texto('#actividadRespuestas'),/No se renueva · 0/);
+        assert.equal(await page.locator('#actividadRespuestas details').count(),0);
     });
 
     await test('el código de la página no usa innerHTML', async () => {

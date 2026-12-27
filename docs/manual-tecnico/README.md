@@ -36,7 +36,7 @@ está en `AGENTS.md`, `CODING_STANDARDS.md`, `docs/INDEX.md`,
 
 ## Alcance de esta edición
 
-R17 documenta el candidato local R16 del 27 de diciembre de 2026. Consulta el [estado de trabajo](../ops/WORK_ORDER_STATUS.md) para separar cambios locales y publicados. Los capítulos 01 y 09 incluyen información generada. Los capítulos 10 y 11 necesitan revisión humana cuando cambia una relación funcional. Los ejemplos no acreditan el funcionamiento de los paquetes hospitalarios.
+R17 y R22 documentan el candidato local del 27 de diciembre de 2026. Consulta el [estado de trabajo](../ops/WORK_ORDER_STATUS.md) para separar cambios locales y publicados. Los capítulos 01 y 09 incluyen información generada. Los capítulos 10 y 11 necesitan revisión humana cuando cambia una relación funcional. Los ejemplos no acreditan el funcionamiento de los paquetes hospitalarios.
 
 ## Pendiente
 

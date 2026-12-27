@@ -31,7 +31,7 @@
  * cuentan solo en el total. Cero clasificacion clinica nueva.
  *
  * El clasificador local reproduce EXACTAMENTE la precedencia publicada
- * de classifyEnfermeriaState (scripts/farmacia_index.js): la
+ * de classifyEnfermeriaState (scripts/farmacia_common.js): la
  * reconciliacion reconciliable gana sobre el estado crudo y
  * estado_prebiologico_enfermeria gana sobre estado. Esa fuente es
  * OUT OF SCOPE, por lo que la duplicacion es inevitable; la paridad
@@ -88,25 +88,7 @@
         return 'CIP:' + String((patient && patient.cip) || '').trim().toUpperCase();
     }
 
-    /* Reproduccion exacta de la precedencia publicada de
-       classifyEnfermeriaState (scripts/farmacia_index.js, OUT OF SCOPE).
-       Cualquier cambio aqui debe re-probarse contra el oraculo de
-       paridad tools/farmacia_pendientes_queue_check.mjs. */
-    function classifyPendienteState(patient) {
-        var rec = patient && patient.reconciliacion_fh;
-        if (rec && rec.reconciliable) {
-            if (rec.estado === 'READY_TO_CITE') return 'listo_para_citar';
-            if (rec.estado === 'DENIED_DO_NOT_CITE') return 'denegado';
-            if (rec.estado === 'RECONCILIATION_CONFLICT') return 'conflicto';
-        }
-        var hasPrebiologicoState = patient && Object.prototype.hasOwnProperty.call(patient, 'estado_prebiologico_enfermeria');
-        var explicitState = hasPrebiologicoState ? patient.estado_prebiologico_enfermeria : (patient && patient.estado);
-        var normalized = String(explicitState || '').trim().toUpperCase().replace(/\s+/g, '_');
-        if (normalized === 'OK_FARMACIA') return 'ok_farmacia';
-        if (normalized === 'EN_VIGILANCIA') return 'en_vigilancia';
-        if (normalized === 'BLOQUEADO') return 'bloqueado';
-        return 'sin_clasificar';
-    }
+    var classifyPendienteState = F.classifyEnfermeriaState;
 
     function isQueueRow(patient, queueKeys) {
         if (!patient) return false;
@@ -385,7 +367,8 @@
         var detailGrid = document.createElement('div');
         detailGrid.className = 'enfermeria-detail-panel__grid';
 
-        var enfFields = [
+        var original11 = patient.tipo_origen === 'enfermeria_v11_1';
+        var enfFields = original11 ? F.detalleEnfermeria11(patient) : [
             { key: 'analitica_estado', label: 'Analítica' },
             { key: 'mantoux_estado', label: 'Mantoux' },
             { key: 'igra_estado', label: 'IGRA' },
@@ -405,7 +388,7 @@
             labelSpan.textContent = enfFields[fi].label;
             var valueSpan = document.createElement('span');
             valueSpan.className = 'enfermeria-detail-panel__item-value';
-            valueSpan.textContent = normalized;
+            valueSpan.textContent = original11 ? enfFields[fi].display : normalized;
             item.appendChild(labelSpan);
             item.appendChild(valueSpan);
             detailGrid.appendChild(item);
@@ -513,6 +496,7 @@
         if (groupKey === 'ok_farmacia') {
             var link = buildValidationLink(patient);
             link.setAttribute('data-enf-action', 'validar');
+            if (patient.tipo_origen === 'enfermeria_v11_1') actions.appendChild(buildDetailToggle(patient, detailPanel, groupKey));
             actions.appendChild(link);
         } else {
             actions.appendChild(buildDetailToggle(patient, detailPanel, groupKey));
@@ -608,7 +592,89 @@
         panel.appendChild(grid);
     }
 
+    function renderRespuestas() {
+        const panel = document.getElementById('actividadRespuestas');
+        if (!panel) return;
+        const imports = window.FarmaciaDataImports, api = window.FarmaciaAvisoRenovacion;
+        const libro = imports?.getState('enfermeria');
+        panel.replaceChildren();
+        const texto = (padre,tipo,valor,clase) => {
+            const nodo = document.createElement(tipo);
+            nodo.textContent = valor;
+            if (clase) nodo.className = clase;
+            padre.appendChild(nodo);
+            return nodo;
+        };
+        const titulo = texto(panel,'h2','Renovaciones por gestionar','nx-tarjeta__titulo');
+        if (!libro?.renovaciones || !imports.getBridgeReadModel()) {
+            texto(panel,'p','Carga el libro de Farmacia y el Excel de Enfermería con las hojas de renovación para consultar las respuestas.');
+            return;
+        }
+        const carga = imports.getState('farmacia').importedAt;
+        const {pendientes,revisar} = api.resolverRespuestas(imports.getBridgeReadModel(),libro.renovaciones);
+        const renovadas = pendientes.filter(x => x.r.estado === 'Renovada').length;
+        titulo.textContent += ' · '+pendientes.length;
+        texto(panel,'p','Renovadas · '+renovadas+'    /    No se renueva · '+(pendientes.length-renovadas));
+        if (revisar.length) {
+            const avisos = texto(panel,'details','');
+            texto(avisos,'summary','Sin coincidencia inequívoca en el libro de Farmacia · '+revisar.length);
+            revisar.forEach(r => texto(avisos,'p',r.hoja+' · Fila '+r.n+' · '+r.estado+'. Revisa la línea, las fechas y el historial antes de actuar.'));
+        }
+        const fecha = iso => iso.split('-').reverse().join('/');
+        for (const {item,r,hoja} of pendientes) {
+            const ficha = texto(panel,'article','','nx-tarjeta');
+            texto(ficha,'h3',r.estado+' · '+r.cip+' · '+r.farmaco);
+            texto(ficha,'p',api.servicioVisible(item)+' · Línea '+item.validated_line_id+' · Caducidad '+fecha(r.caduca)+' · Confirmación de Enfermería '+fecha(r.confirmacion));
+            if (r.nota) texto(ficha,'p',r.nota);
+            const vigente = () => imports.esCargaVigente(carga) && imports.getState('enfermeria') === libro;
+            if (r.estado === 'No se renueva') {
+                texto(ficha,'p','Si el médico indica suspensión, selecciona la línea y confirma suspensión, fecha y motivo en Seguimiento.');
+                const link = texto(ficha,'a','Revisar en Seguimiento','nx-boton nx-boton--secundario');
+                F.setPatientLink(link,'farmacia_seguimiento.html',{cip:r.cip,servicio:F.slugifyService(api.servicioVisible(item)),entrada:'renovacion'});
+                link.addEventListener('click',e => {
+                    if (!vigente()) { e.preventDefault(); e.stopImmediatePropagation(); renderRespuestas(); }
+                });
+                continue;
+            }
+            const label = texto(ficha,'label','Fecha efectiva de renovación si se conoce ','nx-campo');
+            const input = texto(label,'input','','nx-campo__control');
+            input.type = 'date';
+            input.value = r.efectiva;
+            input.max = new Date().toLocaleDateString('sv-SE');
+            input.min = new Date(Date.parse(item.inicio)+86400000).toISOString().slice(0,10);
+            const ayuda = texto(ficha,'p','','nx-campo__ayuda');
+            const boton = texto(ficha,'button','Confirmar y copiar renovación','nx-boton nx-boton--principal');
+            boton.type = 'button';
+            const salida = texto(ficha,'p','');
+            salida.setAttribute('role','status');
+            function actualizar() {
+                const dia = input.value || r.confirmacion;
+                boton.disabled = !input.validity.valid || dia <= item.inicio || dia > input.max;
+                ayuda.textContent = boton.disabled ? 'Revisa la fecha. Debe ser posterior al inicio del ciclo y no superar el día de hoy.' :
+                    'Fecha base · '+fecha(dia)+(input.value ? ' (efectiva)' : ' (confirmación de Enfermería)')+
+                    ' · Próxima caducidad '+fecha(window.FarmaciaAvisosPaciente.caducidad(dia));
+            }
+            input.addEventListener('input',actualizar);
+            actualizar();
+            boton.addEventListener('click',async () => {
+                if (!vigente()) { renderRespuestas(); return; }
+                actualizar();
+                if (boton.disabled) return;
+                boton.disabled = input.disabled = true;
+                try {
+                    const fila = api.generarFila('renewal_done',item,{occurredAt:input.value || r.confirmacion,origenFecha:input.value ? 'EFECTIVA' : 'ENF'});
+                    await api.copiarTexto(fila.tsv);
+                    salida.textContent = 'Fila copiada. Pégala una sola vez en '+hoja+', guarda y vuelve a cargar el libro de Farmacia para comprobar el cierre.';
+                } catch (e) {
+                    salida.textContent = 'No se pudo preparar o copiar la fila. La gestión sigue pendiente.';
+                    boton.disabled = input.disabled = false;
+                }
+            });
+        }
+    }
+
     function renderAll() {
+        renderRespuestas();
         var summaryMount = document.getElementById('actividadCards');
         var panel = document.getElementById('actividadPendientesPanel');
         if (!summaryMount || !panel || !F) return;

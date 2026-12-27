@@ -1,6 +1,6 @@
 # Cómo cambiar una regla sin olvidar sus dependencias
 
-R17 documental sobre R16 local · 27 de diciembre de 2026
+R22 local sobre las instrucciones de R17 · 27 de diciembre de 2026
 
 Antes de editar, localiza la pantalla en el capítulo 01 y busca sus recursos en el [mapa de consumidores](09-dependencias.md). La tabla siguiente añade relaciones que no aparecen en una etiqueta de carga. Escribe el caso que debe seguir funcionando con datos sintéticos. Comprueba el fallo antes de modificar la regla siempre que sea reproducible.
 
@@ -14,7 +14,7 @@ Antes de editar, localiza la pantalla en el capítulo 01 y busca sus recursos en
 | Decisión por línea | farmacia_seguimiento.js lee la línea visible y las demás líneas seleccionadas. validarControlesLinea devuelve el motivo, segLineConflict lo asocia al fármaco. Excel y texto consultan esa misma regla. | farmacia_seguimiento_destino, farmacia_seguimiento_optimizado_next_visit |
 | Nota Reuma | Esperar nx-formulario-listo. Aislar actos en el ensayo de notas. Solo los ensayos de continuidad deben heredar estado. | reuma_nota_txt_estructura y nexus_sesion_r14 |
 | Estilos heredados | style_seguimiento.css importa style_primera_visita.css. Comparar selector, capa, media, orden, estados ocultos y anchuras antes de retirar una regla. | Capturas y propiedades calculadas por nombre en 390 y 1360 px |
-| Solicitud de Enfermería | farmacia_common.js concilia por solicitud_id. Inicio y Pendientes clasifican por separado. Validación rellena la solicitud y el estudio. Probar dos solicitudes por CIP, bloqueo y conflicto. Cobertura actual v6. | farmacia_enfermeria_v6_import_check.mjs, farmacia_pendientes_queue_browser_check.mjs, farmacia_validacion_enfermeria_import_check.mjs |
+| Solicitud de Enfermería | farmacia_common.js concilia por solicitud_id. Inicio y Pendientes comparten classifyEnfermeriaState. Validación rellena la solicitud y el estudio. Probar dos solicitudes por CIP, bloqueo y conflicto. Cobertura v6 y cabeceras clínicas v11.1 y v12. | farmacia_enfermeria_v6_import_check.mjs, farmacia_pendientes_queue_browser_check.mjs, farmacia_validacion_enfermeria_import_check.mjs |
 | Libro de continuidad FH | farmacia_continuidad.js, adaptadores, farmacia_bridge_v2_reader.js y ficha. Distinguir solicitud, acto, línea y paciente. Releer la fila preparada. | farmacia_continuidad_browser_check.mjs, farmacia_libro_compartido_browser_check.mjs |
 | Avisos de renovación | farmacia_avisos_paciente.js alimenta tarjetas, página y aviso individual. Distinguir listado para Enfermería de fila para el libro de Farmacia. Revisar fecha, línea, servicio y relectura. | farmacia_avisos_paciente_check.js, farmacia_renovaciones_browser_check.mjs |
 
@@ -25,7 +25,7 @@ Si la tabla abrevia una prueba de navegador, añade `_browser_check.mjs`. Compru
 Compara qué representan, qué identificador utilizan y qué devuelven ante datos ausentes, contradictorios o repetidos. Si deben evolucionar juntas, elige una implementación en el módulo responsable. Conserva el formato de cada pantalla en su controlador. Si dos flujos solo se parecen, anota un caso concreto en el que deban dar resultados distintos.
 
 - **Ejemplo resuelto en el candidato.** La puntuación DLQI la calcula `modules/farmacia_proms_servicio.js` para las dos visitas. Prueba que ambas interpretan la misma respuesta de forma coherente y que cada una conserva su contexto.
-- **Deuda identificada.** Inicio y Pendientes mantienen dos clasificaciones de Enfermería. Antes de unificarlas compara estados desconocidos, ausencia de ID, conflicto y dos solicitudes del mismo paciente. Consulta el [recorrido completo](11-flujos-funcionales.md). R17 conserva el código actual.
+- **Clasificación unificada en R18.** Mantener una sola regla en farmacia_common.js. Probar estados desconocidos, ausencia de ID, conflicto y dos solicitudes del mismo paciente. Para retornos de renovación sin línea válida, revisar el libro de origen. Consultar el [recorrido completo](11-flujos-funcionales.md).
 - **Responsabilidades distintas.** La conformidad comunicada por Enfermería y la decisión farmacéutica tienen autores y efectos distintos. Compartir la lectura de la solicitud permite conservar esa diferencia.
 
 ## Cómo retirar código sin perder un recorrido

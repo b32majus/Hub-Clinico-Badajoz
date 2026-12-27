@@ -681,6 +681,10 @@
     }
 
     // Contrastar cada línea, sin elegir una respuesta por el profesional.
+    function desdeRespuestaRenovacion() {
+        return typeof window !== 'undefined' && /[?&]entrada=renovacion(?:&|$)/.test(window.location?.search || '');
+    }
+
     function segLineConflict() {
         var visit = currentFollowupVisit;
         if (!visit || !visit.selected_line_ids) return '';
@@ -688,6 +692,14 @@
             var id = visit.selected_line_ids[index];
             var c = id === visit.editing_line_id ? readVisibleLineState().controls : visit.line_state?.[id]?.controls || {};
             var issue = validarControlesLinea(c);
+            if (!issue && (c.fhSegSuspension === 'Sí' || c.fhSegTipoRelacionTerapia === 'suspension') &&
+                desdeRespuestaRenovacion()) {
+                const fecha = byId('fhSegFecha')?.value;
+                if (c.fhSegSuspension !== 'Sí' || !visit.act_date_recorded || !fecha || fecha > new Date().toLocaleDateString('sv-SE') ||
+                    !followupRecordedReason(c.fhSegMotivoSusp) || c.fhSegMotivoSusp === 'No aplica') {
+                    issue = 'Confirma la suspensión, registra la fecha en Fecha seguimiento y selecciona un motivo válido.';
+                }
+            }
             if (issue) {
                 var line = currentBiologicLines.find(function (l) { return l.linea_id === id; });
                 return 'Revisa la línea ' + (line?.farmaco_nombre || line?.nombre_linea || id) + '. ' +
@@ -3175,6 +3187,7 @@
         if (!fechaEl || typeof fechaEl.addEventListener !== 'function') return;
         function markActDateRecorded() {
             if (currentFollowupVisit) currentFollowupVisit.act_date_recorded = true;
+            if (currentFollowupVisit) updateExportInterlock();
             updateFollowupBridgeRawExportAvailability();
         }
         fechaEl.addEventListener('change', markActDateRecorded);
@@ -3902,6 +3915,20 @@
     function paintRenovacionAviso(cip) {
         var caja = document.getElementById('fhSegRenovaciones');
         if (!caja || !window.FarmaciaAvisoRenovacion) return;
+        if (desdeRespuestaRenovacion()) {
+            const imports = window.FarmaciaDataImports;
+            const libro = imports?.getState('enfermeria');
+            const modelo = imports?.getBridgeReadModel();
+            if (libro?.renovaciones && modelo) {
+                const casos = window.FarmaciaAvisoRenovacion.resolverRespuestas(modelo, libro.renovaciones).pendientes
+                    .filter(x => x.r.cip === cip && x.r.estado === 'No se renueva');
+                if (casos.length) {
+                    caja.textContent = 'Enfermería ha comunicado que no se renueva. Comprueba la línea y la indicación médica. Si procede, confirma la suspensión, la fecha y el motivo. ' +
+                        casos.map(x => x.r.farmaco+' · '+x.item.validated_line_id).join(' / ');
+                    return;
+                }
+            }
+        }
         window.FarmaciaAvisoRenovacion.pintar(caja, cip || '');
     }
 

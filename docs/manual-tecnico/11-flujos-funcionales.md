@@ -1,6 +1,6 @@
 # 11 · Recorridos funcionales de Nexus
 
-Guía para mantener el candidato local R16, documentado en R17 el 27 de diciembre de 2026. La base publicada es [f5d9862](https://github.com/b32majus/Hub-Clinico-Badajoz/commit/f5d9862ffebb99bfa0132aa6025bb86c683903b2). Los cambios locales se identifican en el [estado de trabajo](../ops/WORK_ORDER_STATUS.md). Consultar el código de la copia que se va a intervenir. Los ejemplos usan datos sintéticos.
+Guía para mantener el candidato local R22, documentado a partir de R17 el 27 de diciembre de 2026. La base publicada es [f5d9862](https://github.com/b32majus/Hub-Clinico-Badajoz/commit/f5d9862ffebb99bfa0132aa6025bb86c683903b2). Los cambios locales se identifican en el [estado de trabajo](../ops/WORK_ORDER_STATUS.md). Consultar el código de la copia que se va a intervenir. Los ejemplos usan datos sintéticos.
 
 ## Cómo investigar una incidencia
 
@@ -33,19 +33,19 @@ La [barra común](../../modules/nexus/piezas/nx-shell.js) maneja `DATOS_TURNO`. 
 
 ## 3. Enfermería · del Excel a Pendientes y Validación
 
-**Alcance actual.** El recorrido descrito corresponde al lector multihoja v6. El candidato R16 no admite la plantilla v11.1 de 22 columnas. La reproducción previa rechazó la cabecera. R17 solo documenta este límite. Las decisiones de adaptación y el retorno de renovaciones siguen pendientes.
+**Alcance local.** v6 sigue disponible. El lector de v11.1 y v12 identifica las tres hojas de 22 columnas y exige las fórmulas de Estado y Motivo. Leer con sheetStubs en Enfermería para conservar las fórmulas sin caché de la plantilla vacía. Una solicitud con CIP necesita el resultado calculado en Excel. La comprobación de fórmulas reconoce rasgos de versión y no certifica que el libro sea auténtico.
 
 | Paso | Implementación | Qué contrastar |
 |---|---|---|
-| Leer el libro | [farmacia_common.js](../../scripts/farmacia_common.js) · `resolveEnfermeriaV6ClinicalSheets`, `collectEnfermeriaV6Candidates` y `normalizeEnfermeriaV6Row` | Servicio de la fila y de la hoja, cabeceras, estado literal y `solicitud_id`. Revisar valores ausentes y duplicados. |
+| Leer el libro | [farmacia_common.js](../../scripts/farmacia_common.js) · `resolveEnfermeriaV6ClinicalSheets`, `collectEnfermeriaV6Candidates` para v6, `leerEnfermeria11` y `leerRespuestasRen` para el circuito nuevo | Servicio de la fila y de la hoja, cabeceras, estado literal y `solicitud_id`. Revisar valores ausentes y duplicados. |
 | Conciliar | Mismo archivo · `collectFHValidationActsBySolicitudId` y `reconcileEnfermeriaSolicitud` | La correspondencia se establece por solicitud. Dos solicitudes de un CIP son dos casos. Un conflicto terminal exige revisión. |
-| Clasificar | [Inicio](../../scripts/farmacia_index.js) · `classifyEnfermeriaState` y [Pendientes](../../scripts/farmacia_actividad_servicio.js) · `classifyPendienteState` en `farmacia_actividad_servicio.html` | La clasificación se repite en dos funciones. Comparar el mismo registro en el contador y en la tarjeta. La unificación sigue pendiente. |
-| Abrir Validación | `farmacia_validacion.html` y [su controlador](../../scripts/farmacia_validacion.js) · `hydrateUpperFormFromEnfermeria` y `applyEnfermeriaPrebioChips` | Comprobar la solicitud superior y los resultados prebiológicos por separado. Revisar los campos vacíos al cambiar de paciente. |
+| Clasificar | [farmacia_common.js](../../scripts/farmacia_common.js) · `classifyEnfermeriaState` sirve a [Inicio](../../scripts/farmacia_index.js) y [Pendientes](../../scripts/farmacia_actividad_servicio.js). | Probar bloqueos posteriores al primer OK y conflictos. El primer OK conserva su valor histórico. Solo el estado actual habilita la revisión de la solicitud. |
+| Abrir Validación | `farmacia_validacion.html` y [su controlador](../../scripts/farmacia_validacion.js) · `mostrarOrigenEnfermeria`, `applyEnfermeriaPrebioChips` y `visibleRequestedDateForExport` | Comprobar la solicitud superior y los resultados prebiológicos por separado. Revisar los campos vacíos al cambiar de paciente. |
 | Exportar y volver a cargar | `visibleSolicitudIdForExport` y [continuidad](../../scripts/farmacia_continuidad.js) | Comparar el `request_id` de la fila con el `solicitud_id` de origen y la conciliación tras relectura. |
 
 **Caso de diagnóstico.** Con dos solicitudes sintéticas de un CIP, una en vigilancia y otra con OK FARMACIA, localizar ambas por su identificador. Solo la segunda puede entrar en la cola de validación por ese estado. Registrar una decisión explícita sobre la segunda, pegar la fila en el libro de Farmacia y volver a cargarlo. Comprobar que la primera conserva su estado. OK FARMACIA abre la revisión farmacéutica. El resultado depende del acto de Farmacia.
 
-**Límite v11.1.** Fecha inclusión, primer OK del proceso, fecha de aptitud y estado actual tienen significados distintos. La plantilla nueva carece de Mantoux. No inferirlo desde IGRA. No convertir una conformidad vacunal en dos aprobaciones. Las pruebas v6 no acreditan esta adaptación.
+**Fechas y origen.** D y R son inclusión y primer OK. La diferencia en días alimenta el indicador de Enfermería. P expresa aptitud desde una fecha y Q el estado actual. La fecha de solicitud médica se registra en Validación. La información original se consulta junto a la solicitud. FH registra su propia revisión debajo. IGRA no aporta un Mantoux. Probar la salida con una fecha médica distinta de D, R y P.
 
 **Pruebas** · [Lectura v6](../../tools/farmacia_enfermeria_v6_import_check.mjs) · [Campos de Validación](../../tools/farmacia_validacion_enfermeria_import_check.mjs) · [Pendientes](../../tools/farmacia_pendientes_queue_browser_check.mjs) · [Conciliación y traspaso](../../tools/farmacia_reconcil_handoff_browser_check.mjs).
 
@@ -75,18 +75,19 @@ Sigue el valor por `promIssue` en [el núcleo de exportación](../../scripts/far
 
 ## 6. Farmacia · renovaciones y recogidas
 
-[Reglas de los avisos](../contracts/FARMACIA_AVISOS_PACIENTE_CONTRACT.md) · [Contrato de intercambio con Enfermería](../contracts/FARMACIA_RENEWAL_HANDOFF_CONTRACT.md). El primero describe la bandeja de Farmacia. El segundo documenta un intercambio más amplio cuya vuelta desde Excel sigue pendiente.
+[Reglas de los avisos](../contracts/FARMACIA_AVISOS_PACIENTE_CONTRACT.md) · [Contrato de intercambio con Enfermería](../contracts/FARMACIA_RENEWAL_HANDOFF_CONTRACT.md). El primero describe la bandeja de Farmacia. El segundo conserva el diseño N0. El retorno manual de v12 se documenta en el primero.
 
 1. [farmacia_avisos_paciente.js](../../scripts/farmacia_avisos_paciente.js) calcula `renovaciones` y `recogidas`. La regla de la aplicación usa 365 días desde la última validación válida o renovación registrada y avisa desde 60 días antes. Es una fecha calculada, sin consulta a la receta institucional. Si falta el identificador de línea, la agrupación por nombre puede producir colisiones. No usarla como prueba de identidad para un retorno.
 2. Contrasta [las tarjetas de Inicio](../../scripts/farmacia_inicio_avisos.js), el [aviso individual](../../scripts/farmacia_aviso_renovacion.js) de ficha rápida y Seguimiento, y [la página por servicio](../../scripts/farmacia_renovaciones.js) en `farmacia_renovaciones.html`. Usa la misma fecha de prueba y revisa el filtro de servicio.
-3. Distingue las dos salidas del portapapeles.
+3. Distingue las salidas del portapapeles.
 
 | Acción | Salida | Qué ocurre al recargar |
 |---|---|---|
+| Copiar para Enfermería | `copiarParaEnfermeria` y `paraEnfermeria` generan A a E sin cabecera. Se omiten los ciclos ya cargados. | Al importar la respuesta, `resolverRespuestas` contrasta el ciclo con el libro FH y `renderRespuestas` presenta la tarjeta. |
 | Copiar para Excel, en Renovaciones | `copiarExcelRenovaciones` produce CIP, fármaco, caducidad y días. Sin identificador de renovación. | El listado informativo por sí solo no modifica el libro ni comunica una resolución. |
 | Renovado, No se renueva o acción de recogida | `filaAccion` produce `pharmacy_worklist_action`. El adaptador local añade 14 celdas vacías al bloque de 154 para el libro de Farmacia. | La pantalla puede cambiar temporalmente. Verificar la acción después de pegar, guardar y volver a cargar el libro. |
 
-**Caso de diagnóstico.** Si un aviso reaparece, comprueba qué salida se copió, la hoja de destino, la fecha, la línea y el libro realmente recargado. No repitas la acción hasta descartar una fila ya registrada. Las pestañas de renovación por servicio y la recepción de respuestas de Enfermería están pendientes en v11.1.
+**Caso de diagnóstico.** Si un aviso reaparece, comprueba qué salida se copió, la hoja de destino, la fecha, la línea y el libro realmente recargado. No repitas la acción hasta descartar una fila ya registrada. En v12, confirmar una renovación genera una fila fechada. En caso de no renovación, `desdeRespuestaRenovacion` y `segLineConflict` protegen la suspensión en Seguimiento. Comprobar la línea activa, fecha, motivo y persistencia al reabrir el libro.
 
 **Pruebas** · [Reglas por paciente](../../tools/farmacia_avisos_paciente_check.js) · [Pantalla y portapapeles](../../tools/farmacia_renovaciones_browser_check.mjs).
 

@@ -744,27 +744,7 @@
         sin_clasificar: { label: 'Estado pendiente de clasificación', icon: 'fa-question-circle', cls: '' }
     };
 
-    function classifyEnfermeriaState(patient) {
-        /* Issue #367 (N3): la resolución de reconciliación por solicitud_id
-           gana sobre el estado Enfermería crudo solo cuando existe identidad
-           y un terminal FH explícito. PENDING_FH y LEGACY_NO_ID mantienen el
-           grupo pendiente existente. EN VIGILANCIA / BLOQUEADO se leen del
-           Excel y el Hub nunca los recalcula (una incidencia de reconciliación
-           se muestra dentro del grupo propio, nunca como validada). */
-        var rec = patient && patient.reconciliacion_fh;
-        if (rec && rec.reconciliable) {
-            if (rec.estado === 'READY_TO_CITE') return 'listo_para_citar';
-            if (rec.estado === 'DENIED_DO_NOT_CITE') return 'denegado';
-            if (rec.estado === 'RECONCILIATION_CONFLICT') return 'conflicto';
-        }
-        var hasPrebiologicoState = patient && Object.prototype.hasOwnProperty.call(patient, 'estado_prebiologico_enfermeria');
-        var explicitState = hasPrebiologicoState ? patient.estado_prebiologico_enfermeria : (patient && patient.estado);
-        var normalized = String(explicitState || '').trim().toUpperCase().replace(/\s+/g, '_');
-        if (normalized === 'OK_FARMACIA') return 'ok_farmacia';
-        if (normalized === 'EN_VIGILANCIA') return 'en_vigilancia';
-        if (normalized === 'BLOQUEADO') return 'bloqueado';
-        return 'sin_clasificar';
-    }
+    const classifyEnfermeriaState = F.classifyEnfermeriaState;
 
     /**
      * Construye una tarjeta clínica para Enfermería reutilizando el

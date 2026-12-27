@@ -1,7 +1,7 @@
 // #956 tramo 3 (ADR-010): avisos en zona #nx-avisos y confirmaciones con
 // <dialog> nativo, para sustituir alert() y confirm() del navegador en tramos posteriores.
 
-import './piezas/nx-aviso.js?v=20261227-0d7647a9e790';
+import './piezas/nx-aviso.js?v=20261227-f90b5d9fc79e';
 
 export const TIPOS_AVISO = ['error', 'aviso', 'ok', 'info'];
 

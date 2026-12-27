@@ -5,7 +5,7 @@
 
 @layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo;
 /* Importar estilos base consolidados de primera visita */
-@import url('style_primera_visita.css?v=20261227-0d7647a9e790');
+@import url('style_primera_visita.css?v=20261227-f90b5d9fc79e');
 
 @layer modulo {
 /* ========================================
