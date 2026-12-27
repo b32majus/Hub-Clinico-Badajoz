@@ -1,6 +1,6 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
-**27-12-2026 · En revisión · WO-ENF-035-271226.** [Enfermería de Reuma · Inventario ENF-01 a ENF-03.5](ENF_REUMA_035.md). Maquetas independientes con datos ficticios. Sin cambios en la aplicación, integración ni piloto.
+**27-12-2026 · En revisión · WO-ENF-036-271226.** [Enfermería de Reuma · Inventario ENF-01 a ENF-03.6](ENF_REUMA_035.md). Maquetas independientes con datos ficticios. Sin cambios en la aplicación, integración ni piloto.
 
 ## R26.1 · Serie para revisión del 27 de diciembre de 2026
 

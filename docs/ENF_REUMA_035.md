@@ -1,10 +1,18 @@
-# Enfermería de Reumatología · ENF-03.5
+# Enfermería de Reumatología · ENF-03.6
 
-27 de diciembre de 2026 · WO-ENF-035-271226 · Registro de diseño en revisión
+27 de diciembre de 2026 · WO-ENF-036-271226 · Registro de diseño en revisión
 
 Este registro identifica las entregas de una maqueta independiente con casos ficticios. La aplicación no incorpora estos formularios. No hay despliegue, integración clínica ni autorización para un piloto.
 
-## Alcance e hitos conservados
+## ENF-03.6 · Demanda, incidencias y coordinación
+
+Se conserva la ruta de inventario de ENF-03.5. La maqueta añade al inicio y menú un registro de contacto con varios asuntos independientes. Cada asunto puede tener varias comunicaciones. Se distinguen envío, acuse, respuesta, devolución y estado de resolución. El relevo aceptado conserva el pendiente. Un intento fallido se registra como gestión. Una identidad dudosa excluye la información clínica de la fila de prueba.
+
+Seis casos ficticios en Chromium, navegación entre módulos, anchura de 390 px, copia de una fila, respuesta pendiente y cambio de destinatario. El ejemplo de educación sigue disponible. El expediente privado conserva el generador y las pruebas. No se conectan agendas, avisos, libros reales ni servicios de mensajería. Requiere contraste profesional y validación del cierre. La verificación de la rama documental no sustituye la de la maqueta.
+
+- ReumaNEXus_ENF-03.6_Plataforma.html · SHA-256 1ba14a272dbe3f26e894d62892290223e718b4ccf5673cc90991c3de629ef8c3
+
+## Histórico hasta ENF-03.5 · WO-ENF-035-271226
 
 - Exploración y catálogo de actuaciones. ENF-01 describe responsabilidades y recorridos. ENF-02 relaciona actos, intervenciones, bloques y variables.
 - ENF-03.1 a 03.3 cubren el contacto común, la preconsulta con medidas comunicadas por el paciente y el seguimiento individual.
@@ -13,7 +21,7 @@ Este registro identifica las entregas de una maqueta independiente con casos fic
 
 ## Límites y continuación
 
-La recarga descarta los borradores. La navegación por módulos no implica una historia compartida. Un único caso enlaza vigilancia y educación mediante lectura de prueba. Practicar no confirma una administración. Siguen pendientes la validación con Enfermería, la continuidad longitudinal, las reglas de exportación y relectura y la revisión de permisos. Demanda, incidencias y coordinación constituyen una propuesta para ENF-03.6, sin inicio de implementación.
+La recarga descarta los borradores. La navegación por módulos no implica una historia compartida. Un único caso enlaza vigilancia y educación mediante lectura de prueba. Practicar no confirma una administración. Siguen pendientes la validación con Enfermería, la continuidad longitudinal, las reglas de exportación y relectura y la revisión de permisos. Demanda, incidencias y coordinación se representan en la maqueta ENF-03.6 sin implementación en la app.
 
 ## Conservación y reversión
 
