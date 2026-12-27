@@ -1854,7 +1854,7 @@ function recopilarDatosFormulario() {
 
     // MDHAQ (RAPID3)
     const mdhaqData = {};
-    ['mdhaqA', 'mdhaqB', 'mdhaqC', 'mdhaqD', 'mdhaqE', 'mdhaqF', 'mdhaqG', 'mdhaqH', 'mdhaqI', 'mdhaqJ'].forEach(id => {
+    globalThis.NexusCuestionarios.mdhaq.ids.forEach(id => {
         mdhaqData[id] = document.getElementById(id)?.value || '';
     });
     const rapid3Funcion = textoRapid3('rapid3Funcion');
@@ -2480,7 +2480,7 @@ function recopilarDatosFormularioSeguimiento() {
     });
 
     const mdhaqData = {};
-    ['mdhaqA', 'mdhaqB', 'mdhaqC', 'mdhaqD', 'mdhaqE', 'mdhaqF', 'mdhaqG', 'mdhaqH', 'mdhaqI', 'mdhaqJ'].forEach(id => {
+    globalThis.NexusCuestionarios.mdhaq.ids.forEach(id => {
         mdhaqData[id] = getValue(id) || '';
     });
     const rapid3Funcion = textoRapid3('rapid3Funcion');
@@ -3285,27 +3285,10 @@ function initScoreWiring() {
     function recalcularRAPID3() {
         if (typeof HubTools.scores.calcularRAPID3 !== 'function') return;
 
-        // Suma de las 10 preguntas MDHAQ (a-j)
-        const mdhaqIds = ['mdhaqA', 'mdhaqB', 'mdhaqC', 'mdhaqD', 'mdhaqE', 'mdhaqF', 'mdhaqG', 'mdhaqH', 'mdhaqI', 'mdhaqJ'];
-        var mdhaqValues = [];
-        mdhaqIds.forEach(function (id) {
-            var el = document.getElementById(id);
-            if (el) mdhaqValues.push(el.value);
-        });
-        var fnRaw = '';
-        if (mdhaqValues.length === mdhaqIds.length && mdhaqValues.every(function(value) { return value !== ''; })) {
-            var fnSum = 0;
-            var allValid = true;
-            mdhaqValues.forEach(function(value) {
-                var parsed = parseStrictNumber(value);
-                if (parsed === null || !Number.isInteger(parsed)) {
-                    allValid = false;
-                } else {
-                    fnSum += parsed;
-                }
-            });
-            if (allValid) fnRaw = fnSum;
-        }
+        const mdhaq = globalThis.NexusCuestionarios.mdhaq;
+        const fnRaw = mdhaq.fnRaw(mdhaq.items.map((q, i) => ({
+            item: q.item, score: document.getElementById(mdhaq.ids[i])?.value
+        })));
 
         var datos = {
             fnRaw: fnRaw,
@@ -3337,7 +3320,7 @@ function initScoreWiring() {
     }
 
     // Event listeners para las 10 preguntas MDHAQ
-    ['mdhaqA', 'mdhaqB', 'mdhaqC', 'mdhaqD', 'mdhaqE', 'mdhaqF', 'mdhaqG', 'mdhaqH', 'mdhaqI', 'mdhaqJ'].forEach(function (id) {
+    globalThis.NexusCuestionarios.mdhaq.ids.forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.addEventListener('change', recalcularRAPID3);
     });

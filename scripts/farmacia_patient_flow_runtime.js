@@ -127,6 +127,7 @@
         const partes = [];
         if (present(item.date)) partes.push('Medición: ' + item.date);
         if (present(fechaActo)) partes.push('Visita: ' + fechaActo);
+        if (item.instrument === 'DLQI' && !item.instrumentVersion) partes.push('Versión no identificada · no comparar');
         const parcial = item.complete === false;
         return {
             fecha_acto: fechaActo || '',
@@ -150,6 +151,10 @@
                 if (seen[key]) return;
                 seen[key] = true;
                 var prom = { tipo_prom: instrument };
+                // Conservar el identificador original para exportar. Separar las series en consulta.
+                if (instrument === 'DLQI' && item.instrumentVersion) {
+                    prom.tipo_prom += ' · ' + item.instrumentVersion;
+                }
                 if (metadata) Object.assign(prom, presentacionProm(item, metadata[record.source_event_id]?.visit_date));
                 if (own(item, 'value')) prom.valor = clone(item.value);
                 if (present(item.date)) prom.fecha = item.date;

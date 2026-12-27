@@ -135,7 +135,7 @@
     var SCORE_INTERPRETATIONS = {
         // IHS4: cortes publicados (Zouboulis 2017, doi:10.1111/bjd.15748), los mismos que las leyendas del panel (#1040).
         IHS4: function (v) { return v <= 3 ? 'Leve' : v <= 10 ? 'Moderado' : 'Grave'; },
-        DLQI: function (v) { return v <= 1 ? 'Sin efecto' : v <= 5 ? 'Efecto pequeño' : v <= 10 ? 'Efecto moderado' : v <= 20 ? 'Efecto grave' : 'Efecto muy grave'; },
+        DLQI: function (v) { return globalThis.NexusCuestionarios.dlqi.tramoDemo(v)?.text || ''; },
         DAS28: function (v) {
             var rule = window.HubTools.dashboard.activityCutoffs.das28.bands;
             var level = rule.level(v);
