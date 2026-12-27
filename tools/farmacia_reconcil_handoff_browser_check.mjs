@@ -299,7 +299,9 @@ try {
   await subir('#inputExcelFarmacia', book);
   assert((await registro.innerText()).includes('Pendiente de informe sintético'),'Un pendiente FH conserva el motivo al importar');
   await vinculo.click();
-  await p11.waitForSelector('#fhDermaFecha');
+  // El campo se hace visible antes de que termine de cargar la solicitud.
+  await p11.waitForFunction(()=>document.querySelector('#fhOrigenEnfResumen')?.textContent.includes('Pendiente de informe sintético')
+      && document.querySelector('#fhDermaFecha')?.value==='2025-12-01');
   assert(await p11.inputValue('#fhDermaFecha')==='2025-12-01','Recupera fecha médica sin usar la de Enfermería');
   await p11.click('#btnValidateRequestedSame');
   const resuelta=await exportValidationRow(p11,'validated');
