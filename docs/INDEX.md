@@ -1,5 +1,9 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · 27-12-2026 · Perfil del libro
+
+[REU-06 · Contrato de ida y vuelta y propuesta para R30](REU06_CONTRATO_Y_R30.md). #1182 sobre #1180, solo en revisión. V2 conserva su orden. El futuro ancho queda abierto. Bloqueo de copia por capacidad, ensayo aislado de observaciones y verificación en Chromium. Pendientes Office de escritorio y la corrección de la decisión terapéutica implícita. Sin fusión ni publicación.
+
 ## Reuma · 27-12-2026 · #1179 · Solo rama de revisión
 
 [Plan de las visitas y del futuro lector de analítica](ReumaNEXus_Plan_LES_Sjogren_R01.md). REU-00 a REU-05 sobre bcccb395. Pruebas sintéticas, SDI y ESSDAI, manifestaciones, brote actual y mediciones duplicadas. Sin integrar ni desplegar. REU-06 y siguientes, rediseño del Excel y #1048 siguen pendientes.
