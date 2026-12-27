@@ -125,6 +125,10 @@ async function caso(visita, les, completo) {
     await elegir('diagnosticoPrimario',les?'Lupus':'Sjögren');
     await l('#idPaciente').fill('SYN-000-512');
     await l('#fechaVisita').fill('2026-12-27');
+    if (!anterior && !completo) {
+        await l('.ana-btn.badge-negative').click();
+        if (!les) await l('.fr-btn.badge-positive').click();
+    }
     await abrir('Actividad '+(les?'LES':'Sjögren'),les?'sliccOcular':'esspriDolor');
     if (les) {
         assert.equal(await l('#sledai2kResult').inputValue(),'');
@@ -159,6 +163,10 @@ async function caso(visita, les, completo) {
     await l('#evaDolor').fill('7');
     if (!completo) {
         await abrir(les?'Inmunología / Analítica':'Pruebas / Inmunología','pcr'+suf);
+        if (!anterior) {
+            await l('#ana'+suf).fill('1/160');
+            if (!les) await l('#frSjogren').fill('negativo');
+        }
         await l('#pcr'+suf).fill('7');
         await l('#vsg'+suf).fill('29');
         if (les) await abrir('Impacto','evaDolorLes');
@@ -189,11 +197,10 @@ async function caso(visita, les, completo) {
         assert.equal(await l('#'+ids[1]).inputValue(),'NO');
         if (les) assert.equal(await l('#tipoBrote').inputValue(),'');
     }
-    const solicitud = await page.evaluate((visita)=>{
-        const form=window.HubTools.form;
-        const datos=visita==='primera_visita'?form.recopilarDatosFormulario():form.recopilarDatosFormularioSeguimiento();
-        return window.HubTools.pharmacy.generateRequestText(datos);
-    },visita);
+    await l('#btnSolicitudFH').click();
+    await esperar();
+    const solicitud = await page.evaluate(()=>navigator.clipboard.readText());
+    assert.match(solicitud,/SOLICITUD A FARMACIA/);
     const {fila:f,nota} = await exportar();
     const m = les?374:449;
     if (!anterior) {
@@ -211,6 +218,11 @@ async function caso(visita, les, completo) {
             assert.equal(f.slice(403,427).filter(v=>v==='NO').length,23);
         } else assert.deepEqual(f.slice(439,443),['6','3','0','3.00']);
         assert.deepEqual([f[144],f[145],f[567]],['2','13','mg/dL']);
+        if (!completo) {
+            assert.equal(f[269],'NEGATIVO');
+            assert.equal(f[les?385:460],'1/160');
+            if (!les) assert.deepEqual([f[10],f[461]],['POSITIVO','negativo']);
+        }
         const lab = les?395:473;
         assert.deepEqual(f.slice(lab,lab+2),completo?['','']:['7','29']);
         const nombre = les?'LES':'Sjögren';
@@ -219,6 +231,9 @@ async function caso(visita, les, completo) {
             assert.equal(salida.includes(les?'SLICC/ACR SDI':'ESSDAI'),completo);
             for (const dato of ['PCR general 2 mg/dL','VSG general 13 mm/h','EVA dolor general 7']) assert.ok(salida.includes(dato),dato);
             if (!completo) {
+                assert.match(salida,/ANA general NEGATIVO/i);
+                assert.ok(salida.includes('ANA '+nombre+' 1/160') && salida.includes('Revisar ANA'));
+                if (!les) assert.ok(salida.includes('Revisar FR'));
                 for (const dato of ['PCR '+nombre+' 7 mg/L','VSG '+nombre+' 29 mm/h','EVA dolor '+nombre+' 2','Revisar PCR','Revisar VSG','Revisar EVA dolor']) assert.ok(salida.includes(dato),dato);
                 if (!les) assert.ok(salida.includes('ESSPRI fatiga 3') && salida.includes('EVA fatiga Sjögren 8'));
             }

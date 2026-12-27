@@ -1,6 +1,6 @@
 # Contrato de Datos Reuma v2
 
-> [Rama de revisión #1179 · REU-00 a 05](ReumaNEXus_Plan_LES_Sjogren_R01.md). Sin cambio de orden. 368 y 443 solo con doce dominios válidos en nuevas capturas. 374–383 y 449–458 usan SI, NO, ND y NA fuera de patología. 371 solo tiene detalle con brote activo. Orígenes y unidades se conservan por separado.
+> [Rama de revisión #1179 · REU-00 a 05](ReumaNEXus_Plan_LES_Sjogren_R01.md). Sin cambio de orden. 368 y 443 solo con doce dominios válidos en nuevas capturas. 374–383 y 449–458 usan SI, NO, ND y NA fuera de patología. 371 solo tiene detalle con brote activo. Orígenes y unidades se conservan por separado. ANA general en 269 para AR, LES y Sjögren. En LES y Sjögren se distingue el estado de cabecera del título y patrón en 385 o 460, incluso si discrepan. FR general sigue en 10 y FR de Sjögren en 461.
 
 > Revisión 2026-05-04, AUDIT-FIX-2. Contrato vigente Reuma v2: 5 hojas clínicas con 646 columnas cada una (497 + 36 de pauta, #919, + 1 recuento MDA, #942, + 2 de lípidos, #1064, + 24 de vía e inducción, #1069, + 1 de código de consulta, #1063, + 27 de vía y pauta de los tratamientos previos, #1146; el detalle de cada ampliación está en los puntos 37-45). El bloque prebiológico/vacunación va embebido por visita. La Solicitud FH es una salida derivada de texto y no se persiste como hoja ni columna.
 

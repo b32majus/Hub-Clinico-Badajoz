@@ -250,6 +250,7 @@ if (baseSrc) {
     // #1179. El corpus antiguo usa «SI» como subtotal de dominio. Es inválido.
     // Fijar cada posición esperada sin excluir del comparador las nuevas reglas.
     const esperado = a.slice();
+    if (j.pathology === 'les' || j.pathology === 'sjogren') esperado[269 - 1] = 'ND';
     const primera = j.tipoVisita === 'primera';
     if (j.pathology === 'les') {
       esperado[368 - 1] = '';

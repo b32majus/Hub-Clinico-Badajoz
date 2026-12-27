@@ -448,6 +448,11 @@ function buildLegacyExtensionColumns(datos, pathology) {
         arValues = [...Array(35).fill('NA'), ...(pathology === 'aps' ? rapid3Aps : Array(11).fill('NA')), ...asasCaspar];
     } else {
         arValues = Array(53).fill('NA');
+        // REU-05: el estado de cabecera se guarda en ANA (269). El título
+        // y patrón de LES (385) o Sjögren (460) no lo sustituyen ni lo infieren.
+        if (pathology === 'les' || pathology === 'sjogren') {
+            arValues[0] = normalizarEstadoExport(getExportValue(datos, ['ana', 'ANA'], 'ND'), 'ND');
+        }
     }
 
     extra.push(...arValues);
