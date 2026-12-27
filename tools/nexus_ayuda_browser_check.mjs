@@ -93,7 +93,7 @@ try {
     for (const archivo of PAGINAS) {
         for (const [nombre, viewport, tactil] of PANTALLAS) {
             const contexto = await browser.newContext({ viewport, hasTouch: tactil, isMobile: tactil });
-            await contexto.addInitScript(() => { try { localStorage.setItem('hubSelectedProfessional', 'Dra. DEMO Sintética'); } catch {} });
+            await contexto.addInitScript(() => { try { sessionStorage.setItem('hubSelectedProfessional', 'Dra. DEMO Sintética'); } catch {} });
             const page = await abrir(contexto, archivo);
             const boton = page.locator('nx-ayuda .nx-ayuda__boton');
             const etiqueta = `${archivo} ${nombre}`;

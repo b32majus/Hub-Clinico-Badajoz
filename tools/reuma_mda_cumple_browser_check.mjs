@@ -26,6 +26,7 @@
  * Usage: node tools/reuma_mda_cumple_browser_check.mjs
  */
 
+import { pestanaReuma } from './lib/pestana_reuma.mjs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -118,7 +119,6 @@ async function gate() {
   await page.selectOption('#gateProfessionalSelect', prof);
   await page.click('#gateConfirmBtn');
   await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
-  await page.close();
   return ctx;
 }
 
@@ -200,7 +200,7 @@ const READ = (collector, builder, note) => `(() => {
 
 async function scenario(pagePath) {
   const ctx = await gate();
-  const page = await ctx.newPage();
+  const page = pestanaReuma(ctx);
   const errs = [];
   const perrs = [];
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });

@@ -6,6 +6,7 @@
 // borra; sin datos → reescribe. La línea conserva su `linea_id`.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -119,7 +120,7 @@ const has = (type, text) => dialogs.some((d) => d.type === type && d.message.inc
 
 try {
     await test('el widget común existe y Seguimiento lo usa (sin teclado duplicado)', async () => {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
         await page.waitForFunction((value) => (document.getElementById('fhSegCip') || {}).value === value, CIP, { timeout: 10000 });
         await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded, null, { timeout: 20000 });
         const html = readFileSync(path.join(ROOT, 'farmacia_seguimiento.html'), 'utf8');
@@ -261,7 +262,7 @@ try {
     });
 
     await test('paciente con líneas del libro (FH-001): el buscador principal sigue oculto', async () => {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', { waitUntil: 'load' });
         await page.waitForFunction(() => (document.getElementById('fhSegCip') || {}).value === 'CIP-DEMO-FH-001', null, { timeout: 10000 });
         await page.waitForTimeout(300);
         assert.ok(await page.locator('#fhSegAutocompleteBlock').evaluate((el) => el.classList.contains('hidden')), 'buscador oculto');

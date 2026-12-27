@@ -1,0 +1,3045 @@
+{
+  "01_DERMA": [
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-der-001-1\"",
+      "source_event_id": "\"src-fh-syn-der-001-1\"",
+      "row_id": "\"src-fh-syn-der-001-1::validation::validation-main\"",
+      "row_role": "\"validation\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_validation\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-05-28\"",
+      "recorded_at": "\"2026-05-28T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DER-001\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DER-001\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DERMA_DEMO\"",
+      "request_id": "\"request-fh-syn-der-001-1\"",
+      "validation_id": "\"validation-fh-syn-der-001-1\"",
+      "requested_drug_name": "\"Cosentyx (Secukinumab)\"",
+      "requested_dose_text": "\"300 mg\"",
+      "requested_justification": "\"Hidrosadenitis supurativa (HS)\"",
+      "request_source_observations": "\"\"",
+      "validation_result": "\"pending\"",
+      "validation_pending_reason": "\"Pendiente completar estudio prebiológico\"",
+      "validated_treatment_relation": "\"not_recorded\"",
+      "line_creation_status": "\"not_created\"",
+      "prebiologic_required": "\"yes\"",
+      "hemogram_verified": "FALSE",
+      "biochemistry_verified": "FALSE",
+      "tb_status": "\"pending\"",
+      "hbv_status": "\"pending\"",
+      "hcv_status": "\"pending\"",
+      "hiv_status": "\"pending\"",
+      "vaccination_status": "\"pending\"",
+      "preventive_medicine_status": "\"not_recorded\"",
+      "validation_blockers_json": "[]",
+      "clinical_observations_json": "{\"diagnostico\":\"Hidrosadenitis supurativa (HS)\"}",
+      "related_treatments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-der-002-2\"",
+      "source_event_id": "\"src-fh-syn-der-002-2\"",
+      "row_id": "\"src-fh-syn-der-002-2::validation::validation-main\"",
+      "row_role": "\"validation\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_validation\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-01-20\"",
+      "recorded_at": "\"2026-01-20T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DER-002\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DER-002\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DERMA_DEMO\"",
+      "request_id": "\"request-fh-syn-der-002-2\"",
+      "validation_id": "\"validation-fh-syn-der-002-2\"",
+      "requested_drug_name": "\"Humira (Adalimumab)\"",
+      "requested_dose_text": "\"40 mg\"",
+      "requested_justification": "\"Hidrosadenitis supurativa (HS)\"",
+      "request_source_observations": "\"\"",
+      "validation_result": "\"validated\"",
+      "validation_pending_reason": "\"Validación inicial completada sin incidencias\"",
+      "validated_treatment_relation": "\"not_recorded\"",
+      "validated_drug_name": "\"Humira (Adalimumab)\"",
+      "validated_active_ingredient": "\"Adalimumab\"",
+      "validated_treatment_id": "\"treatment-fh-syn-der-002\"",
+      "validated_line_id": "\"line-fh-syn-der-002\"",
+      "line_creation_status": "\"not_created\"",
+      "prebiologic_required": "\"yes\"",
+      "hemogram_verified": "FALSE",
+      "biochemistry_verified": "FALSE",
+      "tb_status": "\"negative\"",
+      "hbv_status": "\"negative\"",
+      "hcv_status": "\"negative\"",
+      "hiv_status": "\"negative\"",
+      "vaccination_status": "\"yes\"",
+      "preventive_medicine_status": "\"not_recorded\"",
+      "validation_blockers_json": "[]",
+      "clinical_observations_json": "{\"diagnostico\":\"Hidrosadenitis supurativa (HS)\"}",
+      "related_treatments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-der-003-3\"",
+      "source_event_id": "\"src-fh-syn-der-003-3\"",
+      "row_id": "\"src-fh-syn-der-003-3::first_visit_line::line-fh-syn-der-003-3\"",
+      "row_role": "\"first_visit_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_first_visit\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-06-01\"",
+      "recorded_at": "\"2026-06-01T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DER-003\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DER-003\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DERMA_DEMO\"",
+      "first_visit_id": "\"first-visit-fh-syn-der-003-3\"",
+      "treatment_id": "\"treatment-fh-syn-der-003\"",
+      "line_id": "\"line-fh-syn-der-003\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"active\"",
+      "active_at_event": "TRUE",
+      "line_drug_name": "\"Humira (Adalimumab)\"",
+      "line_dose_text": "\"40 mg · SC\"",
+      "first_visit_date": "\"2026-06-01\"",
+      "induction_performed_status": "\"no\"",
+      "baseline_proms_collection_status": "\"yes\"",
+      "pharmacy_visit_notes": "\"Primera visita tras validación. Buena tolerancia.\"",
+      "proms_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-der-004-4\"",
+      "source_event_id": "\"src-fh-syn-der-004-4\"",
+      "row_id": "\"src-fh-syn-der-004-4::followup_line::line-fh-syn-der-004-4\"",
+      "row_role": "\"followup_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_followup\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-06-10\"",
+      "recorded_at": "\"2026-06-10T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DER-004\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DER-004\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DERMA_DEMO\"",
+      "visit_id": "\"visit-fh-syn-der-004-4\"",
+      "treatment_id": "\"treatment-fh-syn-der-004\"",
+      "line_id": "\"line-fh-syn-der-004\"",
+      "adverse_event_id": "\"adverse-event-fh-syn-der-004-4\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"active\"",
+      "active_at_event": "TRUE",
+      "line_drug_name": "\"Humira (Adalimumab)\"",
+      "line_dose_text": "\"40 mg · SC\"",
+      "proms_json": "{\"measurements\":[]}",
+      "visit_date": "\"2026-06-10\"",
+      "stratification_review_status": "\"not_recorded\"",
+      "followup_proms_collection_status": "\"yes\"",
+      "visit_general_observations": "\"Seguimiento sintético.\"",
+      "dispensation_status": "\"dispensed\"",
+      "specific_review_status": "\"not_performed\"",
+      "specific_review_reason": "\"not_recorded\"",
+      "therapeutic_movement_type": "\"no_change_recorded\"",
+      "adherence_collection_status": "\"not_recorded\"",
+      "adverse_event_status": "\"absent\"",
+      "adverse_event_suspects_json": "[]",
+      "causality_assessments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-der-005-5\"",
+      "source_event_id": "\"src-fh-syn-der-005-5\"",
+      "row_id": "\"src-fh-syn-der-005-5::followup_line::line-fh-syn-der-005-5\"",
+      "row_role": "\"followup_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_followup\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-06-08\"",
+      "recorded_at": "\"2026-06-08T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DER-005\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DER-005\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DERMA_DEMO\"",
+      "visit_id": "\"visit-fh-syn-der-005-5\"",
+      "treatment_id": "\"treatment-fh-syn-der-005\"",
+      "line_id": "\"line-fh-syn-der-005\"",
+      "adverse_event_id": "\"adverse-event-fh-syn-der-005-5\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"active\"",
+      "active_at_event": "TRUE",
+      "line_drug_name": "\"Bimzelx (Bimekizumab)\"",
+      "line_dose_text": "\"320 mg · SC\"",
+      "proms_json": "{\"measurements\":[]}",
+      "visit_date": "\"2026-06-08\"",
+      "stratification_review_status": "\"not_recorded\"",
+      "followup_proms_collection_status": "\"yes\"",
+      "visit_general_observations": "\"EA leve manejado con antifúngico\"",
+      "dispensation_status": "\"dispensed\"",
+      "specific_review_status": "\"not_performed\"",
+      "specific_review_reason": "\"not_recorded\"",
+      "therapeutic_movement_type": "\"no_change_recorded\"",
+      "adherence_collection_status": "\"not_recorded\"",
+      "adverse_event_status": "\"present\"",
+      "adverse_event_suspects_json": "[]",
+      "causality_assessments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-der-006-6\"",
+      "source_event_id": "\"src-fh-syn-der-006-6\"",
+      "row_id": "\"src-fh-syn-der-006-6::followup_line::line-fh-syn-der-006-6\"",
+      "row_role": "\"followup_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_followup\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-04-15\"",
+      "recorded_at": "\"2026-04-15T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DER-006\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DER-006\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DERMA_DEMO\"",
+      "visit_id": "\"visit-fh-syn-der-006-6\"",
+      "treatment_id": "\"treatment-fh-syn-der-006\"",
+      "line_id": "\"line-fh-syn-der-006\"",
+      "adverse_event_id": "\"adverse-event-fh-syn-der-006-6\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"suspended\"",
+      "active_at_event": "FALSE",
+      "line_drug_name": "\"Taltz (Ixekizumab)\"",
+      "line_dose_text": "\"80 mg · SC\"",
+      "proms_json": "{\"measurements\":[]}",
+      "visit_date": "\"2026-04-15\"",
+      "stratification_review_status": "\"not_recorded\"",
+      "followup_proms_collection_status": "\"yes\"",
+      "visit_general_observations": "\"Seguimiento sintético.\"",
+      "dispensation_status": "\"not_dispensed\"",
+      "specific_review_status": "\"not_performed\"",
+      "specific_review_reason": "\"not_recorded\"",
+      "therapeutic_movement_type": "\"suspension\"",
+      "adherence_collection_status": "\"not_recorded\"",
+      "adverse_event_status": "\"absent\"",
+      "adverse_event_suspects_json": "[]",
+      "causality_assessments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-der-007-7\"",
+      "source_event_id": "\"src-fh-syn-der-007-7\"",
+      "row_id": "\"src-fh-syn-der-007-7::validation::validation-main\"",
+      "row_role": "\"validation\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_validation\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2025-12-30\"",
+      "recorded_at": "\"2025-12-30T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DER-007\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DER-007\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DERMA_DEMO\"",
+      "request_id": "\"request-fh-syn-der-007-7\"",
+      "validation_id": "\"validation-fh-syn-der-007-7\"",
+      "requested_drug_name": "\"Cosentyx (Secukinumab)\"",
+      "requested_dose_text": "\"300 mg\"",
+      "requested_justification": "\"Hidrosadenitis supurativa (HS)\"",
+      "request_source_observations": "\"\"",
+      "validation_result": "\"validated\"",
+      "validation_pending_reason": "\"Cambio a Secukinumab tras fallo a Ixekizumab\"",
+      "validated_treatment_relation": "\"not_recorded\"",
+      "validated_drug_name": "\"Cosentyx (Secukinumab)\"",
+      "validated_active_ingredient": "\"Secukinumab\"",
+      "validated_treatment_id": "\"treatment-fh-syn-der-007\"",
+      "validated_line_id": "\"line-fh-syn-der-007\"",
+      "line_creation_status": "\"not_created\"",
+      "prebiologic_required": "\"no\"",
+      "hemogram_verified": "FALSE",
+      "biochemistry_verified": "FALSE",
+      "tb_status": "\"not_recorded\"",
+      "hbv_status": "\"not_recorded\"",
+      "hcv_status": "\"not_recorded\"",
+      "hiv_status": "\"not_recorded\"",
+      "vaccination_status": "\"not_recorded\"",
+      "preventive_medicine_status": "\"not_recorded\"",
+      "validation_blockers_json": "[]",
+      "clinical_observations_json": "{\"diagnostico\":\"Hidrosadenitis supurativa (HS)\"}",
+      "related_treatments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-der-008-8\"",
+      "source_event_id": "\"src-fh-syn-der-008-8\"",
+      "row_id": "\"src-fh-syn-der-008-8::validation::validation-main\"",
+      "row_role": "\"validation\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_validation\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2025-12-05\"",
+      "recorded_at": "\"2025-12-05T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DER-008\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DER-008\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DERMA_DEMO\"",
+      "request_id": "\"request-fh-syn-der-008-8\"",
+      "validation_id": "\"validation-fh-syn-der-008-8\"",
+      "requested_drug_name": "\"Bimzelx (Bimekizumab)\"",
+      "requested_dose_text": "\"320 mg\"",
+      "requested_justification": "\"Hidrosadenitis supurativa (HS)\"",
+      "request_source_observations": "\"\"",
+      "validation_result": "\"validated\"",
+      "validation_pending_reason": "\"Adición de Bimekizumab como tratamiento complementario\"",
+      "validated_treatment_relation": "\"not_recorded\"",
+      "validated_drug_name": "\"Bimzelx (Bimekizumab)\"",
+      "validated_active_ingredient": "\"Bimekizumab\"",
+      "validated_treatment_id": "\"treatment-fh-syn-der-008\"",
+      "validated_line_id": "\"line-fh-syn-der-008\"",
+      "line_creation_status": "\"not_created\"",
+      "prebiologic_required": "\"no\"",
+      "hemogram_verified": "FALSE",
+      "biochemistry_verified": "FALSE",
+      "tb_status": "\"not_recorded\"",
+      "hbv_status": "\"not_recorded\"",
+      "hcv_status": "\"not_recorded\"",
+      "hiv_status": "\"not_recorded\"",
+      "vaccination_status": "\"not_recorded\"",
+      "preventive_medicine_status": "\"not_recorded\"",
+      "validation_blockers_json": "[]",
+      "clinical_observations_json": "{\"diagnostico\":\"Hidrosadenitis supurativa (HS)\"}",
+      "related_treatments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-der-009-9\"",
+      "source_event_id": "\"src-fh-syn-der-009-9\"",
+      "row_id": "\"src-fh-syn-der-009-9::followup_line::line-fh-syn-der-009-9\"",
+      "row_role": "\"followup_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_followup\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-06-05\"",
+      "recorded_at": "\"2026-06-05T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DER-009\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DER-009\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DERMA_DEMO\"",
+      "visit_id": "\"visit-fh-syn-der-009-9\"",
+      "treatment_id": "\"treatment-fh-syn-der-009\"",
+      "line_id": "\"line-fh-syn-der-009\"",
+      "adverse_event_id": "\"adverse-event-fh-syn-der-009-9\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"active\"",
+      "active_at_event": "TRUE",
+      "line_drug_name": "\"Cosentyx (Secukinumab)\"",
+      "line_dose_text": "\"300 mg · SC\"",
+      "proms_json": "{\"measurements\":[]}",
+      "visit_date": "\"2026-06-05\"",
+      "stratification_review_status": "\"not_recorded\"",
+      "followup_proms_collection_status": "\"yes\"",
+      "visit_general_observations": "\"Pauta modificada de 4 a 2 semanas por respuesta subóptima\"",
+      "dispensation_status": "\"dispensed\"",
+      "specific_review_status": "\"not_performed\"",
+      "specific_review_reason": "\"not_recorded\"",
+      "therapeutic_movement_type": "\"no_change_recorded\"",
+      "adherence_collection_status": "\"not_recorded\"",
+      "adverse_event_status": "\"absent\"",
+      "adverse_event_suspects_json": "[]",
+      "causality_assessments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-der-010-10\"",
+      "source_event_id": "\"src-fh-syn-der-010-10\"",
+      "row_id": "\"src-fh-syn-der-010-10::followup_line::line-fh-syn-der-010-10\"",
+      "row_role": "\"followup_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_followup\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-06-12\"",
+      "recorded_at": "\"2026-06-12T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DER-010\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DER-010\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DERMA_DEMO\"",
+      "visit_id": "\"visit-fh-syn-der-010-10\"",
+      "treatment_id": "\"treatment-fh-syn-der-010\"",
+      "line_id": "\"line-fh-syn-der-010\"",
+      "adverse_event_id": "\"adverse-event-fh-syn-der-010-10\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"active\"",
+      "active_at_event": "TRUE",
+      "line_drug_name": "\"Humira (Adalimumab)\"",
+      "line_dose_text": "\"40 mg · SC\"",
+      "proms_json": "{\"measurements\":[]}",
+      "visit_date": "\"2026-06-12\"",
+      "stratification_review_status": "\"not_recorded\"",
+      "followup_proms_collection_status": "\"yes\"",
+      "visit_general_observations": "\"Seguimiento sintético.\"",
+      "dispensation_status": "\"dispensed\"",
+      "specific_review_status": "\"not_performed\"",
+      "specific_review_reason": "\"not_recorded\"",
+      "therapeutic_movement_type": "\"no_change_recorded\"",
+      "adherence_collection_status": "\"not_recorded\"",
+      "adverse_event_status": "\"absent\"",
+      "adverse_event_suspects_json": "[]",
+      "causality_assessments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-pickup-fh-syn-der-004\"",
+      "source_event_id": "\"src-pickup-fh-syn-der-004\"",
+      "row_id": "\"src-pickup-fh-syn-der-004::pickup_missed::1\"",
+      "row_role": "\"pickup_missed\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_worklist_action\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-10-06\"",
+      "recorded_at": "\"2026-10-06T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DER-004\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DER-004\"",
+      "service_code": "\"DERMA_DEMO\"",
+      "service_label": "\"Dermatología (demo)\"",
+      "professional_ref": "\"demo-farmacia\"",
+      "professional_display": "\"Farmacia (demo)\"",
+      "pharmacy_appointment_date": "\"2026-10-05\""
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-pickup-fh-syn-der-005\"",
+      "source_event_id": "\"src-pickup-fh-syn-der-005\"",
+      "row_id": "\"src-pickup-fh-syn-der-005::pickup_missed::1\"",
+      "row_role": "\"pickup_missed\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_worklist_action\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-11-21\"",
+      "recorded_at": "\"2026-11-21T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DER-005\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DER-005\"",
+      "service_code": "\"DERMA_DEMO\"",
+      "service_label": "\"Dermatología (demo)\"",
+      "professional_ref": "\"demo-farmacia\"",
+      "professional_display": "\"Farmacia (demo)\"",
+      "pharmacy_appointment_date": "\"2026-11-20\""
+    }
+  ],
+  "03_DIGESTIVO": [
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-dig-001-1\"",
+      "source_event_id": "\"src-fh-syn-dig-001-1\"",
+      "row_id": "\"src-fh-syn-dig-001-1::validation::validation-main\"",
+      "row_role": "\"validation\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_validation\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-05-30\"",
+      "recorded_at": "\"2026-05-30T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DIG-001\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DIG-001\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DIGESTIVO_DEMO\"",
+      "request_id": "\"request-fh-syn-dig-001-1\"",
+      "validation_id": "\"validation-fh-syn-dig-001-1\"",
+      "requested_drug_name": "\"Stelara (Ustekinumab)\"",
+      "requested_dose_text": "\"260 mg\"",
+      "requested_justification": "\"Enfermedad de Crohn\"",
+      "request_source_observations": "\"\"",
+      "validation_result": "\"pending\"",
+      "validation_pending_reason": "\"Pendiente de resultado Mantoux y vacunación\"",
+      "validated_treatment_relation": "\"not_recorded\"",
+      "line_creation_status": "\"not_created\"",
+      "prebiologic_required": "\"yes\"",
+      "hemogram_verified": "FALSE",
+      "biochemistry_verified": "FALSE",
+      "tb_status": "\"pending\"",
+      "hbv_status": "\"negative\"",
+      "hcv_status": "\"negative\"",
+      "hiv_status": "\"negative\"",
+      "vaccination_status": "\"pending\"",
+      "preventive_medicine_status": "\"not_recorded\"",
+      "validation_blockers_json": "[{\"text\":\"TB pendiente + vacunas pendientes\"}]",
+      "clinical_observations_json": "{\"diagnostico\":\"Enfermedad de Crohn\"}",
+      "related_treatments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-dig-002-2\"",
+      "source_event_id": "\"src-fh-syn-dig-002-2\"",
+      "row_id": "\"src-fh-syn-dig-002-2::followup_line::line-fh-syn-dig-002-2\"",
+      "row_role": "\"followup_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_followup\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-06-10\"",
+      "recorded_at": "\"2026-06-10T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DIG-002\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DIG-002\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DIGESTIVO_DEMO\"",
+      "visit_id": "\"visit-fh-syn-dig-002-2\"",
+      "treatment_id": "\"treatment-fh-syn-dig-002\"",
+      "line_id": "\"line-fh-syn-dig-002\"",
+      "adverse_event_id": "\"adverse-event-fh-syn-dig-002-2\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"active\"",
+      "active_at_event": "TRUE",
+      "line_drug_name": "\"Entyvio (Vedolizumab)\"",
+      "line_dose_text": "\"300 mg · IV\"",
+      "proms_json": "{\"measurements\":[]}",
+      "visit_date": "\"2026-06-10\"",
+      "stratification_review_status": "\"not_recorded\"",
+      "followup_proms_collection_status": "\"yes\"",
+      "visit_general_observations": "\"Seguimiento sintético.\"",
+      "dispensation_status": "\"dispensed\"",
+      "specific_review_status": "\"not_performed\"",
+      "specific_review_reason": "\"not_recorded\"",
+      "therapeutic_movement_type": "\"no_change_recorded\"",
+      "adherence_collection_status": "\"not_recorded\"",
+      "adverse_event_status": "\"absent\"",
+      "adverse_event_suspects_json": "[]",
+      "causality_assessments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-dig-003-3\"",
+      "source_event_id": "\"src-fh-syn-dig-003-3\"",
+      "row_id": "\"src-fh-syn-dig-003-3::followup_line::line-fh-syn-dig-003-3\"",
+      "row_role": "\"followup_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_followup\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-06-05\"",
+      "recorded_at": "\"2026-06-05T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DIG-003\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DIG-003\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DIGESTIVO_DEMO\"",
+      "visit_id": "\"visit-fh-syn-dig-003-3\"",
+      "treatment_id": "\"treatment-fh-syn-dig-003\"",
+      "line_id": "\"line-fh-syn-dig-003\"",
+      "adverse_event_id": "\"adverse-event-fh-syn-dig-003-3\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"active\"",
+      "active_at_event": "TRUE",
+      "line_drug_name": "\"Remicade (Infliximab)\"",
+      "line_dose_text": "\"5 mg/kg · IV\"",
+      "proms_json": "{\"measurements\":[]}",
+      "visit_date": "\"2026-06-05\"",
+      "stratification_review_status": "\"not_recorded\"",
+      "followup_proms_collection_status": "\"yes\"",
+      "visit_general_observations": "\"Intensificación de pauta de 8 a 6 semanas\"",
+      "dispensation_status": "\"dispensed\"",
+      "specific_review_status": "\"not_performed\"",
+      "specific_review_reason": "\"not_recorded\"",
+      "therapeutic_movement_type": "\"no_change_recorded\"",
+      "adherence_collection_status": "\"not_recorded\"",
+      "adverse_event_status": "\"absent\"",
+      "adverse_event_suspects_json": "[]",
+      "causality_assessments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-dig-004-4\"",
+      "source_event_id": "\"src-fh-syn-dig-004-4\"",
+      "row_id": "\"src-fh-syn-dig-004-4::followup_line::line-fh-syn-dig-004-4\"",
+      "row_role": "\"followup_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_followup\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-06-08\"",
+      "recorded_at": "\"2026-06-08T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DIG-004\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DIG-004\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DIGESTIVO_DEMO\"",
+      "visit_id": "\"visit-fh-syn-dig-004-4\"",
+      "treatment_id": "\"treatment-fh-syn-dig-004\"",
+      "line_id": "\"line-fh-syn-dig-004\"",
+      "adverse_event_id": "\"adverse-event-fh-syn-dig-004-4\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"active\"",
+      "active_at_event": "TRUE",
+      "line_drug_name": "\"Humira (Adalimumab)\"",
+      "line_dose_text": "\"40 mg · SC\"",
+      "proms_json": "{\"measurements\":[]}",
+      "visit_date": "\"2026-06-08\"",
+      "stratification_review_status": "\"not_recorded\"",
+      "followup_proms_collection_status": "\"yes\"",
+      "visit_general_observations": "\"Refiere haberse saltado 3 dosis en el último mes\"",
+      "dispensation_status": "\"dispensed\"",
+      "specific_review_status": "\"not_performed\"",
+      "specific_review_reason": "\"not_recorded\"",
+      "therapeutic_movement_type": "\"no_change_recorded\"",
+      "adherence_collection_status": "\"not_recorded\"",
+      "adverse_event_status": "\"absent\"",
+      "adverse_event_suspects_json": "[]",
+      "causality_assessments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-dig-005-5\"",
+      "source_event_id": "\"src-fh-syn-dig-005-5\"",
+      "row_id": "\"src-fh-syn-dig-005-5::validation::validation-main\"",
+      "row_role": "\"validation\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_validation\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-02-05\"",
+      "recorded_at": "\"2026-02-05T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DIG-005\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DIG-005\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DIGESTIVO_DEMO\"",
+      "request_id": "\"request-fh-syn-dig-005-5\"",
+      "validation_id": "\"validation-fh-syn-dig-005-5\"",
+      "requested_drug_name": "\"Skyrizi (Risankizumab)\"",
+      "requested_dose_text": "\"600 mg\"",
+      "requested_justification": "\"Enfermedad de Crohn\"",
+      "request_source_observations": "\"\"",
+      "validation_result": "\"validated\"",
+      "validation_pending_reason": "\"Cambio a Risankizumab aprobado por comité\"",
+      "validated_treatment_relation": "\"not_recorded\"",
+      "validated_drug_name": "\"Skyrizi (Risankizumab)\"",
+      "validated_active_ingredient": "\"Risankizumab\"",
+      "validated_treatment_id": "\"treatment-fh-syn-dig-005\"",
+      "validated_line_id": "\"line-fh-syn-dig-005\"",
+      "line_creation_status": "\"not_created\"",
+      "prebiologic_required": "\"no\"",
+      "hemogram_verified": "FALSE",
+      "biochemistry_verified": "FALSE",
+      "tb_status": "\"not_recorded\"",
+      "hbv_status": "\"not_recorded\"",
+      "hcv_status": "\"not_recorded\"",
+      "hiv_status": "\"not_recorded\"",
+      "vaccination_status": "\"not_recorded\"",
+      "preventive_medicine_status": "\"not_recorded\"",
+      "validation_blockers_json": "[]",
+      "clinical_observations_json": "{\"diagnostico\":\"Enfermedad de Crohn\"}",
+      "related_treatments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-dig-006-6\"",
+      "source_event_id": "\"src-fh-syn-dig-006-6\"",
+      "row_id": "\"src-fh-syn-dig-006-6::followup_line::line-fh-syn-dig-006-6\"",
+      "row_role": "\"followup_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_followup\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-04-10\"",
+      "recorded_at": "\"2026-04-10T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DIG-006\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DIG-006\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DIGESTIVO_DEMO\"",
+      "visit_id": "\"visit-fh-syn-dig-006-6\"",
+      "treatment_id": "\"treatment-fh-syn-dig-006\"",
+      "line_id": "\"line-fh-syn-dig-006\"",
+      "adverse_event_id": "\"adverse-event-fh-syn-dig-006-6\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"suspended\"",
+      "active_at_event": "FALSE",
+      "line_drug_name": "\"Entyvio (Vedolizumab)\"",
+      "line_dose_text": "\"300 mg · IV\"",
+      "proms_json": "{\"measurements\":[]}",
+      "visit_date": "\"2026-04-10\"",
+      "stratification_review_status": "\"not_recorded\"",
+      "followup_proms_collection_status": "\"yes\"",
+      "visit_general_observations": "\"Seguimiento sintético.\"",
+      "dispensation_status": "\"not_dispensed\"",
+      "specific_review_status": "\"not_performed\"",
+      "specific_review_reason": "\"not_recorded\"",
+      "therapeutic_movement_type": "\"suspension\"",
+      "adherence_collection_status": "\"not_recorded\"",
+      "adverse_event_status": "\"present\"",
+      "adverse_event_suspects_json": "[]",
+      "causality_assessments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-dig-007-7\"",
+      "source_event_id": "\"src-fh-syn-dig-007-7\"",
+      "row_id": "\"src-fh-syn-dig-007-7::followup_line::line-fh-syn-dig-007-7\"",
+      "row_role": "\"followup_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_followup\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-06-12\"",
+      "recorded_at": "\"2026-06-12T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DIG-007\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DIG-007\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DIGESTIVO_DEMO\"",
+      "visit_id": "\"visit-fh-syn-dig-007-7\"",
+      "treatment_id": "\"treatment-fh-syn-dig-007\"",
+      "line_id": "\"line-fh-syn-dig-007\"",
+      "adverse_event_id": "\"adverse-event-fh-syn-dig-007-7\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"active\"",
+      "active_at_event": "TRUE",
+      "line_drug_name": "\"Stelara (Ustekinumab)\"",
+      "line_dose_text": "\"90 mg · SC\"",
+      "proms_json": "{\"measurements\":[]}",
+      "visit_date": "\"2026-06-12\"",
+      "stratification_review_status": "\"not_recorded\"",
+      "followup_proms_collection_status": "\"yes\"",
+      "visit_general_observations": "\"Continúa con mesalazina oral como concomitante\"",
+      "dispensation_status": "\"dispensed\"",
+      "specific_review_status": "\"not_performed\"",
+      "specific_review_reason": "\"not_recorded\"",
+      "therapeutic_movement_type": "\"no_change_recorded\"",
+      "adherence_collection_status": "\"not_recorded\"",
+      "adverse_event_status": "\"absent\"",
+      "adverse_event_suspects_json": "[]",
+      "causality_assessments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-dig-008-8\"",
+      "source_event_id": "\"src-fh-syn-dig-008-8\"",
+      "row_id": "\"src-fh-syn-dig-008-8::first_visit_line::line-fh-syn-dig-008-8\"",
+      "row_role": "\"first_visit_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_first_visit\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-06-01\"",
+      "recorded_at": "\"2026-06-01T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DIG-008\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DIG-008\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DIGESTIVO_DEMO\"",
+      "first_visit_id": "\"first-visit-fh-syn-dig-008-8\"",
+      "treatment_id": "\"treatment-fh-syn-dig-008\"",
+      "line_id": "\"line-fh-syn-dig-008\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"active\"",
+      "active_at_event": "TRUE",
+      "line_drug_name": "\"Skyrizi (Risankizumab)\"",
+      "line_dose_text": "\"600 mg · IV\"",
+      "first_visit_date": "\"2026-06-01\"",
+      "induction_performed_status": "\"no\"",
+      "baseline_proms_collection_status": "\"yes\"",
+      "pharmacy_visit_notes": "\"Primera visita sintética.\"",
+      "proms_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-dig-009-9\"",
+      "source_event_id": "\"src-fh-syn-dig-009-9\"",
+      "row_id": "\"src-fh-syn-dig-009-9::followup_line::line-fh-syn-dig-009-9\"",
+      "row_role": "\"followup_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_followup\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-06-12\"",
+      "recorded_at": "\"2026-06-12T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DIG-009\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DIG-009\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DIGESTIVO_DEMO\"",
+      "visit_id": "\"visit-fh-syn-dig-009-9\"",
+      "treatment_id": "\"treatment-fh-syn-dig-009\"",
+      "line_id": "\"line-fh-syn-dig-009\"",
+      "adverse_event_id": "\"adverse-event-fh-syn-dig-009-9\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"active\"",
+      "active_at_event": "TRUE",
+      "line_drug_name": "\"Entyvio (Vedolizumab)\"",
+      "line_dose_text": "\"300 mg · IV\"",
+      "proms_json": "{\"measurements\":[]}",
+      "visit_date": "\"2026-06-12\"",
+      "stratification_review_status": "\"not_recorded\"",
+      "followup_proms_collection_status": "\"yes\"",
+      "visit_general_observations": "\"Seguimiento sintético.\"",
+      "dispensation_status": "\"dispensed\"",
+      "specific_review_status": "\"not_performed\"",
+      "specific_review_reason": "\"not_recorded\"",
+      "therapeutic_movement_type": "\"no_change_recorded\"",
+      "adherence_collection_status": "\"not_recorded\"",
+      "adverse_event_status": "\"absent\"",
+      "adverse_event_suspects_json": "[]",
+      "causality_assessments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-fh-syn-dig-010-10\"",
+      "source_event_id": "\"src-fh-syn-dig-010-10\"",
+      "row_id": "\"src-fh-syn-dig-010-10::followup_line::line-fh-syn-dig-010-10\"",
+      "row_role": "\"followup_line\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_followup\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-06-14\"",
+      "recorded_at": "\"2026-06-14T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DIG-010\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DIG-010\"",
+      "hospital_code": "\"HOSPITAL_DEMO\"",
+      "service_code": "\"DIGESTIVO_DEMO\"",
+      "visit_id": "\"visit-fh-syn-dig-010-10\"",
+      "treatment_id": "\"treatment-fh-syn-dig-010\"",
+      "line_id": "\"line-fh-syn-dig-010\"",
+      "adverse_event_id": "\"adverse-event-fh-syn-dig-010-10\"",
+      "line_role": "\"primary\"",
+      "is_primary_line": "TRUE",
+      "line_status_at_event": "\"active\"",
+      "active_at_event": "TRUE",
+      "line_drug_name": "\"Stelara (Ustekinumab)\"",
+      "line_dose_text": "\"90 mg · SC\"",
+      "proms_json": "{\"measurements\":[]}",
+      "visit_date": "\"2026-06-14\"",
+      "stratification_review_status": "\"not_recorded\"",
+      "followup_proms_collection_status": "\"yes\"",
+      "visit_general_observations": "\"Seguimiento sintético.\"",
+      "dispensation_status": "\"dispensed\"",
+      "specific_review_status": "\"not_performed\"",
+      "specific_review_reason": "\"not_recorded\"",
+      "therapeutic_movement_type": "\"no_change_recorded\"",
+      "adherence_collection_status": "\"not_recorded\"",
+      "adverse_event_status": "\"absent\"",
+      "adverse_event_suspects_json": "[]",
+      "causality_assessments_json": "[]"
+    },
+    {
+      "bridge_status": "\"PROCESADA\"",
+      "event_schema_version": "\"2.0.0-draft.1\"",
+      "row_schema_version": "\"2.0.0-draft.1\"",
+      "event_id": "\"evt-pickup-fh-syn-dig-002\"",
+      "source_event_id": "\"src-pickup-fh-syn-dig-002\"",
+      "row_id": "\"src-pickup-fh-syn-dig-002::pickup_missed::1\"",
+      "row_role": "\"pickup_missed\"",
+      "row_index": "1",
+      "row_count": "1",
+      "event_type": "\"pharmacy_worklist_action\"",
+      "event_status": "\"recorded\"",
+      "occurred_at": "\"2026-09-16\"",
+      "recorded_at": "\"2026-09-16T10:00:00Z\"",
+      "demo_flag": "TRUE",
+      "patient_id": "\"FH-SYN-DIG-002\"",
+      "identifier_system": "\"urn:promueve:demo\"",
+      "identifier_value": "\"DEMO-CIP-DIG-002\"",
+      "service_code": "\"DIGESTIVO_DEMO\"",
+      "service_label": "\"Digestivo (demo)\"",
+      "professional_ref": "\"demo-farmacia\"",
+      "professional_display": "\"Farmacia (demo)\"",
+      "pharmacy_appointment_date": "\"2026-09-15\""
+    }
+  ],
+  "FH_DEMO_REFERENCIAS": [
+    [
+      "patient_id",
+      "identifier_system",
+      "identifier_value",
+      "fh_patient_ref"
+    ],
+    [
+      "FH-SYN-DER-001",
+      "urn:promueve:demo",
+      "DEMO-CIP-DER-001",
+      "demo-ref-f9c0b092a2804d259bda243d97322a5e"
+    ],
+    [
+      "FH-SYN-DER-002",
+      "urn:promueve:demo",
+      "DEMO-CIP-DER-002",
+      "demo-ref-99981a84384d4abcb7d682acdb5d582c"
+    ],
+    [
+      "FH-SYN-DER-003",
+      "urn:promueve:demo",
+      "DEMO-CIP-DER-003",
+      "demo-ref-56b871de641e4b91bc46b110d007a077"
+    ],
+    [
+      "FH-SYN-DER-004",
+      "urn:promueve:demo",
+      "DEMO-CIP-DER-004",
+      "demo-ref-68e71a4c165f4247b4d6affc90eeabab"
+    ],
+    [
+      "FH-SYN-DER-005",
+      "urn:promueve:demo",
+      "DEMO-CIP-DER-005",
+      "demo-ref-32a97fe6638c49898202b28d9e35a2df"
+    ],
+    [
+      "FH-SYN-DER-006",
+      "urn:promueve:demo",
+      "DEMO-CIP-DER-006",
+      "demo-ref-1368e05050ec430e9302a1b84aa0baaf"
+    ],
+    [
+      "FH-SYN-DER-007",
+      "urn:promueve:demo",
+      "DEMO-CIP-DER-007",
+      "demo-ref-e1c0aa3c9ad8421588fbdea406f66254"
+    ],
+    [
+      "FH-SYN-DER-008",
+      "urn:promueve:demo",
+      "DEMO-CIP-DER-008",
+      "demo-ref-e6c2416351854d8fb25af2f2502bdbb9"
+    ],
+    [
+      "FH-SYN-DER-009",
+      "urn:promueve:demo",
+      "DEMO-CIP-DER-009",
+      "demo-ref-8cd787e7adf547c5acbaef5de750c46a"
+    ],
+    [
+      "FH-SYN-DER-010",
+      "urn:promueve:demo",
+      "DEMO-CIP-DER-010",
+      "demo-ref-1a941f097ded47a9acff77cd1a560cab"
+    ],
+    [
+      "FH-SYN-DIG-001",
+      "urn:promueve:demo",
+      "DEMO-CIP-DIG-001",
+      "demo-ref-0452f3ec118a4408834a18d3211ce3b2"
+    ],
+    [
+      "FH-SYN-DIG-002",
+      "urn:promueve:demo",
+      "DEMO-CIP-DIG-002",
+      "demo-ref-bfe32cacfe5f40eb82750c53545f314b"
+    ],
+    [
+      "FH-SYN-DIG-003",
+      "urn:promueve:demo",
+      "DEMO-CIP-DIG-003",
+      "demo-ref-66d2202a6b4a4ee3958ab4d91b41fc3e"
+    ],
+    [
+      "FH-SYN-DIG-004",
+      "urn:promueve:demo",
+      "DEMO-CIP-DIG-004",
+      "demo-ref-9c53684f852844bb880fc0ad28582ca4"
+    ],
+    [
+      "FH-SYN-DIG-005",
+      "urn:promueve:demo",
+      "DEMO-CIP-DIG-005",
+      "demo-ref-66452747f6ac4763b77b2232ee267aca"
+    ],
+    [
+      "FH-SYN-DIG-006",
+      "urn:promueve:demo",
+      "DEMO-CIP-DIG-006",
+      "demo-ref-851b11115c32472db1497ce0e95a99f6"
+    ],
+    [
+      "FH-SYN-DIG-007",
+      "urn:promueve:demo",
+      "DEMO-CIP-DIG-007",
+      "demo-ref-0660f27ec1214724bfe4d560bc59d53d"
+    ],
+    [
+      "FH-SYN-DIG-008",
+      "urn:promueve:demo",
+      "DEMO-CIP-DIG-008",
+      "demo-ref-970eb27f64c04d76acf08603c1ebb461"
+    ],
+    [
+      "FH-SYN-DIG-009",
+      "urn:promueve:demo",
+      "DEMO-CIP-DIG-009",
+      "demo-ref-71f27c6a13294a5ca322500f11042c10"
+    ],
+    [
+      "FH-SYN-DIG-010",
+      "urn:promueve:demo",
+      "DEMO-CIP-DIG-010",
+      "demo-ref-6fc6f23ccc254357a606a2b5b008aa7a"
+    ]
+  ],
+  "05_CATALOGOS": [
+    [
+      "LISTAS DESPLEGABLES",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "tipo_acto_fh",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "validacion_inicial",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "primera_visita",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "seguimiento",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "nueva_validacion_cambio",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "nueva_validacion_adicion",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "suspension",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "cambio_pauta",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "efecto_adverso",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "renovacion_continuidad",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "otro",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "estado_registro",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "activo",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "completado",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "pendiente_revision",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "sexo",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Hombre",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Mujer",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "No binario",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "No especificado",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "source_type",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "CIMA",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "LOCAL",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "DEMO",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "EXCEL",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "MANUAL",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "categoria_farmaco",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Biológico",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Biosimilar",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Pequeña molécula",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Otro",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "tipo_relacion",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "principal",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "adicional",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "concomitante",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "historico",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "exposicion",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "estado_linea",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "activo",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "suspendido",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "historico",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "finalizado",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "anadido",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "tipo_movimiento",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "sin_cambios",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "cambio_terapeutico",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "tratamiento_anadido",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "suspension",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "cambio_pauta",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "via",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "SC",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "IV",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "VO",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "IM",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Tópica",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Intraarticular",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Otra",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "tipo_validacion",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "inicial",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "cambio",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "adicion",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "renovacion",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "resultado_validacion",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "validado",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "pendiente",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "denegado",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "requiere_prebiologico",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "TRUE",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "FALSE",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "tb_estado",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Negativo",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Positivo",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Pendiente",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "No realizado",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "No aplica",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "serologias_estado",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Negativo",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Positivo",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Pendiente",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "No realizado",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "No aplica",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "vacunas_estado",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Completo",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Incompleto",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Pendiente",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "No aplica",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "adherencia_morisky",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Alta",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Media",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Baja",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "No evaluada",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "hay_efecto_adverso",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "TRUE",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "FALSE",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "ea_gravedad",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Grave",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Moderado",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Leve",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "causalidad_naranjo",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Definitiva",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Probable",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Posible",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Dudosa",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "No evaluada",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "causalidad_karch",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Definitiva",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Probable",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Posible",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Dudosa",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "No evaluada",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "demo_flag",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "TRUE",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "FALSE",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "CATÁLOGO DE FÁRMACOS ESPECIALES",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "marca_nombre_visible",
+      "principio_activo",
+      "categoria_especial",
+      "indicacion_uso",
+      "observaciones",
+      "fecha_alta_catalogo",
+      "activo"
+    ],
+    [
+      "Fármaco en investigación X",
+      "Principio activo X",
+      "ensayo_clinico",
+      "Artritis Reumatoide refractaria",
+      "Ensayo fase III - hospital",
+      "2026-06-01",
+      "TRUE"
+    ],
+    [
+      "Medicamento extranjero Y",
+      null,
+      "medicacion_extranjera",
+      "LES",
+      "Importado vía medicamentos extranjeros",
+      "2026-05-15",
+      "TRUE"
+    ],
+    [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "Categorías de fármaco especial:",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "fuera_de_ficha_tecnica",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "ensayo_clinico",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "uso_compasivo",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "medicacion_extranjera",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "preparacion_especial",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "pendiente_normalizacion",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "otro",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "FÁRMACOS ESPECIALES (sintéticos)",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "KEYTRUDA-IMP",
+      "Pembrolizumab (importación)",
+      "medicacion_extranjera",
+      "Melanoma metastásico. Importación desde UE.",
+      "Importado del Reino Unido por desabastecimiento local.",
+      "2026-01-15",
+      true
+    ],
+    [
+      "Compasivo-OSIM-001",
+      "Osimertinib (uso compasivo)",
+      "uso_compasivo",
+      "CPNM EGFR+ sin alternativa terapéutica.",
+      "Aprobado por comité autonómico uso compasivo.",
+      "2026-02-10",
+      true
+    ],
+    [
+      "EC-TECENTRIQ-001",
+      "Atezolizumab (ensayo clínico)",
+      "ensayo_clinico",
+      "Cáncer mama triple negativo. Estudio IMpassion-131.",
+      "Ensayo fase III promovido por Roche.",
+      "2026-01-20",
+      true
+    ],
+    [
+      "Avastin-off-label",
+      "Bevacizumab (3ª línea CCR)",
+      "fuera_de_ficha_tecnica",
+      "CCR metastásico KRAS wt, 3ª línea.",
+      "Uso off-label aprobado por comité de tumores.",
+      "2026-03-01",
+      true
+    ],
+    [
+      "PREP-ESP-RTX-001",
+      "Rituximab (preparación especial)",
+      "preparacion_especial",
+      "Linfoma B. Preparación en cabina de citostáticos.",
+      "Requiere premeditación y bomba de infusión.",
+      "2026-04-01",
+      true
+    ],
+    [
+      "PEND-NORM-TRAST-001",
+      "Trastuzumab (pendiente normalización)",
+      "pendiente_normalizacion",
+      "Cáncer gástrico HER2+. En proceso de inclusión en catálogo.",
+      "Pendiente de código nacional definitivo.",
+      "2026-05-01",
+      true
+    ],
+    [
+      "Bevacizumab-OVARIO",
+      "Bevacizumab (cáncer ovario)",
+      "fuera_de_ficha_tecnica",
+      "Cáncer de ovario BRCA+ en combinación.",
+      "Aprobado por comité de tumores para esta indicación.",
+      "2026-04-15",
+      true
+    ],
+    [
+      "Nivolumab-COLITIS",
+      "Nivolumab (colitis inmunomediada)",
+      "otro",
+      "Manejo de EA: colitis por inmunoterapia.",
+      "Riesgo de colitis recurrente, monitorización estrecha.",
+      "2026-03-15",
+      true
+    ],
+    [
+      "Rituximab-LINFOMA-PREP",
+      "Rituximab (preparación especial linfoma)",
+      "preparacion_especial",
+      "Protocolo R-CHOP modificado.",
+      "Preparación en cabina con cadena fría.",
+      "2026-02-01",
+      true
+    ],
+    [
+      "Pembrolizumab-MEL-EXT",
+      "Pembrolizumab (importación melanoma)",
+      "medicacion_extranjera",
+      "Melanoma metastásico. Importación temporal.",
+      "Lote importado de Francia por cupo.",
+      "2026-05-10",
+      true
+    ],
+    [
+      "Trastuzumab-PEND-CAT",
+      "Trastuzumab (pendiente catálogo)",
+      "pendiente_normalizacion",
+      "Cáncer gástrico HER2+. Nuevo formato.",
+      "Pendiente de asignación de código nacional.",
+      "2026-05-20",
+      true
+    ],
+    [
+      "Osimertinib-COMP",
+      "Osimertinib (uso compasivo CPNM)",
+      "uso_compasivo",
+      "Segunda línea CPNM EGFR T790M.",
+      "Renovación uso compasivo aprobada 2026.",
+      "2026-01-05",
+      true
+    ]
+  ],
+  "99_CONFIG_EXPORT_MAP": [
+    [
+      "columna_excel",
+      "bloque",
+      "entidad_destino",
+      "campo_destino",
+      "obligatorio",
+      "tipo_dato",
+      "comentario"
+    ],
+    [
+      "patient_id",
+      "A",
+      "pacientes",
+      "patient_id",
+      "Sí",
+      "string",
+      "PK"
+    ],
+    [
+      "cip_demo_o_hash",
+      "A",
+      "pacientes",
+      "cip_demo_o_hash",
+      "Sí",
+      "string",
+      null
+    ],
+    [
+      "servicio_origen",
+      "A",
+      "pacientes",
+      "servicio_origen",
+      "Sí",
+      "string",
+      "Partición de hoja"
+    ],
+    [
+      "patologia_indicacion",
+      "A",
+      "pacientes",
+      "patologia",
+      "Sí",
+      "string",
+      null
+    ],
+    [
+      "sexo",
+      "A",
+      "pacientes",
+      "sexo",
+      "Sí",
+      "string",
+      null
+    ],
+    [
+      "marca_comercial",
+      "C",
+      "lineas_tratamiento",
+      "marca_comercial",
+      "Sí",
+      "string",
+      "Nombre principal"
+    ],
+    [
+      "principio_activo",
+      "C",
+      "lineas_tratamiento",
+      "principio_activo",
+      "Sí",
+      "string",
+      "Campo secundario"
+    ],
+    [
+      "tipo_relacion",
+      "C",
+      "lineas_tratamiento",
+      "tipo_relacion",
+      "Sí",
+      "string",
+      null
+    ],
+    [
+      "estado_linea",
+      "C",
+      "lineas_tratamiento",
+      "estado_linea",
+      "Sí",
+      "string",
+      null
+    ],
+    [
+      "es_principal",
+      "C",
+      "lineas_tratamiento",
+      "es_principal",
+      "Sí",
+      "boolean",
+      null
+    ],
+    [
+      "fecha_inicio",
+      "C",
+      "lineas_tratamiento",
+      "fecha_inicio",
+      "Sí",
+      "date",
+      null
+    ],
+    [
+      "fecha_fin",
+      "C",
+      "lineas_tratamiento",
+      "fecha_fin",
+      "No",
+      "date",
+      "Vacío si activa"
+    ],
+    [
+      "linea_id",
+      "B",
+      "lineas_tratamiento",
+      "linea_id",
+      "No",
+      "string",
+      "ID lógico"
+    ],
+    [
+      "tratamiento_id",
+      "B",
+      "lineas_tratamiento",
+      "tratamiento_id",
+      "No",
+      "string",
+      "PK tratamiento"
+    ],
+    [
+      "fecha_acto",
+      "B",
+      "visitas",
+      "fecha_visita",
+      "Sí",
+      "date",
+      "Fecha del acto"
+    ],
+    [
+      "tipo_acto_fh",
+      "B",
+      "visitas",
+      "tipo_acto_fh",
+      "Sí",
+      "string",
+      "Clasifica el acto"
+    ],
+    [
+      "profesional_fh",
+      "B",
+      "visitas",
+      "profesional_fh",
+      "Sí",
+      "string",
+      null
+    ],
+    [
+      "hay_efecto_adverso",
+      "G",
+      "ea",
+      "hay_ea",
+      "Sí",
+      "boolean",
+      "Flag de presencia"
+    ],
+    [
+      "ea_descripcion",
+      "G",
+      "ea",
+      "descripcion",
+      "No",
+      "string",
+      null
+    ],
+    [
+      "ea_gravedad",
+      "G",
+      "ea",
+      "gravedad",
+      "No",
+      "string",
+      null
+    ],
+    [
+      "farmaco_sospechoso_nombre",
+      "G",
+      "ea",
+      "farmaco_sospechoso",
+      "No",
+      "string",
+      null
+    ],
+    [
+      "causalidad_naranjo",
+      "G",
+      "ea",
+      "causalidad_naranjo",
+      "No",
+      "string",
+      null
+    ],
+    [
+      "demo_flag",
+      "H",
+      "general",
+      "demo_flag",
+      "Sí",
+      "boolean",
+      "TRUE = demo"
+    ],
+    [
+      "created_at",
+      "H",
+      "general",
+      "created_at",
+      "Sí",
+      "datetime",
+      null
+    ]
+  ],
+  "DICCIONARIO_FH": [
+    [
+      "Variable de origen",
+      "Destino en 168 columnas"
+    ],
+    [
+      "patient_id",
+      "patient_id"
+    ],
+    [
+      "cip_demo_o_hash",
+      "identifier_value"
+    ],
+    [
+      "nhc_o_codigo_interno",
+      "clinical_observations_json · nhc_o_codigo_interno"
+    ],
+    [
+      "fecha_nacimiento_o_edad",
+      "clinical_observations_json · fecha_nacimiento_o_edad"
+    ],
+    [
+      "sexo",
+      "clinical_observations_json · sexo"
+    ],
+    [
+      "servicio_origen",
+      "service_label"
+    ],
+    [
+      "patologia_indicacion",
+      "pathology_label"
+    ],
+    [
+      "fecha_acto",
+      "occurred_at"
+    ],
+    [
+      "tipo_acto_fh",
+      "event_type"
+    ],
+    [
+      "visita_id",
+      "visit_id/first_visit_id"
+    ],
+    [
+      "validacion_id",
+      "validation_id"
+    ],
+    [
+      "tratamiento_id",
+      "treatment_id"
+    ],
+    [
+      "linea_id",
+      "line_id"
+    ],
+    [
+      "profesional_fh",
+      "professional_display"
+    ],
+    [
+      "estado_registro",
+      "clinical_observations_json · estado_registro"
+    ],
+    [
+      "marca_comercial",
+      "requested_drug_name/validated_drug_name/line_drug_name"
+    ],
+    [
+      "principio_activo",
+      "requested_active_ingredient/validated_active_ingredient/line_active_ingredient"
+    ],
+    [
+      "codigo_nacional",
+      "requested_national_code/validated_national_code/line_national_code"
+    ],
+    [
+      "numero_registro",
+      "requested_registration_number/validated_registration_number/line_registration_number"
+    ],
+    [
+      "source_type",
+      "requested_catalog_source/validated_catalog_source/line_catalog_source"
+    ],
+    [
+      "categoria_farmaco",
+      "clinical_observations_json · categoria_farmaco"
+    ],
+    [
+      "tipo_relacion",
+      "validated_treatment_relation/line_role"
+    ],
+    [
+      "estado_linea",
+      "line_status_at_event"
+    ],
+    [
+      "tipo_movimiento",
+      "therapeutic_movement_type"
+    ],
+    [
+      "es_principal",
+      "is_primary_line"
+    ],
+    [
+      "fecha_inicio",
+      "clinical_observations_json · fecha_inicio"
+    ],
+    [
+      "fecha_fin",
+      "clinical_observations_json · fecha_fin"
+    ],
+    [
+      "motivo_inicio_cambio_suspension",
+      "movement_reason/suspension_reason/validation_denial_reason"
+    ],
+    [
+      "dosis_presentacion",
+      "requested_dose_text/requested_presentation/validated_dose_text/validated_presentation/line_dose_text/line_presentation"
+    ],
+    [
+      "via",
+      "requested_route/validated_route/line_route"
+    ],
+    [
+      "pauta_codigo",
+      "requested_schedule_code/validated_schedule_code/line_schedule_code"
+    ],
+    [
+      "pauta_label",
+      "requested_schedule_label/validated_schedule_label/line_schedule_label"
+    ],
+    [
+      "pauta_otro_texto",
+      "requested_schedule_other_text/validated_schedule_other_text/line_schedule_other_text"
+    ],
+    [
+      "tipo_validacion",
+      "validation_type"
+    ],
+    [
+      "resultado_validacion",
+      "validation_result"
+    ],
+    [
+      "requiere_prebiologico",
+      "prebiologic_required"
+    ],
+    [
+      "tb_estado",
+      "tb_status"
+    ],
+    [
+      "serologias_estado",
+      "hbv_status/hcv_status/hiv_status"
+    ],
+    [
+      "vacunas_estado",
+      "vaccination_status"
+    ],
+    [
+      "bloqueantes_validacion",
+      "validation_blockers_json"
+    ],
+    [
+      "observaciones_validacion",
+      "pharmacy_observations"
+    ],
+    [
+      "adherencia_morisky",
+      "adherence_result/adherence_answers_json"
+    ],
+    [
+      "haq",
+      "proms_json"
+    ],
+    [
+      "eva_dolor",
+      "proms_json"
+    ],
+    [
+      "dlqi",
+      "proms_json"
+    ],
+    [
+      "respuesta_clinica",
+      "clinical_observations_json · respuesta_clinica"
+    ],
+    [
+      "incidencias",
+      "clinical_observations_json · incidencias"
+    ],
+    [
+      "observaciones_seguimiento",
+      "visit_general_observations/pharmacy_visit_notes"
+    ],
+    [
+      "hay_efecto_adverso",
+      "adverse_event_status/ea_present"
+    ],
+    [
+      "ea_id",
+      "ea_episode_id/adverse_event_id"
+    ],
+    [
+      "ea_descripcion",
+      "ea_payload_json/adverse_event_description"
+    ],
+    [
+      "ea_gravedad",
+      "ea_payload_json/adverse_event_severity"
+    ],
+    [
+      "farmaco_sospechoso_id",
+      "ea_medication_ref/adverse_event_suspects_json"
+    ],
+    [
+      "farmaco_sospechoso_nombre",
+      "ea_payload_json/adverse_event_suspects_json"
+    ],
+    [
+      "causalidad_naranjo",
+      "causality_assessments_json/ea_payload_json"
+    ],
+    [
+      "causalidad_karch",
+      "causality_assessments_json/ea_payload_json"
+    ],
+    [
+      "accion_ea",
+      "ea_payload_json/adverse_event_action"
+    ],
+    [
+      "created_at",
+      "recorded_at"
+    ],
+    [
+      "updated_at",
+      "clinical_observations_json · updated_at"
+    ],
+    [
+      "demo_flag",
+      "demo_flag"
+    ],
+    [
+      "observaciones_generales",
+      "clinical_observations_json · observaciones_generales"
+    ],
+    [
+      "solicitud_id",
+      "request_id"
+    ],
+    [
+      "codigo_programa_ses",
+      "pathology_code"
+    ],
+    [
+      "codigo_cie10",
+      "pathology_cie10_code"
+    ]
+  ]
+}

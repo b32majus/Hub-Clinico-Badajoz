@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { eva, dlqi } from './lib/proms_fh_sinteticos.mjs';
+import { abrirFH } from './lib/entrada_fh.mjs';
+import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -89,7 +92,7 @@ function workbookBuffer() {
   Object.assign(first.event, {
     first_visit_id: 'first-a', first_visit_date: '2026-01-10',
     clinical_observations_json: { DAS28: 9, HAQ: 3 },
-    proms_json: { measurements: [{ instrument: 'DLQI', value: 8, date: '2026-01-10' }] }
+    proms_json: [dlqi(8,'2026-01-10')]
   });
   first.rowPayloads = [
     line('line-a', true, 'active', 'Tratamiento A'),
@@ -100,10 +103,7 @@ function workbookBuffer() {
   followOne.event = identity(followOne.event, 'patient-long-a', CIP_A, 'follow-a-1', '2026-02-10');
   Object.assign(followOne.event, {
     visit_id: 'follow-a-1', visit_date: '2026-02-10',
-    proms_json: { measurements: [
-      { instrument: 'DLQI', value: 0, date: '2026-02-10' },
-      { instrument: 'PROM booleano', value: false, date: '2026-02-10' }
-    ] },
+    proms_json: [dlqi(0,'2026-02-10'),eva('EVA_DOLOR',0)],
     adverse_event_id: 'ea-long-a', adverse_event_status: 'present',
     adverse_event_description: 'EA inicial sintético', adverse_event_severity: null,
     adverse_event_resolution_status: 'open', adverse_event_action: 'Observación inicial',
@@ -125,7 +125,7 @@ function workbookBuffer() {
   followTwo.event = identity(followTwo.event, 'patient-long-a', CIP_A, 'follow-a-2', '2026-03-10');
   Object.assign(followTwo.event, {
     visit_id: 'follow-a-2', visit_date: '2026-03-10',
-    proms_json: { measurements: [{ instrument: 'PROM sin fecha' }] },
+    proms_json: [dlqi(null),eva('EVA_PRURITO',4)],
     adverse_event_id: 'ea-long-a', adverse_event_status: 'present',
     adverse_event_description: 'EA actualizado sintético', adverse_event_severity: null,
     adverse_event_resolution_status: 'monitoring', adverse_event_action: 'Seguimiento actualizado',
@@ -156,7 +156,7 @@ function workbookBuffer() {
   followB.event = identity(followB.event, 'patient-long-b', CIP_B, 'follow-b-1', '2026-05-10');
   Object.assign(followB.event, {
     visit_id: 'follow-b-1', visit_date: '2026-05-10',
-    proms_json: { measurements: [{ instrument: 'PROM exclusivo B', value: 77, date: '2026-05-10' }] },
+    proms_json: [eva('EVA_GLOBAL',7,'2026-05-10')],
     adverse_event_id: null, adverse_event_status: 'not_recorded', adverse_event_suspects_json: null,
     causality_assessments_json: null
   });
@@ -166,8 +166,8 @@ function workbookBuffer() {
   const rows = sources.flatMap(source => core.projectEventRows(source.event, source.rowPayloads));
   const workbook = XLSX.utils.book_new();
   const toCells = row => core.serializeRowToTsv(row).split('\t');
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS, ...rows.map(toCells)]), '01_DERMA');
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS]), '03_DIGESTIVO');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia(), ...rows.map(toCells)]), '01_DERMA');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia()]), '03_DIGESTIVO');
   return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 }
 
@@ -247,7 +247,7 @@ async function returnToStart() {
 }
 
 try {
-  await page.goto(appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaDataImports && window.FarmaciaPatientFlowRuntime);
   await upload();
   await openLongitudinal(CIP_A);
@@ -280,10 +280,12 @@ try {
 
   await page.locator('#longitudinalPromSelect').selectOption({ label: 'DLQI' });
   assert.match(await page.locator('#longitudinalPromChart').innerText(), /2026-01-10[\s\S]*8[\s\S]*2026-02-10[\s\S]*0/);
-  await page.locator('#longitudinalPromSelect').selectOption({ label: 'PROM booleano' });
-  assert.match(await page.locator('#longitudinalPromChart').innerText(), /false/);
-  await page.locator('#longitudinalPromSelect').selectOption({ label: 'PROM sin fecha' });
-  assert.match(await page.locator('#longitudinalPromChart').innerText(), /No registrado[\s\S]*Fecha no registrada/);
+  await page.locator('#longitudinalPromSelect').selectOption({ label: 'EVA_DOLOR' });
+  assert.match(await page.locator('#longitudinalPromChart').innerText(), /0 \(EVA_DOLOR\)[\s\S]*Visita: 2026-02-10/);
+  await page.locator('#longitudinalPromSelect').selectOption({ label: 'EVA_PRURITO' });
+  assert.match(await page.locator('#longitudinalPromChart').innerText(), /4 \(EVA_PRURITO\)[\s\S]*Visita: 2026-03-10/);
+  await page.locator('#longitudinalPromSelect').selectOption({label:'DLQI'});
+  assert.match(await page.locator('#longitudinalPromChart').innerText(),/Incompleto, 1 de 10/);
 
   assert.equal(await page.locator('#longitudinalAdverseEvents .longitudinal-ae-card').count(), 1, 'same EA identity has one card');
   const adverse = await page.locator('#longitudinalAdverseEvents').innerText();
@@ -304,7 +306,7 @@ try {
   assert.equal(await page.locator('[data-longitudinal-visit]').count(), 1);
   const bText = await page.locator('main').innerText();
   assert.match(bText, new RegExp(CIP_B));
-  assert.match(bText, /Tratamiento exclusivo B|PROM exclusivo B/i);
+  assert.match(bText, /Tratamiento exclusivo B|EVA_GLOBAL/i);
   assert.doesNotMatch(await page.locator('#longitudinalPatientSummary').innerText(), /Último resultado explícito/i);
   assert.doesNotMatch(bText, /EA inicial sintético|Cada 21 días|Adherencia histórica A1/);
 
@@ -313,7 +315,7 @@ try {
   assert.equal(await page.locator('[data-longitudinal-visit]').count(), 4, 'A is restored after A to B to A');
   const restoredA = await page.locator('main').innerText();
   assert.match(restoredA, /EA actualizado sintético|Cambio de dosis explícito/i);
-  assert.doesNotMatch(restoredA, /PROM exclusivo B|Tratamiento exclusivo B/);
+  assert.doesNotMatch(restoredA, /EVA_GLOBAL|Tratamiento exclusivo B/);
   assert.deepEqual(consoleErrors, [], `console.error: ${consoleErrors.join(' | ')}`);
   assert.deepEqual(pageErrors, [], `pageerror: ${pageErrors.join(' | ')}`);
   console.log('farmacia_longitudinal_raw_browser_check: PASS');

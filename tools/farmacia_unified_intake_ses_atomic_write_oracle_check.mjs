@@ -5,6 +5,8 @@
  * injected before page load, while missing-pathology is removed after bootstrap
  * so unrelated page initialization remains valid. They are NOT supported flows.
  */
+import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
+import { identificarFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -63,8 +65,8 @@ function validationWorkbookBuffer() {
   const rows = core.projectEventRows(fixture.event, fixture.rowPayloads);
   const workbook = XLSX.utils.book_new();
   const cells = rows.map(row => core.serializeRowToTsv(row).split('\t'));
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS, ...cells]), '01_DERMA');
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS]), '03_DIGESTIVO');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia(), ...cells]), '01_DERMA');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia()]), '03_DIGESTIVO');
   return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 }
 function eordenRaw(code, label, title = 'PSORIASIS') {
@@ -108,7 +110,7 @@ async function selectedPage(fault = null) {
   page.on('console', message => { if (message.type() === 'error') page.__errors.push(`console:${message.text()}`); });
   await page.goto(new URL('farmacia_index.html', BASE).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaDataImports && window.FarmaciaPatientFlowRuntime);
-  await page.locator('#inputExcelFarmacia').setInputFiles({
+  await identificarFH(page, {
     name: 'farmacia-t9-ses-sintetico.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: Buffer.from(validationWorkbookBuffer())

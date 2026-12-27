@@ -462,11 +462,11 @@ async function formState(page) {
     }));
 }
 
-const plantedErrorDouble = () => {
+const plantedErrorDouble = (status = 'error') => {
     const port = {
         listPatients: async () => ({ status: 'ok', patients: [] }),
         resolvePatient: async () => ({ status: 'not_found', reason: 'no_match' }),
-        readPatientBundle: async () => ({ status: 'error', error_code: 'planted_read_error' }),
+        readPatientBundle: async () => ({ status, error_code: 'planted_read_' + status }),
     };
     const double = { getPort: () => port, create: () => port, PORT_VERSION: 'error-double' };
     Object.defineProperty(window, 'ReumaPatientReadPort', {
@@ -604,11 +604,11 @@ try {
             `consoleErrors=${JSON.stringify(seguimientoErrors(happy))} pageErrors=${JSON.stringify(happy.pageErrors)}`);
 
         // =================================================================
-        // S4 — unavailable: a fresh tab shares the professional session but has
-        //      no sessionStorage corpus, so the read must fail visibly/safely.
+        // S4 — unavailable: the read port reports unavailable after the supported gate, so the read must fail visibly/safely.
         // =================================================================
         {
-            const unavailable = trackedPage(await context.newPage());
+            const unavailable = await passSupportedGate(context);
+            await unavailable.page.addInitScript(plantedErrorDouble, 'unavailable');
             await unavailable.page.goto(`${origin}/${SEGUIMIENTO_PAGE}?id=${KNOWN_ID}&patologia=espa`, { waitUntil: 'load', timeout: 45000 });
             await unavailable.page.waitForTimeout(1200);
             const state = await formState(unavailable.page);
@@ -631,8 +631,8 @@ try {
         //      never fall through to a demo or not_found payload.
         // =================================================================
         {
-            const errorCase = trackedPage(await context.newPage());
-            await errorCase.page.addInitScript(plantedErrorDouble);
+            const errorCase = await passSupportedGate(context);
+            await errorCase.page.addInitScript(plantedErrorDouble, 'error');
             await errorCase.page.goto(`${origin}/${SEGUIMIENTO_PAGE}?id=${KNOWN_ID}&patologia=espa`, { waitUntil: 'load', timeout: 45000 });
             await errorCase.page.waitForTimeout(1200);
             const state = await formState(errorCase.page);
@@ -715,7 +715,8 @@ try {
             }));
             const okErrors = seguimientoErrors(happy);
 
-            const unavailablePage = trackedPage(await context.newPage());
+            const unavailablePage = await passSupportedGate(context);
+            await unavailablePage.page.addInitScript(plantedErrorDouble, 'unavailable');
             await unavailablePage.page.goto(`${origin}/${SEGUIMIENTO_PAGE}?id=${KNOWN_ID}&patologia=espa`, { waitUntil: 'load', timeout: 45000 });
             await unavailablePage.page.waitForTimeout(1200);
             const unavailableState = await unavailablePage.page.evaluate(() => ({
@@ -724,8 +725,8 @@ try {
             }));
             const unavailableErrors = seguimientoErrors(unavailablePage);
 
-            const errorPage = trackedPage(await context.newPage());
-            await errorPage.page.addInitScript(plantedErrorDouble);
+            const errorPage = await passSupportedGate(context);
+            await errorPage.page.addInitScript(plantedErrorDouble, 'error');
             await errorPage.page.goto(`${origin}/${SEGUIMIENTO_PAGE}?id=${KNOWN_ID}&patologia=espa`, { waitUntil: 'load', timeout: 45000 });
             await errorPage.page.waitForTimeout(1200);
             const errorState = await errorPage.page.evaluate(() => ({
@@ -919,7 +920,8 @@ try {
             const okErrors = seguimientoErrors(happy);
 
             // unavailable: readonly and empty, fill rejected.
-            const unavailablePage = trackedPage(await context.newPage());
+            const unavailablePage = await passSupportedGate(context);
+            await unavailablePage.page.addInitScript(plantedErrorDouble, 'unavailable');
             await unavailablePage.page.goto(`${origin}/${SEGUIMIENTO_PAGE}?id=${KNOWN_ID}&patologia=espa`, { waitUntil: 'load', timeout: 45000 });
             await unavailablePage.page.waitForTimeout(1200);
             const unavailableFieldState = await unavailablePage.page.evaluate(() => ({
@@ -937,8 +939,8 @@ try {
             const unavailableErrors = seguimientoErrors(unavailablePage);
 
             // error (planted double): readonly and empty, fill rejected.
-            const errorPage = trackedPage(await context.newPage());
-            await errorPage.page.addInitScript(plantedErrorDouble);
+            const errorPage = await passSupportedGate(context);
+            await errorPage.page.addInitScript(plantedErrorDouble, 'error');
             await errorPage.page.goto(`${origin}/${SEGUIMIENTO_PAGE}?id=${KNOWN_ID}&patologia=espa`, { waitUntil: 'load', timeout: 45000 });
             await errorPage.page.waitForTimeout(1200);
             const errorFieldState = await errorPage.page.evaluate(() => ({

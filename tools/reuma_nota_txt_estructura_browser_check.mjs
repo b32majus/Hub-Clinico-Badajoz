@@ -103,17 +103,23 @@ async function pasarPuerta() {
     await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
     puertaPasada = true;
 }
+await page.addInitScript(() => document.addEventListener('nx-formulario-listo', () => {
+    window.__formularioPreparado = true;
+}, { once: true }));
 async function abrir(pagina, patologia) {
     if (!puertaPasada) await pasarPuerta();
     // Cada nota parte de un formulario limpio: sin el borrador que deja la nota anterior (#1076).
+    await page.evaluate(() => window.NexusBorradorReuma?.borrar());
     await page.evaluate(() => { sessionStorage.removeItem('HubClinico_BorradorPrimeraVisita'); sessionStorage.removeItem('HubClinico_BorradorSeguimiento'); });
     await page.goto(base + pagina, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.HubTools && window.HubTools.form && window.HubTools.export
+    await page.waitForFunction(() => window.__formularioPreparado && window.HubTools && window.HubTools.form && window.HubTools.export
         && typeof window.HubTools.form.recopilarDatosFormulario === 'function'
         && typeof window.HubTools.form.recopilarDatosFormularioSeguimiento === 'function'
         && typeof window.HubTools.export.generarNotaClinica === 'function', null, { timeout: 15000 });
-    await page.evaluate((x) => { const s = document.getElementById('diagnosticoPrimario'); s.value = x; s.dispatchEvent(new Event('change', { bubbles: true })); }, patologia);
-    await page.waitForTimeout(300);
+    const residuos = await page.evaluate(() => ['nombrePaciente','idPaciente','diagnosticoSecundario']
+        .filter(id => document.getElementById(id)?.value));
+    assert.deepEqual(residuos, [], pagina + ' conserva datos del caso anterior');
+    await page.selectOption('#diagnosticoPrimario', patologia);
 }
 
 const RELLENAR = () => {

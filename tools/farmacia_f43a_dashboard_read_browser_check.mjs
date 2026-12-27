@@ -9,6 +9,7 @@
 //   selector supported interaction, console/pageerror = 0.
 // Ejecutar: node tools/farmacia_f43a_dashboard_read_browser_check.mjs
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -80,7 +81,7 @@ async function visit(page, url) {
     const pageErrors = [];
     page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
     page.on('pageerror', (error) => pageErrors.push(String(error && error.message || error)));
-    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, url, { waitUntil: 'domcontentloaded' });
     return { consoleErrors, pageErrors };
 }
 
@@ -154,6 +155,7 @@ await dashboardScenario('dashboard unknown cip answers the governed not-found st
     const page = await context.newPage();
     const { consoleErrors, pageErrors } = await visit(page, base + 'farmacia_dashboard_longitudinal.html?cip=CIP-DEMO-FH-001');
     try {
+        await page.waitForFunction(()=>/Dataset cargado/.test(document.querySelector('#longitudinalDataStatus')?.textContent),null,{timeout:10000});
         const status = await page.evaluate(() => (document.getElementById('longitudinalDataStatus') || {}).textContent || '');
         assert.ok(/Dataset cargado/.test(status), `dataset status ${JSON.stringify(status)}`);
         const optionCount = await page.evaluate(() => (document.getElementById('longitudinalPatientSelect') || { options: [] }).options.length);

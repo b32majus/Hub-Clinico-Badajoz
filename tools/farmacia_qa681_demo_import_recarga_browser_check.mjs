@@ -14,6 +14,7 @@
 // SOL-DER-000001..SOL-DIG-000005). Ausencia de dato nunca se convierte en
 // valor; sin inferencia clínica.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import fs from 'fs';
 import path from 'path';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
@@ -203,7 +204,7 @@ const { page } = flujo;
 // ─── 1) Demo ─────────────────────────────────────────────────────────────────
 beginPaso('paso1_demo');
 try {
-  await page.goto(BASE + 'farmacia_dashboard_paciente.html?cip=CIP-DEMO-FH-001&entrada=dashboard', { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, BASE + 'farmacia_dashboard_paciente.html?cip=CIP-DEMO-FH-001&entrada=dashboard', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => {
     const badge = document.querySelector('#patientIdBadge');
     return badge && badge.textContent.trim() === 'CIP-DEMO-FH-001';
@@ -220,7 +221,7 @@ endPaso();
 // ─── 2) Importar el xlsx en farmacia_index.html ──────────────────────────────
 beginPaso('paso2_import');
 try {
-  await page.goto(BASE + 'farmacia_index.html', { waitUntil: 'load' });
+  await abrirFH(page, BASE + 'farmacia_index.html', { waitUntil: 'load' });
   await importEnfermeria(page, FIX_A);
   await page.waitForFunction(() => {
     const el = document.getElementById('estadoCargaEnfermeria');
@@ -239,7 +240,7 @@ endPaso();
 // ─── 3) Aislamiento: abrir paciente importado por ?solicitud_id ─────────────
 beginPaso('paso3_solicitud_1');
 try {
-  await page.goto(BASE + 'farmacia_dashboard_paciente.html?solicitud_id=SOL-DER-000001', { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, BASE + 'farmacia_dashboard_paciente.html?solicitud_id=SOL-DER-000001', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => {
     const badge = document.querySelector('#patientIdBadge');
     const status = document.querySelector('#patientStatusBadge');
@@ -269,7 +270,7 @@ endPaso();
    SOL-DER-000002, no residuo. */
 beginPaso('paso4_cambio_solicitud_2');
 try {
-  await page.goto(BASE + 'farmacia_dashboard_paciente.html?solicitud_id=SOL-DER-000002', { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, BASE + 'farmacia_dashboard_paciente.html?solicitud_id=SOL-DER-000002', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => {
     const badge = document.querySelector('#patientIdBadge');
     const status = document.querySelector('#patientStatusBadge');
@@ -309,7 +310,7 @@ try {
   await shot(page, 'paso5_recarga_solicitud2');
 
   // 5b: recarga del paciente de SOL-DER-000001
-  await page.goto(BASE + 'farmacia_dashboard_paciente.html?solicitud_id=SOL-DER-000001', { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, BASE + 'farmacia_dashboard_paciente.html?solicitud_id=SOL-DER-000001', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => {
     const badge = document.querySelector('#patientIdBadge');
     const status = document.querySelector('#patientStatusBadge');
@@ -332,7 +333,7 @@ try {
   await shot(page, 'paso5_recarga_solicitud1');
 
   // 5c: recarga del paciente demo
-  await page.goto(BASE + 'farmacia_dashboard_paciente.html?cip=CIP-DEMO-FH-001&entrada=dashboard', { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, BASE + 'farmacia_dashboard_paciente.html?cip=CIP-DEMO-FH-001&entrada=dashboard', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => {
     const badge = document.querySelector('#patientIdBadge');
     return badge && badge.textContent.trim() === 'CIP-DEMO-FH-001';
@@ -360,7 +361,7 @@ endPaso();
 // ─── 6) Solicitud inexistente: fail closed ───────────────────────────────────
 beginPaso('paso6_solicitud_inexistente');
 try {
-  await page.goto(BASE + 'farmacia_dashboard_paciente.html?solicitud_id=NO-EXISTE', { waitUntil: 'load' });
+  await abrirFH(page, BASE + 'farmacia_dashboard_paciente.html?solicitud_id=NO-EXISTE', { waitUntil: 'load' });
   await page.waitForTimeout(1200); // margen para que la resolución async concluya (fail closed = no render)
   const identity = await readIdentity(page);
   check(identity.badge.trim() === '—', 'sin identidad de paciente: badge permanece vacío ("—"), nunca un CIP');
@@ -388,8 +389,8 @@ beginPaso('paso7a_fallo_sesion_sin_previa');
 const ctx7a = await newPage('7a-fallo-sessionStorage');
 try {
   await ctx7a.context.addInitScript(STORAGE_FAULT_SCRIPT);
-  await ctx7a.context.addInitScript(() => { window.__qa681SessionPersistenceFail = true; });
-  await ctx7a.page.goto(BASE + 'farmacia_index.html', { waitUntil: 'load' });
+  await abrirFH(ctx7a.page, BASE + 'farmacia_index.html', { waitUntil: 'load' });
+  await ctx7a.page.evaluate(() => { window.__qa681SessionPersistenceFail = true; });
   await importEnfermeria(ctx7a.page, FIX_A);
   await ctx7a.page.waitForFunction(() => {
     const el = document.getElementById('estadoCargaEnfermeria');
@@ -406,7 +407,7 @@ try {
   check((await ctx7a.page.evaluate(() => window.sessionStorage.getItem('farmaciaDemo.enfermeriaImport'))) === null,
     'sin snapshot a medias en sessionStorage');
   const dbTime = await ctx7a.page.locator('#dbStatusTime').textContent().catch(() => '');
-  check(!(dbTime || '').includes('Enfermería cargada'), 'indicador DB no reclama Enfermería cargada');
+  check(!(dbTime || '').includes('Enfermería'), 'indicador DB no reclama Enfermería cargada');
   info('aviso neutro (texto): ' + status.trim());
 } catch (error) { check(false, 'excepción: ' + error.message); }
 await shot(ctx7a.page, 'paso7a_fallo_sesion');
@@ -440,7 +441,7 @@ beginPaso('paso7b_fallo_sesion_estado_previo');
 const ctx7b = await newPage('7b-estado-previo');
 try {
   await ctx7b.context.addInitScript(STORAGE_FAULT_SCRIPT);
-  await ctx7b.page.goto(BASE + 'farmacia_index.html', { waitUntil: 'load' });
+  await abrirFH(ctx7b.page, BASE + 'farmacia_index.html', { waitUntil: 'load' });
   await importEnfermeria(ctx7b.page, FIX_A);
   await ctx7b.page.waitForFunction(() => {
     const el = document.getElementById('estadoCargaEnfermeria');
@@ -469,7 +470,7 @@ try {
   check(!!raw && JSON.parse(raw).fileName === 'enfermeria_v6_sintetico_v1.xlsx' && JSON.parse(raw).rowCount === 5,
     'snapshot persistido de A intacto (fileName + rowCount)');
   const dbTime = await ctx7b.page.locator('#dbStatusTime').textContent().catch(() => '');
-  check((dbTime || '').includes('Enfermería cargada'), 'indicador DB sigue reflejando la fuente A (estado previo)');
+  check((dbTime || '').includes('Enfermería + Farmacia'), 'indicador DB sigue reflejando la fuente A (estado previo)');
   info('aviso neutro (texto): ' + status.trim());
 } catch (error) { check(false, 'excepción: ' + error.message); }
 await shot(ctx7b.page, 'paso7b_fallo_sesion_estado_previo');
@@ -482,7 +483,7 @@ beginPaso('paso7d_fallo_localstorage');
 const ctx7d = await newPage('7d-fallo-localStorage');
 try {
   await ctx7d.context.addInitScript(LOCAL_STORAGE_FAULT_SCRIPT);
-  await ctx7d.page.goto(BASE + 'farmacia_index.html', { waitUntil: 'load' });
+  await abrirFH(ctx7d.page, BASE + 'farmacia_index.html', { waitUntil: 'load' });
   await importEnfermeria(ctx7d.page, FIX_A);
   await ctx7d.page.waitForFunction(() => {
     const el = document.getElementById('estadoCargaEnfermeria');

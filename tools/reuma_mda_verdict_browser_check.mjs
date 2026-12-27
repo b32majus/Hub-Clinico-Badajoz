@@ -26,6 +26,7 @@
  * Usage: node tools/reuma_mda_verdict_browser_check.mjs
  */
 
+import { pestanaReuma } from './lib/pestana_reuma.mjs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -118,7 +119,6 @@ async function gate() {
   await page.selectOption('#gateProfessionalSelect', prof);
   await page.click('#gateConfirmBtn');
   await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
-  await page.close();
   return ctx;
 }
 
@@ -204,7 +204,7 @@ async function readMDA(page) {
 
 function freshScenario(pagePath) {
   return gate().then(async (ctx) => {
-    const page = await ctx.newPage();
+    const page = pestanaReuma(ctx);
     const errs = [];
     const perrs = [];
     page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
@@ -296,6 +296,10 @@ const browser = await chromium.launch({ headless: true, executablePath: chromium
     await markRegions(page, 'nad', ['hombro-izquierdo']);
     await fill(page, '#evaDolor', '1');
     await fill(page, '#evaGlobal', '1');
+    const noLei = await readMDA(page);
+    check('Cuatro criterios sin LEI no bastan', noLei.estados[3] === 'pendiente' && noLei.final.startsWith('MDA PENDIENTE'), JSON.stringify(noLei));
+    await openCollapsibles(page, '#leiSection .nx-bloque__ninguna');
+    await page.click('#leiSection .nx-bloque__ninguna', { timeout:5000 });
     const s1 = await readMDA(page);
     check('S1 seguimiento 5 cumplidos + 2 pendientes -> MDA ALCANZADO ✓',
       s1.final === 'MDA ALCANZADO ✓' && s1.cumplidos === '5' &&

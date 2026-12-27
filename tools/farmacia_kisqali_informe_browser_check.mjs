@@ -2,7 +2,7 @@
 /* #579 Informe de utilización y dosis — Kisqali + #594 entrada neutral +
  * T2 #595 composición ejecutiva — supported-browser QA through the real UI.
  *
- * Journey: open Estadísticas normally (demo session), enter Informes through
+ * Journey: open Estadísticas normally (sesión con libro sintético), enter Informes through
  * the supported switcher and confirm the NEUTRAL landing (no precomputed
  * Cosentyx, Ver reporte disabled, getState() {report:null}), reach Cosentyx
  * through Fármaco → Tipo → Período → «Ver reporte» and confirm its accepted
@@ -26,6 +26,7 @@
  * downloads. Supported interactions only; no DOM tampering;
  * console.error=0 / pageerror=0.
  */
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -368,8 +369,8 @@ async function assertNoPageOverflow(page, label) {
 
 try {
     const page = await context.newPage();
-    await page.goto(appUrl('farmacia_estadisticas.html'), { waitUntil: 'domcontentloaded' });
-    await waitForMode(page, 'demo', 3);
+    await abrirFH(page, appUrl('farmacia_estadisticas.html'), { waitUntil: 'domcontentloaded' });
+    await waitForMode(page, 'raw', 20);
 
     /* Population surface is the default view; Informes hidden. */
     assert.ok(await page.locator('#kpi-section').isVisible(), 'population analysis visible by default');
@@ -753,7 +754,7 @@ try {
     assert.deepEqual(csvLines[0].split(',').map(cell => cell.replace(/^"|"$/g, '')), csvColumns,
         'CSV column contract unchanged');
     await page.locator('#clear-quick-filters').click();
-    await page.waitForFunction(() => window.FarmaciaStatisticsDashboard.getState().filtered_patient_count === 3);
+    await page.waitForFunction(() => window.FarmaciaStatisticsDashboard.getState().filtered_patient_count === 20);
 
     assert.deepEqual(consoleErrors, [], `console.error: ${consoleErrors.join(' | ')}`);
     assert.deepEqual(pageErrors, [], `pageerror: ${pageErrors.join(' | ')}`);

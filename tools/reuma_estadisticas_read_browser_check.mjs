@@ -218,10 +218,10 @@ async function waitForTotal(page, expected) {
     ).catch(() => {});
 }
 
-const plantedErrorDouble = () => {
+const plantedErrorDouble = (status = 'error') => {
     const port = {
-        readPopulation: async () => ({ status: 'error', error_code: 'planted_read_error' }),
-        readDrugFilterOptions: () => ({ status: 'error', error_code: 'planted_read_error', options: [] }),
+        readPopulation: async () => ({ status, error_code: 'planted_read_' + status }),
+        readDrugFilterOptions: () => ({ status, error_code: 'planted_read_' + status, options: [] }),
     };
     const double = { getPort: () => port, create: () => port, PORT_VERSION: 'error-double' };
     Object.defineProperty(window, 'ReumaPopulationReadPort', {
@@ -358,8 +358,8 @@ try {
     {
         const context = await browser.newContext();
         try {
-            await passSupportedGate(context);
-            const entry = trackedPage(await context.newPage());
+            const entry = await passSupportedGate(context);
+            await entry.page.addInitScript(plantedErrorDouble, 'unavailable');
             await entry.page.goto(`${origin}/${ESTADISTICAS_PAGE}`, { waitUntil: 'load', timeout: 45000 });
             await entry.page.waitForTimeout(1200);
             const state = await dashboardState(entry.page);
@@ -388,9 +388,8 @@ try {
     {
         const context = await browser.newContext();
         try {
-            await passSupportedGate(context);
-            const entry = trackedPage(await context.newPage());
-            await entry.page.addInitScript(plantedErrorDouble);
+            const entry = await passSupportedGate(context);
+            await entry.page.addInitScript(plantedErrorDouble, 'error');
             await entry.page.goto(`${origin}/${ESTADISTICAS_PAGE}`, { waitUntil: 'load', timeout: 45000 });
             await entry.page.waitForTimeout(1200);
             const state = await dashboardState(entry.page);

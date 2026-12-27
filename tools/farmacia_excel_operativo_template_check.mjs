@@ -2,6 +2,7 @@
 // tools/farmacia_excel_operativo_template_check.mjs
 // Verifica WO8.1a — Plantilla Excel operativa FH
 
+import historico from './lib/fh_historico.cjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -33,7 +34,7 @@ function assert(condition, label) {
 // Try to load openpyxl via Python to inspect the file
 import { spawnSync } from 'child_process';
 
-const xlsxPath = path.join(ROOT, 'templates', 'farmacia_excel_operativo_FH_WO8_v1.xlsx');
+const xlsxPath = historico('farmacia_excel_operativo_FH_WO8_v1.xlsx');
 const expectedSheets = ['01_DERMA', '02_REUMA', '03_DIGESTIVO', '04_ONCO', '05_CATALOGOS', '99_CONFIG_EXPORT_MAP'];
 
 // 1. Existe el archivo

@@ -13,6 +13,9 @@
 // No DOM forcing, no readonly tampering, no traps.
 // Ejecutar: npx --yes --package=playwright node tools/farmacia_statistics_extra_filters_browser_check.mjs
 
+import { estadisticasTres } from './lib/cohorte_estadisticas.mjs';
+import { abrirFH } from './lib/entrada_fh.mjs';
+import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -165,8 +168,8 @@ function workbookBuffer() {
     }
     const toCells = row => core.serializeRowToTsv(row).split('\t');
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS, ...rows.map(toCells)]), '01_DERMA');
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS]), '03_DIGESTIVO');
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia(), ...rows.map(toCells)]), '01_DERMA');
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia()]), '03_DIGESTIVO');
     return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 }
 
@@ -282,23 +285,24 @@ function bad(name, detail) { failures.push(name); console.log(`FAIL ${name}${det
 try {
     // ─── Demo route (direct open, versioned demo cohort) ───
     const demo = await context.newPage();
-    await demo.goto(BASE + 'farmacia_estadisticas.html', { waitUntil: 'domcontentloaded' });
-    await waitForMode(demo, 'demo', DEMO_COUNT);
+    await estadisticasTres(demo, BASE + 'farmacia_estadisticas.html');
+    await waitForMode(demo, 'raw', DEMO_COUNT);
 
     try {
-        assert.equal(await demo.locator('.stats-quick-filter-group').count(), 17, 'seventeen quick-filter groups (#690 adds Desde/Hasta; #687/#688/#689 add Dosis/Vía/Pauta)');
+        assert.equal(await demo.locator('.stats-quick-filter-group').count(), 19, '17 filtros previos y dos dimensiones de declaración de EA');
+        assert.equal(await demo.locator('#qf-ea_historia, #qf-ea_ultima').count(), 2);
         assert.equal(await demo.locator('#qf-gravedad').count(), 0, 'gravedad filter retired (D3c-2)');
         assert.equal(await demo.locator('#qf-movimiento').getAttribute('data-quick-filter'), 'movimiento');
         assert.equal((await demo.locator('label[for="qf-movimiento"]').textContent()).trim(), 'Movimiento terapéutico registrado');
         const order = await demo.locator('.stats-quick-filter-select').evaluateAll(nodes => nodes.map(node => node.id));
-        assert.deepEqual(order, ['qf-servicio', 'qf-patologia', 'qf-farmaco', 'qf-estado', 'qf-validacion', 'qf-ea', 'qf-adherencia', 'qf-principio', 'qf-ea_sospechoso', 'qf-ea_metodo', 'qf-movimiento', 'qf-concurrentes', 'qf-desde', 'qf-hasta', 'qf-dosis', 'qf-via', 'qf-pauta'], 'since/hasta (#690) appended after concurrentes; dosis/via/pauta (#687/#688/#689) after hasta');
+        assert.deepEqual(order, ['qf-servicio', 'qf-patologia', 'qf-farmaco', 'qf-estado', 'qf-validacion', 'qf-ea', 'qf-ea_historia', 'qf-ea_ultima', 'qf-adherencia', 'qf-principio', 'qf-ea_sospechoso', 'qf-ea_metodo', 'qf-movimiento', 'qf-concurrentes', 'qf-desde', 'qf-hasta', 'qf-dosis', 'qf-via', 'qf-pauta'], 'since/hasta (#690) appended after concurrentes; dosis/via/pauta (#687/#688/#689) after hasta');
         ok('demo: movimiento control before concurrentes in the row; no gravedad');
     } catch (error) { bad('demo: movimiento control before concurrentes in the row; no gravedad', error.message); }
 
     try {
         const options = await movimientoOptions(demo);
         assert.equal(options[0], '', 'Todos base option');
-        assert.deepEqual(options.slice(1), ['cambio_farmaco', 'optimizacion_intervalo', 'tratamiento_anadido'], 'exactly the explicit demo movement types, sorted');
+        assert.deepEqual(options.slice(1), ['dose_change', 'other', 'schedule_change'], 'exactly the explicit demo movement types, sorted');
         assert(!options.slice(1).includes('not_recorded'), 'no not_recorded option');
         assert(!options.slice(1).includes('no_change_recorded'), 'no no_change_recorded option');
         assert(!options.slice(1).some(value => value.trim() === ''), 'no empty-type option');
@@ -307,14 +311,14 @@ try {
     } catch (error) { bad('demo: movimiento options = explicit movement types only', error.message); }
 
     try {
-        await demo.locator('#qf-movimiento').selectOption('cambio_farmaco');
+        await demo.locator('#qf-movimiento').selectOption('dose_change');
         await demo.waitForFunction(() => window.FarmaciaStatisticsDashboard.getState().filtered_patient_count === 2);
-        assert.equal(await filteredCount(demo), 2, 'demo cohort filtered to the two patients with an explicit cambio_farmaco');
+        assert.equal(await filteredCount(demo), 2, 'demo cohort filtered to the two patients with an explicit dose_change');
         const ids = await tableIdentifiers(demo);
-        assert.deepEqual(ids.sort(), ['CIP-DEMO-FH-001', 'CIP-DEMO-FH-004'], 'both cambio_farmaco patients present once');
+        assert.deepEqual(ids.sort(), ['CIP-DEMO-FH-001', 'CIP-DEMO-FH-004'], 'both dose_change patients present once');
         assert.doesNotMatch(await demo.locator('#patients-table tbody').innerText(), /CIP-DEMO-FH-003/);
-        assert.match(await demo.locator('#cohort-pills').textContent(), /Movimiento terapéutico registrado: Cambio de fármaco/);
-        await demo.locator('#qf-movimiento').selectOption('tratamiento_anadido');
+        assert.match(await demo.locator('#cohort-pills').textContent(), /Movimiento terapéutico registrado: Cambio de dosis/);
+        await demo.locator('#qf-movimiento').selectOption('schedule_change');
         await demo.waitForFunction(() => window.FarmaciaStatisticsDashboard.getState().filtered_patient_count === 1);
         assert.deepEqual((await tableIdentifiers(demo)).sort(), ['CIP-DEMO-FH-004'], 'different movement type enables a different selection');
         await demo.locator('#qf-movimiento').selectOption('');
@@ -326,7 +330,7 @@ try {
     // ─── Raw route (supported Inicio upload → statistics in the same tab) ───
     const rawBuffer = workbookBuffer();
     const parent = await context.newPage();
-    await parent.goto(BASE + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
+    await abrirFH(parent, BASE + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
     await parent.waitForFunction(() => window.FarmaciaDataImports);
     await parent.locator('#inputExcelFarmacia').setInputFiles({
         name: 'gravedad-raw-sintetico.xlsx',

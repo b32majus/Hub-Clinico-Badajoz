@@ -14,6 +14,7 @@
 // inducción ni validación: ausencia != valor. Requiere PATH con Playwright:
 //   run_checks.sh -w <worktree> -t qa farmacia_qa680_morisky_browser_check.mjs
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, mkdtempSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -124,7 +125,7 @@ async function moriskyScreen() {
 }
 
 async function openSeguimientoForP1() {
-    await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
     await page.setInputFiles('#inputExcelFarmacia', xlsxPath);
     await page.waitForFunction(() => {
         const runtime = window.FarmaciaPatientFlowRuntime;
@@ -159,6 +160,13 @@ async function copyAndRead() {
     assert.equal(act.length, 1, 'una sola fila de acto');
     const line = rows.filter((row) => row.row_role === 'followup_line' && row.line_id === P1.line);
     assert.equal(line.length, 1, 'la línea revisada viaja una vez');
+    assert.equal(header.length,168);
+    assert.equal(act[0].professional_display,'Profesional sintético QA');
+    const src = mixed.source({extraDermaTsv:[tsv]});
+    const latest=src.getVisitsAndLines(P1.pid).latest_followup;
+    assert.equal(latest.source_event_id,act[0].source_event_id);
+    const reread=latest.rows.map(r=>r.canonical_row).find(r=>r.line_id===P1.line);
+    for(const key of ['adherence_instrument','adherence_result','adherence_answers_json']) assert.deepEqual(reread[key],line[0][key]);
     return { tsv, rows, act: act[0], line: line[0] };
 }
 
@@ -172,6 +180,7 @@ async function exportSurfaces() {
     const informe = await page.evaluate(() => window.FarmaciaSeguimiento.buildSegLines()
         .map(String).filter((text) => text.indexOf('Adherencia Morisky-Green:') === 0));
     assert.equal(informe.length, 1, 'una línea de Morisky en el informe de texto');
+    // Conversor histórico WO8. La salida física se verifica en copyAndRead.
     const csv = await page.evaluate(() => {
         const S = window.FarmaciaSeguimiento;
         const header = window.FarmaciaExcelRowExport.WO8_COLUMNS.slice();
@@ -290,7 +299,7 @@ try {
         'baja adherencia': 'Baja',
         'pendiente de completar': 'No evaluada',
     };
-    await paso('paso 6 etiqueta de pantalla == export (Excel normalizado, #903) en cada caso completo', async () => {
+    await paso('paso 6 pantalla y libro de 168, conversor histórico separado (#903) en cada caso completo', async () => {
         assert.ok(caseRecords.length >= 5, `casos completos registrados: ${caseRecords.length}`);
         const mismatches = [];
         for (const record of caseRecords) {
@@ -313,7 +322,7 @@ try {
         const excelValues = seguimiento.map((label) => EXCEL_MORISKY[label]);
         const fuera = excelValues.filter((value) => accepted.indexOf(value) < 0);
         assert.deepEqual(fuera, [], `valores de Excel fuera de la plantilla: ${fuera.join(', ')}`);
-        info('paso 8', `plantilla Excel acepta adherencia_morisky [${accepted.join(', ')}] | Seguimiento muestra [${seguimiento.join(', ')}] | el Excel escribe [${excelValues.join(', ')}] (normalizado, #903): todos en la plantilla`);
+        info('paso 8', `Conversor histórico WO8 de adherencia_morisky [${accepted.join(', ')}] | Seguimiento muestra [${seguimiento.join(', ')}] | la conversión interna devuelve [${excelValues.join(', ')}] (normalizado, #903): todos en la plantilla`);
     } catch (error) {
         fail('paso 8', (error && error.message) ? error.message : String(error));
     }

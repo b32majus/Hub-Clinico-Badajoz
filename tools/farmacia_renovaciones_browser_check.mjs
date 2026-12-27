@@ -11,6 +11,8 @@
 //   paciente y en Seguimiento, con «Renovado» / «No se renueva» que copian la fila como en la página.
 // Hoy fijo: 11-12-2026 (reloj de Playwright). Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
+import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -82,7 +84,7 @@ function escribirLibro(nombre, extra = {}) {
     const libro = XLSX.utils.book_new();
     for (const hoja of ['01_DERMA', '03_DIGESTIVO']) {
         const filas = FILAS[hoja].map(celdas).concat((extra[hoja] || []).map((tsv) => tsv.split('\t')));
-        XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS.slice()].concat(filas)), hoja);
+        XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([cabeceraFarmacia()].concat(filas)), hoja);
     }
     const fichero = path.join(TMP, nombre);
     writeFileSync(fichero, XLSX.write(libro, { type: 'buffer', bookType: 'xlsx', compression: true }));
@@ -155,13 +157,13 @@ await page.clock.setFixedTime(new Date('2026-12-11T10:00:00'));
 const PAGINA = 'farmacia_renovaciones.html';
 const esperarImports = () => page.waitForFunction(() => document.readyState === 'complete' && !!window.FarmaciaDataImports, null, { timeout: 10000 });
 async function cargarLibro(fichero) {
-    await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
     await esperarImports();
     await page.setInputFiles('#inputExcelFarmacia', fichero);
     await page.waitForFunction(() => !!(window.FarmaciaDataImports.getBridgeReadModel && window.FarmaciaDataImports.getBridgeReadModel()), null, { timeout: 10000 });
 }
 async function abrir(hash = '') {
-    await page.goto(base + PAGINA + hash, { waitUntil: 'load' });
+    await abrirFH(page, base + PAGINA + hash, { waitUntil: 'load' });
     await esperarImports();
     await page.waitForFunction(() => document.querySelectorAll('#tablaRenovaciones tbody tr').length > 0 || !!document.querySelector('#avisosSinLibro:not([hidden])'), null, { timeout: 10000 });
 }
@@ -175,7 +177,7 @@ async function copiarCon(selector) {
     return portapapeles();
 }
 const lineas = (t) => t.split(/\r?\n/).filter((l) => l !== '');
-const filasCopiadas = (t) => lineas(t).map((l) => core.parseTsvRow(l));
+const filasCopiadas = (t) => lineas(t).map((l) => core.parseTsvRow(l.split('\t').slice(0,core.ROW_COLUMNS.length).join('\t')));
 const filasTabla = (id) => page.locator(`#${id} tbody tr`).evaluateAll((trs) => trs.map((tr) => [...tr.cells].map((td) => td.textContent.replace(/\s+/g, ' ').trim())));
 const filaDe = (id, cip) => page.locator(`#${id} tbody tr`, { hasText: cip });
 async function copiarFilasDelAviso() {
@@ -187,6 +189,8 @@ const copiadas = { '01_DERMA': [] };
 try {
     await test('P1 portada sin libro: las dos tarjetas dicen «Carga el libro para ver los avisos» y enlazan a su pestaña', async () => {
         await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+        await page.waitForSelector('#fhExcelSesion');
+        assert.ok(await page.isDisabled('#gateConfirmBtn'));
         await esperarImports();
         for (const [card, hash] of [['#inicioRenovacionesCard', '#renovaciones'], ['#inicioRecogidasCard', '#recogidas']]) {
             const t = await texto(card);
@@ -195,6 +199,7 @@ try {
             assert.equal(await page.locator(`${card} a.nx-boton[href="${PAGINA}${hash}"]`).count(), 1, card + ' enlaza a ' + hash);
         }
         assert.equal(await page.locator('#inicioRenovacionesTotal').isVisible(), false, 'sin libro no hay cifra');
+        await page.goto(base+'index.html');
     });
 
     await test('P2 portada con libro: cifras por tramo y por estado, con sus colores', async () => {
@@ -278,7 +283,7 @@ try {
         assert.equal(filas.length, 2);
         for (const fila of filas) {
             assert.equal(core.validateRow(fila).valid, true);
-            assert.equal(lineas(copia)[0].split('\t').length, core.ROW_COLUMNS.length);
+            assert.equal(lineas(copia)[0].split('\t').length, 168);
         }
         assert.deepEqual(filas.map((f) => [f.event_type, f.row_role, f.occurred_at, f.patient_id, f.identifier_value, f.patient_name, f.validated_line_id, f.validated_drug_name, f.service_label, f.bridge_status]), [
             ['pharmacy_worklist_action', 'renewal_done', HOY, 'P-01', 'SINT01', 'Paciente Demo 01', 'L1', 'Cosentyx', 'Dermatología', 'PENDIENTE'],
@@ -369,7 +374,7 @@ try {
     const AVISO_QV = '#fhQuickViewPanel #fhQvRenovaciones';
     const AVISO_SEG = '#fhSegRenovaciones';
     async function vistaRapida(cip) {
-        await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
         await esperarImports();
         await page.fill('#fhCipInput', cip);
         await page.click('#fhSearchBtn');
@@ -377,7 +382,7 @@ try {
         await page.locator(AVISO_QV).waitFor({ state: 'attached', timeout: 10000 });
     }
     async function seguimiento(cip) {
-        await page.goto(base + 'farmacia_seguimiento.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html', { waitUntil: 'load' });
         await esperarImports();
         await page.fill('#fhSegCip', cip);
         await page.click('#fhSegCipSearchBtn');
@@ -434,7 +439,7 @@ try {
         const filas = filasCopiadas(copia);
         assert.equal(filas.length, 1);
         assert.equal(core.validateRow(filas[0]).valid, true);
-        assert.equal(lineas(copia)[0].split('\t').length, core.ROW_COLUMNS.length);
+        assert.equal(lineas(copia)[0].split('\t').length, 168);
         assert.deepEqual([filas[0].event_type, filas[0].row_role, filas[0].occurred_at, filas[0].patient_id, filas[0].validated_line_id, filas[0].validated_drug_name, filas[0].bridge_status],
             ['pharmacy_worklist_action', 'renewal_done', HOY, 'P-03', 'L3', 'Skyrizi', 'PENDIENTE']);
         await page.waitForFunction((sel) => document.querySelectorAll(sel + ' .nx-chip-renovacion').length === 0, AVISO_QV);
@@ -473,12 +478,14 @@ try {
         assert.equal(await avisosDe(AVISO_SEG).count(), 0);
     });
 
-    await test('P15 sin libro, la página lo dice y enlaza a la portada', async () => {
-        await page.evaluate(() => sessionStorage.clear());
-        await abrir();
-        assert.match(await texto('#avisosSinLibro'), /Carga el libro para ver los avisos/);
-        assert.equal(await page.locator('#avisosSinLibro a[href="farmacia_index.html"]').count(), 1);
+    await test('P15 sin libro se vuelve a la entrada y no se muestran avisos', async () => {
+        await page.click('.nx-shell__terminar');
+        await Promise.all([page.waitForNavigation(), page.locator('dialog[open]').getByRole('button',{name:'Terminar'}).click()]);
+        await page.goto(base + PAGINA);
+        await page.waitForSelector('#fhExcelSesion');
+        assert.equal(await page.inputValue('#fhNombreSesion'), '');
         assert.equal(await page.locator('#tablaRenovaciones tbody tr').count(), 0);
+        await page.goto(base+'index.html');
     });
 
     await test('P16 libro con las filas pegadas: lo renovado ya no sale y la portada baja la cifra', async () => {

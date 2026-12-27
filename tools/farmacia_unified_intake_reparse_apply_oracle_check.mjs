@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** T8 #300 independent acceptance oracle — frozen before T8 implementation. */
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -25,7 +26,7 @@ const server=createServer((req,res)=>{const rel=decodeURIComponent(new URL(req.u
 await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);}); const BASE=`http://127.0.0.1:${server.address().port}/`;
 function eordenRaw({dose='40 MG',route='SC'}={}){return ['SOLICITUD DERMATOLOGÍA → FARMACIA - PSORIASIS',SEP,`• CIP: ${CIP}`,'• Marca comercial solicitada: HYRIMOZ',`• Dosis solicitada: ${dose}`,`• Vía solicitada: ${route}`,'• Pauta: CADA 14 DIAS','• Inducción solicitada: NO','• Justificación clínica: Justificación sintética T8.','PROGRAMA SES','• Código: SES_PSOR','• Denominación: PSORIASIS'].join('\n');}
 const PRESALUD=';ADALIMUMAB (HYRIMOZ);SC;40 MG;CADA 14 DIAS;'; const url=()=>new URL(`farmacia_validacion.html?cip=${encodeURIComponent(CIP)}`,BASE).href;
-async function setup(browser){const p=await browser.newPage();await p.goto(url(),{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>Boolean(window.FarmaciaValidacion));return p;}
+async function setup(browser){const p=await browser.newPage();await abrirFH(p, url(),{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>Boolean(window.FarmaciaValidacion));return p;}
 async function preview(page,raw,minUnits=1){const ta=page.locator('textarea[data-fh-intake-source]');assert.equal(await ta.count(),1,'T6 intake missing');await ta.fill(raw);const t=page.locator('[data-fh-intake-preview]');if(await t.count())await t.first().click();await page.waitForFunction(n=>document.querySelectorAll('[data-fh-intake-preview-panel] [data-fh-source-name]').length>=n,minUnits,{timeout:8000});}
 function panel(page){return page.locator('[data-fh-intake-preview-panel]');} function row(page,c='requested_dose'){return page.locator(`[data-fh-concept="${c}"]`);} async function state(page,s,c='requested_dose'){const r=row(page,c);assert.equal(await r.count(),1,`${c} row missing`);assert.ok(((await r.textContent())||'').includes(s),`${c} expected ${s}`);}
 async function clickAction(page,kind,c='requested_dose'){const a=row(page,c).locator(`[data-fh-concept-action="${kind}"]`);assert.equal(await a.count(),1,`${c}:${kind} missing`);assert.equal(await a.first().isDisabled(),false,`${c}:${kind} disabled`);await a.first().click();}

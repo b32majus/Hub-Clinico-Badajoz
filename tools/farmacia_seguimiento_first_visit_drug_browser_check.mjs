@@ -7,6 +7,7 @@
 //  - La copia 166 de esa línea la cubre el check de A2 (#870).
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -86,7 +87,7 @@ let drugName = '';
 
 try {
     await test('paciente sin líneas: buscador visible y sin tarjetas de línea', async () => {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
         await page.waitForFunction((value) => (document.getElementById('fhSegCip') || {}).value === value, CIP, { timeout: 10000 });
         await page.waitForTimeout(300);
         assert.equal(await lineCards().count(), 0);
@@ -141,7 +142,7 @@ try {
     // farmacia_seguimiento_new_line_166_browser_check.mjs.
 
     await test('pacientes demo con líneas no cambian: FH-001 sigue con su línea BIO-FH-001-L1 y sin aviso', async () => {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', { waitUntil: 'load' });
         await page.waitForFunction(() => (document.getElementById('fhSegCip') || {}).value === 'CIP-DEMO-FH-001', null, { timeout: 10000 });
         await page.waitForTimeout(300);
         assert.equal(await lineCards().count(), 1);

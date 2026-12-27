@@ -137,10 +137,10 @@ for (const name of rootFarmaciaHtml) {
     html.indexOf('</i>Actividad del servicio</a>') === -1);
 }
 try {
-  const porcelain = execSync('git status --porcelain', { cwd: ROOT, encoding: 'utf8' });
-  const diffNames = execSync('git diff --name-only', { cwd: ROOT, encoding: 'utf8' });
+  const porcelain = execSync('git status --porcelain --untracked-files=all -- previews/', { cwd: ROOT, encoding: 'utf8' });
+  const diffNames = execSync('git diff --name-only -- previews/', { cwd: ROOT, encoding: 'utf8' });
   check('nothing under previews/ modified',
-    !String(porcelain).split('\n').some((line) => line.trim().endsWith('/') || /previews\//.test(line))
+    String(porcelain).trim() === ''
     && String(diffNames).split('\n').every((line) => line.trim() === '' || line.trim().indexOf('previews/') !== 0));
 } catch (error) {
   fail('git previews guard executable', error && error.message);

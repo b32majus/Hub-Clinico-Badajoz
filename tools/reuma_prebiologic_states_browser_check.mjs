@@ -355,7 +355,22 @@ async function runCaptureSuite(browser, label, pagePath) {
         record(`${label}: los bloques son independientes (OK / NO_SOLICITADA simultáneos, sin síntesis global)`,
             mixed.analitica === 'OK' && mixed.preventiva === 'NO_SOLICITADA', JSON.stringify(mixed));
 
-        // P3 — supported navigation resets capture to the fail-safe empty state.
+        // Mismo formulario con identidad en F5. Al empezar de cero no puede quedar ningún estado.
+        await openAncestorCollapsibles(page, '#idPaciente');
+        await page.fill('#idPaciente', 'SYN-R16-F5');
+        await page.press('#idPaciente','Tab');
+        await page.reload({waitUntil:'load'});
+        await page.waitForSelector('#avisoRecuperacionVisita');
+        const recuperado = await page.evaluate(ids=>ids.map(id=>document.getElementById(id).value), BLOCK_SELECTS);
+        record(label + ' F5 recupera la misma ficha identificada', await page.inputValue('#idPaciente')==='SYN-R16-F5'
+            && JSON.stringify(recuperado)===JSON.stringify(['OK','NO_SOLICITADA']), JSON.stringify(recuperado));
+        page.once('dialog', d=>d.accept());
+        await Promise.all([page.waitForNavigation(), page.click('#btnNuevoPaciente')]);
+        // P3 — nueva captura sin paciente, sin arrastre.
+        await page.goto(`${baseUrl}/${pagePath}`, {waitUntil:'load'});
+        await openAncestorCollapsibles(page, '#'+BLOCK_SELECTS[0]);
+        await page.selectOption('#'+BLOCK_SELECTS[0], 'OK');
+        await page.selectOption('#'+BLOCK_SELECTS[1], 'NO_SOLICITADA');
         await page.goto(`${baseUrl}/${pagePath}`, { waitUntil: 'domcontentloaded' });
         await openAncestorCollapsibles(page, `#${BLOCK_SELECTS[0]}`);
         const afterReload = await page.evaluate((ids) => ids.map((id) => {

@@ -5,6 +5,7 @@
 // solo para humanos. Solo datos sintéticos. Ausencia != valor.
 // Lanzar: bin/run_checks.sh -w <worktree> -t qa farmacia_qa674_pauta_vacia_browser_check.mjs
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import { existsSync, mkdirSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -104,7 +105,7 @@ async function esperarCatalogo() {
 /* Carga la primera visita con el paciente indicado y confirma que el CIP
    visible resuelve a UN paciente (applyContext escribió el CIP). */
 async function cargarPrimeraVisita(query, cipEsperado) {
-    await page.goto(`${base}${PAGINA}${query}`, { waitUntil: 'load' });
+    await abrirFH(page, `${base}${PAGINA}${query}`, { waitUntil: 'load' });
     await esperarCatalogo();
     await page.waitForFunction((cip) => {
         const el = document.getElementById('fhPvCip');
@@ -130,8 +131,8 @@ async function copiarInforme(marcador) {
 }
 
 async function copiarSalidaV2(marcador) {
-    await page.click('#fhPvExportV2Btn');
-    return leerPortapapeles((texto) => typeof texto === 'string' && texto.indexOf(marcador) !== -1);
+    // Contrato interno del prefijo. La copia pública de 168 se comprueba en continuidad.
+    return page.evaluate(()=>window.FarmaciaPrimeraVisita.buildFirstVisitV2ProjectionFromCurrentContext().tsv);
 }
 
 function lineaPauta(informe) {
@@ -156,7 +157,7 @@ await paso('1_carga_paciente_y_relleno', async () => {
         await cargarPrimeraVisita(`?cip=${DEMO_CIP}`, DEMO_CIP);
     } catch (errorDemo) {
         if (!existsSync(FIXTURE)) throw new Error(`ruta demo falló (${errorDemo.message}) y no hay fixture sintético`);
-        await page.goto(`${base}farmacia_index.html`, { waitUntil: 'load' });
+        await abrirFH(page, `${base}farmacia_index.html`, { waitUntil: 'load' });
         await page.setInputFiles('#inputExcelEnfermeria', FIXTURE);
         await page.waitForFunction(() => {
             const el = document.getElementById('estadoCargaEnfermeria');
@@ -171,7 +172,7 @@ await paso('1_carga_paciente_y_relleno', async () => {
     await page.selectOption('#fhPvPauta', '');
     const otroVisible = await page.isVisible('#fhPvPautaOtro');
     if (otroVisible) await page.fill('#fhPvPautaOtro', '');
-    v2Disponible = await page.$eval('#fhPvExportV2Btn', (el) => !el.disabled);
+    v2Disponible = await page.evaluate(()=>!!window.FarmaciaPrimeraVisita.getFirstVisitV2TechnicalContext());
 });
 
 /* ─── Paso 2: pauta vacía en el estado del formulario ─── */
@@ -211,7 +212,7 @@ await paso('4_salida_v2_sin_pauta_inferida', async () => {
     if (lineas.scheduleCode !== null || lineas.scheduleLabel !== null || lineas.scheduleOtherText !== null) {
         throw new Error('schedule con pauta vacía: code=' + JSON.stringify(lineas.scheduleCode) + ' label=' + JSON.stringify(lineas.scheduleLabel) + ' other=' + JSON.stringify(lineas.scheduleOtherText));
     }
-    if (!v2Disponible) throw new Error('botón V2 deshabilitado; solo línea visible (l.1306-1322) verificada');
+    if (!v2Disponible) throw new Error('contrato técnico no disponible; solo línea visible (l.1306-1322) verificada');
     const tsv = await copiarSalidaV2('"' + FARMACO + '"');
     const columnas = await page.evaluate(() => window.FarmaciaExportV2Core.ROW_COLUMNS);
     const tsvLineas = tsv.split('\n').filter((l) => l.length > 0);
@@ -235,8 +236,8 @@ await paso('5_sin_start_ni_validacion_implicita', async () => {
     const informe = await copiarInforme('Pauta: —');
     if (/start/i.test(informe)) throw new Error("el informe contiene 'START'");
     const conValidad = informe.split('\n').filter((linea) => /validad/i.test(linea));
-    const ajenas = conValidad.filter((linea) => !/^Tratamiento validado: /.test(linea));
-    if (ajenas.length) throw new Error("líneas con 'validad' fuera de la etiqueta fija 'Tratamiento validado:': " + JSON.stringify(ajenas));
+    if (conValidad.length) throw new Error("el informe atribuye validación: " + JSON.stringify(conValidad));
+    if (!informe.split('\n').includes('Tratamiento de la primera visita: ' + FARMACO)) throw new Error('falta el tratamiento visible');
     const pauta = lineaPauta(informe);
     if (pauta.length !== 1 || pauta[0] !== 'Pauta: —') throw new Error('líneas de pauta: ' + JSON.stringify(pauta));
     if (!v2Disponible) return;
@@ -255,7 +256,7 @@ await paso('6_control_positivo_pauta_catalogo', async () => {
     await page.selectOption('#fhPvPauta', 'SEMANAL');
     const informe = await copiarInforme('Pauta: Semanal');
     if (!lineaPauta(informe).includes('Pauta: Semanal')) throw new Error('el informe no contiene "Pauta: Semanal": ' + JSON.stringify(lineaPauta(informe)));
-    if (!v2Disponible) throw new Error('botón V2 deshabilitado; control positivo incompleto en salida');
+    if (!v2Disponible) throw new Error('contrato técnico no disponible; control positivo incompleto en salida');
     const tsv = await copiarSalidaV2('"SEMANAL"');
     const columnas = await page.evaluate(() => window.FarmaciaExportV2Core.ROW_COLUMNS);
     const celdas = tsv.split('\n').filter((l) => l.length > 0)[0].split('\t');
@@ -283,7 +284,7 @@ await paso('7_induccion_solicitada_vs_realizada', async () => {
     if (informe.includes('Inducción solicitada')) throw new Error('el informe no debe llevar línea de inducción solicitada');
     const pauta = lineaPauta(informe);
     if (pauta.length !== 1 || pauta[0] !== 'Pauta: —') throw new Error('estado de pauta inesperado: ' + JSON.stringify(pauta));
-    if (!v2Disponible) throw new Error('botón V2 deshabilitado; no se puede verificar la salida v2');
+    if (!v2Disponible) throw new Error('contrato técnico no disponible; no se puede verificar la salida v2');
     const tsv = await copiarSalidaV2('"no"');
     const columnas = await page.evaluate(() => window.FarmaciaExportV2Core.ROW_COLUMNS);
     const celdas = tsv.split('\n').filter((l) => l.length > 0)[0].split('\t');
@@ -307,7 +308,7 @@ server.close();
 console.log('');
 console.log(`RESUMEN qa674: ${okCount} OK, ${fallos.length} FALLO${fallos.length ? ' [' + fallos.join(' | ') + ']' : ''}`);
 console.log(`RUTA=${ruta || 'sin paciente'}`);
-console.log(`V2_BOTON=${v2Disponible ? 'activo' : 'inactivo'}`);
+console.log(`V2_CONTRATO=${v2Disponible ? 'activo' : 'inactivo'}`);
 console.log(`CONSOLE_ERRORS=${consoleErrors.length}`);
 console.log(`PAGE_ERRORS=${pageErrors.length}`);
 process.exit(fallos.length > 0 || consoleErrors.length > 0 || pageErrors.length > 0 ? 1 : 0);

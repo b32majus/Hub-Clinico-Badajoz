@@ -3,6 +3,7 @@
 // Solo datos sintéticos.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -106,7 +107,7 @@ async function tocar(id, valor) {
 
 try {
     await test('Primera visita: EVA sin tocar y DLQI sin respuestas salen vacíos en la fila', async () => {
-        await page.goto(base + 'farmacia_primera_visita.html?cip=' + CIP, { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_primera_visita.html?cip=' + CIP, { waitUntil: 'load' });
         await page.waitForSelector('#fhPvProms');
         await page.selectOption('#fhPvProms', 'Sí');
         const r = await pvRow();
@@ -120,7 +121,7 @@ try {
     });
 
     await test('Primera visita con paciente del libro: EVA tocada se conserva tras F5', async () => {
-        await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
         await page.setInputFiles('#inputExcelFarmacia', xlsxPath);
         await page.waitForFunction(() => {
             const runtime = window.FarmaciaPatientFlowRuntime;
@@ -132,14 +133,18 @@ try {
         const action = page.locator(`a[data-fh-cip="${P1.cip}"]`, { hasText: 'Seguimiento' }).first();
         await action.waitFor({ state: 'visible', timeout: 10000 });
         await Promise.all([page.waitForURL(/farmacia_seguimiento\.html/, { timeout: 10000 }), action.click()]);
-        await page.goto(base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
         await page.waitForFunction((value) => (document.getElementById('fhPvCip') || {}).value === value, P1.cip, { timeout: 10000 });
+        await page.selectOption('#fhPvServicio', 'Dermatología');
+        await page.selectOption('#fhPvPatologia', 'Psoriasis');
         await page.selectOption('#fhPvProms', 'Sí');
         assert.equal(col(await pvRow(), 'eva_dolor'), '', 'eva_dolor sin tocar (paciente del libro)');
         await tocar('fhPvEvaDolorRange', '4');
         await page.reload({ waitUntil: 'load' });
         await page.waitForSelector('#fhPvProms');
         await page.waitForTimeout(300);
+        assert.equal(await page.inputValue('#fhPvServicio'), 'Dermatología');
+        assert.equal(await page.inputValue('#fhPvPatologia'), 'Psoriasis');
         assert.equal(await page.inputValue('#fhPvProms'), 'Sí', 'borrador restaurado');
         assert.equal(col(await pvRow(), 'eva_dolor'), '4', 'eva_dolor tras F5');
         const proms = await page.evaluate(() => window.FarmaciaPrimeraVisita.buildFirstVisitPromsV2().map((p) => p.instrument + '=' + p.value));
@@ -149,7 +154,7 @@ try {
     });
 
     await test('Seguimiento: EVA sin tocar y DLQI sin respuestas salen vacíos; tocada sale su valor', async () => {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
         await page.waitForFunction((value) => (document.getElementById('fhSegCip') || {}).value === value, CIP, { timeout: 10000 });
         await page.selectOption('#fhSegProms', 'Sí, recoger DLQI + EVA dolor/prurito');
         await page.waitForTimeout(200);

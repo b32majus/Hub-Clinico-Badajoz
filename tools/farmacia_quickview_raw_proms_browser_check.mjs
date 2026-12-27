@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { eva, dlqi } from './lib/proms_fh_sinteticos.mjs';
+import { abrirFH } from './lib/entrada_fh.mjs';
+import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -61,7 +64,7 @@ function followup(patientId, cip, suffix, date, measurements) {
     recorded_at: `${date}T10:30:00Z`,
     visit_id: `visit-${suffix}`,
     visit_date: date,
-    proms_json: { measurements },
+    proms_json: measurements,
     adverse_event_status: 'not_recorded',
     adverse_event_id: null,
     adverse_event_suspects_json: null,
@@ -86,21 +89,21 @@ function followup(patientId, cip, suffix, date, measurements) {
 
 function workbookBuffer() {
   const historical = followup('patient-qv-a', CIP_A, 'qv-a-historical', '2026-07-01', [
-    { instrument: 'DLQI', value: 9, date: '2026-07-01' }
+    dlqi(9,'2026-06-30')
   ]);
   const current = followup('patient-qv-a', CIP_A, 'qv-a-current', '2026-08-01', [
-    { instrument: 'DLQI', value: 0, date: '2026-08-01' },
-    { instrument: 'EVA dolor', value: false, date: '2026-08-01' },
-    { instrument: 'PROM sin fecha', value: 'explicito' }
+    dlqi(0,'2026-08-01'),
+    eva('EVA_DOLOR',0),
+    eva('EVA_PRURITO',5)
   ]);
   const other = followup('patient-qv-b', CIP_B, 'qv-b', '2026-08-02', [
-    { instrument: 'PROM otro paciente', value: 7, date: '2026-08-02' }
+    eva('EVA_GLOBAL',7,'2026-08-02'), dlqi(null)
   ]);
   const rows = [historical, current, other].flatMap(source => core.projectEventRows(source.event, source.rowPayloads));
   const toCells = row => core.serializeRowToTsv(row).split('\t');
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS, ...rows.map(toCells)]), '01_DERMA');
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS]), '03_DIGESTIVO');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia(), ...rows.map(toCells)]), '01_DERMA');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia()]), '03_DIGESTIVO');
   return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 }
 
@@ -155,7 +158,7 @@ async function visiblePromCards() {
 }
 
 try {
-  await page.goto(appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaDataImports && window.FarmaciaPatientFlowRuntime);
   await page.locator('#inputExcelFarmacia').setInputFiles({
     name: 'quickview-proms-sintetico.xlsx',
@@ -174,24 +177,23 @@ try {
   assert.doesNotMatch(quickViewText, /Ultimos PROMs Farmacia|Últimos PROMs Farmacia/);
   const cardsA = await visiblePromCards();
   assert.equal(cardsA.length, 4);
-  assert.deepEqual(cardsA.map(text => text.split('\n').map(part => part.trim()).filter(Boolean)), [
-    ['DLQI', '9', '2026-07-01'],
-    ['DLQI', '0', '2026-08-01'],
-    ['EVA DOLOR', 'false', '2026-08-01'],
-    ['PROM SIN FECHA', 'explicito']
-  ], 'visual order matches the structured PROM order');
-  assert.equal(await page.locator('[data-fh-qv-raw-proms] .fh-qv-score-chip').nth(3).locator('.fh-qv-score-chip__interp').count(), 0, 'missing date stays absent');
-  assert.doesNotMatch(cardsA[2], /\bNo\b|No registrado/, 'false is not converted to No');
+  for (const [i, pattern] of [
+    /DLQI\s+9\s+Medición: 2026-06-30 · Visita: 2026-07-01/i,
+    /DLQI\s+0\s+Medición: 2026-08-01 · Visita: 2026-08-01/i,
+    /EVA_DOLOR\s+0\s+Visita: 2026-08-01/i, /EVA_PRURITO\s+5\s+Visita: 2026-08-01/i
+  ].entries()) assert.match(cardsA[i],pattern);
+  assert.doesNotMatch(cardsA[3], /Medición:/i, 'sin atribuir fecha de medición');
   assert.doesNotMatch(cardsA.join('\n'), /leve|moderado|grave|remisi[oó]n|respuesta/i, 'no clinical category is derived');
 
   await search(CIP_B);
   const quickViewB = await page.locator('#fhContent').innerText();
-  assert.match(quickViewB, /PROM otro paciente[\s\S]*7[\s\S]*2026-08-02/i);
-  assert.doesNotMatch(quickViewB, /PROM sin fecha|EVA dolor|2026-07-01|2026-08-01/, 'switching CIP purges the previous Quick View');
+  assert.match(quickViewB, /EVA_GLOBAL[\s\S]*7[\s\S]*2026-08-02/i);
+  assert.match(quickViewB,/DLQI\s+Incompleto, 1 de 10/i);
+  assert.doesNotMatch(quickViewB, /EVA_PRURITO|EVA_DOLOR|2026-07-01|2026-08-01/, 'switching CIP purges the previous Quick View');
 
   await search(CIP_A);
   assert.deepEqual(await visiblePromCards(), cardsA, 'returning to the patient does not mix the other patient');
-  assert.doesNotMatch(await page.locator('#fhContent').innerText(), /PROM otro paciente|2026-08-02/);
+  assert.doesNotMatch(await page.locator('#fhContent').innerText(), /EVA_GLOBAL|2026-08-02/);
   assert.deepEqual(consoleErrors, [], `console.error: ${consoleErrors.join(' | ')}`);
   assert.deepEqual(pageErrors, [], `pageerror: ${pageErrors.join(' | ')}`);
   console.log('farmacia_quickview_raw_proms_browser_check: PASS');

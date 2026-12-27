@@ -101,6 +101,7 @@ const sandbox = {
   Event: function Event(type) { this.type = type; }, setTimeout, clearTimeout
 };
 vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), sandbox);
 vm.runInContext(js, sandbox);
 const api = sandbox.window.FarmaciaSeguimiento;
 const fh004 = {
@@ -111,15 +112,16 @@ const fh004 = {
   ]
 };
 const defaults = {
-  fhSegTipoRelacionTerapia: 'sin_cambios', fhSegOptimiza: 'No', fhSegNuevaDosis: '',
-  fhSegNuevaPauta: '', fhSegNuevaPautaOtro: '', fhSegMotivoOpt: 'No aplica',
-  fhSegSuspension: 'No', fhSegMotivoSusp: 'No aplica', fhSegObservacionesLinea: ''
+  fhSegTipoRelacionTerapia: '', fhSegOptimiza: '', fhSegNuevaDosis: '',
+  fhSegNuevaPauta: '', fhSegNuevaPautaOtro: '', fhSegMotivoOpt: '',
+  fhSegSuspension: '', fhSegMotivoSusp: '', fhSegObservacionesLinea: ''
 };
 const setChip = (name, value) => {
   chips.filter((chip) => chip.getAttribute('data-mg-name') === name).forEach((chip) => chip.classList.toggle('mg-chip--active', chip.getAttribute('data-mg-value') === value));
 };
 const controlsMatch = (expected) => Object.entries(expected).every(([id, value]) => ids.get(id).value === value);
 
+addNode('fhSegCip','input').value = fh004.cip;
 api.syncLinesForPatient(fh004);
 const firstVisitId = api.getCurrentVisit().visit_id;
 check(api.getCurrentVisit().selected_line_ids.length === 0 && !api.getCurrentVisit().editing_line_id, 'FH-004 starts without selection or editor');

@@ -14,12 +14,12 @@ vm.runInContext(coreSource, sandbox, { filename: 'farmacia_export_v2_core.js' })
 const core = sandbox.window.FarmaciaExportV2Core;
 
 const expectedApi = [
-  'EVENT_SCHEMA_VERSION', 'ROW_SCHEMA_VERSION', 'ROW_COLUMNS', 'FIELD_DEFINITIONS',
+  'EVENT_SCHEMA_VERSION', 'ROW_SCHEMA_VERSION', 'ROW_COLUMNS', 'FIELD_DEFINITIONS', 'promIssue',
   'createEventEnvelope', 'createRow', 'projectEventRows', 'validateEvent',
   'validateRow', 'validateRowSet', 'buildRowId', 'stableStringify',
   'serializeRowToTsv', 'serializeRowsToTsv', 'parseTsvRow', 'parseTsvRows'
 ].sort();
-assert.deepEqual(Object.keys(core).sort(), expectedApi, 'public API must contain exactly the 16 contracted names');
+assert.deepEqual(Object.keys(core).sort(), expectedApi, 'public API must contain exactly the 17 contracted names');
 assert.equal(core.EVENT_SCHEMA_VERSION, '2.0.0-draft.1');
 assert.equal(core.ROW_SCHEMA_VERSION, '2.0.0-draft.1');
 

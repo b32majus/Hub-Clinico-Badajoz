@@ -33,6 +33,7 @@
  * Usage: node tools/reuma_asdas_eva_browser_check.mjs
  */
 
+import { pestanaReuma } from './lib/pestana_reuma.mjs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -134,7 +135,6 @@ async function passSupportedGate(browser) {
   await page.selectOption('#gateProfessionalSelect', professional);
   await page.click('#gateConfirmBtn');
   await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
-  await page.close();
   return context;
 }
 
@@ -194,7 +194,7 @@ async function openAncestorCollapsibles(page, selector) {
 async function runPage(label, pagePath) {
   console.log(`\n=== ${label} (${pagePath}) ===`);
   const context = await passSupportedGate(browser);
-  const page = await context.newPage();
+  const page = pestanaReuma(context);
   const consoleErrors = [];
   const pageErrors = [];
   page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });

@@ -4,6 +4,7 @@
 // usan `NexusBuscadorPacientes.conectarCampo`: sugerencias por CIP y, si hay `nombreReal`, también por nombre.
 // Enter con un CIP sigue funcionando como antes. Solo datos sintéticos (pacientes demo).
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -88,7 +89,7 @@ async function sugerencias(inputSel) {
 
 try {
     await test('barra lateral: escribir un nombre sugiere al paciente (y su CIP)', async () => {
-        await page.goto(base + 'farmacia_dashboard_paciente.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_dashboard_paciente.html', { waitUntil: 'load' });
         await page.waitForSelector('#patientSearch');
         const antes = await sugerencias('#patientSearch');
         assert.equal(antes.rol, 'combobox');
@@ -118,7 +119,7 @@ try {
     });
 
     await test('barra lateral: Enter con un CIP escrito sin elegir sigue buscando por CIP', async () => {
-        await page.goto(base + 'farmacia_dashboard_paciente.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_dashboard_paciente.html', { waitUntil: 'load' });
         await page.waitForSelector('#patientSearch');
         await page.fill('#patientSearch', 'CIP-DEMO-FH-001');
         await Promise.all([
@@ -129,7 +130,7 @@ try {
     });
 
     await test('Inicio: #fhCipInput sugiere por nombre y al elegir rellena el CIP', async () => {
-        await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
         await page.waitForSelector('#fhCipInput');
         assert.equal((await sugerencias('#fhCipInput')).rol, 'combobox');
         await page.fill('#fhCipInput', 'demo fh 004');
@@ -140,7 +141,7 @@ try {
     });
 
     await test('Inicio: Enter con CIP escrito a mano sigue buscando', async () => {
-        await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
         await page.fill('#fhCipInput', 'CIP-DEMO-FH-001');
         await page.press('#fhCipInput', 'Enter');
         await page.waitForFunction(() => /CIP-DEMO-FH-001/.test(document.body.innerText) && !/Paciente no encontrado/i.test(document.getElementById('fhSearchStatus').textContent), null, { timeout: 10000 });

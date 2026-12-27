@@ -157,7 +157,7 @@ for (const [label, mutator] of [
 }
 
 const partialDlqi = {
-  instrument: 'DLQI', value: 0, complete: false, answeredCount: 1,
+  instrument: 'DLQI', value: null, complete: false, answeredCount: 1,
   answers: [{ item: 1, score: 0, response: 'Nada' }]
 };
 const completeZeroDlqi = {
@@ -177,7 +177,7 @@ expectCode(value => {
 }, 'SPARSE_DLQI_ANSWERS', 'DLQI rejects sparse answer-array holes');
 const explicitZeroDlqiInput = baseInput();
 explicitZeroDlqiInput.visit.baselinePromsCollectionStatus = 'yes';
-explicitZeroDlqiInput.proms = [structuredClone(partialDlqi)];
+explicitZeroDlqiInput.proms = [structuredClone(completeZeroDlqi)];
 assert.equal(adapter.validateFirstVisitInput(explicitZeroDlqiInput).valid, true, 'DLQI zero with an explicit zero-score answer remains valid');
 assert.equal(adapter.buildFirstVisitEvent(explicitZeroDlqiInput).proms_json[0].value, 0, 'explicit DLQI zero builds as zero');
 for (const [status, proms, valid] of [
@@ -191,7 +191,7 @@ for (const prom of [partialDlqi, completeZeroDlqi, explicitZeroEva]) {
   candidate.visit.baselinePromsCollectionStatus = 'yes';
   candidate.proms = [structuredClone(prom)];
   const projected = adapter.buildFirstVisitProjection(candidate);
-  assert.equal(projected.event.proms_json[0].value, 0, `${prom.instrument} explicit zero preserved`);
+  assert.equal(projected.event.proms_json[0].value, prom.value, `${prom.instrument} explicit zero preserved`);
   assert.equal(projected.event.proms_json[0].complete, prom.complete, `${prom.instrument} complete boolean preserved`);
 }
 const untouchedEva = baseInput();

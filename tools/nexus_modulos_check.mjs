@@ -40,10 +40,10 @@ await test('M2 módulos ES: imports solo relativos y con .js; nada de innerHTML,
         const src = read(`${DIR}/${f}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
         if (!/^\s*export\s/m.test(src)) problems.push(`${f}: no exporta nada`);
         for (const m of src.matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?\sfrom\s+['"]([^'"]+)['"]/g)) {
-            if (!/^\.\.?\//.test(m[1]) || !m[1].endsWith('.js')) problems.push(`${f}: import no relativo o sin .js: ${m[1]}`);
+            if (!/^\.\.?\//.test(m[1]) || !/\.js(?:\?v=[\w-]+)?$/.test(m[1])) problems.push(`${f}: import no relativo o sin .js: ${m[1]}`);
         }
         for (const m of src.matchAll(/(?:^|\n)\s*import\s+['"]([^'"]+)['"]/g)) {
-            if (!/^\.\.?\//.test(m[1]) || !m[1].endsWith('.js')) problems.push(`${f}: import no relativo o sin .js: ${m[1]}`);
+            if (!/^\.\.?\//.test(m[1]) || !/\.js(?:\?v=[\w-]+)?$/.test(m[1])) problems.push(`${f}: import no relativo o sin .js: ${m[1]}`);
         }
         if (/\bimport\s*\(/.test(src)) problems.push(`${f}: import() dinámico`);
         if (/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(src)) problems.push(`${f}: HTML como texto`);
@@ -54,7 +54,9 @@ await test('M2 módulos ES: imports solo relativos y con .js; nada de innerHTML,
         if (/window\.[A-Za-z]+\s*=|globalThis\.[A-Za-z]+\s*=/.test(src)) problems.push(`${f}: crea un global`);
         // Única excepción (tramo 5, ADR-009 R5 y ADR-010 §3): <nx-shell> lee el perfil del hospital y «Terminar» olvida el profesional.
         const sinExcepciones = f === 'piezas/nx-shell.js'
-            ? src.replace('fetch(raiz + RUTA_MANIFIESTO', '').replace('localStorage.removeItem(CLAVE_PROFESIONAL)', '')
+            ? src.replace('fetch(raiz + RUTA_MANIFIESTO', '').replace('localStorage.removeItem(CLAVE_PROFESIONAL)', '').replace('for (const key of DATOS_TURNO) sessionStorage.removeItem(key)', '')
+                .replace("for (const key of Object.keys(sessionStorage)) {", '')
+                .replace("if (key.startsWith('HubClinico_Prebiologic_')) sessionStorage.removeItem(key)", '')
             : src;
         if (/localStorage|sessionStorage|indexedDB|fetch\s*\(|XMLHttpRequest/.test(sinExcepciones)) problems.push(`${f}: almacenamiento o red`);
     }
@@ -69,7 +71,7 @@ await test('M3 solo las 17 páginas con barra cargan modules/nexus, y solo pieza
         .filter((f) => {
             let html = read(f)
                 // Las dependencias de nx-shell solo se adelantan con <link rel="modulepreload"> (carga de la barra, 21-11).
-                .replace(/<link rel="modulepreload" href="modules\/nexus\/(menus|version|avisos|piezas\/nx-aviso)\.js">/g, '')
+                .replace(/<link rel="modulepreload" href="modules\/nexus\/(menus|version|avisos|piezas\/nx-aviso)\.js\?v=[\w-]+">/g, '')
                 .replace(/modules\/nexus\/piezas\/nx-shell\.js/g, '');
             // ADR-010: cada pantalla importa la pieza que usa. Solo nx-pestanas, y solo si la página tiene <nx-pestanas> (tramo 7, 23-11).
             if (html.includes('<nx-pestanas')) html = html.replace(/<script type="module" src="modules\/nexus\/piezas\/nx-pestanas\.js(\?v=[\w-]+)?"><\/script>/g, '');

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -97,7 +98,7 @@ async function switchFollowup(cip, expectedLines) {
 }
 
 try {
-  await page.goto(new URL('farmacia_validacion.html?cip=CIP-DEMO-FH-001', BASE).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, new URL('farmacia_validacion.html?cip=CIP-DEMO-FH-001', BASE).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaValidacion && window.FarmaciaExportV2TechnicalContext);
   const validation = await page.evaluate(() => {
     const first = window.FarmaciaValidacion.buildValidationV2ProjectionFromCurrentContext();
@@ -115,12 +116,12 @@ try {
   assert.ok(await page.locator('#fhValExcelExportBtn').count());
   await assertNoPublicV2();
 
-  await page.goto(new URL('farmacia_validacion.html?cip=CIP-DEMO-FH-002', BASE).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, new URL('farmacia_validacion.html?cip=CIP-DEMO-FH-002', BASE).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaValidacion && document.getElementById('fhDermaCip')?.value === 'CIP-DEMO-FH-002');
   await page.locator('#fhDermaCip').fill('CIP-DEMO-FH-001');
   assert.deepEqual(await wrapperFailure('FarmaciaValidacion', 'buildValidationV2ProjectionFromCurrentContext'), { name: 'FarmaciaValidacionV2ContextError', code: 'V2_CONTEXT_STALE' });
 
-  await page.goto(new URL('farmacia_primera_visita.html?cip=CIP-DEMO-FH-001', BASE).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, new URL('farmacia_primera_visita.html?cip=CIP-DEMO-FH-001', BASE).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaPrimeraVisita && window.FarmaciaExportV2TechnicalContext);
   await page.locator('#fhPvFecha').fill('2026-08-04');
   /* PV-001 (#482): Primera visita ya no prehidrata el fármaco; hay que escribirlo para que la línea sea identificable. */
@@ -139,12 +140,12 @@ try {
   assert.ok(await page.locator('#fhPvExportCsv').count());
   await assertNoPublicV2();
 
-  await page.goto(new URL('farmacia_primera_visita.html?cip=CIP-DEMO-FH-002', BASE).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, new URL('farmacia_primera_visita.html?cip=CIP-DEMO-FH-002', BASE).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaPrimeraVisita && document.getElementById('fhPvCip')?.value === 'CIP-DEMO-FH-002');
   await page.locator('#fhPvCip').fill(' cip-demo-fh-001 ');
   assert.deepEqual(await wrapperFailure('FarmaciaPrimeraVisita', 'buildFirstVisitV2ProjectionFromCurrentContext'), { name: 'FarmaciaPrimeraVisitaV2ContextError', code: 'V2_CONTEXT_STALE' });
 
-  await page.goto(new URL('farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', BASE).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, new URL('farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', BASE).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaSeguimiento && window.FarmaciaExportV2TechnicalContext);
   const fh001 = await page.evaluate(() => {
     const first = window.FarmaciaSeguimiento.buildFollowupV2ProjectionFromCurrentContext();
@@ -292,7 +293,7 @@ try {
   assert.ok(lineFailures.duplicateTechnical.detailCodes.includes('DUPLICATE_LINE_ID'));
   assert.deepEqual(lineFailures.ambiguous, { name: 'FarmaciaSeguimientoV2BridgeError', code: 'BRIDGE_AMBIGUOUS_LINE', detailCodes: [] });
 
-  await page.goto(new URL('farmacia_seguimiento.html?cip=CIP-DEMO-FH-004', BASE).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, new URL('farmacia_seguimiento.html?cip=CIP-DEMO-FH-004', BASE).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaSeguimiento && document.querySelectorAll('input[name="fhSegLineCardSelection"]:not(:disabled)').length === 2);
 
   await switchFollowup('CIP-DEMO-FH-002', 0);
@@ -302,7 +303,7 @@ try {
   }, fh004Context);
   assert.deepEqual(stale, { name: 'FarmaciaSeguimientoV2BridgeError', code: 'BRIDGE_CIP_MISMATCH' });
 
-  await page.goto(new URL('farmacia_seguimiento.html?cip=CIP-SYN-MANUAL-UNREGISTERED', BASE).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, new URL('farmacia_seguimiento.html?cip=CIP-SYN-MANUAL-UNREGISTERED', BASE).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaSeguimiento && window.FarmaciaExportV2TechnicalContext);
   const unavailable = await page.evaluate(() => {
     try { window.FarmaciaSeguimiento.buildFollowupV2ProjectionFromCurrentContext(); return null; }
@@ -316,7 +317,7 @@ try {
   assert.equal(await page.locator('#fhSegExcelExportBtn').count(), 0);
   await assertNoPublicV2();
 
-  await page.goto(new URL('farmacia_seguimiento.html?cip=CIP-DEMO-FH-004', BASE).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, new URL('farmacia_seguimiento.html?cip=CIP-DEMO-FH-004', BASE).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaSeguimiento && document.querySelectorAll('input[name="fhSegLineCardSelection"]:not(:disabled)').length === 2);
   await page.locator('.seg-line-card:has(input[value="BIO-FH-004-L2"])').click();
   await page.locator('#fhSegDispensado').selectOption('si');

@@ -10,6 +10,7 @@
 //    insignia desaparece. La vía nunca cambia.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -90,7 +91,7 @@ const workDir = mkdtempSync(path.join(os.tmpdir(), 'fh-c2-'));
 const writeBook = (name, extra) => { const file = path.join(workDir, name); writeFileSync(file, mixed.workbookBuffer({ extraDermaTsv: extra })); return file; };
 
 async function openSeguimiento(cip, xlsx) {
-    await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
     await page.setInputFiles('#inputExcelFarmacia', xlsx);
     await page.waitForFunction(() => {
         const runtime = window.FarmaciaPatientFlowRuntime;

@@ -7,6 +7,8 @@
 //  - Nada se infiere: dosis vaciada = vacía en el 166.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { seguimientoLibro } from './lib/seguimiento_libro.mjs';
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,9 +17,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CIP = 'CIP-DEMO-FH-002';
-const LINE1 = 'ACT-DEMO-FH-002-LIN-0001';
-const LINE2 = 'ACT-DEMO-FH-002-LIN-0002';
+const CIP = 'DEMO-CIP-DER-002';
+let ACT_ID, LINE1, LINE2;
 
 function loadPlaywrightFromNpx() {
     for (const binDirectory of String(process.env.PATH || '').split(path.delimiter)) {
@@ -75,11 +76,16 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
 // Buscador común (tramo 3): la AEMPS «no responde» → respaldo del catálogo de Farmacia; el check nunca sale a internet.
 await context.route('https://cima.aemps.es/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
 await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-const page = await context.newPage();
-page.on('dialog', (dialog) => dialog.accept());
+let page;
 const consoleErrors = [];
-page.on('console', (message) => { if (message.type() === 'error' && message.text().indexOf('Failed to load resource') === -1) consoleErrors.push(message.text()); });
-page.on('pageerror', (error) => consoleErrors.push(String(error)));
+async function nuevaFicha(){
+    page = await context.newPage();
+    page.on('dialog', (dialog) => dialog.accept());
+
+    page.on('console', (message) => { if (message.type() === 'error' && message.text().indexOf('Failed to load resource') === -1) consoleErrors.push(message.text()); });
+    page.on('pageerror', (error) => consoleErrors.push(String(error)));
+}
+await nuevaFicha();
 
 const cards = () => page.locator('#fhSegLineCards .seg-line-card');
 const otherCards = () => page.locator('#segOtrosFarmacosList .other-drug-card');
@@ -93,6 +99,7 @@ async function copyAndRead() {
     const header = await page.evaluate(() => window.FarmaciaBridgeRawEaV21Core.ROW_COLUMNS.slice());
     const rows = tsv.split('\n').filter((line) => line !== '').map((line) => {
         const cells = line.split('\t');
+        assert.equal(cells.length,168);
         const decode = (cell) => { if (cell === '') return null; if (cell === 'TRUE') return true; if (cell === 'FALSE') return false; try { return JSON.parse(cell); } catch { return cell; } };
         return Object.fromEntries(header.map((name, index) => [name, decode(cells[index])]));
     });
@@ -102,9 +109,47 @@ const lineRow = (copied, id) => copied.lines.find((row) => row.line_id === id);
 
 
 
+async function primeraLinea(){
+        ACT_ID = await seguimientoLibro(page,base,CIP);
+        LINE1 = ACT_ID+'-LIN-0001'; LINE2 = ACT_ID+'-LIN-0002';
+        await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded, null, { timeout: 20000 });
+        await page.fill('#fhSegDrugSearch', 'secukinumab');
+        await page.locator('#fhSegDrugSearch').dispatchEvent('input');
+        const item = page.locator('#fhSegAutocompleteDropdown .autocomplete-item').first();
+        await item.waitFor({ state: 'visible', timeout: 5000 });
+        await item.click();
+        await page.waitForTimeout(200);
+        assert.equal(await cards().first().getAttribute('data-line-id'), LINE1);
+        assert.ok(!(await page.locator('#fhSegDosisActual').evaluate((el) => el.readOnly)), 'dosis editable');
+        assert.ok(await page.locator('#fhSegVia').isEnabled(), 'vía editable');
+        assert.ok(await page.locator('#fhSegPautaActual').isEnabled(), 'pauta editable');
+        for (const id of ['fhSegFarmaco', 'fhSegPrincipioActivo', 'fhSegPresentacion']) {
+            assert.ok(await page.locator('#' + id).evaluate((el) => el.readOnly), id + ' de solo lectura');
+        }
+}
+async function editarPrimera(){
+        await page.fill('#fhSegFecha', '2026-11-07');
+        await page.locator('#fhSegFecha').dispatchEvent('change');
+        await page.selectOption('#fhSeguimientoEaPresente', 'si');
+        await page.waitForSelector('#fhSegEaZone:not(.hidden)');
+        await page.click('#fhSegAddEaBtn');
+        const card = page.locator('#fhSegEaList .ea-t01-card').last();
+        await card.locator('[data-ea-field="description"]').fill('Prurito sintético');
+        await card.locator(`.ea-suspect-list input[type="checkbox"][value="line:${LINE1}"]`).check();
+        pautaValue = await page.locator('#fhSegPautaActual option').evaluateAll((options) => {
+            const found = options.map((o) => o.value).find((v) => v && v !== 'OTRO');
+            return found || '';
+        });
+        assert.ok(pautaValue, 'el desplegable de pauta tiene opciones');
+        await page.fill('#fhSegDosisActual', '42 mg');
+        await page.selectOption('#fhSegVia', 'SC');
+        await page.selectOption('#fhSegPautaActual', pautaValue);
+        await page.waitForTimeout(200);
+}
+
 try {
     await test('línea del libro (FH-001): dosis, vía y pauta no se editan; se cambian con la optimización', async () => {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', { waitUntil: 'load' });
         await page.waitForFunction(() => (document.getElementById('fhSegCip') || {}).value === 'CIP-DEMO-FH-001', null, { timeout: 10000 });
         await page.waitForTimeout(300);
         assert.equal(await cards().count(), 1);
@@ -114,8 +159,8 @@ try {
     });
 
     await test('el buscador de fármaco acepta un clic lento (pulsar y mantener) en el principal y en Otros fármacos', async () => {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
-        await page.waitForFunction((value) => (document.getElementById('fhSegCip') || {}).value === value, CIP, { timeout: 10000 });
+        await abrirFH(page, base + 'farmacia_seguimiento.html?cip=' + 'CIP-DEMO-FH-002', { waitUntil: 'load' });
+        await page.waitForFunction((value) => (document.getElementById('fhSegCip') || {}).value === value, 'CIP-DEMO-FH-002', { timeout: 10000 });
         await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded, null, { timeout: 20000 });
         const slowClick = async (item) => {
             await item.waitFor({ state: 'visible', timeout: 5000 });
@@ -141,43 +186,10 @@ try {
         assert.equal(await cards().count(), 2, 'el otro fármaco activo es línea');
     });
 
-    await test('línea creada en la visita (A1): dosis, vía y pauta editables; fármaco, principio y presentación de solo lectura', async () => {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
-        await page.waitForFunction((value) => (document.getElementById('fhSegCip') || {}).value === value, CIP, { timeout: 10000 });
-        await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded, null, { timeout: 20000 });
-        await page.fill('#fhSegDrugSearch', 'secukinumab');
-        await page.locator('#fhSegDrugSearch').dispatchEvent('input');
-        const item = page.locator('#fhSegAutocompleteDropdown .autocomplete-item').first();
-        await item.waitFor({ state: 'visible', timeout: 5000 });
-        await item.click();
-        await page.waitForTimeout(200);
-        assert.equal(await cards().first().getAttribute('data-line-id'), LINE1);
-        assert.ok(!(await page.locator('#fhSegDosisActual').evaluate((el) => el.readOnly)), 'dosis editable');
-        assert.ok(await page.locator('#fhSegVia').isEnabled(), 'vía editable');
-        assert.ok(await page.locator('#fhSegPautaActual').isEnabled(), 'pauta editable');
-        for (const id of ['fhSegFarmaco', 'fhSegPrincipioActivo', 'fhSegPresentacion']) {
-            assert.ok(await page.locator('#' + id).evaluate((el) => el.readOnly), id + ' de solo lectura');
-        }
-    });
+    await test('línea creada en la visita (A1): dosis, vía y pauta editables; fármaco, principio y presentación de solo lectura', primeraLinea);
 
     await test('lo editado en el panel viaja a la copia 166 de la línea', async () => {
-        await page.fill('#fhSegFecha', '2026-11-07');
-        await page.locator('#fhSegFecha').dispatchEvent('change');
-        await page.selectOption('#fhSeguimientoEaPresente', 'si');
-        await page.waitForSelector('#fhSegEaZone:not(.hidden)');
-        await page.click('#fhSegAddEaBtn');
-        const card = page.locator('#fhSegEaList .ea-t01-card').last();
-        await card.locator('[data-ea-field="description"]').fill('Prurito sintético');
-        await card.locator(`.ea-suspect-list input[type="checkbox"][value="line:${LINE1}"]`).check();
-        pautaValue = await page.locator('#fhSegPautaActual option').evaluateAll((options) => {
-            const found = options.map((o) => o.value).find((v) => v && v !== 'OTRO');
-            return found || '';
-        });
-        assert.ok(pautaValue, 'el desplegable de pauta tiene opciones');
-        await page.fill('#fhSegDosisActual', '42 mg');
-        await page.selectOption('#fhSegVia', 'SC');
-        await page.selectOption('#fhSegPautaActual', pautaValue);
-        await page.waitForTimeout(200);
+        await editarPrimera();
         const row = lineRow(await copyAndRead(), LINE1);
         assert.ok(row, 'fila de la línea');
         assert.equal(row.line_dose_text, '42 mg');
@@ -194,6 +206,10 @@ try {
     });
 
     await test('un otro fármaco activo es línea y su dosis se edita en el mismo panel (la fuente sigue siendo Otros fármacos)', async () => {
+        // No reutilizar un acto ya copiado para añadir una línea.
+        await nuevaFicha();
+        await primeraLinea();
+        await editarPrimera();
         await page.click('#btnSegAddOtherDrug');
         const other = otherCards().last();
         await other.locator('select').first().selectOption('Concomitante');

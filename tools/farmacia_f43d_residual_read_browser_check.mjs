@@ -15,6 +15,7 @@
 //   preview-only reveal), console/pageerror = 0.
 // Ejecutar: node tools/farmacia_f43d_residual_read_browser_check.mjs
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -104,7 +105,7 @@ function filterRealErrors(consoleErrors) {
         // #714 tramo 1: la dirección antigua con ?cip= se acepta y se limpia,
         // pero ya no abre sola la ficha; el paciente llega como lo hace un
         // usuario: escribe el CIP y pulsa Buscar.
-        await page.goto(base + 'farmacia_index.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_index.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => !!window.FarmaciaDemo && typeof window.FarmaciaDemo.readPatientByCipSync === 'function' && !!document.getElementById('fhSearchBtn'), null, { timeout: 15000 });
         await page.fill('#fhCipInput', 'CIP-DEMO-FH-001');
         await page.click('#fhSearchBtn');
@@ -130,7 +131,7 @@ function filterRealErrors(consoleErrors) {
 {
     const { context, page, consoleErrors, pageErrors } = await newPage();
     try {
-        await page.goto(base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => !!window.FarmaciaDemo && typeof window.FarmaciaDemo.readPatientByCipSync === 'function', null, { timeout: 10000 });
         // Supported interaction: type an explicit CIP and press the search button.
         await page.fill('#fhCipInput', 'CIP-DEMO-FH-001');
@@ -168,7 +169,7 @@ function filterRealErrors(consoleErrors) {
 {
     const { context, page, consoleErrors, pageErrors } = await newPage();
     try {
-        await page.goto(base + 'farmacia_actividad_servicio.html', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_actividad_servicio.html', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => !!window.FarmaciaDemo && typeof window.FarmaciaDemo.readAvailablePatientsSync === 'function', null, { timeout: 10000 });
         await page.waitForFunction(() => (document.getElementById('actividadCards') || { children: [] }).children.length > 0, null, { timeout: 15000 });
         const population = await page.evaluate(() => window.FarmaciaDemo.readAvailablePatientsSync().length);
@@ -215,7 +216,7 @@ function filterRealErrors(consoleErrors) {
 {
     const { context, page, consoleErrors, pageErrors } = await newPage();
     try {
-        await page.goto(base + 'farmacia_validacion.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_validacion.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => !!window.FarmaciaDemo && typeof window.FarmaciaDemo.readQueryContextSync === 'function', null, { timeout: 15000 });
         const seamContext = await page.evaluate(() => {
             const context = window.FarmaciaDemo.readQueryContextSync();
@@ -239,7 +240,7 @@ function filterRealErrors(consoleErrors) {
 {
     const { context, page, consoleErrors, pageErrors } = await newPage();
     try {
-        await page.goto(base + 'farmacia_validacion.html?cip=CIP-UNKNOWN-F43D', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_validacion.html?cip=CIP-UNKNOWN-F43D', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => !!window.FarmaciaDemo && typeof window.FarmaciaDemo.readQueryContextSync === 'function', null, { timeout: 15000 });
         const seamContext = await page.evaluate(() => {
             const context = window.FarmaciaDemo.readQueryContextSync();
@@ -295,7 +296,7 @@ function withGatedInitRead() {
     const { context, page, consoleErrors, pageErrors } = await newPage();
     await page.addInitScript(gate.initScript);
     try {
-        await page.goto(base + 'farmacia_index.html?cip=CIP-INIT-A', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_index.html?cip=CIP-INIT-A', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => !!window.FarmaciaDemo && typeof window.FarmaciaDemo.readPatientByCipSync === 'function' && !!document.getElementById('fhSearchBtn'), null, { timeout: 15000 });
         const pendingInput = await page.evaluate(() => (document.getElementById('fhCipInput') || {}).value || '');
         assert.equal(pendingInput, '', 'init A is still in flight (input untouched)');
@@ -340,7 +341,7 @@ function withGatedInitRead() {
     const { context, page, consoleErrors, pageErrors } = await newPage();
     await page.addInitScript(gate.initScript);
     try {
-        await page.goto(base + 'farmacia_index.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_index.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => !!window.FarmaciaDemo && typeof window.FarmaciaDemo.readPatientByCipSync === 'function' && !!document.getElementById('fhSearchBtn'), null, { timeout: 15000 });
         await gate.release(page);
         await page.waitForTimeout(500);

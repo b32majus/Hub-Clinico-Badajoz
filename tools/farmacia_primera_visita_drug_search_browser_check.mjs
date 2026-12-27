@@ -4,6 +4,7 @@
 // al campo y a los 150 ms el desplegable se cerraba antes de soltar el clic.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -80,7 +81,7 @@ page.on('pageerror', (error) => consoleErrors.push(String(error)));
 
 try {
     await test('elegir un fármaco con un clic lento (400 ms) lo selecciona y rellena el formulario', async () => {
-        await page.goto(base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
         await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded, null, { timeout: 20000 });
         await page.click('#fhPvFarmaco');
         await page.keyboard.type('secuk', { delay: 40 });

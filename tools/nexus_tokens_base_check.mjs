@@ -6,8 +6,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const V = '20261125-ayuda'; // 25-11: anchura y retardo de la ayuda emergente (tokens); antes 20261124-col (paleta de gráficos, actividad y homúnculo)
-const VB = '20261122-t7f'; // base: sin cambios desde el tramo 7
 const TOKENS = 'css/nexus_tokens.css';
 const BASE = 'css/nexus_base.css';
 const LAYERS = '@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo;';
@@ -58,6 +56,8 @@ const bad = [];
 for (const page of pages) {
   const html = read(page);
   const links = [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/g)].map((m) => (m[0].match(/href="([^"]+)"/) || [])[1]);
+  const V = links.find(h => h?.startsWith('css/nexus_'))?.match(/\?v=([\w-]+)$/)?.[1] || '';
+  const VB = V;
   const iT = links.indexOf(`${TOKENS}?v=${V}`);
   const iB = links.indexOf(`${BASE}?v=${VB}`);
   // Bibliotecas de terceros (CDN o vendor/, tramo 2) van antes; los CSS propios, después.
@@ -66,7 +66,7 @@ for (const page of pages) {
   const lastExternal = links.map(isThirdParty).lastIndexOf(true);
   const countT = links.filter((h) => h && h.includes('nexus_tokens.css')).length;
   const countB = links.filter((h) => h && h.includes('nexus_base.css')).length;
-  if (!(iT >= 0 && iB === iT + 1 && countT === 1 && countB === 1 && iT > lastExternal && (firstLocal === -1 || iB < firstLocal))) {
+  if (!(V && iT >= 0 && iB === iT + 1 && countT === 1 && countB === 1 && iT > lastExternal && (firstLocal === -1 || iB < firstLocal))) {
     bad.push(`${page} [${links.join(', ')}]`);
   }
 }

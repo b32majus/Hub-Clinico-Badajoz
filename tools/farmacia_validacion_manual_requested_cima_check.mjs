@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -125,7 +126,7 @@ try {
   }, TRACKED_IDS);
 
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(TARGET_URL).origin });
-  await page.goto(TARGET_URL, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, TARGET_URL, { waitUntil: 'domcontentloaded' });
   await page.locator('#fhOrigenEntrada').selectOption('manual_farmacia');
   await page.locator('#fhServicioManual').selectOption('derma');
   await page.locator('#fhPatologiaManual').selectOption({ label: 'Hidradenitis supurativa' });
@@ -184,18 +185,18 @@ try {
   assert.ok(await page.locator('#fhValMotivoRow').isVisible(), 'denied shows denial reason');
   await page.locator('#fhValEstado').selectOption('pending');
   const approvedV2Control = page.locator(
-    '[data-export-version="v2"] #fhValExportV2Btn'
+    '[data-fh-continuidad]'
   );
 
   assert.equal(
     await approvedV2Control.count(),
     1,
-    'exactly one approved public Export v2 control exists'
+    'exactly one public Excel FH control exists'
   );
 
   assert.ok(
     await approvedV2Control.isVisible(),
-    'approved Export v2 control is visible'
+    'Excel FH control is visible'
   );
 
   assert.equal(
@@ -488,7 +489,7 @@ try {
   await clinicalControls.estado.selectOption('pending');
   assert.ok(!(await page.locator('#fhValExportTxt').isDisabled()), 'non-empty synthetic CIP enables JARA export');
   assert.ok(!(await page.locator('#fhValExportCsv').isDisabled()), 'non-empty synthetic CIP enables CSV export');
-  assert.ok(!(await page.locator('#fhValExcelExportBtn').isDisabled()), 'non-empty synthetic CIP plus status enables Excel export');
+  assert.ok(await page.isEnabled('#fhValExcelExportBtn'), 'Libro activo y CIP cumplimentado');
   await page.locator('#fhValidadoJustificacion').fill('Observación FH sintética navegador');
   await page.locator('#fhValObservaciones').fill('Otra observación del acto sintética navegador');
   const separatedObservationsReport = await copyRequestedSummary();
@@ -506,6 +507,31 @@ try {
   await requestedFields.principioActivo.fill('');
   await requestedFields.dosis.fill('');
   await requestedFields.via.selectOption('');
+  // Un cambio de paciente exige una captura nueva. Dentro de cada
+  // captura, comprobar que el catálogo respeta lo escrito por el profesional.
+  const switchPatient = async (cip) => {
+    const field = page.locator('#fhManualCip');
+    await field.fill(cip);
+    // El cambio reemplaza el documento en la misma URL. Verificar la navegación
+    // y la identidad nueva sin depender de que todos los recursos tarden menos de seis segundos.
+    await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded',timeout:30000}), field.press('Tab')]);
+    await page.waitForFunction(c=>document.getElementById('fhManualCip')?.value===c,cip);
+    assert.match(dialogs.at(-1).message, /Cambiar de paciente/);
+    await page.locator('#fhServicioManual').selectOption('derma');
+    await page.locator('#fhPatologiaManual').selectOption({ label: 'Hidradenitis supurativa' });
+    await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded);
+    assert.equal(await field.inputValue(), cip);
+    for (const [key, value] of Object.entries(await readClinical())) {
+      assert.equal(value, '', key + ' sin arrastre entre pacientes');
+    }
+    for (const control of Object.values(requestedFields)) assert.equal(await control.inputValue(), '');
+    await induccion.selectOption('si');
+    await clinicalControls.estado.selectOption('pending');
+    await clinicalControls.peso.fill('71 kg sintéticos');
+    await clinicalControls.justificacion.fill('Justificación profesional preservada');
+    await clinicalControls.observaciones.fill('Observación profesional preservada');
+  };
+  await switchPatient(cipA);
   const priorityA = await selectVisibleProduct({ cip: cipA, query: SEARCH_QUERY, index: 0, label: 'priority A' });
   assertFullProduct(priorityA.actual, priorityA.expected, 'priority A');
   const snapshotAFirst = await requestedSnapshot(cipA);
@@ -513,6 +539,7 @@ try {
   assert.equal(snapshotAFirst?.principio_activo_snapshot, priorityA.expected.principioActivo, 'priority A snapshot records full identity');
   await assertClinicalUnchanged('priority A');
 
+  await switchPatient(cipB);
   const priorityB = await selectVisibleProduct({ cip: cipB, query: 'adal', index: 0, label: 'direct A-to-B transition' });
   assert.notEqual(priorityB.expected.farmaco, priorityA.expected.farmaco, 'A-to-B fixture uses a distinct product');
   assertFullProduct(priorityB.actual, priorityB.expected, 'direct A-to-B transition');
@@ -523,6 +550,7 @@ try {
   assert.equal(snapshotB?.proposal_values?.via, priorityB.expected.via, 'CIP-B snapshot records B proposed route');
   await assertClinicalUnchanged('direct A-to-B transition');
 
+  await switchPatient(cipA);
   const priorityThird = await selectVisibleProduct({ cip: cipA, query: 'tociliz', index: 1, label: 'return B-to-A with third product' });
   assert.notEqual(priorityThird.expected.farmaco, priorityA.expected.farmaco, 'return fixture is not historical product A');
   assert.notEqual(priorityThird.expected.farmaco, priorityB.expected.farmaco, 'return fixture is not visible product B');
@@ -535,6 +563,7 @@ try {
   assert.equal(snapshotAThird?.proposal_values?.via, priorityThird.expected.via, 'CIP-A snapshot applies the third-product route proposal');
   await assertClinicalUnchanged('return B-to-A with third product');
 
+  await switchPatient(cipB);
   const professionalTransition = { dosis: '919 mg profesional', via: 'Oral' };
   await requestedFields.dosis.fill(professionalTransition.dosis);
   await requestedFields.via.selectOption(professionalTransition.via);
@@ -550,6 +579,7 @@ try {
   await assertClinicalUnchanged('valid CIP transition after professional edits');
 
   const syntheticCip = `CIP-MANUAL-CIMA-${Date.now()}`;
+  await switchPatient(syntheticCip);
   const keyedTag = await chooseFirst({ cip: syntheticCip, childSelector: '.drug-source-tag', label: 'new synthetic CIP / first result CIMA tag' });
   const keyedRegistry = await snapshotRegistry();
   const keyedSnapshots = Object.values(keyedRegistry.snapshots).filter((snapshot) => snapshot.context?.slot === 'validacion.solicitado' && snapshot.context?.cip === syntheticCip);
@@ -682,28 +712,9 @@ try {
 
   await page.locator('#fhValidatedTreatmentRelation').selectOption('');
   await page.locator('#fhValEstado').selectOption('pending');
-  const excelSentinel = `FH-EXCEL-SENTINEL-${Date.now()}-${Math.random()}`;
-  await page.evaluate((value) => navigator.clipboard.writeText(value), excelSentinel);
-  await page.locator('#fhValExcelExportBtn').click();
-  const excelDeadline = Date.now() + 5_000;
-  let excelTsv = excelSentinel;
-  while (Date.now() < excelDeadline && excelTsv === excelSentinel) {
-    excelTsv = await page.evaluate(() => navigator.clipboard.readText());
-    if (excelTsv === excelSentinel) await page.waitForTimeout(50);
-  }
-  assert.notEqual(excelTsv, excelSentinel, 'visible public Excel button writes clipboard TSV');
-  // F4.3E (#477): the public WO8 row carries 62 cells since the published
-  // Enfermería v6 N2 transport (#366) appended solicitud_id after
-  // observaciones_generales (order untouched). The frozen 61-cell literal
-  // predates that publication; the clinical assertions above are unchanged.
-  assert.equal(excelTsv.split('\t').length, 64, 'public Excel clipboard row contains exactly 64 TSV cells (61 WO8 columns + solicitud_id per #366)');
-  assert.equal(
-    await page.getByRole('button', {
-      name: /Copiar datos estructurados \(demo\)/i
-    }).count(),
-    1,
-    'exactly one approved public Export v2 button is labelled as v2'
-  );
+  assert.ok(await page.isEnabled('#fhValExcelExportBtn'), 'Con decisión pendiente explícita y libro cargado');
+  assert.equal(await page.locator('[data-fh-continuidad]').count(),1);
+  assert.equal(await page.locator('#fhValExportV2Btn').count(),0);
 
   const reumaPage = await context.newPage();
   reumaPage.on('console', (message) => {
@@ -737,7 +748,7 @@ try {
   reumaUrl.searchParams.set('servicio', 'reuma');
   reumaUrl.searchParams.set('patologia', 'AR');
   reumaUrl.searchParams.set('entrada', 'validacion');
-  await reumaPage.goto(reumaUrl.toString(), { waitUntil: 'domcontentloaded' });
+  await abrirFH(reumaPage, reumaUrl.toString(), { waitUntil: 'domcontentloaded' });
   await reumaPage.locator('#formReuma').waitFor({ state: 'visible' });
   await reumaPage.locator('#validationBlock').waitFor({ state: 'visible' });
   assert.equal((await reumaPage.locator('#fhReumaPauta').textContent()).trim(), 'Cada 2 semanas', 'reachable Enfermería/Reuma fixture exposes explicit requested schedule label');

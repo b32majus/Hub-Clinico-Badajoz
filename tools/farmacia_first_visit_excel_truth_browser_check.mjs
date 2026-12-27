@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -13,7 +15,7 @@ import { createReadStream, statSync } from 'node:fs';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const EXTERNAL_BASE_URL = process.env.FH_FIRST_VISIT_EXCEL_BASE_URL || '';
 const INITIAL_CIP = 'CIP-DEMO-FH-001';
-const SYNTHETIC_CIP = 'CIP-SYNTH-FV-EXCEL-901';
+const SYNTHETIC_CIP = 'CIP-SYN-FV-EXCEL-901';
 
 const mime = new Map([
   ['.html', 'text/html; charset=utf-8'], ['.js', 'text/javascript; charset=utf-8'],
@@ -85,23 +87,12 @@ async function setRangeFromKeyboard(locator, value) {
   assert.equal(await locator.inputValue(), String(value));
 }
 
-async function installExcelBoundary(page) {
-  await page.evaluate(() => {
-    window.__fhFirstVisitExcelCapture = null;
-    window.FarmaciaExcelRowExport.copyTSVRowToClipboard = (row, options) => {
-      window.__fhFirstVisitExcelCapture = {
-        row: JSON.parse(JSON.stringify(row)),
-        options: { ...(options || {}) },
-        columns: [...window.FarmaciaExcelRowExport.WO8_COLUMNS]
-      };
-      return Promise.resolve(true);
-    };
-  });
-}
-
+// Comparación del contrato histórico interno. La salida pública se cubre en continuidad.
 async function capturedExcelRow(page) {
-  const captured = await page.evaluate(() => window.__fhFirstVisitExcelCapture);
-  assert.ok(captured, 'visible Excel action reaches the clipboard output boundary');
+  const captured = await page.evaluate(() => {
+    const result = window.FarmaciaPrimeraVisita.buildFirstVisitExcelExport();
+    return {row:result.rowArray,columns:window.FarmaciaExcelRowExport.WO8_COLUMNS,options:{sheetName:result.sheetName}};
+  });
   assert.equal(captured.columns.length, 64, 'public WO8_COLUMNS exposes 64 columns (61 WO8 columns + solicitud_id per #366)');
   assert.equal(captured.row.length, 64, 'First Visit export row has exactly 64 values');
   return {
@@ -118,6 +109,8 @@ function assertSyntheticIdentity(rowObject) {
 }
 
 const browser = await chromium.launch({ headless: true, executablePath: availableChromiumExecutable() });
+try {
+for (const zero of [false,true]) {
 const context = await browser.newContext();
 const page = await context.newPage();
 const consoleErrors = [];
@@ -125,8 +118,7 @@ const pageErrors = [];
 page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
 page.on('pageerror', error => pageErrors.push(error.message));
 
-try {
-  await page.goto(new URL(`farmacia_primera_visita.html?cip=${INITIAL_CIP}`, BASE_URL).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, new URL(`farmacia_primera_visita.html?cip=${INITIAL_CIP}`, BASE_URL).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaPrimeraVisita && window.FarmaciaExcelRowExport);
 
   const initialContext = await page.evaluate(() => {
@@ -194,8 +186,23 @@ try {
   assert.equal(await page.locator('#fhPvEvaDolorValue').textContent(), expected.eva);
   await page.locator('#fhPvNotas').fill(expected.notes);
 
-  await installExcelBoundary(page);
-  await page.locator('#fhPvExcelExportBtn').click();
+  assert.ok(await page.isEnabled('#fhPvExcelExportBtn'));
+  // Mantener la comprobación de equivalencia interna y validar la salida que usa el profesional.
+  const real = async (dlqi, eva) => {
+    await page.context().grantPermissions(['clipboard-write','clipboard-read']);
+    await page.evaluate(()=>navigator.clipboard.writeText(''));
+    page.once('dialog',d=>/Confirmas.*línea principal/.test(d.message())?d.accept():d.dismiss());
+    await page.click('#fhPvExcelExportBtn');
+    await page.waitForFunction(()=>document.querySelector('#fhContinuidadEstado').textContent.includes('Copia lista'),null,{timeout:5000});
+    const cells = (await page.evaluate(()=>navigator.clipboard.readText())).replace(/\r?\n$/,'').split('\t');
+    assert.equal(cells.length,168,await page.textContent('#fhContinuidadEstado'));
+    const header = cabeceraFarmacia();
+    const proms = JSON.parse(cells[header.indexOf('proms_json')]);
+    assert.equal(proms.find(x=>x.instrument==='DLQI').value,Number(dlqi));
+    assert.equal(proms.find(x=>x.instrument==='EVA_DOLOR').value,Number(eva));
+    assert.equal(JSON.parse(cells[header.indexOf('identifier_value')]),await page.inputValue('#fhPvCip'));
+  };
+  if(!zero) await real(expectedDlqi,expected.eva);
   const firstExport = await capturedExcelRow(page);
   assertSyntheticIdentity(firstExport.rowObject);
   assert.equal(firstExport.rowObject.servicio_origen, expected.service);
@@ -211,6 +218,7 @@ try {
   assert.equal(firstExport.rowObject.observaciones_seguimiento, expected.notes);
   assert.equal(firstExport.options.sheetName, '01_DERMA', 'visible Dermatología service maps to its expected sheet');
 
+  if(!zero){assert.deepEqual([...consoleErrors,...pageErrors],[]);await context.close();continue;}
   const zeroAnswers = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [index + 1, 0]));
   await answerDlqi(page, zeroAnswers);
   assert.equal(await page.locator('#fhPvDlqiTotal').textContent(), '0', 'all-zero DLQI remains an answered score');
@@ -218,8 +226,8 @@ try {
   assert.equal(await page.locator('#fhPvEvaDolorValue').textContent(), '0');
   await page.locator('#fhPvNotas').fill('Observación sintética del caso cero.');
 
-  await installExcelBoundary(page);
-  await page.locator('#fhPvExcelExportBtn').click();
+  assert.ok(await page.isEnabled('#fhPvExcelExportBtn'));
+  await real(0,0);
   const zeroExport = await capturedExcelRow(page);
   assertSyntheticIdentity(zeroExport.rowObject);
   assert.equal(zeroExport.rowObject.dlqi, '0');
@@ -229,7 +237,8 @@ try {
 
   assert.deepEqual(consoleErrors, [], `console errors: ${consoleErrors.join('\n')}`);
   assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join('\n')}`);
-  console.log('farmacia_first_visit_excel_truth_browser_check: PASSED — manual CIP switch, 62-column UI export truth (61 + solicitud_id #366), DLQI/EVA values including zero, console/pageerror 0.');
+  console.log('farmacia_first_visit_excel_truth_browser_check: PASSED — manual CIP switch, comprobación interna de equivalencias, DLQI/EVA values including zero, console/pageerror 0.');
+}
 } finally {
   await browser.close();
   staticServer.close();

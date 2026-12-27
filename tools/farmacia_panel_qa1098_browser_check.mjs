@@ -4,6 +4,7 @@
 // última visita desde episodios, sin paciente no carga FH-001, analítica demo de FH-002 coherente.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -78,7 +79,7 @@ page.on('pageerror', (error) => consoleErrors.push(String(error)));
 
 try {
     const open = async (cip) => {
-        await page.goto(base + 'farmacia_dashboard_paciente.html' + (cip ? '?cip=' + cip : ''), { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_dashboard_paciente.html' + (cip ? '?cip=' + cip : ''), { waitUntil: 'load' });
         await page.waitForTimeout(2000);
     };
     await test('las líneas biológicas salen como L1, L2… y nunca L?', async () => {
@@ -105,14 +106,14 @@ try {
     await test('abrir el panel sin paciente no carga FH-001', async () => {
         const limpio = await browser.newContext({ viewport: { width: 1440, height: 900 } });
         const pagina = await limpio.newPage();
-        await pagina.goto(base + 'farmacia_dashboard_paciente.html', { waitUntil: 'load' });
+        await abrirFH(pagina, base + 'farmacia_dashboard_paciente.html', { waitUntil: 'load' });
         await pagina.waitForTimeout(2000);
         assert.notEqual((await pagina.locator('#patientIdBadge').textContent()).trim(), 'CIP-DEMO-FH-001');
         assert.ok(/Ning\u00FAn paciente/.test(await pagina.locator('#patientName').textContent()));
         await limpio.close();
     });
     await test('Quick View de FH-002: analítica OK y vacunación pendiente (igual que el panel)', async () => {
-        await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
         await page.waitForFunction(() => window.FarmaciaDemo, null, { timeout: 10000 });
         const text = await page.evaluate(() => {
             const r = window.FarmaciaDemo.readPatientByCipSync('CIP-DEMO-FH-002');
@@ -134,13 +135,13 @@ try {
         assert.ok(/IHS4/.test(text) && !/solicitud/i.test(text), text.slice(0, 160));
     });
     await test('FH-004 (Reumatología) abre en Validación el bloque de Reuma, no el de Dermatología', async () => {
-        await page.goto(base + 'farmacia_validacion.html?cip=CIP-DEMO-FH-004', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_validacion.html?cip=CIP-DEMO-FH-004', { waitUntil: 'load' });
         await page.waitForTimeout(2500);
         assert.equal(await page.locator('#formReuma').isVisible(), true, '#formReuma oculto');
         assert.equal(await page.locator('#formDerma').isVisible(), false, '#formDerma visible');
     });
     await test('FH-002 (Dermatología) sigue abriendo en Validación el bloque de Dermatología', async () => {
-        await page.goto(base + 'farmacia_validacion.html?cip=CIP-DEMO-FH-002', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_validacion.html?cip=CIP-DEMO-FH-002', { waitUntil: 'load' });
         await page.waitForTimeout(2500);
         assert.equal(await page.locator('#formDerma').isVisible(), true, '#formDerma oculto');
     });

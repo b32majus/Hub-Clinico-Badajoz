@@ -13,6 +13,7 @@
 // - Q7 + follow-up behavior preserved (`No — Sin relación` response text);
 // - DLQI total and interpretation unchanged for a known answer sequence;
 // - console.error = 0, pageerror = 0.
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createServer } from 'node:http';
@@ -104,8 +105,13 @@ for (const surface of ['farmacia_primera_visita.html', 'farmacia_seguimiento.htm
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(`${surface}: ${message.text()}`); });
   page.on('pageerror', error => pageErrors.push(`${surface}: ${String(error)}`));
 
-  await page.goto(`${BASE}${surface}`, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, `${BASE}${surface}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction((cid) => document.querySelectorAll(`#${cid} input[id]`).length > 0, containerId);
+
+  if (isPv) {
+        await page.selectOption('#fhPvServicio', 'Dermatología');
+        await page.selectOption('#fhPvPatologia', 'Psoriasis');
+  }
 
   // 1. Zero duplicate DLQI ids after supported rendering.
   const dupReport = await page.evaluate((cid) => {
@@ -191,6 +197,13 @@ for (const surface of ['farmacia_primera_visita.html', 'farmacia_seguimiento.htm
   await page.check(`#${idPrefix}Q7BV0NR`);
   assert.equal(await page.isChecked(`#${idPrefix}Q7BV0NR`), true, `${surface}: Sin relación follow-up selectable`);
   assert.equal(await page.getAttribute(`#${idPrefix}Q7BV0NR`, 'data-dlqi-val'), '0', `${surface}: Q7 follow-up Sin relación keeps score 0`);
+
+  await page.check('#'+idPrefix+'Q7AV3');
+  assert.equal(await page.isVisible('#'+idPrefix+'Q7BV0NR'), false);
+  assert.equal(await page.isChecked('#'+idPrefix+'Q7BV0NR'), false);
+  await page.check('#'+idPrefix+'Q7AVtrigger');
+  assert.equal(await page.textContent('#'+totalId), '—');
+  await page.check('#'+idPrefix+'Q7BV0NR');
 
   // 7. Fill the known sequence and verify total + interpretation are unchanged.
   await page.check(`#${idPrefix}Q1V3`);

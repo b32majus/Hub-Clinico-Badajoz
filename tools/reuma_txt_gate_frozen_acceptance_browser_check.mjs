@@ -1477,6 +1477,9 @@ try {
             await clickTxtAndWait(page); // authorized
             await checkpoint(page, jl, 'after-txt');
 
+            // R16 · Solo interacción. El testigo W20 y su veredicto permanecen intactos.
+            page.once('dialog', dialog => dialog.type() === 'confirm' && /descarta.*sin guardar/i.test(dialog.message())
+                ? dialog.accept() : dialog.dismiss());
             await openAncestorCollapsibles(page, '#btnNuevoPaciente');
             await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 45000 }), page.click('#btnNuevoPaciente')]);
             await fillClinicalBase(page, { cip: 'SYN-GATE-NP-1', isSeguimiento: false });

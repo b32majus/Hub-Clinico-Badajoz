@@ -5,6 +5,8 @@
 // El contrato: lo que una página usa, lo avisa; lo que no usa, no lo avisa; cada letra se baja una vez.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { identificarReuma } from './lib/entrada_reuma.mjs';
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -46,12 +48,14 @@ const mime = new Map([
 ]);
 // Las letras se sirven con caché como GitHub Pages (max-age=600): Inter declara 4 pesos con el mismo
 // fichero y, con no-store, el navegador lo volvería a pedir por cada peso (eso no pasa en el sitio real).
+let servidas = [];
 const server = createServer((request, response) => {
     const relative = decodeURIComponent(new URL(request.url || '/', 'http://127.0.0.1').pathname).replace(/^\/+/, '') || 'farmacia_index.html';
     const file = path.resolve(ROOT, relative);
     if (file !== ROOT && !file.startsWith(ROOT + path.sep)) return response.writeHead(403).end();
     try {
         if (!statSync(file).isFile()) throw new Error('not_file');
+        if(file.endsWith('.woff2')) servidas.push([relative,statSync(file).size]);
         response.writeHead(200, { 'content-type': mime.get(path.extname(file).toLowerCase()) || 'application/octet-stream', 'cache-control': file.endsWith('.woff2') ? 'max-age=600' : 'no-store' });
         createReadStream(file).pipe(response);
     } catch {
@@ -126,19 +130,42 @@ try {
     });
 
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    await context.addInitScript(() => { try { localStorage.setItem('hubSelectedProfessional', JSON.stringify({ id: 'p1', nombre: 'Prueba' })); } catch (e) { /* sin almacenamiento */ } });
-    await context.route(/cima\.aemps\.es/, (r) => r.abort());
+    // No interceptar con route: Playwright desactiva la caché HTTP al hacerlo.
+    const page=await context.newPage();
+    const cdp=await context.newCDPSession(page);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setBlockedURLs',{urls:['*://cima.aemps.es/*']});
+    await identificarReuma(page,base);
+    await abrirFH(page,base+'farmacia_index.html');
     for (const p of PAGINAS) {
-        const page = await context.newPage();
-        bajadas[p] = {};
-        avisosConsola[p] = [];
-        page.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.endsWith('.woff2')) { const k = u.pathname.replace(/^\/+/, ''); bajadas[p][k] = (bajadas[p][k] || 0) + 1; } });
-        page.on('console', (m) => { if (/preload/i.test(m.text())) avisosConsola[p].push(m.text().slice(0, 160)); });
-        await page.goto(base + p, { waitUntil: 'load' });
-        await page.evaluate(async () => { await document.fonts.ready; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await document.fonts.ready; });
-        await page.waitForTimeout(300);
-        usadas[p] = await page.evaluate(() => performance.getEntriesByType('resource').filter((e) => /\.woff2(\?|$)/.test(e.name)).map((e) => new URL(e.name).pathname.replace(/^\/+/, '')));
-        await page.close();
+        avisosConsola[p]=[];
+        const registrar=m=>{if(/preload/i.test(m.text()))avisosConsola[p].push(m.text().slice(0,160));};
+        page.on('console',registrar);
+        bajadas[p]={};
+        await page.goto('about:blank');
+        await cdp.send('Network.clearBrowserCache');
+        for (const fase of ['frio','caliente']) {
+            servidas=[];
+            await page.goto(base+p,{waitUntil:'load'});
+            assert.equal(new URL(page.url()).pathname,'/'+p,'se debe medir el documento solicitado');
+            await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await document.fonts.ready;});
+            await page.waitForTimeout(300);
+            const recursos=await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>/\.woff2(\?|$)/.test(e.name)).map(e=>[new URL(e.name).pathname.slice(1),e.transferSize,e.encodedBodySize]));
+            const usadasAhora=[...new Set(recursos.map(r=>r[0]))].sort();
+            console.log(JSON.stringify({pagina:p,fase,recursos,servidas}));
+            if(fase==='frio'){
+                usadas[p]=usadasAhora;
+                for(const [k,bytes] of servidas){
+                    assert.ok(bytes>0);
+                    bajadas[p][k]=(bajadas[p][k]||0)+1;
+                }
+                assert.deepEqual(Object.keys(bajadas[p]).sort(),usadasAhora,p+' en frío');
+            }else{
+                assert.deepEqual(usadasAhora,usadas[p],p+' conserva las fuentes');
+                assert.deepEqual(servidas,[],p+' no vuelve a transferir las fuentes en caliente');
+            }
+        }
+        page.off('console',registrar);
     }
     await context.close();
 

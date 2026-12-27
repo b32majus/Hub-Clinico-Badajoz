@@ -24,6 +24,7 @@
  * Usage: node tools/reuma_asdas_eva_scope_browser_check.mjs
  */
 
+import { pestanaReuma } from './lib/pestana_reuma.mjs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -123,7 +124,6 @@ async function gate(browser) {
   await page.selectOption('#gateProfessionalSelect', prof);
   await page.click('#gateConfirmBtn');
   await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
-  await page.close();
   return ctx;
 }
 
@@ -194,7 +194,7 @@ const LEGACY = (builder, collector) => `(() => {
 async function runPage(browser, pagePath) {
   console.log(`\n=== ${pagePath} ===`);
   const ctx = await gate(browser);
-  const page = await ctx.newPage();
+  const page = pestanaReuma(ctx);
   const errs = [];
   const perrs = [];
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });

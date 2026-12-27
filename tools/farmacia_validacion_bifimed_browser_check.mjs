@@ -17,6 +17,7 @@
 // La AEMPS y BIFIMED se simulan con context.route: el check nunca sale a internet.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -161,7 +162,7 @@ async function seedCatalog(target) {
 }
 
 async function openManualValidation() {
-    await page.goto(base + 'farmacia_validacion.html', { waitUntil: 'load' });
+    await abrirFH(page, base + 'farmacia_validacion.html', { waitUntil: 'load' });
     await waitCatalogSettled(page);
     await page.locator('#fhOrigenEntrada').selectOption('manual_farmacia');
     await page.locator('#fhServicioManual').selectOption('derma');

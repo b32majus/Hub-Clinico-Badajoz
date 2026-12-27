@@ -6,6 +6,7 @@
 // CIP y la Home no lleva barra. Local (no corre en CI).
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -72,8 +73,7 @@ async function test(name, fn) {
 const browser = await chromium.launch({ executablePath: chromiumExecutable(), headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-// Sin profesional elegido, las páginas de Reuma redirigen a reuma_index.html (pantalla de carga): se simula uno elegido.
-await context.addInitScript(() => { try { if (!localStorage.getItem('hubSelectedProfessional') && !sessionStorage.getItem('t5SinProfesional')) localStorage.setItem('hubSelectedProfessional', 'Dra. DEMO'); } catch (e) { /* sin almacenamiento */ } });
+import { identificarReuma } from './lib/entrada_reuma.mjs';
 const page = await context.newPage();
 page.on('dialog', (dialog) => dialog.accept());
 const consoleErrors = [];
@@ -92,11 +92,12 @@ const IDS = ['currentProfessional', 'patientSearch', 'clearPatientSearch', 'dbSt
 const IDS_FARM = ['catalogSidebarStatus', 'catalogSidebarNote', 'sidebarLoadCatalog', 'sidebarFileCatalog'];
 
 try {
+    await identificarReuma(page,base);
     await test('B1 las 17 páginas montan la barra, con sus ids dentro, la actual marcada y el pie a la vista', async () => {
         const problemas = [];
         for (const [p, modulo] of [...REUMA.map((x) => [x, 'reuma']), ...FARMACIA.map((x) => [x, 'farmacia'])]) {
             await page.setViewportSize({ width: 1440, height: 900 });
-            await page.goto(`${base}${p}.html`, { waitUntil: 'load' });
+            await abrirFH(page, `${base}${p}.html`, { waitUntil: 'load' });
             await page.waitForSelector('nx-shell nav.nx-shell__nav', { timeout: 10000 });
             const r = await page.evaluate(({ ids, extra }) => {
                 const shell = document.querySelector('nx-shell');
@@ -128,14 +129,14 @@ try {
 
     await test('B2 el aviso de cambios sin guardar sigue frenando los enlaces de la barra (Reuma)', async () => {
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page.goto(`${base}primera_visita.html`, { waitUntil: 'load' });
+        await abrirFH(page, `${base}primera_visita.html`, { waitUntil: 'load' });
         await page.waitForSelector('nx-shell a.nx-shell__enlace[data-nav-link]');
-        await page.addStyleTag({ content: '#sessionGate { display: none !important; }' });
         const mensajes = [];
         const gestor = async (d) => { mensajes.push(d.message()); await d.dismiss(); };
         page.removeAllListeners('dialog');
         page.on('dialog', gestor);
-        await page.evaluate(() => { window.isFormDirty = true; });
+        await page.fill('#idPaciente','CIP-SYN-CAMBIOS');
+        await page.press('#idPaciente','Tab');
         await page.click('nx-shell a.nx-shell__enlace[href="reuma_index.html"]');
         await page.waitForTimeout(400);
         page.removeListener('dialog', gestor);
@@ -145,26 +146,24 @@ try {
     });
 
     await test('B3 Terminar pide confirmación; «Seguir aquí» no hace nada y «Terminar» olvida al profesional y va a la Home', async () => {
-        await page.goto(`${base}farmacia_index.html`, { waitUntil: 'load' });
+        await abrirFH(page, `${base}farmacia_index.html`, { waitUntil: 'load' });
         await page.waitForSelector('nx-shell .nx-shell__terminar');
-        await page.evaluate(() => localStorage.setItem('hubSelectedProfessional', 'Dra. DEMO'));
         await page.click('nx-shell .nx-shell__terminar');
         await page.waitForSelector('dialog[open]');
         await page.click('dialog[open] button:has-text("Seguir aquí")');
-        assert.equal(await page.evaluate(() => localStorage.getItem('hubSelectedProfessional')), 'Dra. DEMO');
+        assert.equal(await page.evaluate(() => sessionStorage.getItem('promueve.fh.profesional.sesion')), 'Profesional sintético QA');
         assert.ok(page.url().endsWith('farmacia_index.html'));
-        await page.evaluate(() => sessionStorage.setItem('t5SinProfesional', '1'));
         await page.click('nx-shell .nx-shell__terminar');
         await page.waitForSelector('dialog[open]');
         await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('dialog[open] button:has-text("Terminar")')]);
-        assert.equal(await page.evaluate(() => localStorage.getItem('hubSelectedProfessional')), null);
+        assert.equal(await page.evaluate(() => sessionStorage.getItem('promueve.fh.profesional.sesion')), null);
         assert.ok(/\/(index\.html)?$/.test(new URL(page.url()).pathname), page.url());
     });
 
     await test('B4 el enlace «Panel del paciente» de la barra conserva el CIP en el Seguimiento de Farmacia', async () => {
         // #714: el enlace de la barra ya no lleva el CIP en el href; el panel
         // recupera al paciente desde el puntero de sessionStorage.
-        await page.goto(`${base}farmacia_seguimiento.html?cip=${CIP}`, { waitUntil: 'load' });
+        await abrirFH(page, `${base}farmacia_seguimiento.html?cip=${CIP}`, { waitUntil: 'load' });
         await page.waitForFunction((cip) => {
             const F = window.FarmaciaDemo;
             return !!F && typeof F.getQueryContext === 'function' && F.getQueryContext().cip === cip;
@@ -184,7 +183,7 @@ try {
 
     await test('B5 la Home no lleva barra', async () => {
         for (const p of ['index', 'nexus_home']) {
-            await page.goto(`${base}${p}.html`, { waitUntil: 'load' });
+            await abrirFH(page, `${base}${p}.html`, { waitUntil: 'load' });
             assert.equal(await page.locator('nx-shell').count(), 0, p);
         }
     });
@@ -192,7 +191,7 @@ try {
     await test('B7 la barra se monta mientras la página aún carga, sin esperar al resto de scripts', async () => {
         // Sil, 21-11: con el módulo diferido, el menú tardaba ~2 s en salir (esperaba a los ~25 scripts de cada página).
         // B3 deja la sesión sin profesional: sin él, Reuma redirige a la pantalla de carga y se mediría otra página.
-        await page.evaluate(() => sessionStorage.removeItem('t5SinProfesional'));
+        await identificarReuma(page,base);
         retardoMs = 60;
         try {
             await page.addInitScript(() => {
@@ -202,7 +201,7 @@ try {
                 document.addEventListener('DOMContentLoaded', () => { window.__tDcl = performance.now(); });
             });
             for (const p of ['farmacia_index', 'farmacia_seguimiento', 'seguimiento']) {
-                await page.goto(`${base}${p}.html`, { waitUntil: 'load' });
+                await abrirFH(page, `${base}${p}.html`, { waitUntil: 'load' });
                 assert.ok(page.url().includes(`${p}.html`), `${p}: redirigió a ${page.url()}`);
                 const { nav, dcl } = await page.evaluate(() => ({ nav: window.__tNav, dcl: window.__tDcl }));
                 // Con el módulo diferido salía justo antes de DOMContentLoaded (~10 ms); ahora sale 1,5-2 s antes.

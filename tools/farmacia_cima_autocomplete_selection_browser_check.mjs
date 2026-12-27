@@ -18,6 +18,7 @@
 //  G. keyboard ArrowDown + Enter still selects;
 //  H. an entry that cannot be selected is not offered.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -229,7 +230,7 @@ function assertProduct(values, surface, product, label) {
 try {
   // ── Manual Farmacia origin: validated treatment + manual requested request ──
   const page = await newPage();
-  await page.goto(BASE + 'farmacia_validacion.html', { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, BASE + 'farmacia_validacion.html', { waitUntil: 'domcontentloaded' });
   await page.locator('#fhOrigenEntrada').selectOption('manual_farmacia');
   await page.locator('#fhServicioManual').selectOption('derma');
   await page.locator('#fhPatologiaManual').selectOption({ label: 'Hidradenitis supurativa' });
@@ -239,7 +240,7 @@ try {
 
   // ── Requested Dermatology surface: the supported no-patient route ──
   const dermaPage = await newPage();
-  await dermaPage.goto(BASE + 'farmacia_validacion.html', { waitUntil: 'domcontentloaded' });
+  await abrirFH(dermaPage, BASE + 'farmacia_validacion.html', { waitUntil: 'domcontentloaded' });
   await dermaPage.locator('#formDerma').waitFor({ state: 'visible' });
   await seedCatalog(dermaPage);
   const dermaCip = await dermaPage.locator('#fhDermaCip').inputValue();

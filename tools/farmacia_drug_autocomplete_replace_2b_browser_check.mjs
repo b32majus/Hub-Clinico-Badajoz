@@ -6,6 +6,7 @@
 // existe «dispensado» ni vínculo EA por línea, así que no hay bloqueos.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -133,7 +134,7 @@ async function setPauta(form) {
     }, form.pauta);
 }
 async function open(form) {
-    await page.goto(base + form.url, { waitUntil: 'load' });
+    await abrirFH(page, base + form.url, { waitUntil: 'load' });
     await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded, null, { timeout: 20000 });
     await form.setup();
     dialogs.length = 0;

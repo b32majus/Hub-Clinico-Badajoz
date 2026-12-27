@@ -69,12 +69,14 @@ let confirmations = []; let confirmCalls = [];
 const treatment = { reconcileCatalogSelection(current, previous, drug) { return { values: { ...current, farmaco_nombre: drug.nombre_comercial, selected_drug_id: drug.drug_id }, proposal_values: {} }; } };
 const catalog = { loaded: false, isConcreteCatalogSelection: (drug) => Boolean(drug.drug_id), selectDrug() {} };
 const sandbox = { window: { FarmaciaDemo: F, FarmaciaTratamiento: treatment, FarmaciaCatalog: catalog, confirm(message) { confirmCalls.push(message); return confirmations.length ? confirmations.shift() : true; } }, document, console, Event: function Event(type) { this.type = type; }, setTimeout, clearTimeout };
-vm.createContext(sandbox); vm.runInContext(model, sandbox); vm.runInContext(js, sandbox);
+vm.createContext(sandbox); vm.runInContext(model, sandbox); vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), sandbox);
+vm.runInContext(js, sandbox);
 const api = sandbox.window.FarmaciaSeguimiento;
 const patient = { cip: 'CIP-PR57C', biologicos: [
   { linea_id: 'L2', nombre_linea: 'Línea 2', estado_linea: 'activo', tipo_relacion: 'principal' },
   { linea_id: 'L3', nombre_linea: 'Línea 3', estado_linea: 'activo', tipo_relacion: 'adicional' }
 ] };
+node('fhSegCip').value = patient.cip;
 api.syncLinesForPatient(patient); api.setEaPresent('si'); api.refreshEaCandidates();
 check(api.getCurrentVisit().adverse_event.suspect_ids.length === 0, 'no candidate is auto-marked, including a multi-line visit');
 check(node('fhSeguimientoEaSuspectCandidates').children.length === 2, 'explicit L2/L3 lines render candidate checkboxes');

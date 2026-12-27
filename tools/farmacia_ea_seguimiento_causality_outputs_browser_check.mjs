@@ -10,6 +10,7 @@
 //  - «Valoración final» opcional por pareja EA × sospechoso, viaja con ella.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, mkdtempSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -96,7 +97,7 @@ page.on('pageerror', (error) => consoleErrors.push(String(error)));
 const copyButton = () => page.locator('#fhSegExportBridgeRawBtn');
 
 async function openP1(workbookPath) {
-    await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
     await page.setInputFiles('#inputExcelFarmacia', workbookPath);
     await page.waitForFunction(() => {
         const runtime = window.FarmaciaPatientFlowRuntime;

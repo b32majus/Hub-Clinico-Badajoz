@@ -6,6 +6,7 @@
  * paste -> preview -> per-concept confirm -> edit -> re-paste (reparse) ->
  * REAPPLY_IMPORTED -> fresh review -> confirm-for-global -> global apply.
  */
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -55,7 +56,7 @@ async function pageSetup(browser) {
   const page = await browser.newPage();
   page.on('pageerror', e => { page.__errs = page.__errs || []; page.__errs.push(e.message); });
   page.on('console', m => { if (m.type() === 'error') { page.__errs = page.__errs || []; page.__errs.push(m.text()); } });
-  await page.goto(selectedUrl(), { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, selectedUrl(), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => Boolean(window.FarmaciaValidacion));
   return page;
 }
@@ -119,7 +120,7 @@ try {
   await scenario('BQA-2 fresh review is decisionally blank', async page => {
     await preview(page, ';ADALIMUMAB (HYRIMOZ);SC;40 MG;CADA 14 DIAS;');
     const first = await ids(page);
-    await page.goto(selectedUrl(), { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, selectedUrl(), { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => Boolean(window.FarmaciaValidacion));
     await preview(page, ';ADALIMUMAB (HYRIMOZ);SC;40 MG;CADA 14 DIAS;');
     const second = await ids(page);

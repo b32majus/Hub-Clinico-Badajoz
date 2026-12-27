@@ -7,6 +7,7 @@
 // buscador lateral encuentra un paciente del Excel. Motivo: fallos vistos a mano
 // por Sil el 06-12 y 09-12 que ninguna prueba avisó. Solo datos sintéticos.
 
+import { identificarFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -63,7 +64,7 @@ await new Promise((resolve, reject) => { server.once('error', reject); server.li
 const base = `http://127.0.0.1:${server.address().port}/`;
 
 
-const LIBRO_FH = path.join(ROOT, 'templates/PROMueve_FH_Caceres_Bridge_DEMO_pacientes.xlsx');
+const LIBRO_FH = path.join(ROOT, 'templates/PROMueve_FH_Continuidad_DEMO.xlsx');
 const LIBRO_REUMA = path.join(ROOT, 'data/Hub_Clinico_Maestro_V2_DEMO.xlsx');
 // Identificadores de paciente de los dos Excel y de la demo interna.
 const ID_PACIENTE = /\b(DEMO-CIP-[A-Z]{3}-\d{3}|FH-SYN-[A-Z]{3}-\d{3}|CIP-DEMO-[A-Z]{2,3}-\d{3}|(AR|ESP|APS|LES|SJOGREN)-20\d\d-\d{3})\b/;
@@ -148,7 +149,7 @@ try {
     await test('Farmacia: carga el libro de prueba en la portada', async () => {
         await fh.page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
         await fh.page.waitForFunction(() => !!window.FarmaciaDataImports, null, { timeout: 15000 });
-        await fh.page.setInputFiles('#inputExcelFarmacia', LIBRO_FH);
+        await identificarFH(fh.page, LIBRO_FH);
         await fh.page.waitForFunction(() => !!(window.FarmaciaDataImports.getBridgeReadModel && window.FarmaciaDataImports.getBridgeReadModel()), null, { timeout: 20000 });
     });
     for (const pagina of PANTALLAS_FH) await revisarPantalla('Farmacia', fh.page, fh.errores, pagina, 'DER-001', 'DER-001');

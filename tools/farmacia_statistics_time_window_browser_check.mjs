@@ -5,6 +5,8 @@
 // Controles reales (fill/click), sin forzar DOM. Solo datos sintéticos.
 // Ejecutar: npx --yes --package=playwright node tools/farmacia_statistics_time_window_browser_check.mjs
 
+import { estadisticasTres } from './lib/cohorte_estadisticas.mjs';
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -109,8 +111,8 @@ const step = async (name, fn) => { try { await fn(); ok(name); } catch (error) {
 
 try {
     const page = await context.newPage();
-    await page.goto(BASE + 'farmacia_estadisticas.html', { waitUntil: 'domcontentloaded' });
-    await waitForMode(page, 'demo', 3);
+    await estadisticasTres(page, BASE + 'farmacia_estadisticas.html');
+    await waitForMode(page, 'raw', 3);
 
     await step('controles Desde/Hasta habilitados, tipo date, con etiqueta', async () => {
         for (const [id, label] of [['qf-desde', 'Desde'], ['qf-hasta', 'Hasta']]) {

@@ -568,6 +568,8 @@ function valueText(doc, id) {
 
 function verdictCase(page, label, build, expect) {
   const { doc, sandbox, consoleErrors, calcularCalls } = loadScenario(page);
+  // El escenario de Seguimiento incluye «Sin hallazgos» confirmado. En Primera no existe el bloque.
+  if (page === 'seguimiento.html') sandbox.window.NexusBloqueNinguna = { estado: key => key === 'lei' ? 'SI' : '' };
   sandbox.HubTools.form.adaptarFormulario('aps');
   build(doc);
   const final = finalText(doc);

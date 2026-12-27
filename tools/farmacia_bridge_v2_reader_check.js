@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
+const historico = require('./lib/fh_historico.cjs');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -215,7 +216,7 @@ test('valid two-sheet Bridge preserves 1..N, states, JSON and identity', () => {
 });
 
 test('published empty workbook is recognized and serializable', () => {
-    const published = XLSX.read(fs.readFileSync(path.join(ROOT, 'templates/PROMueve_FH_Caceres_Bridge_DEMO.xlsx')), { type: 'buffer' });
+    const published = XLSX.read(fs.readFileSync(historico('PROMueve_FH_Caceres_Bridge_DEMO.xlsx')), { type: 'buffer' });
     const model = read(published, 'PROMueve_FH_Caceres_Bridge_DEMO.xlsx');
     assert.strictEqual(model.metadata.row_count, 0);
     assert.strictEqual(model.metadata.event_count, 0);
@@ -227,7 +228,7 @@ test('legacy workbook has no Bridge signal and remains legacy', () => {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([['CIP', 'Fármaco'], ['CIP-DEMO-LEGACY', 'Sintético']]), 'Farmacia');
     assert.strictEqual(reader.inspectWorkbook(workbook, { core, xlsx: XLSX }).kind, 'legacy');
     assert.strictEqual(read(workbook, 'legacy.xlsx'), null);
-    const publishedLegacy = XLSX.read(fs.readFileSync(path.join(ROOT, 'templates/farmacia_excel_operativo_FH_WO8_v1_sintetico.xlsx')), { type: 'buffer' });
+    const publishedLegacy = XLSX.read(fs.readFileSync(historico('farmacia_excel_operativo_FH_WO8_v1_sintetico.xlsx')), { type: 'buffer' });
     assert.strictEqual(reader.inspectWorkbook(publishedLegacy, { core, xlsx: XLSX }).kind, 'legacy');
     assert.strictEqual(read(publishedLegacy, 'farmacia_excel_operativo_FH_WO8_v1_sintetico.xlsx'), null);
 });
@@ -471,7 +472,19 @@ test('cache busters identify the repaired reader and common scripts', () => {
 
 testAsync('runtime Bridge import never persists and failed replacement preserves active model', async () => {
     const imports = loadCommonWithStoredStates({});
-    const validWorkbook = workbookWith(rows.validation.concat(rows.firstVisit), rows.followup);
+    const context = global.window;
+    global.window = global;
+    global.HubTools = global.HubTools || {};
+    try {
+        for(const dependency of ['scripts/farmacia_bridge_ea_typed_codec','modules/farmacia_act_contract','modules/farmacia_act_payloads','modules/farmacia_ea_invariants','scripts/farmacia_bridge_raw_ea_v21_core']) require('../'+dependency+'.js');
+    } finally { global.window = context; }
+    const { cabeceraFarmacia } = await import('./lib/cabecera_farmacia.mjs');
+    const headers = {dermaHeader:cabeceraFarmacia(),digestivoHeader:cabeceraFarmacia()};
+    for (const old of ['farmacia_excel_operativo_FH_WO8_v1.xlsx','PROMueve_FH_Caceres_Bridge_DEMO_pacientes.xlsx']) {
+        await assert.rejects(imports.importFile('farmacia',{name:'renamed.xlsx',arrayBufferData:fs.readFileSync(historico(old))}),/168 columnas/);
+        assert.strictEqual(imports.getBridgeReadModel(),null);
+    }
+    const validWorkbook = workbookWith(rows.validation.concat(rows.firstVisit), rows.followup,headers);
     const validBytes = XLSX.write(validWorkbook, { type: 'array', bookType: 'xlsx' });
     const state = await imports.importFile('farmacia', { name: 'bridge-A.xlsx', arrayBufferData: validBytes });
     assert.strictEqual(state.storage, 'runtime_memory');
@@ -481,7 +494,7 @@ testAsync('runtime Bridge import never persists and failed replacement preserves
     assert(!imports.__testStorage.localWrites.includes('farmaciaDemo.farmaciaImport'));
 
     const activeModel = imports.getBridgeReadModel();
-    const damagedWorkbook = workbookWith(rows.validation, []);
+    const damagedWorkbook = workbookWith(rows.validation, [],headers);
     setPhysicalCell(damagedWorkbook, '01_DERMA', 2, 'requested_drug_name', { t: 'n', v: 2, f: '1+1' });
     const damagedBytes = XLSX.write(damagedWorkbook, { type: 'array', bookType: 'xlsx' });
     await assert.rejects(imports.importFile('farmacia', { name: 'bridge-B.xlsx', arrayBufferData: damagedBytes }), /BRIDGE_FORMULA_DETECTED/);

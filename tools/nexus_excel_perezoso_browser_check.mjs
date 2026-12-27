@@ -6,6 +6,7 @@
 // 300 ms no es estable; la medida fina se hace con red lenta antes/después, no aquí).
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH, identificarFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -83,7 +84,7 @@ const BYTES_REUMA = libroReuma();
 
 const browser = await chromium.launch({ executablePath: chromiumExecutable(), headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
-await context.addInitScript(() => { try { localStorage.setItem('hubSelectedProfessional', 'Prueba'); } catch (e) { /* sin almacenamiento */ } });
+await context.addInitScript(() => { try { sessionStorage.setItem('hubSelectedProfessional', 'Prueba'); } catch (e) { /* sin almacenamiento */ } });
 // CIMA caída: así Reuma necesita su catálogo de respaldo (que también usa la librería de Excel).
 await context.route('https://cima.aemps.es/**', (route) => route.abort('internetdisconnected'));
 let pedidasSheetjs = [];
@@ -100,6 +101,7 @@ async function abrir(pagina) {
 }
 
 try {
+    await abrirFH(page,base+'farmacia_index.html');
     await test('ninguna página lleva la etiqueta <script> de la librería de Excel', async () => {
         const con = PAGINAS.filter((p) => /<script[^>]+vendor\/sheetjs\//.test(readFileSync(path.join(ROOT, p), 'utf8')));
         assert.deepEqual(con, []);
@@ -179,9 +181,10 @@ try {
     await test('con caché, ninguna pantalla tarda 2 s o más en abrir', async () => {
         conCache = true;
         const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-        await ctx.addInitScript(() => { try { localStorage.setItem('hubSelectedProfessional', 'Prueba'); } catch (e) { /* sin almacenamiento */ } });
+        await ctx.addInitScript(() => { try { sessionStorage.setItem('hubSelectedProfessional', 'Prueba'); } catch (e) { /* sin almacenamiento */ } });
         await ctx.route('https://cima.aemps.es/**', (route) => route.abort('internetdisconnected'));
         const p2 = await ctx.newPage();
+        await abrirFH(p2,base+'farmacia_index.html');
         const lentas = [];
         try {
             for (const p of PAGINAS) {

@@ -6,6 +6,7 @@
 // Eczema crónico de manos; los programas SES inexistentes salen vacíos.
 // Excel: dos columnas nuevas DETRÁS de solicitud_id (no se mueve ninguna existente).
 
+import historico from './lib/fh_historico.cjs';
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -136,8 +137,8 @@ if (X && typeof X.buildExcelRowObject === 'function') {
 
 // 4. Plantillas Excel: cabeceras de las hojas de servicio
 const XLSX = require(path.join(ROOT, 'vendor/sheetjs/xlsx.full.min.js'));
-for (const rel of ['templates/farmacia_excel_operativo_FH_WO8_v1.xlsx', 'templates/farmacia_excel_operativo_FH_WO8_v1_sintetico.xlsx']) {
-  const wb = XLSX.read(fs.readFileSync(path.join(ROOT, rel)), { type: 'buffer' });
+for (const rel of ['farmacia_excel_operativo_FH_WO8_v1.xlsx', 'farmacia_excel_operativo_FH_WO8_v1_sintetico.xlsx']) {
+  const wb = XLSX.read(fs.readFileSync(historico(path.basename(rel))), { type: 'buffer' });
   let hojas = 0, malas = [];
   for (const n of wb.SheetNames) {
     const filas = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' });

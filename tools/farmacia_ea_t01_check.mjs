@@ -125,6 +125,7 @@ const sandbox = {
 vm.createContext(sandbox);
 const helperSrc = fs.readFileSync(path.join(ROOT, 'scripts', 'farmacia_common.js'), 'utf8');
 vm.runInContext(helperSrc, sandbox);
+vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), sandbox);
 vm.runInContext(js, sandbox);
 const api = sandbox.window.FarmaciaSeguimiento;
 const F = sandbox.window.FarmaciaDemo;

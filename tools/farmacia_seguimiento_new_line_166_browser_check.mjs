@@ -11,19 +11,19 @@
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { seguimientoLibro } from './lib/seguimiento_libro.mjs';
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CIP = 'CIP-DEMO-FH-002';
-const ACT_ID = 'ACT-DEMO-FH-002';
-const PATIENT_ID = 'patient-syn-c2b-beta';
-const LINE_ID = ACT_ID + '-LIN-0001';
-const TREATMENT_ID = ACT_ID + '-TRT-0001';
+const CIP = 'DEMO-CIP-DER-002';
+const PATIENT_ID = 'FH-SYN-DER-002';
+let ACT_ID, LINE_ID, TREATMENT_ID;
 const mixed = createRequire(import.meta.url)('./fixtures/farmacia_ea_mixed_cohort_workbook.cjs');
 mixed.loadModules();
 
@@ -102,6 +102,7 @@ async function copyAndRead() {
     const header = await page.evaluate(() => window.FarmaciaBridgeRawEaV21Core.ROW_COLUMNS.slice());
     const rows = tsv.split('\n').filter((line) => line !== '').map((line) => {
         const cells = line.split('\t');
+        assert.equal(cells.length,168);
         // El 166 escribe booleanos Excel-safe (TRUE/FALSE), como lee el lector canónico.
         const decode = (cell) => { if (cell === '') return null; if (cell === 'TRUE') return true; if (cell === 'FALSE') return false; try { return JSON.parse(cell); } catch { return cell; } };
         return Object.fromEntries(header.map((name, index) => [name, decode(cells[index])]));
@@ -111,8 +112,8 @@ async function copyAndRead() {
 
 try {
     await test('el fármaco elegido es una línea de esta visita con identidad del acto', async () => {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
-        await page.waitForFunction((value) => (document.getElementById('fhSegCip') || {}).value === value, CIP, { timeout: 10000 });
+        ACT_ID = await seguimientoLibro(page,base,CIP);
+        LINE_ID = ACT_ID+'-LIN-0001'; TREATMENT_ID = ACT_ID+'-TRT-0001';
         await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded, null, { timeout: 20000 });
         await page.fill('#fhSegDrugSearch', 'secukinumab');
         await page.locator('#fhSegDrugSearch').dispatchEvent('input');
@@ -170,7 +171,12 @@ try {
     });
 
     await test('pegada en el libro y releída, la línea es una línea activa del paciente', async () => {
-        const source = mixed.source({ extraDermaTsv: [copied.tsv] });
+        const xlsx=global.XLSX;
+        const wb=xlsx.read(readFileSync(path.join(mixed.ROOT,'templates','PROMueve_FH_Continuidad_DEMO.xlsx')),{type:'buffer'});
+        xlsx.utils.sheet_add_aoa(wb.Sheets['01_DERMA'],copied.tsv.replace(/\r?\n$/,'').split(/\r?\n/).map(x=>x.split('\t')),{origin:-1});
+        const source=global.FarmaciaRawExcelDataSource.create(global.FarmaciaBridgeV2Reader.readWorkbook(wb,{
+            core:global.FarmaciaExportV2Core,xlsx,fileName:'sintetico.xlsx',importedAt:'2026-12-27T09:00:00Z'
+        }));
         const visits = source.getVisitsAndLines(PATIENT_ID);
         assert.ok(visits && Array.isArray(visits.lines), 'el libro releído tiene las líneas del paciente');
         const line = visits.lines.find((entry) => entry.line_id === LINE_ID);

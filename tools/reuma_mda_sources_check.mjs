@@ -714,6 +714,8 @@ for (const page of PAGES) {
 // --- C2: full derivation + demotion on seguimiento.html ------------------
 {
   const { doc, sandbox, consoleErrors } = loadScenario('seguimiento.html');
+  // Esta matriz presupone una exploración negativa expresa. El navegador prueba también el vacío y deshacer.
+  sandbox.window.NexusBloqueNinguna = { estado: key => key === 'lei' ? 'SI' : '' };
   sandbox.HubTools.form.adaptarFormulario('aps');
   setValue(doc, 'evaDolor', '1'); // fires the MDA cascade with everything else absent
   record('C2 seguimiento HAQ sin responder -> criterio HAQ pendiente (nunca fabricado)',
@@ -797,6 +799,8 @@ for (const page of PAGES) {
 // --- C4: PASI/BSA live trigger on seguimiento.html -----------------------
 {
   const { doc, sandbox, consoleErrors } = loadScenario('seguimiento.html');
+  // Esta matriz presupone una exploración negativa expresa. El navegador prueba también el vacío y deshacer.
+  sandbox.window.NexusBloqueNinguna = { estado: key => key === 'lei' ? 'SI' : '' };
   sandbox.HubTools.form.adaptarFormulario('aps');
   setValue(doc, 'asdasNAT', '0');
   setValue(doc, 'asdasNAD', '0');

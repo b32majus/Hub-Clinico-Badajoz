@@ -57,6 +57,11 @@ test('buildRawCohort adjunta ea_episodes y ea_suspect_labels por paciente', () =
     const m2 = byId(cohort, P2.pid);
     const legacy = cohort.find(record => record.primary_identifier_value === 'CIP-LEGACY-003');
     assert.equal(m1.ea_episodes.status, 'ok');
+    assert.equal(Cohort.eaDeclaration(m1), 'declared_reviewed');
+    assert.equal(Cohort.eaDeclaration(legacy), 'declared_present');
+    assert.equal(m1.ea_declarations.at(-1).act_id, 'ACT-B');
+    assert.deepEqual(JSON.parse(Cohort.buildCsvRows([m1])[0].provenance_json)
+        .filter(row => row.ea_assessment).map(row => row.ea_assessment.act_id).sort(), ['ACT-A', 'ACT-B']);
     assert.deepEqual(m1.ea_episodes.model.counts, { episodes: 2, observations: 3 });
     assert.deepEqual(m1.ea_suspect_labels, { 'LINE-A': 'SINTETICO' });
     assert.equal(m2.ea_episodes.status, 'ok');

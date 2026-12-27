@@ -1,5 +1,6 @@
 // Supported-interaction browser QA for T4 #516 (TRAIN-NEXUS-REUMA-SAFETY-WIRING-12).
 // Real Chromium, synthetic workbook gate, both pages. Not part of verify:nexus.
+import { pestanaReuma } from './lib/pestana_reuma.mjs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -73,12 +74,11 @@ async function gate() {
   await page.selectOption('#gateProfessionalSelect', prof);
   await page.click('#gateConfirmBtn');
   await page.waitForFunction(()=>document.getElementById('sessionGate').classList.contains('hidden'), null, {timeout:10000});
-  await page.close();
   return ctx;
 }
 async function open(pagePath) {
   const ctx = await gate();
-  const page = await ctx.newPage();
+  const page = pestanaReuma(ctx);
   const errs=[]; const perrs=[];
   page.on('console', m=>{ if(m.type()==='error') errs.push(m.text()); });
   page.on('pageerror', e=>perrs.push(String(e)));
@@ -205,6 +205,53 @@ for (const pagePath of ['primera_visita.html', 'seguimiento.html']) {
       mid.values.every((v) => !v.includes('—')), JSON.stringify(mid.values));
 
     if (pagePath === 'seguimiento.html') {
+      async function leiOutput() {
+        return page.evaluate(() => {
+          const data = window.HubTools.form.recopilarDatosFormularioSeguimiento();
+          const row = window.generarFilaCSV_Base(data, 'seguimiento', 'aps');
+          const note = window.HubTools.export.generarNotaClinica(data);
+          return {sites:row.slice(178,184), total:row[184], criterion:row[191],
+            noteClear:note.includes('LEI: sin hallazgos'), notePositive:note.includes('LEI 2')};
+        });
+      }
+      const none = await leiOutput();
+      check('LEI sin explorar queda pendiente también en nota y fila', mid.estados[3] === 'pendiente' &&
+        mid.values[3] === '' && none.total === '' && none.criterion === '' && none.sites.every(v=>v==='') &&
+        !none.noteClear && !none.notePositive, JSON.stringify(none));
+      const clearLei = '#leiSection .nx-bloque__ninguna';
+      await openCollapsibles(page,clearLei);
+      await page.click(clearLei,{timeout:5000});
+      const explicit = await leiOutput();
+      check('LEI negativo explícito, seis NO y cero', explicit.total === '0' && explicit.criterion === '0' &&
+        explicit.sites.every(v=>v==='NO') && explicit.noteClear, JSON.stringify(explicit));
+      await page.click(clearLei);
+      const undone = await leiOutput();
+      check('Deshacer sin hallazgos vuelve a pendiente', undone.total === '' && undone.criterion === '' &&
+        !undone.noteClear && (await readMDA(page)).estados[3] === 'pendiente', JSON.stringify(undone));
+      await page.locator('#leiSection .lei-point').nth(0).check({timeout:5000});
+      await page.locator('#leiSection .lei-point').nth(1).check({timeout:5000});
+      const positive = await leiOutput();
+      check('Dos hallazgos LEI en pantalla, nota y Excel', positive.total === '2' && positive.criterion === '' && // #1160 oculta las columnas MDA mientras el veredicto está pendiente
+        (await readMDA(page)).final.startsWith('MDA PENDIENTE') &&
+        positive.notePositive && positive.sites.filter(v=>v==='SI').length===2 &&
+        (await readMDA(page)).estados[3] === 'no_cumplido', JSON.stringify(positive));
+      for (const diagnosis of ['espa', 'ar', 'aps']) {
+        await openCollapsibles(page, '#diagnosticoPrimario');
+        await page.locator('#diagnosticoPrimario + button').click();
+        await page.locator(`.custom-select__option[data-value="${diagnosis}"]:visible`).click();
+        const result = await page.evaluate(p => {
+          const data = window.HubTools.form.recopilarDatosFormularioSeguimiento();
+          const fn = { ar: window.generarFilaCSV_AR_Seguimiento, espa: window.generarFilaCSV_EspA_Seguimiento,
+            aps: window.generarFilaCSV_APs_Seguimiento }[p];
+          const row = fn(data).split('\t');
+          return [row.length, data.leiScore, row.slice(178,193), window.HubTools.export.generarNotaClinica(data).includes('LEI 2')];
+        }, diagnosis);
+        check('LEI y MDA tras cambiar a ' + diagnosis, result[0] === 646 && (diagnosis === 'aps'
+          ? result[1] === '2' && result[2][6] === '2' && result[3]
+          : !result[1] && result[2].every(v => v === '') && !result[3]), JSON.stringify(result));
+      }
+      await openCollapsibles(page,clearLei);
+      await page.click(clearLei);
       // --- (b) HAQ: pendiente until actually answered ----------------------
       check('seguimiento psoriasis pendiente antes de BSA', mid.statuses[2] === '—' && mid.estados[2] === 'pendiente', JSON.stringify({ s3: mid.statuses[2], e3: mid.estados[2] }));
       await answerHAQ(page);

@@ -6,6 +6,7 @@
 // cabe sigue funcionando solo en su página, con aviso. Un libro rechazado no toca el anterior.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { identificarFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, writeFileSync, mkdtempSync, readFileSync } from 'node:fs';
 import os from 'node:os';
@@ -15,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LIBRO = path.join(ROOT, 'templates/PROMueve_FH_Caceres_Bridge_DEMO_pacientes.xlsx');
+const LIBRO = path.join(ROOT, 'templates/PROMueve_FH_Continuidad_DEMO.xlsx');
 const CLAVE = 'HubClinico_LibroFarmacia';
 const PAGINAS = ['farmacia_validacion.html', 'farmacia_primera_visita.html', 'farmacia_seguimiento.html',
     'farmacia_dashboard_paciente.html', 'farmacia_dashboard_longitudinal.html', 'farmacia_estadisticas.html'];
@@ -99,7 +100,8 @@ const esperarImportsListos = () => page.waitForFunction(() => document.readyStat
 
 async function cargarEnPortada(fichero) {
     await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
-    await page.setInputFiles('#inputExcelFarmacia', fichero);
+    if (await page.isVisible('#fhExcelSesion')) await identificarFH(page, fichero);
+    else await page.setInputFiles('#inputExcelFarmacia', fichero);
 }
 
 let referencia = null;
@@ -223,7 +225,7 @@ try {
         assert.equal(r.guardado, false, 'la clave dañada se borra');
     });
 
-    await test('libro que no cabe: funciona en su página, con aviso, y no pasa a las demás', async () => {
+    await test('libro que no cabe: se avisa, no permite entrar ni pasa a las demás', async () => {
         const pagina2 = await context.newPage();
         pagina2.on('pageerror', (error) => consoleErrors.push(String(error)));
         await pagina2.addInitScript((clave) => {
@@ -234,7 +236,11 @@ try {
             };
         }, CLAVE);
         await pagina2.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
-        await pagina2.setInputFiles('#inputExcelFarmacia', LIBRO);
+        await pagina2.fill('#fhNombreSesion','QA');
+        await pagina2.setInputFiles('#fhExcelSesion', LIBRO);
+        await pagina2.click('#gateConfirmBtn');
+        await pagina2.waitForFunction(()=>document.querySelector('#fhErrorSesion')?.textContent.includes('almacenamiento'));
+        assert.ok(await pagina2.isVisible('#sessionGate'));
         await pagina2.waitForFunction(() => !!window.FarmaciaDataImports.getBridgeReadModel(), null, { timeout: 10000 });
         assert.match(await pagina2.locator('#detalleCargaFarmacia').textContent(), /solo en esta página/i);
         assert.equal(await pagina2.evaluate((clave) => sessionStorage.getItem(clave), CLAVE), null);

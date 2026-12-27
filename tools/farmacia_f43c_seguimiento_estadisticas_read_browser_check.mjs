@@ -5,12 +5,13 @@
 //   Seguimiento: load with demo cip (patient context through the async read
 //   operation), guarded CIP-search interaction, unknown cip fail-closed
 //   manual path, console/pageerror = 0.
-//   Estadísticas: demo cohort load behind the published seam, supported
+//   Estadísticas: Excel cohort load behind the published seam, supported
 //   filter interaction, empty-state, console/pageerror = 0. (Estadísticas
 //   has NO current-patient read responsibility; population via the
 //   published handoff seam.)
 // Ejecutar: node tools/farmacia_f43c_seguimiento_estadisticas_read_browser_check.mjs
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -90,7 +91,7 @@ function resourceNoise(text) { return text.indexOf('Failed to load resource') !=
     page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
     page.on('pageerror', (e) => pageErrors.push(String(e)));
     try {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => (document.getElementById('fhSegCip') || {}).value === 'CIP-DEMO-FH-001', null, { timeout: 10000 });
         ok('seguimiento resolves the demo patient context through the async read operation');
         // Supported interaction: guarded CIP search for another known demo patient.
@@ -127,15 +128,15 @@ function resourceNoise(text) { return text.indexOf('Failed to load resource') !=
     page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
     page.on('pageerror', (e) => pageErrors.push(String(e)));
     try {
-        await page.goto(base + 'farmacia_estadisticas.html', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_estadisticas.html', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => {
             const state = window.FarmaciaStatisticsDashboard && window.FarmaciaStatisticsDashboard.getState();
-            return state && (state.source_mode === 'demo' || state.source_mode === 'error');
+            return state && (state.source_mode === 'raw' || state.source_mode === 'error');
         }, null, { timeout: 15000 });
         const state = await page.evaluate(() => window.FarmaciaStatisticsDashboard.getState());
-        assert.equal(state.source_mode, 'demo', `source mode ${JSON.stringify(state.source_mode)}`);
-        assert.ok(state.patient_count > 0, `demo cohort loaded behind the seam: ${state.patient_count} patients`);
-        ok('estadisticas loads the demo cohort through the published seam loader');
+        assert.equal(state.source_mode, 'raw', `source mode ${JSON.stringify(state.source_mode)}`);
+        assert.ok(state.patient_count === 20, `Excel cohort loaded behind the seam: ${state.patient_count} patients`);
+        ok('estadisticas loads the Excel cohort through the published seam loader');
         // Supported interaction: quick filter select change.
         const filterResult = await page.evaluate(() => {
             const select = document.querySelector('.stats-quick-filter-select');

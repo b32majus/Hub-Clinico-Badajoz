@@ -15,6 +15,7 @@
  * Not part of `verify:nexus` (browser dependency).
  * Usage: node tools/reuma_collapsible_dynamic_height_browser_check.mjs
  */
+import { pestanaReuma } from './lib/pestana_reuma.mjs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -115,7 +116,6 @@ async function gate() {
   await page.selectOption('#gateProfessionalSelect', prof);
   await page.click('#gateConfirmBtn');
   await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
-  await page.close();
   return ctx;
 }
 
@@ -335,7 +335,7 @@ async function waitForClosed(page, timeoutMs = 6000) {
 async function visitJourney(pagePath, pathology, tag) {
   console.log(`\n=== ${tag} (${pagePath} ${pathology.toUpperCase()}) ===`);
   const ctx = await gate();
-  const page = await ctx.newPage();
+  const page = pestanaReuma(ctx);
   const errs = []; const perrs = [];
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('pageerror', (e) => perrs.push(String(e)));

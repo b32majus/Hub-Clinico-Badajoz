@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { eva, dlqi } from './lib/proms_fh_sinteticos.mjs';
+import { abrirFH } from './lib/entrada_fh.mjs';
+import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -100,9 +103,7 @@ function rawWorkbookBuffer() {
 
   const firstVisit = fixture('first_visit_event_v2.json');
   firstVisit.event = identify(firstVisit.event, 'patient-raw-a', CIP_A, 'raw-a');
-  firstVisit.event.proms_json = {
-    measurements: [{ instrument: 'RAW_PROM_A', value: 0, date: '2026-08-04', answered: false }]
-  };
+  firstVisit.event.proms_json = [eva('EVA_DOLOR', 0, '2026-08-04')];
   firstVisit.rowPayloads[0] = {
     ...firstVisit.rowPayloads[0],
     rowKey: 'line-raw-a',
@@ -162,9 +163,7 @@ function rawWorkbookBuffer() {
 
   const followupB = fixture('followup_event_v2.json');
   followupB.event = identify(followupB.event, 'patient-raw-b', CIP_B, 'raw-b');
-  followupB.event.proms_json = {
-    measurements: [{ instrument: 'RAW_PROM_MULTI', value: false, date: '2026-08-08', answered: false }]
-  };
+  followupB.event.proms_json = [eva('EVA_GLOBAL', 5, '2026-08-08')];
   followupB.event.adverse_event_status = 'not_recorded';
   followupB.event.adverse_event_id = null;
   followupB.event.adverse_event_suspects_json = null;
@@ -201,8 +200,8 @@ function rawWorkbookBuffer() {
   ];
   const toCells = row => core.serializeRowToTsv(row).split('\t');
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS, ...rows.map(toCells)]), '01_DERMA');
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS]), '03_DIGESTIVO');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia(), ...rows.map(toCells)]), '01_DERMA');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia()]), '03_DIGESTIVO');
   return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 }
 
@@ -282,7 +281,7 @@ try {
   const rawBuffer = rawWorkbookBuffer();
   const nurseBuffer = nursingWorkbookBuffer();
 
-  await page.goto(appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaDataImports && window.FarmaciaPatientFlowRuntime);
   await upload('#inputExcelFarmacia', 'farmacia-raw-sintetico.xlsx', rawBuffer);
   await page.waitForFunction(() => document.querySelector('#estadoCargaFarmacia')?.textContent.includes('Excel Farmacia cargado'));
@@ -306,7 +305,7 @@ try {
   assert.match(dashboardSummary, /Solicitado RAW A/);
   assert.match(dashboardSummary, /Validado RAW A/);
   assert.match(dashboardSummary, /Activo RAW A/);
-  assert.match(dashboardSummary, /RAW_PROM_A: 0 · 2026-08-04/);
+  assert.match(dashboardSummary, /EVA_DOLOR: 0 · Medición: 2026-08-04/);
   assert.match(dashboardSummary, /Última adherencia\s*0/i);
   assert.equal((await page.locator('#patientName').textContent()).trim(), 'Paciente actual');
   const prebiologicDashboard = await page.locator('.fh-dashboard-checks-wrapper').innerText();
@@ -319,7 +318,7 @@ try {
   assert.match(prebiologicDashboard, /Estado prebiológico: Pendiente/);
   assert.match(prebiologicDashboard, /BLOQUEO RAW A/);
   assert.doesNotMatch(prebiologicDashboard, /Demo/);
-  assert.match(await page.locator('#promsDashboardContainer').innerText(), /RAW_PROM_A[\s\S]*0[\s\S]*2026-08-04/);
+  assert.match(await page.locator('#promsDashboardContainer').innerText(), /EVA_DOLOR[\s\S]*0[\s\S]*2026-08-04/);
   const adverseDashboard = await page.locator('#adverseEventsContainer').innerText();
   assert.equal(await page.locator('#adverseEventsContainer .adverse-event-card').count(), 2);
   assert.match(adverseDashboard, /EA ACTUALIZADO A — 2026-08-06/);
@@ -340,14 +339,14 @@ try {
     .every(key => !hrefParams.has(key)), `longitudinal href ${JSON.stringify(longitudinalHref)}`);
   const envelopeGeneration = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)).generation, SESSION_KEY);
   assert(envelopeGeneration, 'envelope generation in sessionStorage');
-  await page.goto(new URL(longitudinalHref, page.url()).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, new URL(longitudinalHref, page.url()).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(cip => document.querySelector('#longitudinalPatientSelect')?.value === cip, CIP_A);
   const longitudinalSummary = await page.locator('#longitudinalPatientSummary').innerText();
   assert.match(longitudinalSummary, new RegExp(CIP_A));
   assert.match(longitudinalSummary, /Paciente actual cargado desde Excel Farmacia/);
   assert.match(longitudinalSummary, /Adherencia\s*0/i);
   assert.match(longitudinalSummary, /MÉTODO ACTUALIZADO A/);
-  assert.match(await page.locator('#longitudinalPromChart').innerText(), /RAW_PROM_A[\s\S]*0/);
+  assert.match(await page.locator('#longitudinalPromChart').innerText(), /EVA_DOLOR[\s\S]*0/);
   await assertNoRetiredUi();
 
   await clickLink('Panel del paciente');
@@ -380,7 +379,7 @@ try {
   const validationDraftState = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)), SESSION_KEY);
   assert.equal(validationDraftState.dirty, true);
   assert.equal(validationDraftState.drafts.validacion.controls.fhDermaDosis.value, '25 mg edición profesional');
-  for (const selector of ['#fhValExportTxt', '#fhValExportCsv', '#fhValExcelExportBtn', '#fhValExportV2Btn']) {
+  for (const selector of ['#fhValExportTxt', '#fhValExportCsv', '#fhValExcelExportBtn']) {
     assert.equal(await page.locator(selector).count(), 1, `${selector} remains available`);
   }
   await assertNoRetiredUi();
@@ -398,6 +397,20 @@ try {
   assert.equal(await page.locator('#fhPvInduccionRealizada').inputValue(), 'No');
   await page.locator('#fhPvFarmaco').fill('Edición profesional primera visita');
   assert.equal(await page.locator('#fhPvFarmaco').inputValue(), 'Edición profesional primera visita');
+  // Durante la búsqueda no se puede editar ni entregar la captura de A.
+  const beforeEdit = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)).drafts.primera_visita, SESSION_KEY);
+  assert.equal(beforeEdit.controls.fhPvCip.value, CIP_A);
+  await page.fill('#fhPvCip', CIP_B);
+  assert.ok(await page.isHidden('#fhPvNotas'));
+  assert.ok(await page.isHidden('#fhPvFarmaco'));
+  assert.ok(await page.isVisible('#fhPvCipSearchBtn'));
+  assert.ok(await page.isDisabled('#fhPvExportTxt'));
+  const afterEdit = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)).drafts.primera_visita, SESSION_KEY);
+  assert.deepEqual(afterEdit, beforeEdit, 'un cambio en curso no contamina el borrador de A');
+  await page.fill('#fhPvCip', CIP_A);
+  assert.ok(await page.isVisible('#fhPvNotas'));
+  assert.equal(await page.inputValue('#fhPvFarmaco'), 'Edición profesional primera visita');
+  assert.ok(await page.isEnabled('#fhPvExportTxt'));
   await assertNoRetiredUi();
 
   await clickLink('Seguimiento');
@@ -437,7 +450,7 @@ try {
   });
   await page.locator('#fhSearchBtn').click();
   await page.waitForFunction(() => document.querySelector('#fhSearchStatus')?.textContent.includes('cancelado'));
-  assert.match(discardDialog || '', /cambios no exportados[\s\S]*descartarlos/i);
+  assert.match(discardDialog || '', /Cambiar de paciente.*descarta.*sin guardar.*Cancelar/i);
   const cancelledState = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)), SESSION_KEY);
   assert.equal(cancelledState.identifier.identifier_value, CIP_A);
   assert.equal(cancelledState.drafts.validacion.controls.fhDermaDosis.value, '25 mg edición profesional');
@@ -466,9 +479,9 @@ try {
   const unknownLineCard = page.locator('#biologicLinesContainer .info-field').filter({ hasText: 'Línea RAW B2' });
   assert.match(await activeLineCard.innerText(), /Activo · Principal/i);
   assert.match(await unknownLineCard.innerText(), /No registrado · Relación no registrada/i);
-  const multiPromCard = page.locator('#promsDashboardContainer .prom-card').filter({ hasText: 'RAW_PROM_MULTI' });
+  const multiPromCard = page.locator('#promsDashboardContainer .prom-card').filter({ hasText: 'EVA_GLOBAL' });
   assert.equal(await multiPromCard.count(), 1, 'the PROM repeated across event rows is rendered once');
-  assert.match(await multiPromCard.innerText(), /RAW_PROM_MULTI[\s\S]*false[\s\S]*2026-08-08/);
+  assert.match(await multiPromCard.innerText(), /EVA_GLOBAL[\s\S]*5[\s\S]*2026-08-08/);
 
   // #714: igual que arriba, el href de B no lleva claves de paciente; la
   // generation nueva de B está en el envelope de sessionStorage.
@@ -478,7 +491,7 @@ try {
     .every(key => !hrefBParams.has(key)), `longitudinal href B ${JSON.stringify(longitudinalBHref)}`);
   const envelopeGenerationB = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)).generation, SESSION_KEY);
   assert(envelopeGenerationB, 'envelope generation B in sessionStorage');
-  await page.goto(new URL(longitudinalBHref, page.url()).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, new URL(longitudinalBHref, page.url()).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(cip => document.querySelector('#longitudinalPatientSelect')?.value === cip, CIP_B);
   const activeLongitudinalLine = page.locator('#longitudinalTreatmentTimeline .info-field').filter({ hasText: 'Activo RAW B1' });
   const unknownLongitudinalLine = page.locator('#longitudinalTreatmentTimeline .info-field').filter({ hasText: 'Línea RAW B2' });
@@ -499,10 +512,10 @@ try {
   await page.locator('#fhSegProms').selectOption('Sí, recoger DLQI + EVA dolor/prurito'); // #1108: texto visible «Sí», valor intacto
   assert.equal(await page.locator('#fhSegPromsExpanded').isVisible(), true);
   await page.locator('#fhSegDlqiQ1V3').check();
-  assert.equal((await page.locator('#fhSegDlqiTotal').textContent()).trim(), '3');
+  assert.equal((await page.locator('#fhSegDlqiTotal').textContent()).trim(), '—');
   const followupPromModel = await page.evaluate(() => window.FarmaciaSeguimiento.buildFollowupVisitExportModel().common_visit);
   assert.equal(followupPromModel.proms_selection, 'Sí, recoger DLQI + EVA dolor/prurito');
-  assert.equal(followupPromModel.dlqi, '3');
+  assert.equal(followupPromModel.dlqi, '');
 
   let continueDialog = null;
   page.once('dialog', async dialog => {
@@ -515,9 +528,9 @@ try {
   assert.equal(await page.locator('#fhSegProms').inputValue(), 'Sí, recoger DLQI + EVA dolor/prurito');
   assert.equal(await page.locator('#fhSegPromsExpanded').isVisible(), true);
   assert.equal(await page.locator('#fhSegDlqiQ1V3').isChecked(), true);
-  assert.equal((await page.locator('#fhSegDlqiTotal').textContent()).trim(), '3');
+  assert.equal((await page.locator('#fhSegDlqiTotal').textContent()).trim(), '—');
   const restoredPromModel = await page.evaluate(() => window.FarmaciaSeguimiento.buildFollowupVisitExportModel().common_visit);
-  assert.equal(restoredPromModel.dlqi, '3', 'the restored visible PROM answer remains exportable');
+  assert.equal(restoredPromModel.dlqi, '', 'una única respuesta no se transforma en puntuación');
 
   let restartDialog = null;
   page.once('dialog', async dialog => {

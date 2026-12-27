@@ -78,6 +78,7 @@ const page = await context.newPage();
 let respuestaF5 = 'accept';
 page.on('dialog', (dialog) => (dialog.type() === 'confirm' && /paciente actual/.test(dialog.message()) && respuestaF5 === 'dismiss' ? dialog.dismiss() : dialog.accept()));
 const consoleErrors = [];
+page.on('pageerror', err => consoleErrors.push(err.message));
 const XLSX = createRequire(import.meta.url)(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
 const workbookPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reuma-borrador-')), 'reuma_borrador_sintetico.xlsx');
 {
@@ -204,6 +205,52 @@ async function visita(nombre, pagina, rec) {
 }
 
 try {
+    // N49. Recorrido de usuario, incluida lectura de la salida de 646 campos.
+    for (const [tipo, ruta] of [['primera','primera_visita.html'],['seguimiento','seguimiento.html']]) {
+        await test(tipo + ' · CIP manual, F5, cancelar, rectificar y empezar de cero', async () => {
+            await abrir(ruta);
+            await page.fill('#idPaciente', 'PRUEBA-R16-A');
+            await page.fill('#fechaVisita','2026-12-27');
+            await abrirSecciones('#pcrValue');
+            await page.fill('#pcrValue','37');
+            await page.selectOption('#pcrUnit','mg/dL');
+            await page.waitForTimeout(500);
+            const cambiar = async () => {
+                await page.fill('#idPaciente','PRUEBA-R16-B');
+                await page.press('#idPaciente','Tab');
+                await page.waitForSelector('#decisionCip[open]', {timeout: 3000});
+            };
+            await cambiar();
+            await page.waitForTimeout(450);
+            await page.reload();
+            await esperarFormulario();
+            assert.equal(await page.inputValue('#idPaciente'),'PRUEBA-R16-A');
+            assert.equal(await page.inputValue('#pcrValue'),'37');
+            await cambiar();
+            await page.click('[data-cip="cancelar"]');
+            assert.equal(await page.inputValue('#idPaciente'),'PRUEBA-R16-A');
+            await page.click('#btnExportarTXT');
+            await page.waitForFunction(async()=> (await navigator.clipboard.readText()).includes('37 mg/dL'));
+            await cambiar();
+            await page.click('[data-cip="rectificar"]');
+            assert.equal(await page.inputValue('#idPaciente'),'PRUEBA-R16-B');
+            await page.click('#btnEstructurarCSV');
+            await page.waitForTimeout(400);
+            assert.equal(await page.locator('#postExportChecklist').count(),0);
+            await page.click('#btnExportarTXT');
+            await page.waitForTimeout(600);
+            await page.click('#btnEstructurarCSV');
+            await page.waitForSelector('#postExportChecklist');
+            const fila = (await page.evaluate(()=>navigator.clipboard.readText())).split('\t');
+            assert.deepEqual([fila.length,fila[0],fila[143],fila[566]],[646,'PRUEBA-R16-B','37','mg/dL']);
+            await page.click('#postExportChecklist .post-export-checklist__dismiss');
+            await page.fill('#idPaciente','PRUEBA-R16-C');
+            await page.press('#idPaciente','Tab');
+            await Promise.all([page.waitForNavigation(), page.click('[data-cip="nuevo"]')]);
+            await esperarFormulario();
+            for(const k of ['idPaciente','pcrValue','pcrUnit']) assert.equal(await page.inputValue('#'+k),'');
+        });
+    }
     await visita('primera', 'primera_visita.html', 'recopilarDatosFormulario');
 
     await test('primera: «Nuevo paciente» borra el borrador', async () => {

@@ -13,6 +13,7 @@
 // La AEMPS se simula con context.route: el check nunca sale a internet.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -157,7 +158,7 @@ const optionNames = async (dropdown) => (await dropdown.locator('.autocomplete-i
 const noticeText = async (dropdown) => (await dropdown.locator('.autocomplete-notice').allTextContents()).map((t) => t.trim()).join(' ');
 
 async function openManualValidation() {
-    await page.goto(base + 'farmacia_validacion.html', { waitUntil: 'load' });
+    await abrirFH(page, base + 'farmacia_validacion.html', { waitUntil: 'load' });
     await waitCatalogSettled(page);
     await page.locator('#fhOrigenEntrada').selectOption('manual_farmacia');
     await page.locator('#fhServicioManual').selectOption('derma');
@@ -180,9 +181,12 @@ async function readSnapshot(target, cip) {
 try {
     await test('las tres páginas de Farmacia cargan el buscador común (HubTools.cimaSearch con búsqueda de presentaciones)', async () => {
         for (const url of ['farmacia_validacion.html', 'farmacia_primera_visita.html', 'farmacia_seguimiento.html?cip=' + CIP]) {
-            await page.goto(base + url, { waitUntil: 'load' });
-            const ok = await page.evaluate(() => Boolean(window.HubTools && window.HubTools.cimaSearch
+            const probe = await context.newPage();
+            probe.on("pageerror",error=>consoleErrors.push(String(error)));
+            await abrirFH(probe, base + url, { waitUntil: 'load' });
+            const ok = await probe.evaluate(() => Boolean(window.HubTools && window.HubTools.cimaSearch
                 && typeof window.HubTools.cimaSearch.searchPresentations === 'function'));
+            await probe.close();
             assert.ok(ok, url + ': HubTools.cimaSearch.searchPresentations disponibles');
         }
     });
@@ -294,7 +298,7 @@ try {
 
     await test('Primera visita: el buscador ofrece la AEMPS y precompleta como hasta ahora', async () => {
         aempsMode = 'ok';
-        await page.goto(base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
         await waitCatalogSettled(page);
         const dropdown = await typeQuery(page, 'fhPvFarmaco', 'fhPvAutocompleteDropdown', 'zqsint');
         assert.deepEqual(await optionNames(dropdown), [AEMPS_A.nombre]);

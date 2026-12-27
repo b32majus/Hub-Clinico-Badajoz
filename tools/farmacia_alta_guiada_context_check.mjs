@@ -199,6 +199,7 @@ const pvSandbox = {
   console, module: { exports: {} }, exports: {}, setTimeout, clearTimeout
 };
 vm.createContext(pvSandbox);
+vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), pvSandbox);
 vm.runInContext(pvSource, pvSandbox);
 await Promise.all(pvReady.map(async (listener) => { listener(); await new Promise((resolve) => setImmediate(resolve)); }));
 assert(pvElements.fhPvCip.value === 'CIP-NUEVO-01', 'Primera Visita initializes CIP without patient residue');

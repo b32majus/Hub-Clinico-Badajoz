@@ -12,6 +12,7 @@
 //   Las Previo_* antiguas no se mueven. El borrador (F5) guarda vía y pauta.
 // La AEMPS se simula con context.route. Solo datos sintéticos.
 
+import { pestanaReuma } from './lib/pestana_reuma.mjs';
 import assert from 'node:assert/strict';
 import fs, { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import os from 'node:os';
@@ -140,10 +141,10 @@ await context.route('https://cima.aemps.es/**', async (route) => {
     await gate.selectOption('#gateProfessionalSelect', professional);
     await gate.click('#gateConfirmBtn');
     await gate.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
-    await gate.close();
+
 }
 
-const page = await context.newPage();
+const page = pestanaReuma(context);
 page.on('dialog', (dialog) => dialog.accept());
 const consoleErrors = [];
 page.on('console', (message) => { if (message.type() === 'error' && message.text().indexOf('Failed to load resource') === -1) consoleErrors.push(message.text()); });

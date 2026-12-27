@@ -29,6 +29,16 @@ vm.createContext(sandbox);
 if (fs.existsSync(modPath)) vm.runInContext(fs.readFileSync(modPath, 'utf8'), sandbox);
 const P = sandbox.FarmaciaPromsServicio || {};
 
+test('DLQI compartido distingue vacío, parcial, cero y todas las puntuaciones de la pregunta 7', () => {
+    const medir = (n, v) => P.dlqi.resumir(q => q.id > n ? null : {score:q.id === 7 ? v : '0', text:'Sintético'});
+    assert.equal(medir(0).answeredCount, 0);
+    assert.equal(medir(1).value, null);
+    assert.equal(medir(10, null).answeredCount, 9);
+    for (const v of ['0','1','2','3']) {
+        assert.equal(medir(10,v).value, Number(v));
+        assert.ok(medir(10,v).complete);
+    }
+});
 test('el módulo publica FarmaciaPromsServicio', () => {
     assert.ok(sandbox.FarmaciaPromsServicio, 'falta modules/farmacia_proms_servicio.js (window.FarmaciaPromsServicio)');
     assert.equal(typeof P.areaDeServicio, 'function');

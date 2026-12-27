@@ -70,7 +70,7 @@ async function test(name, fn) {
 const browser = await chromium.launch({ executablePath: chromiumExecutable(), headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-await context.addInitScript(() => { try { localStorage.setItem('hubSelectedProfessional', 'Dra. DEMO Sintética'); } catch (e) {} });
+await context.addInitScript(() => { try { sessionStorage.setItem('hubSelectedProfessional', 'Dra. DEMO Sintética'); } catch (e) {} });
 const page = await context.newPage();
 page.on('dialog', (dialog) => dialog.accept());
 const consoleErrors = [];

@@ -10,6 +10,7 @@
 //   (known and unknown cip), console/pageerror = 0.
 // Ejecutar: node tools/farmacia_f43b_validacion_primera_visita_read_browser_check.mjs
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -93,7 +94,7 @@ function resourceNoise(text) { return text.indexOf('Failed to load resource') !=
     const page = await context.newPage();
     const { consoleErrors, pageErrors } = await collect(page);
     try {
-        await page.goto(base + 'farmacia_validacion.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_validacion.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => (document.getElementById('fhDermaCip') || {}).value === 'CIP-DEMO-FH-001', null, { timeout: 10000 });
         ok('validacion resolves the demo patient context through the async read operation');
         // Requested treatment from the patient's own requested data; validated
@@ -130,7 +131,7 @@ function resourceNoise(text) { return text.indexOf('Failed to load resource') !=
     const page = await context.newPage();
     const { consoleErrors, pageErrors } = await collect(page);
     try {
-        await page.goto(base + 'farmacia_validacion.html?cip=CIP-UNKNOWN-09', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_validacion.html?cip=CIP-UNKNOWN-09', { waitUntil: 'domcontentloaded' });
         await page.waitForTimeout(700);
         const cipValue = await page.evaluate(() => (document.getElementById('fhDermaCip') || {}).value || '');
         assert.equal(cipValue, 'CIP-UNKNOWN-09', `visible cip ${JSON.stringify(cipValue)}`);
@@ -154,7 +155,7 @@ function resourceNoise(text) { return text.indexOf('Failed to load resource') !=
     page.on('dialog', (dialog) => dialog.accept());
     const { consoleErrors, pageErrors } = await collect(page);
     try {
-        await page.goto(base + 'farmacia_primera_visita.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_primera_visita.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => (document.getElementById('fhPvCip') || {}).value === 'CIP-DEMO-FH-001', null, { timeout: 10000 });
         ok('primera_visita resolves the demo patient context through the async read operation');
         // Supported interaction: CIP search for another known demo patient.

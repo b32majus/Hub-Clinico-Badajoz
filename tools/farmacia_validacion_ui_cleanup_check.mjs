@@ -54,14 +54,14 @@ check(/hidden/.test(tagById('upperPrebioGlobalStatus')), 'Resumen prebiológico 
 check(js.includes("replace('pbChip', 'upperPbChip')"), 'Sincronización del duplicado superior se conserva');
 
 check(!html.includes('Profesional FH-01'), 'La pantalla no presenta una identidad profesional nominal');
-check(html.includes('Profesional FH demo — identidad no nominal'), 'Responsable se identifica como demo no nominal');
+check(html.includes('id="fhValFarmaceutico" class="validation-meta-value"></span>') && !html.includes('Profesional FH demo — identidad no nominal'), 'Responsable vacío sin profesional declarado');
 check(html.includes('No constituye firma electrónica ni controla permisos'), 'Responsable aclara ausencia de firma y permisos');
 
 check(elementById('fhValExportTxt').includes('Copiar texto para JARA'), 'Botón JARA comunica copia manual');
 check(elementById('fhValExcelExportBtn').includes('Copiar fila Excel FH'), 'Botón Excel conserva copia de fila FH');
 check(!html.includes('Copia manual; no integración automática'), 'Aviso de demo por pantalla retirado (Sil, 15-11); el cartel superior se mantiene');
 check(js.includes('byId("fhValExportTxt").addEventListener("click"'), 'Handler JARA se conserva');
-check(/fhValExcelExportBtn["'][\s\S]{0,120}addEventListener\(["']click["']/.test(js), 'Handler Excel se conserva');
+check(js.includes('FarmaciaContinuidad?.bind') && html.includes('data-fh-continuidad'), 'Copia de continuidad enlazada');
 check(elementById('btnValidateRequestedSame').includes('Validar tratamiento solicitado sin cambios'), 'Copia solicitado→validado usa el texto operativo exacto');
 check(/id=["']fhValidatedTreatmentRelation["'][\s\S]*value=["']same_as_requested["'][\s\S]*value=["']modified_from_requested["'][\s\S]*value=["']no_treatment_validated["']/.test(html), 'Relación validada ofrece los tres valores canónicos');
 check(elementById('fhValidatedTreatmentRelation').includes('<option value="no_treatment_validated">No se valida tratamiento</option>'), 'No tratamiento validado usa el texto exacto');
@@ -77,14 +77,7 @@ for (const id of ['fhManualInduccion', 'fhDermaInduccion', 'fhValidadoInduccion'
   check(/<option value=["']?["']>No informado<\/option>/.test(markup), id + ' comienza sin valor clínico por defecto');
 }
 check(/farmacia_export_v2_core\.js\?v=[\w.-]+[\s\S]*farmacia_export_v2_validation_adapter\.js\?v=[\w.-]+[\s\S]*farmacia_validacion\.js/.test(html), 'Core y adaptador v2 cargan antes del controlador DOM');
-// F4.3E (#477): la activación demo paralela publicada (fe84d83, PR #227) sancionó
-// exactamente un botón demo Export v2 por página (fhValExportV2Btn, desactivado
-// por defecto en HTML, sin descarga pública v2). El literal anterior prohibía
-// cualquier id Export/Download+v2 y quedó obsoleto frente a esa publicación;
-// la aserción se re-ancla al contrato demo publicado sin debilitar la intención
-// original (v2 no se activa solo ni sustituye a v1 ni expone descarga pública).
-check(/id=["']fhValExportV2Btn["'][^>]*disabled/.test(html) && !/download=["'][^"']*v2/i.test(html), 'Botón demo v2 permanece desactivado por defecto y sin descarga pública v2');
-check(/data-export-version=["']v2["'][\s\S]{0,200}id=["']fhValExportV2Btn["']/.test(html), 'El botón demo v2 permanece versionado y separado del export v1');
+check(!html.includes('fhValExportV2Btn') && !/download=["'][^"']*v2/i.test(html), 'Una sola salida de Excel');
 
 check(/fhReumaFarmaco["'], explicitRequestedDrug\(patient\)/.test(js), 'Vista Reuma usa solo fármaco solicitado explícito');
 const requestedSummary = js.match(/function requestedTreatmentSummary\(\)[\s\S]*?\n    \}/);
