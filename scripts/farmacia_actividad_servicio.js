@@ -461,7 +461,7 @@
         } else if (rec && rec.reconciliable && rec.estado === 'DENIED_DO_NOT_CITE') {
             body.appendChild(buildPendingMeta('fa-ban', 'Validación FH denegada · No citar · ' + rec.solicitud_id));
         } else if (rec && rec.reconciliable && rec.estado === 'RECONCILIATION_CONFLICT') {
-            body.appendChild(buildPendingMeta('fa-exclamation-circle', 'Terminales incompatibles: ' + rec.terminales.join(' + ') + ' · ' + rec.solicitud_id + ' · No accionable'));
+            body.appendChild(buildPendingMeta('fa-exclamation-circle', (rec.terminales.length ? 'Terminales incompatibles: ' + rec.terminales.join(' + ') : rec.motivo) + ' · ' + rec.solicitud_id + ' · No accionable'));
         }
         if (rec && rec.inconsistencia) {
             body.appendChild(buildPendingMeta('fa-exclamation-triangle', 'Incidencia de reconciliación: validación FH terminal con Enfermería no OK FARMACIA · No accionable'));

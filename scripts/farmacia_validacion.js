@@ -1161,6 +1161,36 @@
         sel.value = value || 'inicio_nuevo';
     }
 
+    var lastService = '', lastPathology = '';
+    function recordManualContext() {
+        lastService = byId('fhServicioManual').value;
+        lastPathology = byId('fhPatologiaManual').value;
+    }
+    function allowContextChange(control, previous) {
+        if (previous === control.value || !isManualOrigin() || !lastPathology) return true;
+        if (!byId('fhValEstado').value && !hasV2TreatmentData(validatedTreatmentV2()) &&
+            !hasV2TreatmentData(requestedTreatmentV2()) && !otherDrugs.length) return true;
+        if (!window.confirm('Se va a cambiar el servicio o la indicación. Aceptar permite revisar los datos o iniciar una solicitud nueva. Cancelar mantiene la ficha actual.')) {
+            control.value = previous;
+            saveValidationSelection();
+            return false;
+        }
+        if (!window.confirm('¿Es una corrección de la misma solicitud? Aceptar conserva los datos para revisión y retira la decisión de FH. Cancelar permite elegir si quieres iniciar una solicitud nueva.')) {
+            if (!window.confirm('¿Iniciar una solicitud nueva y descartar los datos de esta ficha? Cancelar conserva la ficha actual.')) {
+                control.value = previous;
+                saveValidationSelection();
+                return false;
+            }
+            window.FarmaciaPatientFlowRuntime?.clearManualDraft?.('validacion');
+            switchingPatient = true;
+            window.location.replace('farmacia_validacion.html');
+            return false;
+        }
+        ['fhValEstado','fhValMotivo','fhValPendingReason','fhValidatedTreatmentRelation','fhValCita'].forEach(function (id) { byId(id).value = ''; });
+        syncValidationVisualState();
+        return true;
+    }
+
     function onServicioManualChange() {
         var serv = byId('fhServicioManual');
         var pat = byId('fhPatologiaManual');
@@ -3042,8 +3072,16 @@
 
     function buildValidationClinicalObservationsV2() {
         var pathology = activeDermaPathology();
-        if (!pathology) return null;
         var observations = [];
+        var sid = visibleSolicitudIdForExport();
+        var p = patientForVisibleCip();
+        if (sid && p) {
+            var original = { id:sid, cip:p.cip, servicio:p.servicio_origen || p.servicio,
+                patologia:p.patologia_indicacion || p.patologia, farmaco:explicitRequestedDrug(p) };
+            observations.push({code:'solicitud_original_enfermeria', source:'validation_origin_form',
+                pathology_label:original.patologia, value:JSON.stringify(original)});
+        }
+        if (!pathology) return observations.length ? observations : null;
         function add(code, id, kind) {
             var el = byId(id);
             if (!el) return;
@@ -3576,13 +3614,17 @@
             if (decision) decision.addEventListener("change", toggleDermaConditionalDetails);
         });
         var servMan = byId("fhServicioManual");
-        if (servMan) servMan.addEventListener("change", function () {
+        if (servMan) servMan.addEventListener("change", function (event) {
+            if (!allowContextChange(this, lastService)) { event.stopPropagation(); return; }
             onServicioManualChange();
+            recordManualContext();
             updateSeguimientoHandoffLink();
         });
         var patMan = byId("fhPatologiaManual");
-        if (patMan) patMan.addEventListener("change", function () {
+        if (patMan) patMan.addEventListener("change", function (event) {
+            if (!allowContextChange(this, lastPathology)) { event.stopPropagation(); return; }
             onPatologiaManualChange();
+            recordManualContext();
             updateSeguimientoHandoffLink();
         });
         byId("fhHSBioAda").addEventListener("change", toggleBioAdaDetalle);
@@ -3726,5 +3768,6 @@
             };
             byId('btnValidateRequestedSame')?.addEventListener('click', saveValidationSelection);
         }
+        recordManualContext();
     });
 })();
