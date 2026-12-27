@@ -224,6 +224,7 @@ function normalizeRecord(record, extra) {
 }
 
 if (typeof HubTools !== 'undefined') {
+    HubTools.normalizer.broteActivo = valor => ['Sí leve', 'Sí moderado', 'Sí grave'].includes(valor);
     HubTools.normalizer.evaSjogren = evaSjogren;
     HubTools.normalizer.FIELD_ALIASES = FIELD_ALIASES;
     HubTools.normalizer.getCanonicalField = getCanonicalField;

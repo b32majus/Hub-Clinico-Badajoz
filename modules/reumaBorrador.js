@@ -501,6 +501,8 @@
         restaurarTratamientos(datos.tratamientos);
         // 3. Resto de campos (los calculados se recalculan con sus eventos).
         restaurarCampos(datos.campos, datos.casillas);
+            // El tipo se restaura después de la decisión en el orden de los controles.
+            if (typeof sincronizarBroteActual === 'function') sincronizarBroteActual();
         // 4. Chips y biomarcadores (clase active, sin clic: el clic alterna).
         restaurarChips(datos.chips);
         restaurarBiomarcadores(datos.biomarcadores);

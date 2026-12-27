@@ -626,7 +626,8 @@ function buildLESV2Columns(datos, pathology) {
         indiceExportable(datos, 'sliccSdi', ['sliccAcrSdi', 'SLICC_SDI', 'SLICC_ACR_SDI']),
         getExportValue(datos, ['dosisPrednisona', 'Dosis_Prednisona', 'Dosis_Prednisona_Mg_Dia'], ''),
         getExportValue(datos, ['broteActual', 'Brote_Actual'], 'ND'),
-        getExportValue(datos, ['tipoBrote', 'Tipo_Brote'], 'ND'),
+        HubTools.normalizer?.broteActivo?.(getExportValue(datos, ['broteActual', 'Brote_Actual']))
+            ? getExportValue(datos, ['tipoBrote', 'Tipo_Brote'], 'ND') : 'ND',
         getExportValue(datos, ['actividadGlobalMedico', 'Actividad_Global_Medico'], ''),
         getExportValue(datos, ['actividadGlobalPaciente', 'Actividad_Global_Paciente'], ''),
         getExportState(datos, ['lesCutaneo', 'LES_Cutaneo'], 'ND'),
@@ -2575,7 +2576,7 @@ function notaSeccionActividadLes(datos) {
     if (indices.length) lineas.push(`${indices.join(' · ')}.`);
 
     const broteCrudo = notaTexto(notaGet(datos, ['broteActual']));
-    if (broteCrudo && broteCrudo.toLowerCase() !== 'no') {
+    if (HubTools.normalizer?.broteActivo?.(broteCrudo)) {
         const brote = broteCrudo.charAt(0).toLowerCase() + broteCrudo.slice(1);
         const tipo = notaTexto(notaGet(datos, ['tipoBrote']));
         lineas.push(tipo ? `Brote actual: ${brote} (${tipo}).` : notaConPunto(`Brote actual: ${brote}`));
