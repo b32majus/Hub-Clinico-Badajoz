@@ -1,5 +1,9 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+## DermaNEXus · D04 · [#1181](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1181)
+
+En revisión. [Alcance, pruebas y límites](../manual-tecnico/11-flujos-funcionales.md#derma-hs). Primera visita y seguimiento de hidradenitis supurativa en la vista sintética de Derma. Candidato apilado sobre #1174 (`e71b5dd`), con la función de #1177. Sin integración en la rama común, exportación a Excel ni envío a Farmacia. Revisar con Sil antes de integrar. Conservar la vista anterior para volver a ella.
+
 ## R26.1 · Serie para revisión del 27 de diciembre de 2026
 
 La referencia de partida es `promueve/nexus-v4` en `f5d9862` tras #1162. Esta serie se entrega para revisión. El estado vigente de integración, CI y Pages se comprueba en GitHub. Las anotaciones «Solo VPS» siguientes describen el momento de cada revisión anterior.

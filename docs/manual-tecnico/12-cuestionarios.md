@@ -33,3 +33,7 @@ Referencias de contraste del DLQI adulto. [Instrucciones de Cardiff](https://www
 La entrada aislada `previews/derma/index.html` resuelve los recursos desde la raíz y limita su mapa de importación al menú del prototipo. Ambas visitas de PsO consumen `modules/derma/pso_dlqi.js` como adaptador de `modules/cuestionarios.js`. Las respuestas, el cero explícito y la ausencia se comprueban con `node tools/derma_pso_browser_check.mjs` en el entorno de navegador de CI.
 
 Elige un profesional y el libro sintéticos, inicia una visita, busca `DEMO-PSO-001`, selecciona Psoriasis e indica fecha. Comprueba el borrador tras recargar, las ramas de la pregunta 7 y la retirada del total si falta una respuesta. Terminar el turno limpia el caso. La revisión de solicitud a Farmacia no realiza un envío. La demo no sustituye al cuestionario autorizado para uso clínico.
+
+## HS en la vista de Derma · #1181
+
+Ambos tipos de visita usan `pso_dlqi.js` y su fuente común en `modules/cuestionarios.js`. Para el resumen se exigen fecha y diez respuestas válidas, incluida la derivación de la 7 cuando corresponda. Los cuatro síntomas de la última semana se anotan por separado y sin suma. La vista no acredita licencias ni uso clínico. Comprobar con `tools/derma_hs_browser_check.mjs`.

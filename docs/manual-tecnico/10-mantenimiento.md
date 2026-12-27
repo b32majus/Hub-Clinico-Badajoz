@@ -62,3 +62,10 @@ El mapa de recursos cubre cargas locales estáticas. El control de versión comp
 - Identifica la revisión y los cambios locales, la regla que se reutilizó o separó y el recorrido afectado. Incluye una razón concreta para cada excepción.
 - Ejecuta las pruebas afectadas y, cuando corresponda al alcance, `npm run verify:fast` y `npm run check:ci-extra`. Consulta el capítulo 03 para las comprobaciones de publicación. Distingue la primera ejecución de las repeticiones.
 - Registra el resultado observable, el límite de la prueba y la deuda pendiente. Separa inspección estática, prueba automatizada, interacción en navegador, relectura en Excel real y publicación. Si un nivel no se probó, indícalo.
+
+## Dermatología · HS · #1181
+
+| Cambio | Propietario y consumidores | Comprobar |
+|---|---|---|
+| Identidad y turno | `modules/derma/pso_prototype.js` coordina PsO y HS con `hs_visitas.js`. | Bloqueo de CIP, descarte, recarga y fin de turno en ambas visitas. |
+| Localización, actividad y basal | `modules/derma/hs_actividad.mjs` usa `ihs4.mjs`. La interfaz muestra el índice en exploración, revisión y resumen. | Orden estable, ceros, datos parciales, doble recuento, referencias y línea. Ver [contrato](11-flujos-funcionales.md#derma-hs). |

@@ -100,3 +100,21 @@ Sigue el valor por `promIssue` en [el núcleo de exportación](../../scripts/far
 ## Cómo ampliar esta guía
 
 Actualiza el apartado del recorrido que cambia. Indica el rol, la acción, la identidad que viaja, el origen, la función que decide, los consumidores, las salidas y la prueba de relectura o de fallo. Cita el contrato y el programa reproducible. Si una relación solo está prevista, identifícala como pendiente y enlaza su decisión cuando exista. El detalle de la ejecución corresponde al estado de trabajo.
+
+## Derma HS
+
+D04 · #1181. Solo demostración sintética. En [la vista de Derma](../../previews/derma/index.html), abrir turno con profesional y libro de prueba. Seleccionar primera visita o seguimiento, buscar `DEMO-HS-001` y elegir Hidradenitis supurativa. El diagnóstico secundario opcional pertenece al acto de PsO o HS y no cambia la patología principal.
+
+| Paso | Datos y reglas | Prueba de aceptación |
+|---|---|---|
+| Primera | Historia de inicio, riesgo, evolución, actividad, síntomas, DLQI, ecografía, tratamientos, prebiológico, cirugía, solicitud y plan. | Sin basal heredado. Ninguna lesión viene precargada. |
+| Seguimiento | La evolución se presenta primero. Solo el caso HS de ejemplo aporta una visita previa con valor 12 y una línea con basal 20. | Con IHS4 de 9, la reducción es del 25 % respecto a la anterior. Con la misma línea y el basal confirmados es del 55 % respecto al inicio. |
+| Exploración | `hs_actividad.mjs` identifica 18 localizaciones. Por fila se anotan nódulos inflamatorios, abscesos, fístulas no drenantes y drenantes. Subtotal en vivo. `ihs4.mjs` es el mismo cálculo de #1177. | Un nódulo, dos abscesos y una fístula drenante suman 9. Variar las no drenantes no altera el índice. Ni ecografía ni antecedentes se suman. |
+| Cobertura | Cada región iniciada requiere cuatro enteros no negativos. Se pueden confirmar sus ceros. Otras regiones quedan vacías. La ausencia global se confirma por separado. | Solo la exploración completa y confirmada permite cerrar la cifra. Si coinciden ambos tipos de fístula en una zona, confirmar que son distintas. Un cambio en los recuentos invalida la confirmación. |
+| Salidas | Resumen parcial TXT con DLQI completo y revisión local de los campos D19. El nombre se comprueba localmente. | El diagnóstico secundario y el DLQI no se añaden a D19. No se envía, firma, valida en Farmacia ni exporta una fila. |
+
+### Contrato del borrador
+
+`pso_prototype.js` conserva la propiedad del turno y la identidad. El objeto `hs` versión 1 solo vive en la sesión de la pestaña. Se comprueban turno, CIP, acto, visita y patología al restaurar. Cada `zona_i_j` es texto vacío o el recuento introducido. El orden regional y de lesiones de esta versión debe conservarse o migrarse expresamente. Se vuelve a calcular al mostrarlo. Una edición de CIP bloquea la visita hasta resolverla. Descartar, cambiar de patología o cerrar el turno no transfiere el mapa. No hay persistencia clínica ni reconstrucción de visitas desde un Excel.
+
+Ejecutar `tools/derma_hs_check.mjs`, `tools/derma_hs_browser_check.mjs` y `tools/derma_pso_browser_check.mjs` con Node y Chromium disponible para navegador. El servidor local de pruebas de Derma sirve ambos archivos .mjs como JavaScript. También debe hacerlo el alojamiento privado. Pendientes la revisión asistencial de la vista, permisos de cuestionarios, la consulta conjunta completa, D03.4–8 y D06. No apto para piloto clínico.
