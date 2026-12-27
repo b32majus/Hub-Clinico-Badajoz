@@ -507,3 +507,7 @@ Cuando contradigan el estado vivo, prevalecen GitHub live, último producto Nexu
 ### DermaNEXus · #1172 · 27-12-2026
 
 [Demo sintética de psoriasis](../previews/derma/index.html) en revisión, aislada de la portada. El prototipo consume los cuestionarios de R26. Se conservan el borrador por turno, la nota y la fila de prueba, sin persistencia clínica. [Control de las dos visitas](../tools/derma_pso_browser_check.mjs). No hay importación del libro, emisión de la solicitud a Farmacia ni habilitación para piloto.
+
+### DermaNEXus · #1173 · D03.4 en pausa · 27-12-2026
+
+[Adaptador de filas de PsO](../modules/derma/pso_excel_codec.js) conservado como borrador aislado. [Prueba de nueve visitas sintéticas](../tools/derma_pso_codec_check.mjs) con una proyección del contrato DERMA.PSO.1-rc1 limitada a las claves que lee el adaptador. La prueba cubre la conversión de filas en memoria y tres rechazos. D03.4–8 continúa en pausa. Sin procesador, acceso a archivos, enlace con la pantalla ni comprobación completa de los dos libros. Revisar el modelo modular antes de reanudar.
