@@ -218,7 +218,7 @@ body {
 }
 
 .nexus-home__module-card--available .nexus-home__module-state {
-  color: var(--nexus-home-accent-green);
+  color: #116744;
   font-weight: 600;
 }
 
