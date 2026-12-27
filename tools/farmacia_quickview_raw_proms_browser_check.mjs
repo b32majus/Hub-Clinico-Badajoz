@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { eva, dlqi } from './lib/proms_fh_sinteticos.mjs';
-import { abrirFH } from './lib/entrada_fh.mjs';
+import { identificarFH } from './lib/entrada_fh.mjs';
 import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -158,9 +158,8 @@ async function visiblePromCards() {
 }
 
 try {
-  await abrirFH(page, appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.FarmaciaDataImports && window.FarmaciaPatientFlowRuntime);
-  await page.locator('#inputExcelFarmacia').setInputFiles({
+  await page.goto(appUrl('farmacia_index.html'), { waitUntil: 'load' });
+  await identificarFH(page, {
     name: 'quickview-proms-sintetico.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: Buffer.from(workbookBuffer())
