@@ -311,7 +311,7 @@ try {
       const homeUrl = page.url();
       s1 = productName === expectedDisplay.productName &&
         siteName === expectedDisplay.siteName &&
-        tileCount === 2 && reumaTiles === 1 && farmaciaTiles === 1 &&
+        tileCount === 3 && await page.locator('.nexus-home__tile[data-module-id="enfermeria"]').count() === 1 && reumaTiles === 1 && farmaciaTiles === 1 &&
         reumaState === 'Disponible' && farmaciaState === 'Disponible' &&
         futureCardCount === 1 && futureInteractive === 0 &&
         emptyCount === 0 && errorCount === 0 &&
@@ -344,7 +344,7 @@ try {
       s2 = navigatedUrl === expectedNavUrl &&
         sameTab &&
         legacyPageErrors.length === 0 &&
-        tilesAfterBack === 2 &&
+        tilesAfterBack === 3 &&
         homeConsoleErrors.length === 0;
       s2Detail = `navigated=${JSON.stringify(navigatedUrl)} expected=${JSON.stringify(expectedNavUrl)} ` +
         `sameTab=${sameTab} pagesOpened=${pagesOpened.length} tabs=${context.pages().length} ` +
@@ -389,7 +389,7 @@ try {
     } finally {
       if (context) await context.close();
     }
-    record('S1 happy path: branding + both available tiles (reuma + farmacia) Disponible + Derma non-interactive + clean console', s1, s1Detail);
+    record('S1 happy path: branding + three available tiles (reuma + farmacia + enfermeria) Disponible + Derma non-interactive + clean console', s1, s1Detail);
     record('S2 exact <origin>/farmacia_index.html same-tab navigation + Back re-render', s2, s2Detail);
     record('S6 zero patient/dataset transport (requests, storage, cookies, postMessage)', s6, s6Detail);
   }
@@ -558,7 +558,7 @@ try {
       const draftPreserved = after.draftSession === 'draft-v1' && after.draftLocal === 'draft-v1';
       const noHomeKeys = JSON.stringify({ ls: after.ls, ss: after.ss }) ===
         JSON.stringify({ ls: seeded.ls, ss: seeded.ss });
-      pass = tileAtEntry === 2 && draftPreserved && noHomeKeys && pageErrors.length === 0;
+      pass = tileAtEntry === 3 && draftPreserved && noHomeKeys && pageErrors.length === 0;
       detail = `tileAtEntry=${tileAtEntry} draftSession=${JSON.stringify(after.draftSession)} ` +
         `draftLocal=${JSON.stringify(after.draftLocal)} seeded=${JSON.stringify(seeded)} ` +
         `after=${JSON.stringify({ ls: after.ls, ss: after.ss })} ` +

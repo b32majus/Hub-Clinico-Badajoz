@@ -28,6 +28,17 @@ Si faltan actos o ha cambiado el contenido de uno ya registrado, se distinguen l
 
 **Pruebas** · [Equivalencia de las portadas](../../tools/nexus_home_root_equivalence_check.mjs) · [Sesión](../../tools/nexus_sesion_r14_browser_check.mjs) · [Libro compartido](../../tools/farmacia_libro_compartido_browser_check.mjs).
 
+### ENF-041
+
+[Enfermería de Reuma](../../enfermeria/index.html) es un módulo de demostración de la portada sintética. La entrada procede del registro de módulos, perfil, manifiesto y vista de disponibilidad. La portada resuelve la entrada en PlatformContext. «Otros módulos» acepta para Enfermería solo la ruta exacta del contenedor. ENF-04.1 identifica el formulario dentro de la versión común del sitio. No se asigna un profesional de otra sesión. Los únicos pacientes son casos ficticios. El perfil sintético no acredita cualificación clínica para un hospital.
+
+1. Abrir la portada con prefijo de proyecto y elegir Enfermería de Reuma. En Preconsulta, intentar incorporar sin completar y comprobar el bloqueo. Cargar respuestas de ejemplo y pulsar «Incorporar al contacto».
+2. Añadir educación o técnica en la misma ficha. Comprobar que la cabecera permanece bloqueada. La barra vuelve al resumen al incorporar. La captura es explícita. Los seis borradores completos permanecen independientes.
+3. En el resumen se pueden añadir tareas y vincular una medición sin repetirla. El titular se mantiene hasta la aceptación. Descargar JSON para revisar los datos de la versión y los hitos. La copia de cada formulario solo contiene su propia fila.
+4. Volver mediante «NEXus». Comprobar que cancelar conserva el registro y confirmar lo descarta. La recarga pierde los contactos. La demo no usa los libros, el almacenamiento de los otros módulos ni envía avisos. El circuito sintético de comunicación de señales requiere validación local antes de cualquier uso asistencial. La integración con el Excel de Enfermería descrita en la sección 3 pertenece al circuito de Farmacia y es independiente.
+
+El [adaptador](../../enfermeria/adaptador.js) normaliza el resultado de cada formulario. El [control de contactos](../../enfermeria/contacto.js) gestiona la navegación interna, tareas y versiones. Los recursos de la carpeta llevan huellas propias de contenido (SHA-256 con LF, doce primeros caracteres). Al modificar uno, actualizar primero el recurso, después su página, la tabla de pantallas y finalmente la referencia de la portada del módulo. Las pruebas de [prefijo y navegación](../../tools/nexus_home_hosted_prefix_browser_check.mjs) cubren la entrada, el bloqueo, el vínculo y el retorno.
+
 ## 2. Reuma · buscar, editar y recuperar una visita
 
 - En `dashboard_search.html`, parte de la [búsqueda](../../scripts/script_dashboard_search.js). Para `dashboard_paciente.html`, contrasta el [lector individual](../../scripts/reuma_patient_read_port.js) con la [ficha](../../scripts/script_dashboard.js). La selección activa se maneja en [reumaCurrentPatient.js](../../modules/reumaCurrentPatient.js).

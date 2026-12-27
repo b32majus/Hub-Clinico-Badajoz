@@ -112,13 +112,14 @@ record('R1 index.html is byte-identical to nexus_home.html (no divergence)',
     const manRoutes = byId(manifest, 'entryPath');
     const readRoutes = byId(readiness, 'route');
     const ok =
+      [regRoutes, manRoutes, readRoutes].every((routes) => routes.enfermeria === 'enfermeria/index.html') &&
       regRoutes.reuma === 'reuma_index.html' && regRoutes.farmacia === 'farmacia_index.html' &&
       manRoutes.reuma === 'reuma_index.html' && manRoutes.farmacia === 'farmacia_index.html' &&
       readRoutes.reuma === 'reuma_index.html' && readRoutes.farmacia === 'farmacia_index.html';
-    record('R5 live registry/manifest/readiness route reuma_index.html + farmacia_index.html', ok,
+    record('R5 live registry/manifest/readiness Enfermería + reuma_index.html + farmacia_index.html', ok,
       `registry=${JSON.stringify(regRoutes)} manifest=${JSON.stringify(manRoutes)} readiness=${JSON.stringify(readRoutes)}`);
   } catch (err) {
-    record('R5 live registry/manifest/readiness route reuma_index.html + farmacia_index.html', false, err.message);
+    record('R5 live registry/manifest/readiness Enfermería + reuma_index.html + farmacia_index.html', false, err.message);
   }
   const fixtureSync = readText('tools/fixtures/home/module-registry.json') === readText('data/platform/home/module-registry.json');
   record('R5b tools fixture registry byte-identical to the live registry', fixtureSync,

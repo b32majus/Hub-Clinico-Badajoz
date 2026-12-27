@@ -168,7 +168,7 @@ try {
         assert.deepEqual(await menu(), [
             { titulo: 'Farmacia', enlaces: ['../farmacia_index.html', '../farmacia_validacion.html', '../farmacia_primera_visita.html', '../farmacia_seguimiento.html', '../farmacia_dashboard_paciente.html'] },
             { titulo: 'Gestión', enlaces: ['../farmacia_actividad_servicio.html *', '../farmacia_renovaciones.html', '../farmacia_estadisticas.html', '../farmacia_farmacos.html', '../farmacia_profesionales.html'] },
-            { titulo: 'Otros módulos', enlaces: ['../reuma_index.html'] },
+            { titulo: 'Otros módulos', enlaces: ['../reuma_index.html', '../enfermeria/index.html'] },
         ]);
         assert.equal(await page.locator('nx-shell a[aria-current="page"]').textContent(), 'Pendientes');
     });
@@ -178,7 +178,7 @@ try {
         assert.deepEqual(await menu(), [
             { titulo: 'Consulta', enlaces: ['../reuma_index.html', '../primera_visita.html', '../seguimiento.html *'] },
             { titulo: 'Gestión', enlaces: ['../estadisticas.html', '../manage_professionals.html'] },
-            { titulo: 'Otros módulos', enlaces: ['../farmacia_index.html'] },
+            { titulo: 'Otros módulos', enlaces: ['../farmacia_index.html', '../enfermeria/index.html'] },
         ]);
         assert.equal(await page.locator('nx-shell .nx-shell__modulo').textContent(), 'Reumatología');
         assert.deepEqual(await page.locator('nx-shell .nx-shell__version span').allTextContents(), ['Entorno de demostración', 'Versión 4.0.0']);
@@ -187,10 +187,16 @@ try {
     await test('B4 «Otros módulos» sale solo del perfil: desactivado, no disponible, ruta rara o sin manifiesto → no aparece', async () => {
         await conManifiesto((route, m) => { m.modules.find((x) => x.moduleId === 'reuma').enabled = false; route.fulfill({ json: m }); });
         await abrir('farmacia');
-        assert.deepEqual((await menu()).map((s) => s.titulo), ['Farmacia', 'Gestión'], 'reuma desactivado');
+        assert.deepEqual((await menu()).at(-1), { titulo: 'Otros módulos', enlaces: ['../enfermeria/index.html'] }, 'reuma desactivado');
         await conManifiesto((route, m) => { m.modules.find((x) => x.moduleId === 'reuma').available = false; route.fulfill({ json: m }); });
         await abrir('farmacia');
-        assert.deepEqual((await menu()).map((s) => s.titulo), ['Farmacia', 'Gestión'], 'reuma no disponible');
+        assert.deepEqual((await menu()).at(-1), { titulo: 'Otros módulos', enlaces: ['../enfermeria/index.html'] }, 'reuma no disponible');
+        await conManifiesto((route, m) => {
+            m.modules.find((x) => x.moduleId === 'enfermeria').entryPath = 'enfermeria/../index.html';
+            route.fulfill({ json: m });
+        });
+        await abrir('farmacia');
+        assert.deepEqual((await menu()).at(-1), { titulo: 'Otros módulos', enlaces: ['../reuma_index.html'] }, 'ruta no autorizada de enfermería');
         await conManifiesto((route, m) => { m.modules.find((x) => x.moduleId === 'reuma').entryPath = 'javascript:alert(1)'; route.fulfill({ json: m }); });
         await abrir('farmacia');
         assert.equal(await page.locator('nx-shell a[href^="javascript"]').count(), 0, 'ruta rara');
@@ -199,7 +205,7 @@ try {
             route.fulfill({ json: m });
         });
         await abrir('farmacia');
-        assert.deepEqual((await menu()).at(-1), { titulo: 'Otros módulos', enlaces: ['../reuma_index.html', '../derma_index.html'] }, 'módulo nuevo del perfil');
+        assert.deepEqual((await menu()).at(-1), { titulo: 'Otros módulos', enlaces: ['../reuma_index.html', '../enfermeria/index.html', '../derma_index.html'] }, 'módulo nuevo del perfil');
         await conManifiesto((route) => route.fulfill({ status: 404, body: '' }));
         await abrir('farmacia');
         assert.deepEqual((await menu()).map((s) => s.titulo), ['Farmacia', 'Gestión'], 'sin manifiesto');

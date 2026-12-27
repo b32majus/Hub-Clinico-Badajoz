@@ -1,0 +1,23 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; frame-src 'self' about:; style-src 'self' 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'"><title>ReumaNEXus · Enfermería · ENF-04.1</title><style>html,body,iframe{border:0;margin:0;padding:0;width:100%;height:100%;display:block}iframe[hidden]{display:none}body{overflow:hidden}</style><link rel="icon" href="data:,"><body><style>
+body{display:flex;flex-direction:column}iframe{min-height:0;flex:1}
+#enf,dialog{font:14px/1.48 system-ui,sans-serif;color:#302046}
+#enf{display:flex;align-items:center;gap:12px;padding:8px 18px;background:#35166a;color:white}
+#enf span{flex:1;font-size:13px}#enf button,dialog button,dialog select,dialog input{font:inherit;font-weight:600;background:white;color:#442181;border:1px solid #d6cfe4;border-radius:8px;padding:8px 12px;cursor:pointer}
+#enf button{background:#ffffff12;border:1px solid #ffffff50;color:white}
+#enf button:first-of-type{background:white;color:#431985}
+#enf button:disabled{opacity:.55;cursor:wait}#enf button:hover,dialog button:hover{background:#fbe2f1;color:#63134b}
+dialog{border:none;border-radius:18px;padding:24px;width:min(820px,89vw);max-height:85dvh;box-sizing:border-box}
+dialog::backdrop{background:#1d123585}
+dialog h2,dialog h3{margin:0 0 8px}dialog h3{font-size:16px;margin-top:18px;color:#4e2185}
+dialog .line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+dialog .muted{color:#655f79;font-size:13px}dialog .band{padding:12px 15px;background:#f4f1fb;border-radius:10px;margin:12px 0}
+dialog .item{border-top:1px solid #e6e2ee;padding:10px 0}
+dialog .primary{background:#571c92;color:white;border:1px solid transparent}
+dialog strong{color:#a30060}dialog pre{overflow:auto;max-height:260px;white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f5fa;padding:12px}
+dialog summary{cursor:pointer;color:#492179;margin:10px 0;font-weight:600}
+dialog label{display:grid;gap:4px}dialog form{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+@media(max-width:750px){#enf{gap:6px;padding:6px;font-size:12px}#enf b,#enf span{display:none}#enf button{padding:6px 9px}dialog{padding:16px;width:96vw}}
+@media(max-width:520px){#enf{flex-wrap:wrap}#enf button{padding:5px 6px}#enf b{display:block;font-size:12px;width:100%}}</style>
+<div id="enf"><button id="volver" onclick="salir()">‹ NEXus</button><b>Enfermería · Demo 04.1</b><span id="aviso">Solo ejemplos ficticios · Al recargar se pierde la sesión</span><button id="anadir" hidden onclick="registrar()">Incorporar al contacto</button><button id="hist" onclick="listar()">Contactos (0)</button><button id="info" onclick="guia()">Guía</button></div>
+<dialog id="panel" aria-labelledby="tit"><div class="line"><h2 id="tit"></h2><button onclick="el('panel').close()">Cerrar ×</button></div><div id="contenido"></div></dialog>
+<noscript>Abre el archivo en un navegador con JavaScript para probar los formularios.</noscript><script src="contacto.js?v=fd92366f5712"></script></body></html>
