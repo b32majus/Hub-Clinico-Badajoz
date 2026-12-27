@@ -134,6 +134,12 @@
     /**
      * Genera el bloque de evaluación de actividad según patología.
      */
+    function resumenMedidas(datos, pathology) {
+        const medidas = HubTools.normalizer.medidasSistemicas(datos, pathology);
+        return [...medidas.analitica, ...medidas.inmuno, ...medidas.pro]
+            .map(valor => '- ' + valor + '\n').join('');
+    }
+
     function getActivityBlock(datos) {
         var pathology = normalizePath(datos);
         var text = 'EVALUACIÓN DE ACTIVIDAD\n';
@@ -217,8 +223,6 @@
             var slicc = getField(datos, ['sliccSdi', 'SLICC_SDI', 'SLICC_ACR_SDI', 'sliccAcrSdi', 'slicc'], '');
             var prednisona = getField(datos, ['dosisPrednisona'], '');
             var brote = getField(datos, ['broteActual'], '');
-            var pcr = getField(datos, ['pcr', 'PCR', 'pcrValue', 'pcrLes', 'PCR_LES'], '');
-            var vsg = getField(datos, ['vsg', 'VSG', 'vsgValue', 'vsgLes', 'VSG_LES'], '');
             if (sledai2k) text += '- SLEDAI-2K: ' + sledai2k + '\n';
             if (!sledai2k) {
                 var sledai = getField(datos, ['sledaiResult', 'sledai'], '');
@@ -238,15 +242,12 @@
             }
             if (manifestaciones.length > 0) text += '- Manifestaciones activas: ' + manifestaciones.join(', ') + '\n';
             // Analítica relevante
-            var ana = getField(datos, ['anaLes', 'ana'], '');
             var antiDna = getField(datos, ['antiDnaLes'], '');
             var c3 = getField(datos, ['complementoC3'], '');
             var c4 = getField(datos, ['complementoC4'], '');
-            if (ana) text += '- ANA: ' + ana + '\n';
             if (antiDna) text += '- Anti-DNA: ' + antiDna + '\n';
             if (c3 || c4) text += '- Complemento: C3 ' + (c3 || 'N/D') + ', C4 ' + (c4 || 'N/D') + '\n';
-            if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
-            if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
+            text += resumenMedidas(datos, pathology);
 
         } else if (pathology === 'sjogren') {
             // Síndrome de Sjögren
@@ -254,8 +255,6 @@
             var essdai = getField(datos, ['essdaiResult'], '');
             var evaSequedadOral = getField(datos, ['evaSequedadOral'], '');
             var evaSequedadOcular = getField(datos, ['evaSequedadOcular'], '');
-            var pcr = getField(datos, ['pcr', 'PCR', 'pcrValue', 'pcrSjogren', 'PCR_Sjogren'], '');
-            var vsg = getField(datos, ['vsg', 'VSG', 'vsgValue', 'vsgSjogren'], '');
             if (esspri) text += '- ESSPRI: ' + esspri + '\n';
             essdai = HubTools.scores?.textoIndiceRegistrado?.(datos, 'essdaiResult', essdai) || '';
             if (essdai) text += '- ESSDAI: ' + essdai + '\n';
@@ -274,16 +273,13 @@
             var linfoma = getField(datos, ['sjogrenLinfomaRiesgo'], 'ND');
             if (linfoma.toUpperCase() === 'SI') text += '- Riesgo linfoma: SÍ\n';
             // Pruebas relevantes
-            var ana = getField(datos, ['anaSjogren', 'ana'], '');
             var antiRo = getField(datos, ['antiRoSjogren'], '');
             var antiLa = getField(datos, ['antiLaSjogren'], '');
             var schirmer = getField(datos, ['testSchirmer'], '');
-            if (ana) text += '- ANA: ' + ana + '\n';
             if (antiRo) text += '- Anti-Ro: ' + antiRo + '\n';
             if (antiLa) text += '- Anti-La: ' + antiLa + '\n';
             if (schirmer) text += '- Test Schirmer: ' + schirmer + '\n';
-            if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
-            if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
+            text += resumenMedidas(datos, pathology);
 
         } else {
             // Otra patología - texto genérico

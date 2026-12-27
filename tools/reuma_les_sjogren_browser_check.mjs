@@ -93,7 +93,7 @@ async function pasarPuerta() {
     await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
 }
 
-page.setDefaultTimeout(2800);
+page.setDefaultTimeout(5000);
 const anterior = process.argv.includes('--referencia');
 const l = (s) => page.locator(s);
 const esperar = () => page.waitForTimeout(300);
@@ -127,13 +127,13 @@ async function caso(visita, les, completo) {
     await l('#fechaVisita').fill('2026-12-27');
     await abrir('Actividad '+(les?'LES':'Sjögren'),les?'sliccOcular':'esspriDolor');
     if (les) {
-        console.log('SLEDAI inicial',await l('#sledai2kResult').inputValue());
+        assert.equal(await l('#sledai2kResult').inputValue(),'');
         await l('#sledaiArthritis').check();
         await l('#sliccOcular').fill('1');
         await elegir('broteActual','Sí leve');
         await l('#tipoBrote').fill('BROTE-SINTETICO');
         await elegir('broteActual','No');
-        console.log('tipo tras retirar',await l('#tipoBrote').inputValue());
+        if (!anterior) assert.equal(await l('#tipoBrote').inputValue(),'');
     } else {
         await l('#essdaiConstitutional').selectOption('1');
         await l('#esspriSequedad').fill('6');
@@ -144,7 +144,12 @@ async function caso(visita, les, completo) {
         await l('#esspriDolor').fill('');
         assert.equal(await l('#esspriResult').inputValue(),'');
         await l('#esspriDolor').fill('0');
-        console.log('opciones',await l('#essdaiConstitutional option').allTextContents());
+        if (!anterior) {
+            for (const id of ['Constitutional','Glandular','Biological','CentralNervousSystem']) {
+                const niveles = await l('#essdai'+id+' option').evaluateAll(nodes=>nodes.map(el=>el.value));
+                assert.deepEqual(niveles, id.startsWith('Central') ? ['','0','2','3'] : ['','0','1','2']);
+            }
+        }
     }
     await abrir('Pruebas Complementarias','pcrValue');
     await l('#pcrValue').fill('2');
@@ -160,8 +165,66 @@ async function caso(visita, les, completo) {
         await l('#evaDolor'+suf).fill('2');
         await l('#evaFatiga'+suf).fill('8');
     }
+    const total = les?'#sliccAcrSdi':'#essdaiResult';
+    if (completo) {
+        const dominios = l(les?'.slicc-domain':'.essdai-domain');
+        assert.equal(await dominios.count(),12);
+        for (const control of await dominios.all()) {
+            if (les) await control.fill('0');
+            else await control.selectOption('0');
+        }
+        if (!les) {
+            await l('#essdaiCentralNervousSystem').selectOption('2');
+            assert.equal(await l(total).inputValue(),'10');
+            await l('#essdaiCentralNervousSystem').selectOption('0');
+        }
+        const ids = les?['lesCutaneo','lesArticular']:['sjogrenOcular','sjogrenOral'];
+        await abrir('Manifestaciones',ids[0]);
+        await l('#'+ids[0]).selectOption('SI');
+        await l('#'+ids[1]).selectOption('NO');
+        await page.waitForTimeout(1250);
+        await page.reload();
+        await page.waitForTimeout(1400);
+        assert.equal(await l('#'+ids[0]).inputValue(),'SI');
+        assert.equal(await l('#'+ids[1]).inputValue(),'NO');
+        if (les) assert.equal(await l('#tipoBrote').inputValue(),'');
+    }
+    const solicitud = await page.evaluate((visita)=>{
+        const form=window.HubTools.form;
+        const datos=visita==='primera_visita'?form.recopilarDatosFormulario():form.recopilarDatosFormularioSeguimiento();
+        return window.HubTools.pharmacy.generateRequestText(datos);
+    },visita);
     const {fila:f,nota} = await exportar();
     const m = les?374:449;
+    if (!anterior) {
+        console.log(JSON.stringify({visita,suf,completo,nota,solicitud,estados:f.slice(m,m+10),indice:f[les?368:443]}));
+        assert.deepEqual(f.slice(m,m+10),completo?['SI','NO',...Array(8).fill('ND')]:Array(10).fill('ND'));
+        const otro = les?449:374;
+        assert.deepEqual(f.slice(otro,otro+10),Array(10).fill('NA'));
+        assert.equal(f[les?368:443],completo?'0':'');
+        const d = les?427:480;
+        assert.deepEqual(f.slice(d,d+12),completo?Array(12).fill('0'):['1',...Array(11).fill('ND')]);
+        if (les) {
+            assert.equal(f[370],'No');
+            assert.equal(f[371],'ND');
+            assert.equal(f[367],'4');
+            assert.equal(f.slice(403,427).filter(v=>v==='NO').length,23);
+        } else assert.deepEqual(f.slice(439,443),['6','3','0','3.00']);
+        assert.deepEqual([f[144],f[145],f[567]],['2','13','mg/dL']);
+        const lab = les?395:473;
+        assert.deepEqual(f.slice(lab,lab+2),completo?['','']:['7','29']);
+        const nombre = les?'LES':'Sjögren';
+        for (const salida of [nota,solicitud]) {
+            assert.ok(!salida.includes('BROTE-SINTETICO'));
+            assert.equal(salida.includes(les?'SLICC/ACR SDI':'ESSDAI'),completo);
+            for (const dato of ['PCR general 2 mg/dL','VSG general 13 mm/h','EVA dolor general 7']) assert.ok(salida.includes(dato),dato);
+            if (!completo) {
+                for (const dato of ['PCR '+nombre+' 7 mg/L','VSG '+nombre+' 29 mm/h','EVA dolor '+nombre+' 2','Revisar PCR','Revisar VSG','Revisar EVA dolor']) assert.ok(salida.includes(dato),dato);
+                if (!les) assert.ok(salida.includes('ESSPRI fatiga 3') && salida.includes('EVA fatiga Sjögren 8'));
+            }
+        }
+        return;
+    }
     console.log(visita,suf,{indices:f.slice(367,372),items:f.slice(403,427),sdi:f.slice(427,439),sj:f.slice(439,444),
         ess:f.slice(480,492),man:f.slice(m,m+10),lab:[f[144],f[145],f[567],f[les?395:473],f[les?396:474]],nota});
 }
@@ -170,7 +233,11 @@ try {
     for (const visita of ['primera_visita','seguimiento']) {
         for (const les of [true,false]) {
             if (process.env.VISITA && process.env.VISITA !== visita) continue;
-            await test(visita+' '+(les?'LES':'Sjogren'),()=>caso(visita,les,false));
+            if (process.env.PATOLOGIA && process.env.PATOLOGIA !== (les?'les':'sjogren')) continue;
+            for (const completo of anterior ? [false] : [false,true]) {
+                if (process.env.CASO && process.env.CASO !== (completo?'completo':'parcial')) continue;
+                await test(visita+' '+(les?'LES':'Sjogren')+' '+(completo?'completo':'parcial'),()=>caso(visita,les,completo));
+            }
         }
     }
     assert.deepEqual(consoleErrors,[]);

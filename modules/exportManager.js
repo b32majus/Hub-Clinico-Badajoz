@@ -1121,9 +1121,9 @@ function generarFilaCSV_Base(datos, tipoVisita, pathology) {
     setLegacyColumn(row, 100, datos.imc || '');
     setLegacyColumn(row, 101, datos.ta || '');
 
-    setLegacyColumn(row, 102, datos.evaGlobal || '');
-    setLegacyColumn(row, 103, datos.evaDolor || '');
-    setLegacyColumn(row, 104, datos.evaFatiga || '');
+    setLegacyColumn(row, 102, datos.evaGlobal ?? '');
+    setLegacyColumn(row, 103, datos.evaDolor ?? '');
+    setLegacyColumn(row, 104, datos.evaFatiga ?? '');
     setLegacyColumn(row, 105, datos.rigidezMatutinaMin || '');
     setLegacyColumn(row, 106, normalizarEstadoExport(datos.dolorNocturno, '') === 'SI' ? 'SI' : '');
 
@@ -1170,8 +1170,8 @@ function generarFilaCSV_Base(datos, tipoVisita, pathology) {
     setLegacyColumn(row, 142, entesitis['trocanter-izq']);
     setLegacyColumn(row, 143, datos.otrasEntesitis || '');
 
-    setLegacyColumn(row, 144, datos.pcr || '');
-    setLegacyColumn(row, 145, datos.vsg || '');
+    setLegacyColumn(row, 144, datos.pcr ?? '');
+    setLegacyColumn(row, 145, datos.vsg ?? '');
     setLegacyColumn(row, 146, datos.otrosHallazgosAnalitica || '');
     setLegacyColumn(row, 147, datos.hallazgosRadiografia || '');
     setLegacyColumn(row, 148, datos.hallazgosRMN || '');
@@ -2346,7 +2346,8 @@ function notaSeccionPruebas(datos, ctx) {
             const valor = notaDato(raw);
             if (valor) inmuno.push(`${etiqueta} ${valor}`);
         };
-        anadir('ANA', 'anaLes');
+        const medidas = HubTools.normalizer.medidasSistemicas(datos, 'les');
+        inmuno.push(...medidas.inmuno);
         anadir('Anti-DNA', 'antiDnaLes');
         anadir('Anti-Sm', 'antiSmLes');
         anadir('Anti-Ro', 'antiRoLes');
@@ -2361,8 +2362,7 @@ function notaSeccionPruebas(datos, ctx) {
             const valor = notaDato(raw);
             if (valor) analitica.push(`${etiqueta} ${valor}`);
         };
-        anadirAnalitica('PCR', 'pcrLes');
-        anadirAnalitica('VSG', 'vsgLes');
+        analitica.push(...medidas.analitica);
         anadirAnalitica('Creatinina', 'creatininaLes');
         anadirAnalitica('Proteinuria', 'proteinuriaLes');
         anadirAnalitica('Sedimento urinario', 'sedimentoUrinarioLes');
@@ -2383,8 +2383,8 @@ function notaSeccionPruebas(datos, ctx) {
             const valor = notaDato(raw);
             if (valor) inmuno.push(`${etiqueta} ${valor}`);
         };
-        anadir('ANA', 'anaSjogren');
-        anadir('FR', 'frSjogren');
+        const medidas = HubTools.normalizer.medidasSistemicas(datos, 'sjogren');
+        inmuno.push(...medidas.inmuno);
         anadir('Anti-Ro', 'antiRoSjogren');
         anadir('Anti-La', 'antiLaSjogren');
         anadir('C3', 'complementoC3Sjogren');
@@ -2398,8 +2398,7 @@ function notaSeccionPruebas(datos, ctx) {
             const valor = notaDato(raw);
             if (valor) analitica.push(`${etiqueta} ${valor}`);
         };
-        anadirAnalitica('PCR', 'pcrSjogren');
-        anadirAnalitica('VSG', 'vsgSjogren');
+        analitica.push(...medidas.analitica);
         notaAnadirLipidos(datos, analitica);
         anadirAnalitica('Otros hallazgos', 'otrosHallazgosAnaliticaSjogren');
         const lineaAnalitica = notaLineaInmunologia('Analítica', analitica);
@@ -2589,9 +2588,7 @@ function notaSeccionActividadLes(datos) {
     };
     anadir('Actividad global médico', 'actividadGlobalMedico');
     anadir('Actividad global paciente', 'actividadGlobalPaciente');
-    anadir('EVA dolor', 'evaDolorLes');
-    anadir('EVA fatiga', 'evaFatigaLes');
-    anadir('EVA global', 'evaGlobalLes');
+    pro.push(...HubTools.normalizer.medidasSistemicas(datos, 'les').pro);
     if (pro.length) lineas.push(`${pro.join(' · ')}.`);
 
     const calidad = notaTexto(notaGet(datos, ['calidadVidaComentarioLes']));
@@ -2612,14 +2609,12 @@ function notaSeccionActividadSjogren(datos) {
     [
         ['EVA sequedad oral', 'evaSequedadOral'],
         ['EVA sequedad ocular', 'evaSequedadOcular'],
-        ['EVA fatiga', 'evaFatigaSjogren'],
-        ['EVA dolor', 'evaDolorSjogren'],
-        ['EVA global', 'evaGlobalSjogren']
     ].forEach(([etiqueta, clave]) => {
         const raw = notaGet(datos, [clave]);
         if (!notaEsDato(raw)) return;
         eva.push(`${etiqueta} ${notaNumero(raw)}`);
     });
+    eva.push(...HubTools.normalizer.medidasSistemicas(datos, 'sjogren').pro);
     if (eva.length) lineas.push(`${eva.join(' · ')}.`);
     return lineas;
 }
