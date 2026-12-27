@@ -1,4 +1,4 @@
-import { runUnifiedIntake } from './fh_intake_pipeline.js?v=20261227-ec08ba9fbe30';
+import { runUnifiedIntake } from './fh_intake_pipeline.js?v=20261227-f9ba12f854bf';
 import {
   STATE_CURRENT_EMPTY,
   STATE_ALREADY_MATCHES_CURRENT,
@@ -16,7 +16,7 @@ import {
   targetForConcept,
   writeEligibility,
   applyConcept,
-} from './fh_intake_apply.js?v=20261227-ec08ba9fbe30';
+} from './fh_intake_apply.js?v=20261227-f9ba12f854bf';
 import {
   STATE_MANUALLY_EDITED_AFTER_APPLY,
   ACTION_REAPPLY_IMPORTED,
@@ -25,15 +25,15 @@ import {
   continueParseRun,
   reviewRowState,
   globalExecutableConcepts,
-} from './fh_intake_review_lifecycle.js?v=20261227-ec08ba9fbe30';
+} from './fh_intake_review_lifecycle.js?v=20261227-f9ba12f854bf';
 import {
   SES_PROGRAM_CODE_CONTROL,
   SES_PROGRAM_LABEL_CONTROL,
   SES_PROGRAM_PATHOLOGY_CONTROL,
   SES_PROGRAM_TARGET,
   resolveSesProgramWrite,
-} from './fh_intake_ses_program.js?v=20261227-ec08ba9fbe30';
-import { eOrdenPresentationContext } from './fh_intake_presentation_context.js?v=20261227-ec08ba9fbe30';
+} from './fh_intake_ses_program.js?v=20261227-f9ba12f854bf';
+import { eOrdenPresentationContext } from './fh_intake_presentation_context.js?v=20261227-f9ba12f854bf';
 
 const STATE_VERIFIED = 'VERIFIED_EXPLICIT_CIP';
 const STATE_CONFIRMED = 'MANUALLY_CONFIRMED_SELECTED_PATIENT';
@@ -530,13 +530,30 @@ function writeSesProgramSet(resolved) {
  * association state of its OWN source unit. Each source passes its own gate;
  * an associated source never authorizes another source (mixed input, D5).
  */
-function contributionAssociations(review, conceptName, selectedPatient) {
+function conceptProposals(review, conceptName) {
   const reconciled = review.result.reconciled?.concepts?.[conceptName];
   if (!reconciled) return [];
-  const proposals = (reconciled.contributions ?? []).filter(item =>
+  return (reconciled.contributions ?? []).filter(item =>
     item?.proposal_status === PROPOSAL_AUTO_PROPOSABLE
     && item?.target === (conceptName === SES_PROGRAM_TARGET ? SES_TARGET : targetForConcept(reconciled.concept))
   );
+}
+
+// Solo después de aplicar una propuesta a una solicitud seleccionada.
+// La vista previa y la solicitud transitoria no escriben un borrador de FH.
+function recordRequestedSource(review, conceptName, target, selectedPatient) {
+  if (!selectedPatient || !PREVIEW_EDITABLE_CONTROLS.includes(target)) return;
+  const origins = new Set();
+  for (const contribution of conceptProposals(review, conceptName)) {
+    const unit = review.result.units.find(item => item.unit_index === contribution.unit_index);
+    const source = sourceKey(unit);
+    if (source !== 'unknown') origins.add(source);
+  }
+  window.FarmaciaValidacion?.recordRequestedSource?.(target, Array.from(origins));
+}
+
+function contributionAssociations(review, conceptName, selectedPatient) {
+  const proposals = conceptProposals(review, conceptName);
   const states = [];
   for (const contribution of proposals) {
     const unit = (review.result.units ?? []).find(candidate => candidate.unit_index === contribution.unit_index);
@@ -610,6 +627,7 @@ function executeGlobalApply(review, selectedPatient) {
     });
     if (applied.applied) {
       review.applied[item.concept] = applied.appliedValue;
+      recordRequestedSource(review, item.concept, target, selectedPatient);
       delete review.staged?.[item.concept];
       results.push({ concept: item.concept, ok: true, value: applied.appliedValue });
     } else {
@@ -986,6 +1004,7 @@ function renderGlobalApply(review, selectedPatient, rerender, statusHost) {
       });
       if (result.applied) {
         review.applied[conceptName] = result.appliedValue;
+        recordRequestedSource(review, conceptName, target, selectedPatient);
         delete review.staged?.[conceptName];
       }
       rerender();

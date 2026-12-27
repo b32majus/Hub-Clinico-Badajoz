@@ -164,7 +164,7 @@ try {
 
     await test('Validación manual: cambio de CIP sin arrastre en JARA ni en Excel', async () => {
         const page = await context.newPage();
-        let cancel = true;
+        let cancel = false;
         page.on('dialog', (d) => d.type() === 'confirm' && cancel ? d.dismiss() : d.accept());
         page.on('pageerror', (err) => consoleErrors.push(String(err)));
         try {
@@ -182,7 +182,11 @@ try {
             await page.fill('#fhManualObservaciones', 'NOTA-PRUEBA-A');
             await page.fill('#fhValidadoFarmaco', 'DECISION-PRUEBA-A');
             await page.selectOption('#fhValidadoInduccion', 'no');
+            await page.selectOption('#fhTipoValidacion','inicio_nuevo');
             await page.selectOption('#fhValEstado', 'pending');
+            await page.fill('#fhValPendingReason','Pendiente de informe sintético');
+            assert.equal(await page.inputValue('#fhValEstado'),'pending');
+            cancel = true;
             await cip.fill('CIP-PRUEBA-CANCELAR');
             assert.ok(await page.isDisabled('#fhValExportTxt'));
             assert.ok(await page.isDisabled('#fhValExcelExportBtn'));
@@ -203,7 +207,9 @@ try {
                 assert.equal(await page.inputValue('#' + id), '', id);
             }
             await page.fill('#fhManualFarmaco', 'SOLICITADO-PRUEBA-B');
+            await page.selectOption('#fhTipoValidacion','inicio_nuevo');
             await page.selectOption('#fhValEstado', 'pending');
+            await page.fill('#fhValPendingReason','Pendiente de informe sintético');
             for (const id of ['fhValExportTxt', 'fhValExcelExportBtn']) {
                 await page.click('#' + id);
                 await page.waitForFunction(async (excel) => {
@@ -231,7 +237,9 @@ try {
         await page.selectOption('#fhServicioManual', 'derma');
         await page.selectOption('#fhPatologiaManual', 'Psoriasis');
         await page.fill('#fhManualCip', 'CIP-SINTETICO-1160');
+        await page.selectOption('#fhTipoValidacion','inicio_nuevo');
         await page.selectOption('#fhValEstado', 'pending');
+        await page.fill('#fhValPendingReason','Pendiente de informe sintético');
         const leer = () => page.evaluate(() => ({
             txt: window.FarmaciaValidacion.buildValidationLines().join('\n'),
             pre: window.FarmaciaValidacion.buildValidationExcelExportData().prebiologico,
@@ -313,7 +321,9 @@ try {
                 assert.equal(value, id);
                 assert.equal(await nurse.inputValue(field === 'fhDermaCip' ? '#fhDermaFarmaco' : '#fhDigFarmaco'),
                     field === 'fhDermaCip' ? 'Secukinumab' : 'Vedolizumab');
+                await nurse.selectOption('#fhTipoValidacion','inicio_nuevo');
                 await nurse.selectOption('#fhValEstado', 'pending');
+                await nurse.fill('#fhValPendingReason','Pendiente de informe sintético');
                 await nurse.click('#fhValExcelExportBtn');
                 await nurse.waitForFunction(async sid => (await navigator.clipboard.readText()).split('\t').includes(JSON.stringify(sid)), sid);
                 const row = await nurse.evaluate(() => navigator.clipboard.readText());
@@ -330,7 +340,9 @@ try {
             await nurse.selectOption('#fhPatologiaManual', 'Psoriasis');
             assert.equal(await nurse.inputValue('#fhManualCip'), 'CIP-PRUEBA-NUEVA');
             assert.equal(await nurse.inputValue('#fhValidadoFarmaco'), '');
+            await nurse.selectOption('#fhTipoValidacion','inicio_nuevo');
             await nurse.selectOption('#fhValEstado', 'pending');
+            await nurse.fill('#fhValPendingReason','Pendiente de informe sintético');
             await nurse.click('#fhValExcelExportBtn');
             await nurse.waitForFunction(async () => (await navigator.clipboard.readText()).split('\t').includes(JSON.stringify('CIP-PRUEBA-NUEVA')));
             const excel = await nurse.evaluate(() => navigator.clipboard.readText());

@@ -115,7 +115,9 @@ async function readClipboard(page) {
 // Exports the FH validation row through the supported button and returns the
 // full clipboard TSV. Estado is chosen through the supported result select.
 async function exportValidationRow(page, estadoValue) {
+  await page.selectOption('#fhTipoValidacion','inicio_nuevo');
   await page.selectOption('#fhValEstado', estadoValue);
+  if (estadoValue === 'pending') await page.fill('#fhValPendingReason','Pendiente de informe sintético');
   if (!await page.isVisible('[data-fh-continuidad]')) throw new Error(JSON.stringify([pageErrors,consoleErrors,await page.evaluate(()=>[window.FarmaciaDataImports?.getBridgeReadModel()?.events?.length, !!sessionStorage.getItem('HubClinico_LibroFarmacia')])]));
   await page.click('[data-fh-continuidad]',{timeout:5000});
   await page.waitForFunction(()=>!/sin confirmar/.test(document.querySelector('#fhContinuidadEstado').textContent),null,{timeout:4000});
@@ -263,8 +265,56 @@ try {
   assert(origen.includes('PROFILAXIS REALIZADA') && origen.includes('SOL-DER-000001'), 'v11.1 resultado literal y solicitud');
   assert(await p11.inputValue('#fhDermaFecha')==='' && await p11.inputValue('#fhAnaliticaSerologiasVhb')==='', 'Fecha médica y valoración de Farmacia sin inventar');
   await p11.fill('#fhDermaFecha','2025-12-01');
+  // Aceptar una vía desde PreSalud y después seleccionar una presentación
+  // que propone literalmente la misma vía. Debe cambiar la procedencia.
+  await p11.route('https://cima.aemps.es/**',route=>route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{}'}));
+  await p11.fill('#fhUnifiedIntake',';ADALIMUMAB (HYRIMOZ);SC;40 MG;CADA 14 DIAS;');
+  await p11.click('[data-fh-intake-preview]');
+  const viaPropuesta=p11.locator('[data-fh-concept="requested_route"] [data-fh-concept-action="confirm"]:enabled');
+  await p11.getByText('Confirmo que estos datos PreSalud corresponden al paciente seleccionado.',{exact:true}).first().click();
+  await viaPropuesta.click();
+  const origenVia=()=>p11.evaluate(()=>window.FarmaciaValidacion.buildValidationV2Input({}).clinicalObservations
+      ?.some(o=>o.code==='procedencia_solicitud_revisada' && JSON.parse(o.value).via?.includes('presalud')));
+  assert(await p11.inputValue('#fhDermaVia')==='SC' && await origenVia(),'Vía aceptada desde PreSalud con procedencia');
+  await p11.fill('#fhDermaFarmaco','secu');
+  await p11.locator('#autocompleteDropdown .autocomplete-item').first().click();
+  assert(await p11.inputValue('#fhDermaVia')==='SC' && !await origenVia(),'La vía de CIMA no hereda la procedencia de PreSalud');
   const salida11=await exportValidationRow(p11,'pending');
   assert(salida11.includes('2025-12-01') && salida11.includes('SOL-DER-000001'),'Fecha médica e identidad en fila FH');
+  // R28 · Primero se recupera el acto pendiente. La sustitución posterior
+  // solo cambia el CIP en el libro de Enfermería, conservando el ID.
+  const subir = async (control, datos) => {
+    await abrirFH(p11, BASE+'farmacia_index.html');
+    await p11.setInputFiles(control, {
+      name:'sintetico.xlsx',
+      mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer:Buffer.from(XLSX.write(datos,{type:'array',bookType:'xlsx'}))
+    });
+    await p11.waitForFunction(id => !document.querySelector(id).files.length,control);
+    await abrirFH(p11, BASE+'farmacia_actividad_servicio.html');
+    await registro.waitFor();
+  };
+  const vinculo=registro.locator('[data-enf-action="validar"]');
+  XLSX.utils.sheet_add_aoa(book.Sheets['01_DERMA'],[salida11.split('\t')],{origin:-1});
+  await subir('#inputExcelFarmacia', book);
+  assert((await registro.innerText()).includes('Pendiente de informe sintético'),'Un pendiente FH conserva el motivo al importar');
+  await vinculo.click();
+  // El campo se hace visible antes de que termine de cargar la solicitud.
+  await p11.waitForFunction(()=>document.querySelector('#fhOrigenEnfResumen')?.textContent.includes('Pendiente de informe sintético')
+      && document.querySelector('#fhDermaFecha')?.value==='2025-12-01');
+  assert(await p11.inputValue('#fhDermaFecha')==='2025-12-01','Recupera fecha médica sin usar la de Enfermería');
+  await p11.click('#btnValidateRequestedSame');
+  const resuelta=await exportValidationRow(p11,'validated');
+  XLSX.utils.sheet_add_aoa(book.Sheets['01_DERMA'],[resuelta.split('\t')],{origin:-1});
+  await subir('#inputExcelFarmacia',book);
+  assert(/Listo para citar/i.test(await registro.innerText()) && await vinculo.count()===0,'El acto terminal compatible resuelve el pendiente');
+  for(const [celda,valor] of [['A6','DEMO-CIP-ENF99'],['B6','Psoriasis'],['C6','Ustekinumab']]){
+    const copia=libro11(XLSX);
+    copia.Sheets['DERMATOLOGÍA'][celda].v=valor;
+    await subir('#inputExcelEnfermeria',copia);
+    const texto=await registro.innerText();
+    assert(/conflicto|correspondencia/i.test(texto) && !/Listo para citar|Validación denegada/i.test(texto) && await vinculo.count()===0,'Aísla cambio de '+celda+' con ID repetido');
+  }
   await p11.close();
 
   await context.close();

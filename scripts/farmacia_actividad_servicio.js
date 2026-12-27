@@ -311,7 +311,8 @@
             }
         }
         F.setPatientLink(link, 'farmacia_validacion.html', context);
-        F.appendIconText(link, 'fa-check-double', 'Abrir validación');
+        F.appendIconText(link, 'fa-check-double',
+            patient.reconciliacion_fh?.pendienteFH ? 'Continuar revisión' : 'Abrir validación');
         return link;
     }
 
@@ -456,12 +457,15 @@
             body.appendChild(buildPendingMeta('fa-fingerprint', 'solicitud_id: ' + patient.solicitud_id));
         }
         var rec = patient.reconciliacion_fh;
+        if (rec && rec.pendienteFH) {
+            body.appendChild(buildPendingMeta('fa-clock', rec.pendienteFH.resumen));
+        }
         if (rec && rec.reconciliable && rec.estado === 'READY_TO_CITE') {
             body.appendChild(buildPendingMeta('fa-check-double', 'Validación FH: ' + rec.terminales.join(' + ') + ' · ' + rec.solicitud_id));
         } else if (rec && rec.reconciliable && rec.estado === 'DENIED_DO_NOT_CITE') {
             body.appendChild(buildPendingMeta('fa-ban', 'Validación FH denegada · No citar · ' + rec.solicitud_id));
         } else if (rec && rec.reconciliable && rec.estado === 'RECONCILIATION_CONFLICT') {
-            body.appendChild(buildPendingMeta('fa-exclamation-circle', 'Terminales incompatibles: ' + rec.terminales.join(' + ') + ' · ' + rec.solicitud_id + ' · No accionable'));
+            body.appendChild(buildPendingMeta('fa-exclamation-circle', (rec.terminales.length ? 'Terminales incompatibles: ' + rec.terminales.join(' + ') : rec.motivo) + ' · ' + rec.solicitud_id + ' · No accionable'));
         }
         if (rec && rec.inconsistencia) {
             body.appendChild(buildPendingMeta('fa-exclamation-triangle', 'Incidencia de reconciliación: validación FH terminal con Enfermería no OK FARMACIA · No accionable'));

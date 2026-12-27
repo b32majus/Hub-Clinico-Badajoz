@@ -85,3 +85,13 @@ node tools/farmacia_validacion_enfermeria_import_check.mjs
 ## R27 · Integración en la demo de 168 columnas
 
 La pantalla gestiona la revisión de la presentación y la relación terapéutica antes de entregar una decisión al adaptador. No deducir una relación al seleccionar un resultado. Estos controles se sitúan fuera del adaptador. Se mantienen los campos del contrato. Véase [circuito de las tres pantallas](../manual-tecnico/11-flujos-funcionales.md#r27).
+
+<a id="r28"></a>
+
+## R28 · Reglas de la pantalla y trazabilidad
+
+Las 168 columnas se mantienen. El adaptador compara con `treatmentDifferences`, `treatmentsEqual` y `treatmentIdentifiable`. La interfaz exige una decisión, tipo, fecha o excepción de cierre y el motivo activo de pendiente o denegación. El adaptador puro sigue admitiendo borradores técnicos. Solo una validación aporta tratamiento validado y observaciones sobre el ajuste. Las observaciones generales del acto se mantienen separadas.
+
+En `clinical_observations_json`, `solicitud_original_enfermeria` conserva los atributos de identidad del original, con independencia de las rectificaciones posteriores. `procedencia_solicitud_revisada` identifica los campos con datos aceptados de e-Orden o PreSalud que siguen vigentes. No incluye el texto pegado. El nombre solicitado revisado y el validado permanecen en sus respectivas columnas. Para filas históricas sin instantánea se cotejan los datos solicitados disponibles. Una instantánea duplicada o ilegible impide resolver la correspondencia.
+
+`request_id` identifica la solicitud. El resto de los atributos solo puede vetar una coincidencia. Entre pendientes compatibles se compara la fecha del acto y, en empate, la del registro. Si no se puede desempatar se avisa. Un nuevo acto no sustituye al anterior. Véase [recorrido completo](../manual-tecnico/11-flujos-funcionales.md#r28).

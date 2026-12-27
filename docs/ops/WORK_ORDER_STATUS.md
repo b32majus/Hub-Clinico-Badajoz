@@ -1,5 +1,18 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+## R28 · Validación FH · 27 de diciembre de 2026
+
+[Orden y evidencias #1190](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1190). Base verificada `promueve/nexus-v4` en `970c87f2640a31676f0b9f2bf94d2095968259ea`. Rama aislada `fix/fh-r28-validacion-20261227`. Las cuatro órdenes se revisan juntas para una única publicación. El resultado de la PR, los controles y Pages acreditan cada estado.
+
+| WO | Hallazgos | Cambio y comprobación |
+|---|---|---|
+| 1 | 01, 03 | Conciliar el original. Cambiar solo el CIP, el fármaco o la patología con el mismo ID. Probar cancelación y corrección manual tras F5. |
+| 2 | 02, 04, 05, 06, 10 | Compartir la decisión y los datos revisados. Comparar motivos, dosis, pauta e inducción en ambas salidas. |
+| 3 | 07, 08 | Recuperar el pendiente y el borrador. Resolver con un acto adicional y conservar las filas relacionadas. |
+| 4 | 09, 11, 12, 13 | Tipo explícito, fecha médica y excepción documentada, verificación FH y formularios de los tres servicios. Revisión transversal de cambios consecutivos y de la procedencia. |
+
+[Guion y pruebas](../manual-tecnico/11-flujos-funcionales.md#r28). Para revertir, revisar la reversión de la integración completa sobre una rama nueva y volver a generar las versiones. Conservar los libros y comprobar la compatibilidad antes de recuperar una versión anterior. #1047 mantiene su propio alcance. Sin cambios en plantillas, episodios ni primera visita por paciente. Solo demo sintética.
+
 ## R27 · Continuidad FH · 27 de diciembre de 2026
 
 [Issue #1178 y PR asociada](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1178). Base de las órdenes, `promueve/nexus-v4` en `bcccb395` tras integrar R26.1. Rama `fix/fh-r27-continuidad-20261227`. Este registro describe el contenido del candidato. La integración se comprueba en GitHub y la publicación en Pages cotejando su SHA.

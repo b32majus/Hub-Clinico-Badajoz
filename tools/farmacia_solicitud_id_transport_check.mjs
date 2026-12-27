@@ -218,7 +218,7 @@ function buildMockDom() {
     // WO8.1c.12 — spans dinámicos de formReuma
     'fhReumaCip', 'fhReumaPatologia', 'fhReumaIndicacion', 'fhReumaOrigen',
     'fhReumaFecha', 'fhReumaFarmaco', 'fhReumaDosis', 'fhReumaVia',
-    'fhReumaPauta', 'fhReumaPrebiologico'
+    'fhReumaPauta', 'fhReumaPrebiologico', 'fhReumaInduccion', 'fhDigInduccion', 'fhReumaFechaMedica'
   ];
   allIds.forEach(function (id) {
     var el = createMockElement('input');
@@ -231,8 +231,7 @@ function buildMockDom() {
   // formReuma dynamic spans: use span elements with readable textContent
   [
     'fhReumaCip', 'fhReumaPatologia', 'fhReumaIndicacion', 'fhReumaOrigen',
-    'fhReumaFecha', 'fhReumaFarmaco', 'fhReumaDosis', 'fhReumaVia',
-    'fhReumaPauta', 'fhReumaPrebiologico'
+    'fhReumaFecha', 'fhReumaPrebiologico'
   ].forEach(function (id) {
     var span = createMockElement('span', { id: id, className: 'info-field__value' });
     delete span.value;

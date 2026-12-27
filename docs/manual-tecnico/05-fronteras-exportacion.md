@@ -139,3 +139,11 @@ En el circuito de 168 columnas se registra una sola transferencia pendiente por 
 - Dos seguimientos del mismo paciente, día, hoja y conjunto de líneas conservan sus identificadores. `POSSIBLE_DUPLICATE_FOLLOWUP` pide revisarlos. Nunca se combinan de oficio.
 
 Reproducir con [libro compartido](../../tools/farmacia_libro_compartido_browser_check.mjs), [destino y reintento](../../tools/farmacia_seguimiento_destino_browser_check.mjs) y [recorrido completo](../../tools/farmacia_continuidad_browser_check.mjs). Mantener los adaptadores históricos y el formato de la plantilla.
+
+<a id="r28"></a>
+
+## R28 · Una decisión para las dos copias
+
+En [Validación](../../scripts/farmacia_validacion.js), `requestedTreatmentV2` recoge la solicitud tras la revisión y `validatedTreatmentV2` el bloque de FH. `validationDecision` selecciona los motivos y observaciones aplicables. La misma revisión previa protege JARA y la fila. Sin decisión, tipo, motivo exigible o con una relación incoherente no se copia. Revisar también el control de fecha y la propuesta editable de presentación. La comparación de dosis, vía, pauta, inducción e identidad de catálogo procede del [adaptador](../../scripts/farmacia_export_v2_validation_adapter.js).
+
+[Revisión del texto](../../scripts/fh_intake_review_ui.js) avisa a Validación al aplicar un concepto aceptado en la solicitud seleccionada. Vista previa y confirmación de paciente por sí solas no aplican datos. En el libro consultar [el contrato](../contracts/FARMACIA_EXPORT_V2_VALIDATION_ADAPTER_CONTRACT.md#r28). La confirmación del portapapeles solo indica que se ha copiado la fila.

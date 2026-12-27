@@ -217,6 +217,10 @@ try {
   await induccion.selectOption('si');
 
   const copyRequestedSummary = async () => {
+    await page.selectOption('#fhTipoValidacion','inicio_nuevo');
+    if (await page.inputValue('#fhValEstado') === 'pending') {
+      await page.fill('#fhValPendingReason','Falta informe sintético');
+    }
     const sentinel = `FH-CIMA-SENTINEL-${Date.now()}-${Math.random()}`;
     await page.evaluate((value) => navigator.clipboard.writeText(value), sentinel);
     await page.locator('#fhValExportTxt').click();
@@ -230,7 +234,7 @@ try {
   };
 
   const requestedSection = (report) => {
-    const match = report.match(/TRATAMIENTO SOLICITADO\n([\s\S]*?)\n\nTRATAMIENTO VALIDADO POR FARMACIA/);
+    const match = report.match(/TRATAMIENTO SOLICITADO\n([\s\S]*?)\n\n+(?:Relación con el tratamiento solicitado:|OTROS FÁRMACOS \/ BIOLÓGICOS)/);
     assert.ok(match, 'copied JARA report exposes the requested-treatment summary');
     return match[1];
   };
@@ -494,7 +498,7 @@ try {
   await page.locator('#fhValidadoJustificacion').fill('Observación FH sintética navegador');
   await page.locator('#fhValObservaciones').fill('Otra observación del acto sintética navegador');
   const separatedObservationsReport = await copyRequestedSummary();
-  assert.match(separatedObservationsReport, /Observaciones de Farmacia Hospitalaria: Observación FH sintética navegador/, 'JARA labels the visible FH observation');
+  assert.doesNotMatch(separatedObservationsReport, /Observación FH sintética navegador|TRATAMIENTO VALIDADO POR FARMACIA/, 'El pendiente aparta el tratamiento y su observación');
   assert.match(separatedObservationsReport, /Otras observaciones del acto de validación: Otra observación del acto sintética navegador/, 'JARA keeps other act observations separate');
   await clinicalControls.peso.fill('71 kg sintéticos');
   await clinicalControls.justificacion.fill('Justificación profesional preservada');
@@ -591,6 +595,10 @@ try {
 
   await page.locator('#fhPatologiaManual').selectOption({ label: 'Psoriasis' });
   assert.equal(await page.locator('#fhManualPatologiaDisplay').inputValue(), 'Psoriasis', 'pathology rerender is visible');
+  assert.equal(await page.inputValue('#fhValEstado'), '', 'El cambio de indicación retira la decisión previa');
+  assert.equal(await page.inputValue('#fhValPendingReason'), '', 'El cambio de indicación retira el motivo previo');
+  assert.ok(await page.isDisabled('#fhValExportTxt'), 'Sin decidir no se puede copiar');
+  await page.selectOption('#fhValEstado','pending');
   await requested.fill('');
   await requested.fill(SEARCH_QUERY);
   await dropdown.waitFor({ state: 'visible' });
@@ -712,6 +720,11 @@ try {
   assert.equal(internalProjection.event.validation_result, 'validated', 'same-as-requested projection uses the supported validated result');
   assert.equal(internalProjection.row.bridge_status, 'PENDIENTE', 'DOM projection keeps core bridge boundary');
   assert.equal(internalProjection.row.requested_drug_name, internalProjection.row.validated_drug_name, 'same-as-requested projection remains separated but equal');
+  dialogAction = 'accept';
+  await page.fill('#fhManualFecha','2026-12-01');
+  await page.fill('#fhValidadoJustificacion','Observación FH sintética navegador');
+  const validadoJara = await copyRequestedSummary();
+  assert.match(validadoJara, /Observaciones de Farmacia Hospitalaria: Observación FH sintética navegador/, 'JARA identifica la observación de FH al validar');
   const validatedDoseSnapshot = await page.locator('#fhValidadoDosis').inputValue();
   await requestedFields.dosis.fill('Cambio solicitado posterior sintético');
   assert.equal(await page.locator('#fhValidadoDosis').inputValue(), validatedDoseSnapshot, 'later requested edits do not synchronize into validated controls');
@@ -760,7 +773,7 @@ try {
   await abrirFH(reumaPage, reumaUrl.toString(), { waitUntil: 'domcontentloaded' });
   await reumaPage.locator('#formReuma').waitFor({ state: 'visible' });
   await reumaPage.locator('#validationBlock').waitFor({ state: 'visible' });
-  assert.equal((await reumaPage.locator('#fhReumaPauta').textContent()).trim(), 'Cada 2 semanas', 'reachable Enfermería/Reuma fixture exposes explicit requested schedule label');
+  assert.equal((await reumaPage.locator('#fhReumaPauta').inputValue()).trim(), 'Cada 2 semanas', 'reachable Enfermería/Reuma fixture exposes explicit requested schedule label');
   assert.equal(await reumaPage.locator('#fhValidadoPauta').inputValue(), '', 'Reuma validated schedule starts empty');
   await reumaPage.locator('#fhValEstado').selectOption('validated');
   await reumaPage.locator('#btnValidateRequestedSame').click();

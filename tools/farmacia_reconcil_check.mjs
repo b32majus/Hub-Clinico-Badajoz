@@ -419,5 +419,26 @@ function candidatesSnapshot() {
     .sort().join('|');
 }
 
+// R28 · El ID enlaza actos del libro de continuidad, pero nunca basta para
+// trasladar una decisión si se ha sustituido al paciente o su solicitud.
+{
+  const sid = 'SOL-DER-000001';
+  const solicitud = v6Candidate('DEMO-CIP-A', 'OK FARMACIA', sid);
+  const fila = { identifier_value: 'DEMO-CIP-A', request_id: sid,
+    service_label: 'Dermatología', pathology_label: 'Patología demo',
+    requested_drug_name: 'Fármaco demo', validated_drug_name: 'Otro tratamiento' };
+  const evaluar = (cambio, resultado='validado') => F.reconcileEnfermeriaSolicitudes([solicitud],[
+    Object.assign(fhCandidate({cip:'DEMO-CIP-A',tipoActo:'validacion_inicial',resultado,sid}),
+      {filaContinuidad:{...fila,...cambio}})
+  ])[0].estado;
+  assertEqual(evaluar({}),'READY_TO_CITE','El ajuste de FH no cambia lo solicitado');
+  for (const campo of ['identifier_value','service_label','pathology_label','requested_drug_name']) {
+    for(const valor of [null,'OTRO']) for(const estado of ['validado','denegado','pendiente']) {
+      assertEqual(evaluar({[campo]:valor},estado),'RECONCILIATION_CONFLICT',campo+' no coincidente con '+estado);
+    }
+  }
+  assertEqual(evaluar({clinical_observations_json:[{code:'solicitud_original_enfermeria',value:'incompleto'}]}),'RECONCILIATION_CONFLICT','Origen ilegible');
+}
+
 console.log(`\n Total: ${passed} passed, ${failed} failed${errors.length ? ' (' + errors.length + ' errores)' : ''}`);
 if (failed > 0) process.exit(1);

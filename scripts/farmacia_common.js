@@ -674,6 +674,31 @@
        (#366); aquí solo se aceptan valores canónicos explícitos. */
     var FH_TERMINAL_RESULTS = ['validado', 'denegado'];
 
+    // La identidad es el ID de solicitud. El resto de datos solo permite vetar una coincidencia.
+    function coincideSolicitudFH(p, row) {
+        function igual(a, b) {
+            function clave(x) { return String(x || '').trim().normalize('NFC').replace(/\s+/g,' ').toUpperCase(); }
+            return !!clave(a) && clave(a) === clave(b);
+        }
+        if (row.clinical_observations_json != null && !Array.isArray(row.clinical_observations_json)) return false;
+        var original = (row.clinical_observations_json || []).filter(function (o) {
+            return o && o.code === 'solicitud_original_enfermeria';
+        });
+        if (original.length > 1 || !igual(p.cip || p.cip_demo_o_hash, row.identifier_value)) return false;
+        var servicio = row.service_label, patologia = row.pathology_label, farmaco = row.requested_drug_name;
+        if (original.length) {
+            var origen;
+            try { origen = JSON.parse(original[0].value); } catch (_) { return false; }
+            if (!origen || !igual(origen.id, row.request_id) || !igual(origen.cip, row.identifier_value)) return false;
+            servicio = origen.servicio;
+            patologia = origen.patologia;
+            farmaco = origen.farmaco;
+        }
+        return igual(p.servicio_origen || p.servicio, servicio) &&
+            igual(p.patologia_indicacion || p.patologia, patologia) &&
+            igual(p.farmaco_solicitado || (p.rawImport && p.rawImport.farmaco_solicitado) || p.farmaco, farmaco);
+    }
+
     /**
      * Agrupa actos de Validación FH por solicitud_id EXACTO (mayúsculas).
      * - Un acto FH sin solicitud_id NO participa en la reconciliación por
@@ -693,6 +718,10 @@
             }
             if (isFHValidationActCandidate(row)) {
                 byId[key].actos_validacion += 1;
+                if (row.filaContinuidad) {
+                    if (!byId[key].filas) byId[key].filas = [];
+                    byId[key].filas.push(row.filaContinuidad);
+                }
                 var resultado = String(row.resultado_validacion || '').trim().toLowerCase();
                 if (resultado === 'pendiente') {
                     byId[key].pendientes += 1;
@@ -704,6 +733,39 @@
             }
         });
         return byId;
+    }
+
+    // Solo se llama tras comprobar SID, correspondencia y ausencia de terminales.
+    function ultimoPendienteFH(filas) {
+        var pendientes = (filas || []).filter(function (row) {
+            return row.validation_result === 'pending';
+        });
+        if (!pendientes.length) return null;
+        function fecha(row) {
+            return Date.parse(row.occurred_at || row.recorded_at || '');
+        }
+        function masRecientes(rows, timestamp) {
+            if (rows.length === 1) return rows;
+            var latest = rows.reduce(function (max, r) { return Math.max(max, timestamp(r)); }, -Infinity);
+            if (!Number.isFinite(latest)) return [];
+            return rows.filter(function (r) { return timestamp(r) === latest; });
+        }
+        var candidatos = masRecientes(masRecientes(pendientes, fecha), function (row) {
+            return Date.parse(row.recorded_at || '');
+        });
+        var ultimo = candidatos[0];
+        if (candidatos.length !== 1) {
+            return { resumen: 'Pendiente FH · Revisar el historial. No se puede determinar el último acto por fecha.' };
+        }
+        var solicitud = String(ultimo.request_date || '').trim();
+        var dia = String(ultimo.occurred_at || '').slice(0, 10);
+        return {
+            acto: ultimo.source_event_id || '',
+            fechaMedica: /^\d{4}-\d{2}-\d{2}$/.test(solicitud) ? solicitud : '',
+            resumen: ['Pendiente FH', 'Fecha del acto: ' + (dia || 'no consta'),
+                'Responsable: ' + (ultimo.professional_display || 'no consta'),
+                'Motivo: ' + (ultimo.validation_pending_reason || 'no consta')].join(' · ')
+        };
     }
 
     /**
@@ -766,6 +828,12 @@
                 result.motivo = 'OK FARMACIA sin actos de Validación FH con este solicitud_id.';
                 return result;
             }
+            if (acts.filas && acts.filas.some(function (fila) { return !coincideSolicitudFH(nursingRow, fila); })) {
+                result.estado = 'RECONCILIATION_CONFLICT';
+                result.terminales = [];
+                result.motivo = 'Revisar correspondencia de paciente, servicio, indicación y fármaco solicitado.';
+                return result;
+            }
             if (acts.terminales.length > 1) {
                 result.estado = 'RECONCILIATION_CONFLICT';
                 result.motivo = 'Terminales incompatibles (' + acts.terminales.join(' + ') + ') con el mismo solicitud_id: no accionable, no se resuelve por orden de filas.';
@@ -777,6 +845,8 @@
                 return result;
             }
             result.estado = 'PENDING_FH';
+            var pendiente = ultimoPendienteFH(acts.filas);
+            if (pendiente) result.pendienteFH = pendiente;
             result.motivo = 'Solo actos de validación pendientes o no terminales con este solicitud_id.';
             return result;
         }
@@ -1734,7 +1804,7 @@
                 if (event.event_type !== 'pharmacy_validation') return;
                 var row = event.rows[0].canonical_row;
                 if (row.event_status !== 'recorded' || !row.request_id || !results.has(row.validation_result)) return;
-                pharmacyActs.push({ importSource: 'Farmacia', solicitud_id: row.request_id,
+                pharmacyActs.push({ importSource: 'Farmacia', solicitud_id: row.request_id, filaContinuidad: row,
                     tipo_acto_fh: 'validacion_inicial', resultado_validacion: results.get(row.validation_result) });
             });
         }
