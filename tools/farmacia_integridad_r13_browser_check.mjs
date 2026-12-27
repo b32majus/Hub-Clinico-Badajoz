@@ -58,6 +58,7 @@ try {
     await page.selectOption('#fhPatologiaManual','Psoriasis');
     await page.fill('#fhManualCip',cip);
     await page.fill('#fhManualFarmaco','PRUEBA-A');
+    assert.equal(await page.inputValue('#fhTipoValidacion'),'');
     await page.selectOption('#fhTipoValidacion','inicio_nuevo');
     await page.selectOption('#fhValEstado','pending');
     await page.fill('#fhValPendingReason','Pendiente de informe sintético');

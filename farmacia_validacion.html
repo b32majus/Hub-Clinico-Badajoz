@@ -93,18 +93,18 @@
     <h2 class="nx-tarjeta__titulo">Tipo de validacion</h2>
     <div class="nx-formulario nx-formulario--estirar">
         <div class="nx-campo">
-            <label class="nx-campo__etiqueta" for="fhTipoValidacion">Tipo de validacion</label>
+            <label class="nx-campo__etiqueta" for="fhTipoValidacion">Tipo de validación</label>
             <select class="nx-campo__control" id="fhTipoValidacion">
                 <option value="">Seleccionar...</option>
-                <option value="inicio_nuevo">Inicio de nuevo farmaco</option>
+                <option value="inicio_nuevo">Inicio de nuevo fármaco</option>
                 <option value="switch_cambio">Cambio de tratamiento</option>
                 <option value="addon">Tratamiento adicional</option>
-                <option value="renovacion">Renovacion / revalidacion</option>
+                <option value="renovacion">Renovación / revalidación</option>
             </select>
         </div>
     </div>
     <div id="fhTipoValidacionNotice" class="hidden">
-        <p class="notice-box notice-box--info"><i class="fas fa-info-circle"></i> Logica especifica pendiente de desarrollo para demo.</p>
+        <p class="notice-box notice-box--info"><i class="fas fa-info-circle"></i> Esta modalidad solo registra el tipo de solicitud. No crea episodios ni renueva recetas. Para gestionar una renovación, abre <a href="farmacia_actividad_servicio.html">Pendientes</a> y continúa en Seguimiento.</p>
     </div>
 </section>
 
@@ -292,11 +292,16 @@
     </div>
     <p class="nx-campo__ayuda" id="fhReumaCodigosAyuda"></p>
     <h3 class="nx-tarjeta__titulo">Tratamiento solicitado</h3>
+    <p class="nx-campo__ayuda"><strong>Completar desde la solicitud médica.</strong> Deja en blanco lo que no figure en ella. Se conserva el registro original de Enfermería.</p>
     <div class="resumen-datos">
-        <div class="dato-resumen"><span class="dato-resumen__etiqueta">Fármaco solicitado</span><span class="dato-resumen__valor" id="fhReumaFarmaco">—</span></div>
-        <div class="dato-resumen"><span class="dato-resumen__etiqueta">Dosis solicitada</span><span class="dato-resumen__valor" id="fhReumaDosis">—</span></div>
-        <div class="dato-resumen"><span class="dato-resumen__etiqueta">Vía de administración</span><span class="dato-resumen__valor" id="fhReumaVia">—</span></div>
-        <div class="dato-resumen"><span class="dato-resumen__etiqueta">Intervalo / pauta</span><span class="dato-resumen__valor" id="fhReumaPauta">—</span></div>
+        <div class="dato-resumen"><label class="nx-campo__etiqueta" for="fhReumaFarmaco">Fármaco solicitado</label><input class="nx-campo__control" id="fhReumaFarmaco" type="text"></div>
+        <div class="dato-resumen"><label class="nx-campo__etiqueta" for="fhReumaDosis">Dosis solicitada</label><input class="nx-campo__control" id="fhReumaDosis" type="text"></div>
+        <div class="dato-resumen"><label class="nx-campo__etiqueta" for="fhReumaVia">Vía de administración</label><select class="nx-campo__control" id="fhReumaVia">
+                    <option value="">Seleccionar…</option>
+                    <option>SC</option><option>IV</option><option>Oral</option><option>IM</option><option>Otra</option>
+                </select></div>
+        <div class="dato-resumen"><label class="nx-campo__etiqueta" for="fhReumaPauta">Intervalo / pauta</label><input class="nx-campo__control" id="fhReumaPauta" type="text"></div>
+        <div class="nx-campo"><label class="nx-campo__etiqueta" for="fhReumaInduccion">Inducción solicitada</label><select class="nx-campo__control" id="fhReumaInduccion"><option value="">No informado</option><option value="no">No</option><option value="si">Sí</option></select></div>
     </div>
     <h3 class="nx-tarjeta__titulo card-title--prebio-upper">Analítica y vacunación</h3>
     <div class="pb-chips-grid hidden" id="upperPrebioChips">
@@ -338,6 +343,7 @@
         <div class="nx-campo"><label class="nx-campo__etiqueta" for="fhDigFecha">Fecha solicitud</label><input type="date" class="nx-campo__control" id="fhDigFecha"></div>
     </div>
     <h3 class="nx-tarjeta__titulo">Tratamiento solicitado</h3>
+    <p class="nx-campo__ayuda"><strong>Completar desde la solicitud médica.</strong> Deja en blanco lo que no figure en ella. Se conserva el registro original de Enfermería.</p>
     <div class="nx-formulario nx-formulario--estirar">
         <div class="nx-campo"><label class="nx-campo__etiqueta" for="fhDigFarmaco">Fármaco solicitado</label><input type="text" class="nx-campo__control" id="fhDigFarmaco" placeholder="Ej. Vedolizumab, Infliximab..."></div>
         <div class="nx-campo"><label class="nx-campo__etiqueta" for="fhDigDosis">Dosis solicitada</label><input type="text" class="nx-campo__control" id="fhDigDosis" placeholder="Ej. 300 mg"></div>
@@ -350,6 +356,7 @@
             <select class="nx-campo__control" id="fhDigPauta"><option value="">Seleccionar...</option></select>
             <input type="text" class="nx-campo__control hidden" id="fhDigPautaOtro" placeholder="Especificar otra pauta">
         </div>
+        <div class="nx-campo"><label class="nx-campo__etiqueta" for="fhDigInduccion">Inducción solicitada</label><select class="nx-campo__control" id="fhDigInduccion"><option value="">No informado</option><option value="no">No</option><option value="si">Sí</option></select></div>
     </div>
     <div>
         <div class="nx-campo"><label class="nx-campo__etiqueta" for="fhDigObservaciones">Observaciones</label><textarea class="nx-campo__control" id="fhDigObservaciones" rows="2"></textarea></div>
@@ -414,7 +421,7 @@
                 <input type="text" class="nx-campo__control hidden" id="fhValidadoPautaOtro" placeholder="Especificar otra pauta">
             </div>
             <div class="nx-campo">
-                <label class="nx-campo__etiqueta" for="fhValidadoInduccion">Induccion</label>
+                <label class="nx-campo__etiqueta" for="fhValidadoInduccion">Inducción validada</label>
                 <select class="nx-campo__control" id="fhValidadoInduccion">
                     <option value="">No informado</option>
                     <option value="no">No</option>
@@ -612,7 +619,8 @@
     <div class="nx-formulario nx-formulario--estirar"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhValEstado">Estado</label><select class="nx-campo__control" id="fhValEstado"><option value="">Seleccionar...</option><option value="pending">Pendiente</option><option value="validated">Validado</option><option value="denied">Denegado</option></select></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhValCita">Fecha cita Farmacia</label><input type="date" class="nx-campo__control" id="fhValCita"></div></div>
     <div class="hidden" id="fhValPendingReasonRow"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhValPendingReason">Motivo / información pendiente</label><textarea class="nx-campo__control" id="fhValPendingReason" rows="2"></textarea></div></div>
     <div class="hidden" id="fhValMotivoRow"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhValMotivo">Motivo de denegación</label><textarea class="nx-campo__control" id="fhValMotivo" rows="2"></textarea></div></div>
-    <div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhValObservaciones">Otras observaciones del acto de validación</label><textarea class="nx-campo__control" id="fhValObservaciones" rows="3"></textarea></div></div>
+    <div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhValObservaciones">Otras observaciones del acto de validación</label><textarea class="nx-campo__control" id="fhValObservaciones" rows="3" aria-describedby="fhDateExceptionHelp"></textarea>
+        <p class="nx-campo__ayuda" id="fhDateExceptionHelp">Si la fecha de solicitud médica se desconoce, puedes dejar el acto pendiente. Para cerrarlo, indica el motivo al copiar. Se añadirá a estas observaciones.</p></div></div>
     <!-- WO8.1c.12: módulos-nav eliminado -->
 
     <div class="validation-meta-line"><span class="validation-meta-label">Responsable mostrado:</span> <span id="fhValFarmaceutico" class="validation-meta-value"></span><small> Nombre declarado para la sesión. No constituye firma electrónica ni controla permisos.</small></div>

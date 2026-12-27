@@ -68,6 +68,14 @@ async function decisionChecks() {
         return read();
     }
 
+    await page.selectOption('#fhTipoValidacion','');
+    await blocked(/tipo de validación/i);
+    await page.selectOption('#fhTipoValidacion','inicio_nuevo');
+    await page.fill('#fhManualFecha','2099-12-31');
+    await blocked(/posterior al acto/i);
+    await page.fill('#fhManualFecha','');
+    await blocked(/indica el motivo/i,true);
+    await page.fill('#fhManualFecha','2026-12-20');
     await page.fill('#fhValidadoDosis','DOSIS-AJUSTADA-DEMO');
     await page.selectOption('#fhValidadoPauta','OTRO');
     await page.fill('#fhValidadoPautaOtro','PAUTA-AJUSTADA-DEMO');
@@ -145,14 +153,26 @@ try {
     await page.selectOption('#fhValEstado','pending');
     await page.fill('#fhValPendingReason','Pendiente de informe sintético');
     await page.fill('#fhValObservaciones','Prueba de conservación · 0');
+    for (const value of ['UNO','DOS','TRES']) {
+        await page.click('#btnAddOtherDrug');
+        const card=page.locator('#otrosFarmacosList .other-drug-card').last();
+        await card.locator('select').first().selectOption({index:1});
+        await card.locator('input').first().fill('PREVIO-'+value);
+    }
+    await page.locator('#otrosFarmacosList .btn-remove-drug').nth(1).click();
     await page.reload({waitUntil:'load'});
     await page.waitForFunction(()=>document.querySelector('#fhValObservaciones')?.value==='Prueba de conservación · 0');
     assert.equal(await page.inputValue('#fhManualCip'),cip);
     assert.equal(await page.inputValue('#fhPatologiaManual'),'Psoriasis');
     assert.ok(await page.isVisible('#fhValEstado'));
+    const related = page.locator('#otrosFarmacosList .other-drug-card');
+    assert.equal(await related.count(),2);
+    assert.equal(await related.last().locator('input').first().inputValue(),'PREVIO-TRES');
     await copy(23);
     const validation=await page.evaluate(()=>window.FarmaciaDataImports.getBridgeReadModel().events.find(e=>e.rows[0].canonical_row.identifier_value==='DEMO-CIP-PRUEBA-101').rows[0].canonical_row);
     assert.equal(validation.validation_result,'pending');
+    assert.deepEqual(validation.related_treatments_json.map(t=>t.drug_name),['PREVIO-UNO','PREVIO-TRES']);
+    assert.equal(new Set(validation.related_treatments_json.map(t=>t.source_row_uid)).size,2);
     assert.equal(validation.validation_pending_reason,'Pendiente de informe sintético');
     assert.equal(validation.other_validation_observations,'Prueba de conservación · 0');
     assert.ok(validation.clinical_observations_json.some(o=>o.code==='estado_registro' && o.value==='pendiente'));

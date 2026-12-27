@@ -769,7 +769,7 @@ try {
   await abrirFH(reumaPage, reumaUrl.toString(), { waitUntil: 'domcontentloaded' });
   await reumaPage.locator('#formReuma').waitFor({ state: 'visible' });
   await reumaPage.locator('#validationBlock').waitFor({ state: 'visible' });
-  assert.equal((await reumaPage.locator('#fhReumaPauta').textContent()).trim(), 'Cada 2 semanas', 'reachable Enfermería/Reuma fixture exposes explicit requested schedule label');
+  assert.equal((await reumaPage.locator('#fhReumaPauta').inputValue()).trim(), 'Cada 2 semanas', 'reachable Enfermería/Reuma fixture exposes explicit requested schedule label');
   assert.equal(await reumaPage.locator('#fhValidadoPauta').inputValue(), '', 'Reuma validated schedule starts empty');
   await reumaPage.locator('#fhValEstado').selectOption('validated');
   await reumaPage.locator('#btnValidateRequestedSame').click();

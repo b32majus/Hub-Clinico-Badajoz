@@ -108,9 +108,9 @@
       return own(treatment, field) && typeof treatment[field] === 'string' && treatment[field].trim() !== '';
     });
   }
-  function treatmentsEqual(requested, validated) {
-    if (!plain(requested) || !plain(validated)) return false;
-    return TREATMENT_FIELDS.every(function (field) {
+  function treatmentDifferences(requested, validated) {
+    if (!plain(requested) || !plain(validated)) return null;
+    return TREATMENT_FIELDS.filter(function (field) {
       var normalizeAbsence = function (value) { return value === undefined || value === null || value === '' ? null : value; };
       var left = normalizeAbsence(requested[field]);
       var right = normalizeAbsence(validated[field]);
@@ -118,8 +118,13 @@
         left = left === null ? null : normalizeTriState(left);
         right = right === null ? null : normalizeTriState(right);
       }
-      return left === right;
+      return left !== right;
     });
+  }
+
+  function treatmentsEqual(requested, validated) {
+    var changes = treatmentDifferences(requested, validated);
+    return changes !== null && changes.length === 0;
   }
 
   function validateClosedBlockTypes(input, errors) {
@@ -345,6 +350,7 @@
     buildValidationProjection: buildValidationProjection,
     validateValidationInput: validateValidationInput,
     treatmentsEqual: treatmentsEqual,
+    treatmentDifferences: treatmentDifferences,
     treatmentIdentifiable: treatmentIdentifiable,
     normalizeTriState: normalizeTriState,
     normalizeTbStatus: normalizeTbStatus,

@@ -530,13 +530,30 @@ function writeSesProgramSet(resolved) {
  * association state of its OWN source unit. Each source passes its own gate;
  * an associated source never authorizes another source (mixed input, D5).
  */
-function contributionAssociations(review, conceptName, selectedPatient) {
+function conceptProposals(review, conceptName) {
   const reconciled = review.result.reconciled?.concepts?.[conceptName];
   if (!reconciled) return [];
-  const proposals = (reconciled.contributions ?? []).filter(item =>
+  return (reconciled.contributions ?? []).filter(item =>
     item?.proposal_status === PROPOSAL_AUTO_PROPOSABLE
     && item?.target === (conceptName === SES_PROGRAM_TARGET ? SES_TARGET : targetForConcept(reconciled.concept))
   );
+}
+
+// Solo después de aplicar una propuesta a una solicitud seleccionada.
+// La vista previa y la solicitud transitoria no escriben un borrador de FH.
+function recordRequestedSource(review, conceptName, target, selectedPatient) {
+  if (!selectedPatient || !PREVIEW_EDITABLE_CONTROLS.includes(target)) return;
+  const origins = new Set();
+  for (const contribution of conceptProposals(review, conceptName)) {
+    const unit = review.result.units.find(item => item.unit_index === contribution.unit_index);
+    const source = sourceKey(unit);
+    if (source !== 'unknown') origins.add(source);
+  }
+  window.FarmaciaValidacion?.recordRequestedSource?.(target, Array.from(origins));
+}
+
+function contributionAssociations(review, conceptName, selectedPatient) {
+  const proposals = conceptProposals(review, conceptName);
   const states = [];
   for (const contribution of proposals) {
     const unit = (review.result.units ?? []).find(candidate => candidate.unit_index === contribution.unit_index);
@@ -610,6 +627,7 @@ function executeGlobalApply(review, selectedPatient) {
     });
     if (applied.applied) {
       review.applied[item.concept] = applied.appliedValue;
+      recordRequestedSource(review, item.concept, target, selectedPatient);
       delete review.staged?.[item.concept];
       results.push({ concept: item.concept, ok: true, value: applied.appliedValue });
     } else {
@@ -986,6 +1004,7 @@ function renderGlobalApply(review, selectedPatient, rerender, statusHost) {
       });
       if (result.applied) {
         review.applied[conceptName] = result.appliedValue;
+        recordRequestedSource(review, conceptName, target, selectedPatient);
         delete review.staged?.[conceptName];
       }
       rerender();

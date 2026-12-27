@@ -81,7 +81,7 @@ check(!html.includes('fhValExportV2Btn') && !/download=["'][^"']*v2/i.test(html)
 
 check(/fhReumaFarmaco["'], explicitRequestedDrug\(patient\)/.test(js), 'Vista Reuma usa solo fármaco solicitado explícito');
 const requestedSummary = js.match(/function requestedTreatmentSummary\(\)[\s\S]*?\n    \}/);
-check(Boolean(requestedSummary) && requestedSummary[0].includes('explicitRequestedDrug(p)'), 'Resumen solicitado usa fármaco solicitado explícito');
+check(Boolean(requestedSummary) && requestedSummary[0].includes('treatmentSummary(requestedTreatmentV2())') && js.includes('var enfFarmaco = explicitRequestedDrug(enf)'), 'Resumen solicitado usa el tratamiento revisado desde la solicitud explícita');
 check(Boolean(requestedSummary) && !/p\.farmaco(?!_solicitado)/.test(requestedSummary[0]), 'Resumen solicitado no usa patient.farmaco genérico');
 const explicitRequested = js.match(/function explicitRequestedDrug\(patient\)[\s\S]*?\n    \}/);
 check(Boolean(explicitRequested) && explicitRequested[0].includes('rawImport.farmaco_solicitado'), 'Solicitud explícita admite el shape real del importador');
@@ -191,7 +191,8 @@ dom.get('fhDermaCip').value = 'CIP-SYN-DERMA';
 dom.get('fhDermaFarmaco').value = 'marca';
 dom.get('fhDermaFarmaco').dispatchEvent({ type: 'input' });
 dom.get('autocompleteDropdown').children[1].click();
-check(persistenceCalls.getSnapshot === 1 && persistenceCalls.selectDrug === 1 && snapshots.size === 1, 'Selección concreta posterior con contexto válido persiste por el flujo público');
+// La selección consulta el contexto y el resumen comprueba la identidad tras escribir.
+check(persistenceCalls.getSnapshot === 2 && persistenceCalls.selectDrug === 1 && snapshots.size === 1, 'Selección concreta posterior con contexto válido persiste por el flujo público');
 check(dom.get('fhDermaPauta').value === '' && dom.get('fhDermaInduccion').value === '', 'Selección posterior sobre fármaco ya elegido aparta la pauta escrita y la inducción tras confirmar');
 
 dom.get('fhDermaDosis').value = 'Dosis profesional';

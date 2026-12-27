@@ -148,6 +148,7 @@ let data = validation.buildValidationExcelExportData();
 assert(data.slot === 'validacion.solicitado' && data.lineaActual.farmaco_nombre === 'Solicitado visible', 'usa Tratamiento solicitado cuando Tratamiento validado está vacío');
 assert(data.lineaActual.pauta_codigo === 'Q14D' && data.lineaActual.pauta_label === 'Cada 14 días', 'la pauta procede de la selección visible');
 
+setField('fhValEstado', 'validated');
 setField('fhValidadoFarmaco', 'Validado editado');
 setField('fhValidadoPrincipioActivo', 'PA validado editado');
 setField('fhValidadoDosis', '20 mg');
@@ -184,6 +185,8 @@ function clearTreatment() {
     'fhValidadoVia', 'fhValidadoPauta', 'fhValidadoPautaOtro', 'fhValidadoPresentacion'
   ].forEach((id) => setField(id));
 }
+setField('fhValEstado', 'pending');
+assert(validation.buildValidationExcelExportData().slot === 'validacion.solicitado', 'Pendiente aparta los datos validados');
 clearTreatment();
 snapshot = null;
 data = validation.buildValidationExcelExportData();
@@ -218,7 +221,11 @@ const deniedContext = exporter.buildContextFromValidacion(null, {
 });
 const deniedRow = exporter.buildExcelRowObject(deniedContext);
 assert(deniedRow.motivo_inicio_cambio_suspension === 'Motivo denegado visible', 'Denegado exporta el motivo visible sin default');
-assert(deniedRow.observaciones_validacion === 'Observación FH sintética', 'Observaciones FH se mapean a observaciones_validacion');
+assert(!deniedRow.observaciones_validacion, 'Denegado aparta las observaciones del tratamiento validado');
+setField('fhValEstado', 'validated');
+setField('fhValidadoFarmaco','Validado editado');
+data = validation.buildValidationExcelExportData();
+assert(!data.motivo, 'Validado no hereda la denegación');
 const generalObservations = validation.buildExcelGeneralObservations({}, '');
 assert(generalObservations === 'Observación de origen sintética\n\nJustificación clínica solicitada: Justificación clínica solicitada sintética\n\nOtras observaciones del acto de validación: Otra observación del acto sintética', 'observación, justificación solicitada y observación del acto quedan etiquetadas/separadas en observaciones_generales');
 const realExcelContext = exporter.buildContextFromValidacion(null, { cip: 'CIP-SINTETICO-158', resultado: data.resultadoValidacion, obsValidacion: data.obsValidacion });
@@ -229,7 +236,7 @@ const csv = validation.buildCsvRows();
 const csvHeaders = csv[0];
 const csvValues = csv[1];
 const validationSource = fs.readFileSync(path.join(ROOT, 'scripts', 'farmacia_validacion.js'), 'utf8');
-assert(validationSource.includes('lines.push("Observaciones de Farmacia Hospitalaria: " + validado.observacionesFh)') && validationSource.includes('lines.push("Otras observaciones del acto de validación: " + valueOrDash(byId("fhValObservaciones").value))'), 'JARA etiqueta por separado observaciones FH y otras observaciones del acto');
+assert(validationSource.includes('lines.push(pharmacyNotesLabel() + ": " + validado.observacionesFh)') && validationSource.includes('lines.push("Otras observaciones del acto de validación: " + valueOrDash(byId("fhValObservaciones").value))'), 'JARA etiqueta por separado observaciones FH y otras observaciones del acto');
 assert(validationSource.includes('populatePautaSelect("fhDigPauta", "fhDigPautaOtro")') && validationSource.includes('"fhDigPauta", "fhDigPautaOtro", "fhDigObservaciones"'), 'Digestivo puebla pauta desde catálogo y vincula sus cambios al resumen/export');
 assert(csvValues[csvHeaders.indexOf('ObservacionesFarmaciaHospitalaria')] === 'Observación FH sintética' && csvValues[csvHeaders.indexOf('OtrasObservacionesActoValidacion')] === 'Otra observación del acto sintética', 'CSV separa observaciones FH y otras observaciones del acto');
 assert(csvValues[csvHeaders.indexOf('PautaValidadaCodigo')] === 'CADA_3_SEMANAS' && csvValues[csvHeaders.indexOf('PautaValidadaLabel')] === 'Cada 3 semanas', 'CSV conserva Cada 3 semanas del tratamiento validado visible');

@@ -19,7 +19,7 @@ const adapter = sandbox.FarmaciaExportV2ValidationAdapter;
 const expectedApi = [
   'ADAPTER_VERSION', 'buildValidationEvent', 'buildValidationProjection', 'validateValidationInput',
   'normalizeTriState', 'normalizeTbStatus', 'normalizeSerologyStatus', 'normalizeVaccinationStatus',
-  'normalizeValidationResult', 'normalizeValidatedTreatmentRelation'
+  'normalizeValidationResult', 'normalizeValidatedTreatmentRelation', 'treatmentsEqual', 'treatmentIdentifiable', 'treatmentDifferences'
 ].sort();
 assert.deepEqual(Object.keys(adapter).sort(), expectedApi, 'exact public API');
 assert.equal(adapter.ADAPTER_VERSION, '1.0.0-draft.1');

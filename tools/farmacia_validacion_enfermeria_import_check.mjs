@@ -209,7 +209,7 @@ function buildMockDom() {
     // WO8.1c.12 — spans dinámicos de formReuma
     'fhReumaCip', 'fhReumaPatologia', 'fhReumaIndicacion', 'fhReumaOrigen',
     'fhReumaFecha', 'fhReumaFarmaco', 'fhReumaDosis', 'fhReumaVia',
-    'fhReumaPauta', 'fhReumaPrebiologico'
+    'fhReumaPauta', 'fhReumaPrebiologico', 'fhReumaInduccion', 'fhDigInduccion', 'fhReumaFechaMedica'
   ];
   allIds.forEach(function (id) {
     var el = createMockElement('input');
@@ -222,8 +222,7 @@ function buildMockDom() {
   // formReuma dynamic spans: use span elements with readable textContent
   [
     'fhReumaCip', 'fhReumaPatologia', 'fhReumaIndicacion', 'fhReumaOrigen',
-    'fhReumaFecha', 'fhReumaFarmaco', 'fhReumaDosis', 'fhReumaVia',
-    'fhReumaPauta', 'fhReumaPrebiologico'
+    'fhReumaFecha', 'fhReumaPrebiologico'
   ].forEach(function (id) {
     var span = createMockElement('span', { id: id, className: 'info-field__value' });
     delete span.value;
@@ -483,7 +482,7 @@ function t(id) { var e = $(id); return e ? e.textContent : ''; }
 // 1-3. Basic field values from Enfermería
 assertEqual(v('fhDermaCip'), '000000003', '1. CIP = 000000003');
 assertEqual(v('fhDermaPatologia'), 'AR', '2. Patología = AR');
-assertEqual(v('fhDermaFarmaco'), 'Upadacitinib', '3. Fármaco = Upadacitinib');
+assertEqual(v('fhDermaFarmaco'), '', '3. El tratamiento de Reuma no se duplica en el formulario de Derma oculto');
 assertEqual(v('fhValidadoFarmaco'), '', '3b. Fármaco validado permanece vacío');
 
 // 4-6. Contexto explícito de origen
@@ -527,13 +526,13 @@ assertEqual(v('fhDermaJustificacion'), '', '21. Justificación no inferida');
 
 // 22-27. formReuma dynamic spans
 assertEqual(t('fhReumaCip'), '000000003', '22. fhReumaCip = 000000003');
-assertEqual(t('fhReumaFarmaco'), 'Upadacitinib', '23. fhReumaFarmaco = Upadacitinib');
+assertEqual(v('fhReumaFarmaco'), 'Upadacitinib', '23. fhReumaFarmaco = Upadacitinib');
 assertEqual(t('fhSolicitadoFarmaco'), 'Upadacitinib', '23b. Resumen solicitado usa farmaco_solicitado explícito');
 assertEqual(t('fhSolicitadoInduccion'), '—', '23c. Resumen solicitado no infiere inducción');
 assertEqual(t('fhSolicitadoJustificacion'), '—', '23d. Resumen solicitado no infiere justificación');
-assertEqual(t('fhReumaDosis'), 'Pendiente de completar por Farmacia', '24. fhReumaDosis = Pendiente de completar por Farmacia');
-assertEqual(t('fhReumaVia'), 'Pendiente de completar por Farmacia', '25. fhReumaVia = Pendiente de completar por Farmacia');
-assertEqual(t('fhReumaPauta'), 'Pendiente de completar por Farmacia', '26. fhReumaPauta = Pendiente de completar por Farmacia');
+assertEqual(v('fhReumaDosis'), '', '24. fhReumaDosis sin valor inferido');
+assertEqual(v('fhReumaVia'), '', '25. fhReumaVia sin valor inferido');
+assertEqual(v('fhReumaPauta'), '', '26. fhReumaPauta sin valor inferido');
 // 28. innerHTML count in validacion.js
 var vSrc = fs.readFileSync(validacionPath, 'utf8');
 var ic = (vSrc.match(/innerHTML/g) || []).length;
@@ -549,7 +548,7 @@ var reumaSpanIds = [
 var hasLoose = false;
 var foundLoose = '';
 for (var ri = 0; ri < reumaSpanIds.length; ri++) {
-  var txt = t(reumaSpanIds[ri]);
+  var txt = v(reumaSpanIds[ri]) || t(reumaSpanIds[ri]);
   if (looseEnglish.test(txt)) {
     hasLoose = true;
     foundLoose = reumaSpanIds[ri] + ': "' + txt + '"';
@@ -582,6 +581,8 @@ assert(!/drug\.(pauta|induccion)/.test(validatedSelectionBody) && !validatedSele
 
 // Real validated autocomplete path with exactly the scripts loaded by farmacia_validacion.html.
 assertEqual(typeof sandbox.window.FarmaciaTratamiento.productIdentityKey, 'function', '32j. Validación usa la misma identidad de producto que Primera visita');
+// Usar la ficha Derma para la selección inicial, sin fármaco de otra solicitud.
+await rerunWithContext({cip:'000000003', servicio:'Dermatología', servicioSlug:'dermatologia',patologia:'Psoriasis',patient:{cip:'000000003',servicio:'Dermatología',servicioSlug:'dermatologia',patologia:'Psoriasis',origen_solicitud:'enfermeria',tipo_origen:'enfermeria_inicio_biologico',source_type:'ENFERMERIA'}});
 $('fhDermaDosis').value = '';
 $('fhDermaVia').value = '';
 $('fhDermaPauta').value = 'Pauta solicitada profesional';
@@ -721,6 +722,7 @@ assertEqual(knownReumaScheduleInput.requestedTreatment.scheduleLabel, 'Cada 2 se
 assertEqual(knownReumaScheduleInput.requestedTreatment.scheduleOtherText, null, '49. Pauta Reuma reconocida no inventa texto OTRO');
 assert(sandbox.window.FarmaciaValidacion.applyRequestedAsValidatedExplicitly(), '50. Acción explícita copia pauta Reuma reconocida');
 $('fhValidadoPauta').selectedIndex = $('fhValidadoPauta').options.findIndex(function (option) { return option.value === 'CADA_2_SEMANAS'; });
+$('fhValEstado').value = 'validated';
 var knownReumaCopiedInput = sandbox.window.FarmaciaValidacion.buildValidationV2Input({});
 assertEqual(v('fhValidadoPauta'), 'CADA_2_SEMANAS', '51. Validado recibe código de pauta Reuma');
 assertEqual(knownReumaCopiedInput.validatedTreatment.scheduleLabel, 'Cada 2 semanas', '52. Validado reconstruye el mismo label Reuma');
@@ -735,6 +737,7 @@ assertEqual(otherReumaScheduleInput.requestedTreatment.scheduleCode, 'OTRO', '54
 assertEqual(otherReumaScheduleInput.requestedTreatment.scheduleLabel, reumaSchedulePatient.pauta, '55. Pauta Reuma OTRO preserva label explícito');
 assertEqual(otherReumaScheduleInput.requestedTreatment.scheduleOtherText, reumaSchedulePatient.pauta, '56. Pauta Reuma OTRO preserva texto reversible');
 assert(sandbox.window.FarmaciaValidacion.applyRequestedAsValidatedExplicitly(), '57. Acción explícita copia pauta Reuma OTRO');
+$('fhValEstado').value = 'validated';
 var otherReumaCopiedInput = sandbox.window.FarmaciaValidacion.buildValidationV2Input({});
 assertEqual(v('fhValidadoPauta'), 'OTRO', '58. Validado recibe OTRO para pauta Reuma libre');
 assertEqual(v('fhValidadoPautaOtro'), reumaSchedulePatient.pauta, '59. Validado conserva texto Reuma libre');
