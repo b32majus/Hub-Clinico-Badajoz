@@ -672,7 +672,7 @@ function validarFormulario() {
 
     const diagnostico = (document.getElementById('diagnosticoPrimario')?.value || '').toLowerCase();
     if (diagnostico === 'ar') {
-        errores.push(...validarCamposAR(false));
+        errores.push(...validarCamposAR(false, HubTools.analiticaReuma?.recoger()));
     }
 
     return errores;
@@ -694,13 +694,13 @@ function validarFormularioSeguimiento() {
 
     const diagnostico = (document.getElementById('diagnosticoPrimario')?.value || '').toLowerCase();
     if (diagnostico === 'ar') {
-        errores.push(...validarCamposAR(true));
+        errores.push(...validarCamposAR(true, HubTools.analiticaReuma?.recoger()));
     }
 
     return errores;
 }
 
-function validarCamposAR(esSeguimiento) {
+function validarCamposAR(esSeguimiento, laboratorio) {
     const errores = [];
     const suffix = esSeguimiento ? 'Seg' : '';
 
@@ -720,7 +720,6 @@ function validarCamposAR(esSeguimiento) {
     ];
     // Solo REU-08 admite registrar una determinación explícitamente no cuantificable.
     // Una casilla sin rellenar sigue sujeta a la validación habitual.
-    const laboratorio = HubTools.analiticaReuma?.recoger();
     const noExacto = estado => estado && estado !== 'Exacto';
     const sinPCR = noExacto(laboratorio?.PCR_Estado) ||
         (laboratorio?.PCR_Estado === 'Exacto' && !document.getElementById('pcrUnit')?.value);
