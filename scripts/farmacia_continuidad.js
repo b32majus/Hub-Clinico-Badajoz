@@ -138,7 +138,8 @@
                 var sheet = '';
                 function craft(ctx, ref, act) {
                     if (typeof opts.beforeCopy === 'function' && opts.beforeCopy() === false) {
-                        note.textContent = 'Copia cancelada. Revisa y confirma los valores visibles antes de copiar.';
+                        var cancelMessage = typeof opts.copyCancelMessage === 'function' ? opts.copyCancelMessage() : '';
+                        note.textContent = cancelMessage || 'Copia cancelada. Revisa y confirma los valores visibles antes de copiar.';
                         return null;
                     }
                     var projection = opts.build(ctx), row = projection.rows[0];

@@ -12,6 +12,8 @@ import { abrirPruebaFarmacia } from './lib/farmacia_browser.mjs';
 const require = createRequire(import.meta.url);
 const { ROOT, browser, server, base, page:original, context, consoleErrors } = await abrirPruebaFarmacia();
 let page=original;
+const dialogs=[];
+page.on('dialog',d=>dialogs.push(d.message()));
 async function freshTab(count) {
     await page.close();
     page=await context.newPage();
@@ -58,6 +60,14 @@ try {
     await page.selectOption('#fhPatologiaManual','Psoriasis');
     await page.fill('#fhManualCip',cip);
     await page.fill('#fhManualFarmaco','PRUEBA-A');
+    await page.selectOption('#fhValEstado','denied');
+    await page.fill('#fhValMotivo','MOTIVO DEMO');
+    const beforeDenied=await page.evaluate(()=>navigator.clipboard.readText());
+    await page.click('[data-fh-continuidad]');
+    assert.match(await page.textContent('#fhContinuidadEstado'),/No se valida tratamiento/);
+    assert.ok(await page.locator('#fhValidatedTreatmentRelation').evaluate(e=>e===document.activeElement));
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),beforeDenied);
+    await page.fill('#fhValMotivo','');
     await page.selectOption('#fhValEstado','pending');
     await page.fill('#fhValObservaciones','Prueba de conservación · 0');
     await page.reload({waitUntil:'load'});
@@ -87,6 +97,7 @@ try {
     await page.press('#fhPvEvaPruritoRange','Home');
     await page.locator('input[name="dlqi_q1"]').nth(1).check();
     await page.click('#fhPvExportTxt');
+    assert.ok(dialogs.some(x=>/independiente/i.test(x)&&/pendiente/i.test(x)),JSON.stringify(dialogs));
     await page.waitForFunction(async()=> (await navigator.clipboard.readText()).includes('DLQI incompleto (1/10'));
     assert.doesNotMatch(await page.evaluate(()=>navigator.clipboard.readText()), /DLQI total:|DLQI interpretación:/);
     await copy(24);
@@ -98,6 +109,12 @@ try {
     await page.press('#fhSegFecha','Tab');
     console.log(await page.textContent('#fhSegExportBridgeRawStatus'));
     assert.ok(await page.isEnabled('#fhSegExportBridgeRawBtn'),await page.textContent('#fhSegExportBridgeRawStatus'));
+    await page.fill('#fhSegFecha','2026-12-25');
+    await page.press('#fhSegFecha','Tab');
+    await page.click('#fhSegExportTxt');
+    assert.ok(dialogs.some(x=>/anterior a la primera visita/i.test(x)),JSON.stringify(dialogs));
+    await page.fill('#fhSegFecha','2026-12-27');
+    await page.press('#fhSegFecha','Tab');
     await copy(25,true);
     const history=await page.evaluate(pid=>{
         const m=window.FarmaciaDataImports.getBridgeReadModel();

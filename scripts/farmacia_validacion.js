@@ -143,6 +143,7 @@
     }
 
     var saveValidationSelection = function () {};
+    var lastValidationCopyCancelMessage = '';
 
     function ensureGroupReviewUi(group) {
         var root = byId(group.rootId);
@@ -486,7 +487,64 @@
         });
     }
 
+    function validationRelationBlockMessage() {
+        var result = visibleElementValue("fhValEstado");
+        var relation = getValidatedTreatmentRelation();
+        if (result === "denied") {
+            if (relation === "no_treatment_validated") return "";
+            return relation
+                ? "«Denegado» no es compatible con la relación seleccionada. Elige «No se valida tratamiento» antes de copiar."
+                : "Para registrar la denegación, elige «No se valida tratamiento» en «Relación con el tratamiento solicitado».";
+        }
+        if (result === "validated") {
+            if (relation === "same_as_requested" || relation === "modified_from_requested") return "";
+            return "Elige la relación con el tratamiento solicitado («Igual al solicitado» o «Modificado respecto al solicitado») antes de copiar.";
+        }
+        if (result === "pending" && relation) {
+            return "«Pendiente» no admite relación de tratamiento validado. Déjala en «No informado» antes de copiar.";
+        }
+        return "";
+    }
+
+    function validationRelationErrorElement(create) {
+        var select = byId("fhValidatedTreatmentRelation");
+        var el = byId("fhValidatedTreatmentRelationError");
+        if (!el && create) {
+            el = createEl("p", "nx-campo__error", "");
+            el.id = "fhValidatedTreatmentRelationError";
+            el.setAttribute("role", "alert");
+            el.classList.add("hidden");
+            var campo = select && select.closest ? select.closest(".nx-campo") : null;
+            if (campo) campo.appendChild(el);
+            else if (select && select.parentNode) select.parentNode.insertBefore(el, select.nextSibling);
+        }
+        return el;
+    }
+
+    function setValidationRelationError(message) {
+        var el = validationRelationErrorElement(!!message);
+        if (el) {
+            el.textContent = message || "";
+            el.classList.toggle("hidden", !message);
+        }
+        var select = byId("fhValidatedTreatmentRelation");
+        if (select) {
+            if (message) select.setAttribute("aria-invalid", "true");
+            else select.removeAttribute("aria-invalid");
+        }
+    }
+
     function confirmPresentationProposalBeforeCopy() {
+        lastValidationCopyCancelMessage = "";
+        var relationMessage = validationRelationBlockMessage();
+        if (relationMessage) {
+            setValidationRelationError(relationMessage);
+            var relationControl = byId("fhValidatedTreatmentRelation");
+            if (relationControl && typeof relationControl.focus === "function") relationControl.focus();
+            lastValidationCopyCancelMessage = relationMessage;
+            return false;
+        }
+        setValidationRelationError("");
         commitPendingTypingForCopy();
         var keys = ['validado'];
         var requestedKey = currentRequestedGroupKey();
@@ -3486,7 +3544,12 @@
         byId("fhValEstado").addEventListener("change", function (event) {
             byId("fhValPendingReasonRow").classList.toggle("hidden", event.target.value !== "pending");
             byId("fhValMotivoRow").classList.toggle("hidden", event.target.value !== "denied");
+            setValidationRelationError("");
             updateValidationExcelExportAvailability();
+        });
+        var relationSelect = byId("fhValidatedTreatmentRelation");
+        if (relationSelect) relationSelect.addEventListener("change", function () {
+            setValidationRelationError("");
         });
         var validateRequestedSame = byId("btnValidateRequestedSame");
         if (validateRequestedSame) validateRequestedSame.addEventListener("click", applyRequestedAsValidatedExplicitly);
@@ -3560,7 +3623,8 @@
         applyRequestedAsValidatedExplicitly: applyRequestedAsValidatedExplicitly,
         buildValidationClinicalObservationsV2: buildValidationClinicalObservationsV2,
         buildValidationRelatedTreatmentsV2: buildValidationRelatedTreatmentsV2,
-        getValidatedTreatmentRelation: getValidatedTreatmentRelation
+        getValidatedTreatmentRelation: getValidatedTreatmentRelation,
+        getValidationCopyCancelMessage: function () { return lastValidationCopyCancelMessage; }
     };
 
     document.addEventListener("DOMContentLoaded", async function () {
@@ -3600,6 +3664,7 @@
                     observaciones_generales:buildExcelGeneralObservations({patient}, data.dermaClinicalSummary) };
             },
             beforeCopy:confirmPresentationProposalBeforeCopy,
+            copyCancelMessage:() => window.FarmaciaValidacion?.getValidationCopyCancelMessage?.(),
             build:buildValidationV2Projection, copy:copyValidationV2TsvExact });
         initAnaliticaChips();
         updateValidationModuleSummaries();
@@ -3650,7 +3715,7 @@
             saveValidationSelection = function () {
                 runtime.savePageDraft('validacion', draftScope, validationDraftHooks);
             };
-            if (validateRequestedSame) validateRequestedSame.addEventListener('click', saveValidationSelection);
+            byId('btnValidateRequestedSame')?.addEventListener('click', saveValidationSelection);
         }
     });
 })();

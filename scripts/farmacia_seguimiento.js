@@ -336,7 +336,7 @@
                     dosis: patient.dosis || '',
                     via: patient.via || '',
                     pauta: patient.pauta || '',
-                    fecha_inicio: patient.primeraVisita || ''
+                    fecha_inicio: ''
                 };
                 var merged = Object.assign({}, source, contractLine);
                 merged.candidate_explicit = explicitCandidate;
@@ -6018,10 +6018,56 @@
         }
     }
 
+    function followupChronologyState() {
+        var fechaEl = byId('fhSegFecha');
+        var visitDate = fechaEl && fechaEl.value ? String(fechaEl.value).trim().slice(0, 10) : '';
+        var first = currentSegPatient && currentSegPatient.firstVisitData;
+        var firstDate = first && first.first_visit_date ? String(first.first_visit_date).trim().slice(0, 10) : '';
+        var firstLineId = first && first.line_id ? String(first.line_id).trim() : '';
+        if (!visitDate) return null;
+        var selected = currentFollowupVisit && Array.isArray(currentFollowupVisit.selected_line_ids)
+            ? currentFollowupVisit.selected_line_ids : [];
+        // El campo de resumen admite la primera visita como referencia visual.
+        // Para bloquear, usar solo el inicio explícito de cada línea seleccionada.
+        var later = currentBiologicLines.find(function (line) {
+            var date = String(line.fecha_inicio || '').trim().slice(0, 10);
+            return selected.includes(line.linea_id) && /^\d{4}-\d{2}-\d{2}$/.test(date) && date > visitDate;
+        });
+        var explicitStart = later ? String(later.fecha_inicio).slice(0, 10) : '';
+        if (explicitStart && explicitStart > visitDate) {
+            return { block: true, message: 'No se puede copiar: la fecha de inicio del tratamiento (' + explicitStart
+                + ') es posterior a la fecha del seguimiento (' + visitDate + '). Corrige la fecha o selecciona la línea adecuada.' };
+        }
+        if (firstDate && firstLineId && selected.includes(firstLineId) && visitDate < firstDate) {
+            return { warning: true, message: 'Atención: el seguimiento (' + visitDate
+                + ') es anterior a la primera visita registrada de esta línea (' + firstDate
+                + '). La primera visita no prueba el inicio real del tratamiento. ¿Confirmas documentar un antecedente retrospectivo justificado y continuar?' };
+        }
+        return null;
+    }
+
+    function guardFollowupChronology() {
+        var state = followupChronologyState();
+        if (!state) return true;
+        var status = byId('fhSegExportBridgeRawStatus');
+        if (state.block) {
+            if (status) status.textContent = state.message;
+            var fechaEl = byId('fhSegFecha');
+            if (fechaEl && typeof fechaEl.focus === 'function') fechaEl.focus();
+            return false;
+        }
+        if (state.warning && window.confirm(state.message) !== true) {
+            if (status) status.textContent = 'Copia cancelada: seguimiento anterior a la primera visita registrada de la línea.';
+            return false;
+        }
+        return true;
+    }
+
     async function handleFollowupBridgeRawExport() {
         if (followupBridgeRawCopyInFlight) return;
         var button = byId('fhSegExportBridgeRawBtn');
         var status = byId('fhSegExportBridgeRawStatus');
+        if (!guardFollowupChronology()) return;
         var fc = window.FarmaciaContinuidad;
         var book = window.FarmaciaDataImports?.getBridgeReadModel?.();
         var loadId = book && book.metadata ? book.metadata.imported_at : '';
@@ -6429,6 +6475,7 @@
             /* FH-EA-MANUAL-01: el TXT JARA representa la colección EA 0..N
                (un informe por visita); conserva el fallo cerrado visible. */
             if (pendingSegCip() || segLineConflict() || !guardEaManualOutputs()) return;
+            if (!guardFollowupChronology()) return;
             F.copyTextToClipboard(buildSegLines().join('\n'), 'Texto JARA copiado al portapapeles.');
         });
 

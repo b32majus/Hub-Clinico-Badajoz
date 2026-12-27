@@ -679,21 +679,35 @@
         var ids = Object.keys(proposedTreatmentFields).filter(function (id) {
             return proposedTreatmentFields[id] && fv(id);
         });
-        if (!ids.length) return true;
-        var values = {};
-        ids.forEach(function (id) { values[id] = fv(id); });
-        var helper = window.FarmaciaDrugAutocomplete;
-        var accepted = helper && typeof helper.confirmPresentationProposal === 'function'
-            ? helper.confirmPresentationProposal({
-                pendingIds: ids,
-                labels: { fhPvDosis: 'Presentación / dosis', fhPvVia: 'Vía' },
-                values: values,
-                confirm: function (message) { return window.confirm(message); },
-                prefix: 'Revisa los valores propuestos por la presentación seleccionada antes de copiar'
-            })
-            : false;
-        if (accepted) proposedTreatmentFields = {};
-        return accepted;
+        if (ids.length) {
+            var values = {};
+            ids.forEach(function (id) { values[id] = fv(id); });
+            var helper = window.FarmaciaDrugAutocomplete;
+            var accepted = helper && typeof helper.confirmPresentationProposal === 'function'
+                ? helper.confirmPresentationProposal({
+                    pendingIds: ids,
+                    labels: { fhPvDosis: 'Presentación / dosis', fhPvVia: 'Vía' },
+                    values: values,
+                    confirm: function (message) { return window.confirm(message); },
+                    prefix: 'Revisa los valores propuestos por la presentación seleccionada antes de copiar'
+                })
+                : false;
+            if (!accepted) return false;
+            proposedTreatmentFields = {};
+        }
+        if (!validationAttributionActive()) {
+            var decisions = matchingValidationsForCurrentContext().filter(function (record) {
+                return record && (record.validation_result === 'denied' || record.validation_result === 'pending');
+            });
+            if (decisions.length) {
+                var detail = decisions.map(function (record) { return formatValidationRecord(record); }).join(' | ');
+                var warning = 'Decisión de Farmacia para este contexto: ' + detail
+                    + '. Esta entrada manual es independiente y no queda validada por estas decisiones. '
+                    + '¿Registrar la visita de forma independiente?';
+                if (window.confirm(warning) !== true) return false;
+            }
+        }
+        return true;
     }
 
     function ensureValidationUi() {
@@ -778,12 +792,25 @@
         select.appendChild(manual);
         select.value = validationSelectionMode === 'manual' ? 'manual' : (selectedValidationRecord ? validationKey(selectedValidationRecord) : '');
         if (selectedValidationRecord && validationMatchesContext(selectedValidationRecord, validationContext())) {
+            var selectedResult = selectedValidationRecord.validation_result;
             estado.textContent = 'Procedencia: ' + formatValidationRecord(selectedValidationRecord)
-                + (validationAttributionActive() ? ' · Tratamiento validado aplicado.' : ' · No atribuida al tratamiento actual.');
+                + (validationAttributionActive() ? ' · Tratamiento validado aplicado.'
+                    : ((selectedResult === 'denied' || selectedResult === 'pending')
+                        ? ' · Decisión ' + validationResultLabel(selectedResult).toLowerCase() + ': no autoriza el tratamiento actual (entrada manual independiente y sin aval).'
+                        : ' · No atribuida al tratamiento actual.'));
         } else if (selectedValidationRecord) {
             estado.textContent = 'La validación seleccionada no corresponde al servicio o indicación actuales (no se atribuye).';
         } else if (matchingValidationsForCurrentContext().length > 1) {
             estado.textContent = 'Hay varias validaciones compatibles. Elige cuál corresponde a esta visita.';
+        } else if (matchingValidationsForCurrentContext().some(function (record) {
+            return record && (record.validation_result === 'denied' || record.validation_result === 'pending');
+        })) {
+            var contextDecisions = matchingValidationsForCurrentContext().filter(function (record) {
+                return record && (record.validation_result === 'denied' || record.validation_result === 'pending');
+            });
+            estado.textContent = 'Decisiones de Farmacia para este contexto: '
+                + contextDecisions.map(function (record) { return formatValidationRecord(record); }).join(' | ')
+                + '. No autorizan el tratamiento actual; la entrada manual es independiente y sin aval.';
         } else if (availableValidations.length > 1) {
             estado.textContent = 'Hay varias validaciones del paciente. Elige cuál corresponde a esta visita.';
         } else {
