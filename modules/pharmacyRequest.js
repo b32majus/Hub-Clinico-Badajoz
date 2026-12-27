@@ -224,6 +224,7 @@
                 var sledai = getField(datos, ['sledaiResult', 'sledai'], '');
                 if (sledai) text += '- SLEDAI: ' + sledai + '\n';
             }
+            slicc = HubTools.scores?.textoIndiceRegistrado?.(datos, 'sliccSdi', slicc) || '';
             if (slicc) text += '- SLICC/ACR SDI: ' + slicc + '\n';
             if (prednisona) text += '- Dosis prednisona: ' + prednisona + ' mg/día\n';
             if (brote) text += '- Brote actual: ' + brote + '\n';

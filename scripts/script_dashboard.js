@@ -704,7 +704,11 @@ function populatePatientKPIs(latest, summary, allVisits) {
             ? getMetricLabel(getVisitMetric(latest, 'das28Crp') !== null ? 'das28Crp' : 'das28Esr')
             : getMetricLabel(primaryMetricKey);
     }
-    if (secondaryLabelEl) secondaryLabelEl.textContent = getMetricLabel(secondaryMetricKey);
+    if (secondaryLabelEl) {
+        const campo = isLES ? 'sliccSdi' : '';
+        const historico = campo && HubTools.scores.revisarIndiceRegistrado(latest, campo, secondaryMetric).historico;
+        secondaryLabelEl.textContent = getMetricLabel(secondaryMetricKey) + (historico ? ' · Histórico sin desglose verificable' : '');
+    }
 
     const primaryMetricValue = primaryMetric !== null ? formatVisitScore(primaryMetric, primaryMetricKey === 'das28') : '---';
     const primaryStatus = getKPIStatus(primaryMetricKey, primaryMetric);
@@ -1837,6 +1841,7 @@ function getPcrSinUnidad(visit) {
 }
 
 function getVisitMetric(visit, metric) {
+    if (metric === 'slicc') return HubTools.normalizer.cohortScore(visit, 'sliccSdi');
     if (isSjogrenPathology() && ['evaFatiga', 'evaDolor', 'evaGlobal'].includes(metric)) {
         return HubTools.normalizer.evaSjogren(visit, metric);
     }

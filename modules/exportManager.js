@@ -606,6 +606,14 @@ function estadoSledai(datos, id) {
     return contestado ? 'NO' : 'ND';
 }
 
+function indiceExportable(datos, campo, claves, texto = false) {
+    const valor = getExportValue(datos, claves, '');
+    const scores = typeof HubTools !== 'undefined' && HubTools.scores;
+    if (!scores?.revisarIndiceRegistrado) return '';
+    return texto ? scores.textoIndiceRegistrado(datos, campo, valor)
+        : scores.revisarIndiceRegistrado(datos, campo, valor).valor;
+}
+
 function buildLESV2Columns(datos, pathology) {
     if (pathology !== 'les') {
         return Array(LES_V2_HEADERS.length).fill('NA');
@@ -615,7 +623,7 @@ function buildLESV2Columns(datos, pathology) {
         // #1062 (Sil 04-12): SLEDAI antiguo sin control; el dato real va en SLEDAI_2K.
         '',
         getExportValue(datos, ['sledai2kResult', 'SLEDAI_2K', 'SLEDAI_2K_Result'], ''),
-        getExportValue(datos, ['sliccAcrSdi', 'SLICC_SDI', 'SLICC_ACR_SDI'], ''),
+        indiceExportable(datos, 'sliccSdi', ['sliccAcrSdi', 'SLICC_SDI', 'SLICC_ACR_SDI']),
         getExportValue(datos, ['dosisPrednisona', 'Dosis_Prednisona', 'Dosis_Prednisona_Mg_Dia'], ''),
         getExportValue(datos, ['broteActual', 'Brote_Actual'], 'ND'),
         getExportValue(datos, ['tipoBrote', 'Tipo_Brote'], 'ND'),
@@ -2562,7 +2570,7 @@ function notaSeccionActividadLes(datos) {
     const indices = [];
     const sledai = notaIndice(notaGet(datos, ['sledai2kResult'])) || notaIndice(notaGet(datos, ['sledaiResult']));
     if (sledai) indices.push(`SLEDAI-2K ${sledai}`);
-    const slicc = notaIndice(notaGet(datos, ['sliccAcrSdi']));
+    const slicc = indiceExportable(datos, 'sliccSdi', ['sliccAcrSdi', 'SLICC_SDI', 'SLICC_ACR_SDI'], true);
     if (slicc) indices.push(`SLICC/ACR SDI ${slicc}`);
     if (indices.length) lineas.push(`${indices.join(' · ')}.`);
 

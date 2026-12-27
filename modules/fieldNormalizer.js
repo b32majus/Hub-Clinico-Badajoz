@@ -118,7 +118,10 @@ function cohortScore(record, field) {
         const value = field === 'cdaiResult' || field === 'sdaiResult' ? indiceSinCategoria(raw) : raw;
         if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+(?:[.,]\d+)?$/.test(value.trim()))) continue;
         const score = numeroEstricto(value);
-        if (score !== null && score >= 0) return score;
+        if (score !== null && score >= 0) {
+            if (HubTools.scores?.revisarIndiceRegistrado?.(record, field, score).valor === '') return null;
+            return score;
+        }
     }
     return null;
 }

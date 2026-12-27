@@ -91,7 +91,10 @@ function getDisplayMetricForPatient(patient, pathology) {
     const candidates = focused ? [focused] : COHORT_TABLE_SCORES[pathology] || [];
     for (const [field, label, decimals = 1] of candidates) {
         const value = HubTools.normalizer.cohortScore(patient, field);
-        if (value !== null) return { label, value: value.toFixed(decimals) };
+        if (value !== null) {
+            const historico = HubTools.scores?.revisarIndiceRegistrado?.(patient, field, value).historico;
+            return { label, value: value.toFixed(decimals) + (historico ? ' (histórico sin desglose verificable)' : '') };
+        }
     }
     return { label: candidates[0]?.[1] || '', value: 'N/A' };
 }

@@ -3543,6 +3543,7 @@ function updateLesSjogrenScores() {
         });
         var sliccVal = HubTools.scores.calcularSLICCSDI(sliccData);
         sliccResultEl.value = sliccVal;
+        HubTools.scores.coberturaSDI(sliccData);
     }
 
     // --- ESSPRI ---
