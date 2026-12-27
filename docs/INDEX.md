@@ -1,5 +1,11 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## R28 · Validación de Farmacia · 27 de diciembre de 2026
+
+[Orden #1190 y PR vinculada](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1190) · [Recorrido por servicio](manual-tecnico/11-flujos-funcionales.md#r28) · [JARA y Excel](manual-tecnico/05-fronteras-exportacion.md#r28) · [Borrador](manual-tecnico/06-borrador-y-datos-navegador.md#r28) · [Contrato de la fila](contracts/FARMACIA_EXPORT_V2_VALIDATION_ADAPTER_CONTRACT.md#r28).
+
+La base es [R27 integrada por #1185](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1185). Para comprobar la publicación, cotejar el commit de integración de #1190 con la rama `promueve/nexus-v4`, la compilación de Pages y la versión servida. Los estados de preparación anteriores son históricos.
+
 ## R27 · Continuidad de Farmacia · 27 de diciembre de 2026
 
 El punto de partida es [R26.1 integrada](https://github.com/b32majus/Hub-Clinico-Badajoz/commit/bcccb395c42ec11c2185a0f843536ff96aaf72f0) en `promueve/nexus-v4` mediante [#1167](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1167). Los estados de preparación anteriores se conservan como historial.

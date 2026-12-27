@@ -142,3 +142,11 @@ Siguiente: `07-decisiones.md`.
 En [el runtime](../../scripts/farmacia_patient_flow_runtime.js), distinguir el evento de restauración del mismo libro de una importación nueva. La recarga no equivale a empezar otro turno. Para recuperar un selector dependiente, crear primero las opciones válidas para su servicio. La [pantalla de Seguimiento](../../scripts/farmacia_seguimiento.js) recompone la línea antes de recalcular si se puede copiar.
 
 Probar antes y después de indicar el CIP, con datos parciales, con una fecha introducida y con otra solo sugerida. Repetir tras cerrar el turno. Una nueva ficha no debe recuperar los datos de la anterior. La pestaña no es una copia de seguridad. La recuperación no cubre el cierre definitivo de la sesión, la pérdida del almacenamiento ni la edición simultánea desde otros equipos.
+
+<a id="r28"></a>
+
+## R28 · Identidad y filas del borrador de Validación
+
+El runtime conserva su almacenamiento actual. En [Validación](../../scripts/farmacia_validacion.js), `serializeValidationDraftState` incluye el original de Enfermería, origen, servicio, referencia del pendiente, procedencia de la revisión y las filas de otros fármacos. `belongsToValidation` comprueba la correspondencia antes de restaurar. Si cambia el original o el acto de referencia, revisar la ficha de nuevo. Un borrador anterior sin identidad suficiente no se debe aplicar a otra solicitud.
+
+`restoreOtherDrugs` comprueba los valores admitidos, fechas e identificadores únicos y conserva la secuencia. Si faltan filas o son ilegibles se avisa. Probar añadir tres, borrar la segunda, recargar, recuperar y añadir otra. Verificar que la primera y la tercera permanecen y que los identificadores no se reutilizan. Repetir tras cambiar solo el fármaco original en Enfermería y comprobar que no se recupera la decisión anterior.
