@@ -1,6 +1,8 @@
 import {abrirPruebaFarmacia} from './lib/farmacia_browser.mjs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 const {server,browser,base,page,context,consoleErrors}=await abrirPruebaFarmacia();
 await context.route('https://**',route=>route.abort());
 page.setDefaultTimeout(15000);
@@ -8,7 +10,7 @@ try{
     // Simula una caché que conserva las tres URL anteriores de la base publicada.
     const baseGit = 'f5d9862ffebb99bfa0132aa6025bb86c683903b2';
     const legacy = [];
-    const versions = new Set();
+    const versions = new Map();
     for (const path of ['modules/nexus/piezas/nx-shell.js', 'scripts/farmacia_bridge_raw_ea_v21_core.js', 'scripts/farmacia_export_v2_first_visit_adapter.js']) {
         const previous = path.endsWith('nx-shell.js') ? path : path+'?v=20261206-nombre';
         await page.route(url=>url.pathname+url.search === '/'+previous, route => {
@@ -18,7 +20,11 @@ try{
     }
     page.on('request', req => {
         const url = new URL(req.url());
-        if (/\/(?:scripts|modules)\/.+\.js$/.test(url.pathname)) versions.add(url.searchParams.get('v'));
+        if (/\/(?:scripts|modules)\/.+\.js$/.test(url.pathname)) {
+            const file = url.pathname.slice(1);
+            if (!versions.has(file)) versions.set(file,new Set());
+            versions.get(file).add(url.searchParams.get('v'));
+        }
     });
     const {createRequire} = await import('node:module');
     const X = createRequire(import.meta.url)('../vendor/sheetjs/xlsx.full.min.js');
@@ -144,8 +150,12 @@ try{
     assert.equal(await page.evaluate(()=>window.FarmaciaDataImports.getBridgeReadModel()),null);
     console.log('PASS cierre FH sin nombre ni libro');
     assert.deepEqual(legacy,[]);
-    assert.equal(versions.size,1);
-    assert.ok(!versions.has(null));
+    assert.ok(versions.size > 1);
+    for (const [file, actual] of versions) {
+        const text = readFileSync(file,'utf8').replace(/\r\n/g,'\n');
+        const expected = createHash('sha256').update(text).digest('hex').slice(0,12);
+        assert.deepEqual([...actual],[expected],file);
+    }
     console.log('PASS actualización coherente desde la base publicada');
     assert.deepEqual(consoleErrors,[]);
 }finally{await browser.close();server.close()}
