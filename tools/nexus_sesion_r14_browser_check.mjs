@@ -49,10 +49,10 @@ try{
     page.removeAllListeners('dialog');
     await page.click('#diagnosticoPrimario + button');
     await page.getByRole('listbox').getByRole('option',{name:/Artritis Reumatoide/i}).click();
-    await page.fill('#diagnosticoSecundario','CASO-AR');
+    await page.selectOption('#diagnosticoSecundario','sjogren');
     page.once('dialog', d=>d.dismiss());
     await page.click('#btnNuevoPaciente');
-    assert.equal(await page.inputValue('#diagnosticoSecundario'),'CASO-AR');
+    assert.equal(await page.inputValue('#diagnosticoSecundario'),'sjogren');
     page.once('dialog', d=>d.accept());
     await page.click('#btnNuevoPaciente');
     await page.waitForFunction(()=>document.querySelector('#diagnosticoSecundario')?.value==='');
@@ -61,16 +61,16 @@ try{
     await page.getByRole('listbox').getByRole('option',{name:/Artritis Psoriásica/i}).click();
     assert.equal(await page.inputValue('#diagnosticoSecundario'),'');
     page.on('dialog',d=>d.accept());
-    for(const ms of [0,100,500]){
-        await page.fill('#diagnosticoSecundario','APS-'+ms);
+    for(const [ms,secundario] of [[0,'ar'],[100,'les'],[500,'sjogren']]){
+        await page.selectOption('#diagnosticoSecundario',secundario);
         if(ms) await page.waitForTimeout(ms);
         await page.reload();
-        await page.waitForFunction(v=>document.querySelector('#diagnosticoSecundario')?.value===v,'APS-'+ms);
+        await page.waitForFunction(v=>document.querySelector('#diagnosticoSecundario')?.value===v,secundario);
     }
     page.removeAllListeners('dialog');
     page.once('dialog',d=>d.dismiss());
     await page.click('#btnNuevoPaciente');
-    assert.equal(await page.inputValue('#diagnosticoSecundario'),'APS-500');
+    assert.equal(await page.inputValue('#diagnosticoSecundario'),'sjogren');
     page.once('dialog',d=>d.accept());
     await Promise.all([page.waitForNavigation(),page.click('#btnNuevoPaciente')]);
     assert.equal(await page.evaluate(()=>sessionStorage.getItem('HubClinico_BorradorSeguimiento')),null);
@@ -96,13 +96,16 @@ try{
     await page.waitForSelector('#nombrePaciente');
     await page.fill('#idPaciente','SYN-UNO-123');
     await page.fill('#nombrePaciente','MARCADOR-PRIMER-PERFIL');
-    await page.fill('#diagnosticoSecundario','SINTETICO-ANTERIOR');
+    await page.selectOption('#diagnosticoSecundario','__otro');
+    await page.fill('#secundarioOtro','SINTETICO-ANTERIOR');
     await page.waitForTimeout(730);
     for(const ms of [0,80,480]){
         await page.fill('#nombrePaciente','MARCADOR-'+ms);
         if(ms) await page.waitForTimeout(ms);
         await page.reload();
         await page.waitForFunction(v=>document.querySelector('#nombrePaciente').value===v,'MARCADOR-'+ms);
+        assert.equal(await page.inputValue('#diagnosticoSecundario'),'__otro');
+        assert.equal(await page.inputValue('#secundarioOtro'),'SINTETICO-ANTERIOR');
         console.log('PASS F5',ms);
     }
     await page.click('.nx-shell__terminar');
@@ -116,7 +119,7 @@ try{
     console.log('PASS Atrás tras cerrar Reuma');
     await entrar(2);
     assert.match(await page.textContent('#currentProfessional'),/Dos/);
-    for (let key of ['idPaciente','nombrePaciente','diagnosticoSecundario']) assert.equal(await page.inputValue('#'+key),'');
+    for (let key of ['idPaciente','nombrePaciente','diagnosticoSecundario','secundarioOtro']) assert.equal(await page.inputValue('#'+key),'');
     console.log('PASS relevo Reuma A/B');
     await page.fill('#nombrePaciente','CAMBIO');
     await terminar();
