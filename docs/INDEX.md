@@ -1,6 +1,12 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
-## NEXUS-INT-01 · Candidato de revisión · 27 de diciembre de 2026
+## Reuma · 28 de diciembre de 2026 · Analítica manual en revisión
+
+[REU-08 · #1200](ops/tramos/REU-08.md). Rama `feat/reuma-reu08-analitica-20261228`. Primera visita y seguimiento de las cinco patologías. Plantilla optativa de 693 columnas, una fila por visita. Conserva V2 y REU-07. Sin fusión ni publicación. R14 mantiene abierta la decisión de formato definitivo.
+
+La base publicada al iniciar esta orden es `911bf8e8` tras [#1197](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1197). Incluye REU-00 a REU-07. Las PR #1180, #1184 y #1189 quedaron sustituidas. Los estados de revisión anteriores se conservan como antecedentes.
+
+## NEXUS-INT-01 · Antecedente del 27 de diciembre de 2026
 
 [Trabajo en paralelo](ops/TRABAJO_PARALELO.md) · [Fichas por orden](ops/tramos/) · [Alcance y reversión de #1196](ops/tramos/NEXUS-INT-01.md). Base publicada 6100c094 con Enfermería #1192 y Farmacia #1194. Reuma #1180, #1184 y #1189 reunidas en una sola rama de revisión. La serie de origen se conserva. #1195 y Derma siguen aparte. Consultar GitHub y Pages antes de integrar. Los estados de las ramas previas que siguen aquí son históricos.
 

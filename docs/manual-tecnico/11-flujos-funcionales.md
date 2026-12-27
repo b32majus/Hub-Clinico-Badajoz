@@ -1,5 +1,9 @@
 # 11 · Recorridos funcionales de Nexus
 
+> [REU-08 · Revisión de analítica](../ops/tramos/REU-08.md). Cargar la plantilla opcional y abrir Pruebas complementarias. Registrar sangre y orina con distintas fechas. Cambiar de 24 horas a cociente, comprobar el borrado del valor incompatible y elegir la unidad. Probar un límite de PCR sin convertirlo en una cifra exacta. Comparar la nota con la fila, guardar, reabrir y revisar desde el panel y el seguimiento. Vincular una muestra previa sin copiar sus resultados. V2 y REU-07 mantienen las capturas anteriores.
+
+## Antecedentes de revisión
+
 > [REU-07 · Cabecera, diagnósticos y biomarcadores](../REU07_CABECERA.md). #1188 en revisión sobre #1184. Primera visita y seguimiento de AR, APs, EspA, LES y Sjögren. V2 conserva 646 columnas. La plantilla opcional añade `Situacion_Diagnostica` en la posición 647. Sin fusión ni publicación. Cambiar primario, comprobar CIE, registrar un secundario y revisar la situación anterior al reabrir. Verificar que un resultado histórico no rellena el actual.
 
 > [Rama de revisión #1179 · REU-00 a 05](../ReumaNEXus_Plan_LES_Sjogren_R01.md). En ambas visitas comprobar manifestaciones explícitas y F5 tras retirar brote. Comparar la nota, la fila de 646 y el texto de solicitud con valores distintos de PCR, VSG y EVA. No enviar solicitudes.
