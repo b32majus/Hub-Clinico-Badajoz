@@ -53,7 +53,7 @@
 
                 <div class="home-info-banner" role="note">
                     <i class="fas fa-circle-info home-info-banner__icon" aria-hidden="true"></i>
-                    <p class="home-info-banner__text">Solo datos ficticios. Busca <strong>DEMO-PSO-001</strong> o <strong>DEMO-PSO-002</strong> y abre una visita. El borrador vive en esta pestaña y nunca es historia clínica.</p>
+                    <p class="home-info-banner__text">Para hidradenitis, busca <strong>DEMO-HS-001</strong> y selecciona la patología al abrir la visita. Para psoriasis, busca <strong>DEMO-PSO-001</strong> o <strong>DEMO-PSO-002</strong> y abre una visita. El borrador vive en esta pestaña y nunca es historia clínica.</p>
                 </div>
 
                 <div class="home-grid">
@@ -71,7 +71,7 @@
                                 <i class="fas fa-database" aria-hidden="true"></i>
                                 Cargar Base de Datos (.xlsx)
                             </button>
-                            <small class="nx-campo__ayuda">Excel pendiente de integración. Usa los dos pacientes de prueba.</small>
+                            <small class="nx-campo__ayuda">Excel pendiente de integración. Usa los pacientes de prueba.</small>
                             <div id="csvError" class="csv-error" role="alert"></div>
                         </div>
 
@@ -114,7 +114,7 @@
   <h2 class="seccion-titulo">Datos del paciente</h2>
   <div class="patient-fields">
     <div class="nx-campo"><label for="patientCip" class="nx-campo__etiqueta">CIP:</label>
-    <div class="dv-cip"><input class="nx-campo__control" type="search" id="patientCip" autocomplete="off" placeholder="DEMO-PSO-001">
+    <div class="dv-cip"><input class="nx-campo__control" type="search" id="patientCip" autocomplete="off" placeholder="DEMO-HS-001">
     <button type="button" id="lookupCip" class="nx-boton nx-boton--principal" title="Buscar / crear CIP de prueba" aria-label="Buscar / crear CIP"><i class="fas fa-search"></i> Buscar</button></div></div>
     <div class="nx-campo"><label class="nx-campo__etiqueta" for="patientName">Nombre y apellidos:</label><input id="patientName" disabled maxlength="100" class="nx-campo__control" placeholder="Solo datos ficticios" autocomplete="off"></div>
     <div class="nx-campo"><label class="nx-campo__etiqueta" for="visitDate">Fecha de la visita:</label><input class="nx-campo__control" type="date" disabled id="visitDate" data-field="fecha_visita"></div>
@@ -123,7 +123,7 @@
     <div class="nx-campo dv-follow" hidden><label class="nx-campo__etiqueta" for="txStart">Fecha de inicio de tratamiento:</label><input id="txStart" class="nx-campo__control" disabled placeholder="Sin dato explícito en la última visita"></div>
     <div class="nx-campo dv-follow" hidden><label class="nx-campo__etiqueta" for="txCurrent">Tratamiento actual:</label><input id="txCurrent" disabled class="nx-campo__control" placeholder="Sin dato explícito en la última visita"></div>
   </div>
-  <p id="cipStatus" class="nx-campo__ayuda" aria-live="polite" role="status">Usa DEMO-PSO-001 o DEMO-PSO-002 y pulsa Buscar. Solo datos ficticios.</p>
+  <p id="cipStatus" class="nx-campo__ayuda" aria-live="polite" role="status">Usa DEMO-HS-001, DEMO-PSO-001 o DEMO-PSO-002 y pulsa Buscar. Solo datos ficticios.</p>
   <div id="d02CipDecision" class="d02-cip-decision" role="group" aria-label="Cambio de CIP pendiente" hidden>
     <p id="d02CipDecisionText"></p>
     <div class="d02-cip-decision__acciones">
@@ -138,12 +138,17 @@
       <div class="nx-campo"><label class="nx-campo__etiqueta" for="pathology">Diagnóstico primario:</label>
       <select class="nx-campo__control" id="pathology" disabled>
         <option value="">Seleccionar patología...</option><option value="pso">Psoriasis</option>
-        <option disabled>Hidradenitis supurativa · Próximamente</option>
-      </select></div>
+        <option value="hs">Hidradenitis supurativa</option>
+      </select><small id="dxCode" class="nx-campo__ayuda" aria-live="polite"></small></div>
+      <div class="nx-campo"><label class="nx-campo__etiqueta" for="dxStatus">Situación diagnóstica</label>
+      <select id="dxStatus" class="nx-campo__control" disabled><option value="">Seleccionar…</option><option>Sospecha</option><option>Confirmada</option><option>Descartada</option><option>En estudio</option></select></div>
+      <div class="nx-campo"><label class="nx-campo__etiqueta" for="secondaryDx">Diagnóstico secundario</label>
+      <input id="secondaryDx" class="nx-campo__control" type="text" disabled maxlength="240" autocomplete="off" placeholder="Opcional · Otros diagnósticos"></div>
       <div class="dv-pharmacy"><button id="reviewFH" type="button" class="nx-boton nx-boton--secundario" disabled><i class="fas fa-file-medical"></i> Solicitud a Farmacia</button><small>Revisión sin envío</small></div>
     </div>
   </div>
 </section>
+<section id="hsVisit" aria-label="Visita de hidradenitis supurativa" hidden></section>
 <div id="emptyState" class="dv-empty"><strong id="emptyStateTitle"></strong><p id="emptyStateHint"></p></div>
 <form id="visitForm" class="hidden" novalidate aria-label="Consulta de Psoriasis" onsubmit="return false">
   <div class="dv-actions"><strong id="visitSummaryHeading"></strong><span id="draftStatus"></span>
@@ -226,6 +231,7 @@
     <button type="button" id="d02Start" class="nx-boton nx-boton--principal" disabled>Entrar</button>
   </div>
 </dialog>
+<script src="scripts/farmacia_codigos_patologia.js"></script>
 <script type="module" src="modules/derma/pso_prototype.js"></script>
 </body>
 </html>

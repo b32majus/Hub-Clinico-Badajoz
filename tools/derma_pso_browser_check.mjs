@@ -1,8 +1,8 @@
 // #1172. Reutiliza únicamente el servidor de prueba y Chromium, sin abrir la aplicación de Farmacia.
 import assert from 'node:assert/strict';
-import { abrirPruebaFarmacia } from './lib/farmacia_browser.mjs';
+import { abrirPruebaDerma } from './derma_hs_servidor.mjs';
 
-const {browser, server, base} = await abrirPruebaFarmacia();
+const {browser, server, base} = await abrirPruebaDerma();
 const url = base + 'previews/derma/index.html';
 const report = [], errors = [], requested = [];
 let page;

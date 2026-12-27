@@ -2,6 +2,7 @@ import '../nexus/piezas/nx-shell.js';
 import '../buscadorPacientes.js';
 import '../buscadorFarmacos.js';
 import { confirmar } from '../nexus/avisos.js';
+import { montarHS, datosHS, restaurarHS, sincronizarHS, abrirSolicitudHS, limpiarHS, controlarHS } from './hs_visitas.js';
 import { installReview } from './review.js';
 import { PSO_VALME_FIELDS } from './pso_valme_fields.js';
 import { createPsoDemoVisitDraftRegistry } from './pso_demo_visit_drafts.js';
@@ -73,6 +74,7 @@ const current = {
 };
 const pathologyByVisit = new Map();
 const FIXTURE_PATIENTS = Object.freeze([
+  Object.freeze(['DEMO-HS-001', Object.freeze({name:'Paciente sintético HS', sex:'Mujer'})]),
   Object.freeze(['DEMO-PSO-001', Object.freeze({ name: 'Paciente sintético A', sex: '' })]),
   Object.freeze(['DEMO-PSO-002', Object.freeze({ name: 'Paciente sintético B', sex: '' })]),
 ]);
@@ -264,11 +266,15 @@ function updateDraftVisitStatus() {
 function snapshotSession() {
   if (!current.turn) return null;
   const turno = { profesional: current.turn.profesional, libro: current.turn.libro };
+  if (current.pathology === 'hs' && current.view === 'visit') {
+    return { version:VERSION_SESION_DERMA, turno, caso:null, borrador:null, hs:datosHS(current) };
+  }
   if (current.draftRetired || !current.activeVisitId) {
     return { version: VERSION_SESION_DERMA, turno, caso: null, borrador: null };
   }
   const answersCopy = cleanAnswersCopy();
   const cabecera = {
+    secundario: $('#secondaryDx').value, estado: $('#dxStatus').value,
     patientName: current.patientName || '', patientSex: current.patientSex || '',
     birthDate: current.birthDate || '', visitDate: valueFor('fecha_visita') || ''
   };
@@ -315,6 +321,7 @@ function persistSession() {
   return result.ok;
 }
 function hasUnsavedVisitData() {
+  if (current.pathology === 'hs' || $('#secondaryDx').value || $('#dxStatus').value) return true;
   if (valueFor('fecha_visita') || current.birthDate) return true;
   const values = current.activeVisitId ? drafts.get(current.activeVisitId) : null;
   if (values && Object.values(values).some(isConsigned)) return true;
@@ -357,6 +364,8 @@ function invalidateExport(message = 'Cambios detectados: vuelve a convertir la n
   resetExportState(message);
 }
 function discardCurrentVisit({ keepPatient = false, keepPathology = false, persist = true } = {}) {
+  limpiarHS();
+  $('#secondaryDx').value = ''; $('#dxStatus').value = '';
   const patient = keepPatient ? current.patient : '';
   const pathology = keepPatient && keepPathology ? current.pathology : '';
   $('#visitDate').value = '';
@@ -1188,7 +1197,7 @@ function updateExportButtons() {
   }
   const reviewFH = $('#reviewFH'), bottomFH = $('#bottomFH');
   const fhBlocked = blocked || !current.activeVisitId || current.pathology !== 'pso' || current.view !== 'visit';
-  if (reviewFH) reviewFH.disabled = fhBlocked;
+  if (reviewFH) reviewFH.disabled = current.pathology==='hs' ? blocked : fhBlocked;
   if (bottomFH) bottomFH.disabled = fhBlocked;
   if (noteState.confirmed && noteState.signature === sig && inVisit && !fechaIsoValida(valueFor('fecha_visita'))) {
     const status = $('#d02ExportStatus');
@@ -1198,6 +1207,8 @@ function updateExportButtons() {
 function applyIdentityLock() {
   const blocked = identityBlocked();
   const turnOnlyBlocked = !current.turn;
+  controlarHS(blocked);
+  $('#secondaryDx').disabled = $('#dxStatus').disabled = blocked || !current.pathology;
   for (const id of ['#visitDate', '#birthDate', '#patientName', '#patientSex', '#pathology', '#patientNav']) {
     const el = $(id);
     if (el) el.disabled = blocked || turnOnlyBlocked;
@@ -1220,8 +1231,11 @@ function maybeUpdateCipDecision() {
   panel.hidden = !differs;
   if (!differs) return;
   const valid = /^DEMO-[A-Z0-9-]{3,24}$/.test(typed);
-  if (rectify) rectify.disabled = !valid;
+  if (rectify) rectify.disabled = !valid || current.pathology === 'hs';
   if (discard) discard.disabled = !valid;
+  if(text&&current.pathology==='hs'){
+    text.textContent='Cambio de CIP pendiente. El histórico de HS está vinculado a la identidad actual. Cancela o descarta para iniciar otra persona.';return;
+  }
   if (text) text.textContent = 'CIP distinto del paciente actual (' + current.patient + ' → ' + (typed || 'vacío') +
     '). La edición, la nota, la fila y la revisión FH están bloqueadas. ' +
     (valid ? 'Elige cancelar, rectificar el CIP de la misma persona o descartar e iniciar otra persona.'
@@ -1391,6 +1405,12 @@ function render(preserveOpen = false) {
   }
   if (current.view === 'patient') renderPatientDashboard();
   const form = $('#visitForm'), empty = $('#emptyState');
+  const esHS = current.pathology==='hs' && current.view==='visit' && current.turn && current.patient;
+  $('#dvDisease').textContent=esHS?'Hidradenitis supurativa':current.pathology==='pso'?'Psoriasis':'Dermatología';
+  const codigo = window.FarmaciaCodigosPatologia.buscar(esHS?'Hidradenitis supurativa':current.pathology==='pso'?'Psoriasis':'');
+  $('#dxCode').textContent=codigo?'CIE-10 · '+codigo.cie10+' · '+codigo.ses:'';
+  $('#patientName').readOnly=Boolean(esHS && current.visit==='seguimiento' && fixturePatientRecord(current.patient)?.name);
+  if (!esHS) limpiarHS();
   let ready = Boolean(current.turn) && Boolean(current.patient) && current.pathology === 'pso';
   if (ready && current.view === 'visit') ready = ensureActiveDraft();
   else if (current.activeVisitId && current.view !== 'visit') {
@@ -1428,6 +1448,18 @@ function render(preserveOpen = false) {
   if (followupContext) followupContext.classList.toggle('hidden', !followup || !ready || current.view !== 'visit');
   applyIdentityLock();
   updateHistoryPanel();
+  if (esHS) {
+    empty.classList.add('hidden');
+    $('#patientCip').value=current.patient;
+    $('#patientName').value=current.patientName;
+    $('#patientSex').value=current.patientSex;
+    $('#birthDate').value=current.birthDate;
+    $('#pathology').value='hs';
+    $('#visitSubtitle').textContent='Borrador de HS en esta pestaña · Solo datos sintéticos';
+    montarHS(current,persistSession);
+    applyIdentityLock();
+    return;
+  }
   if (current.view !== 'visit' || !ready) {
     updateExportButtons();
     return;
@@ -1555,8 +1587,8 @@ function lookupCip() {
     if (isNew) {
       $('#cipStatus').dataset.state = 'new';
       $('#cipStatus').textContent = current.visit === 'seguimiento'
-        ? 'CIP ficticio nuevo en esta demo: prepara el Seguimiento sin primera visita guardada. Indica nombre/sexo si procede y selecciona Psoriasis.'
-        : 'CIP ficticio nuevo preparado. Siguiente paso: escribe nombre y apellidos ficticios, indica sexo y selecciona Psoriasis para abrir el formulario.';
+        ? 'CIP ficticio nuevo en esta demo: prepara el Seguimiento sin primera visita guardada. Indica nombre/sexo si procede y selecciona la patología.'
+        : 'CIP ficticio nuevo preparado. Siguiente paso: escribe nombre y apellidos ficticios, indica sexo y selecciona la patología para abrir el formulario.';
       $('#patientName').focus();
     } else {
       $('#cipStatus').dataset.state = 'found';
@@ -1582,6 +1614,8 @@ function lookupCip() {
   $('#cipStatus').textContent = 'CIP en edición distinto del paciente actual. La edición, la nota, la fila y la revisión FH están bloqueadas hasta elegir una opción.';
 }
 function applyRectifyCip() {
+  // Un histórico HS asociado al identificador de prueba no se puede atribuir a otro.
+  if (current.pathology==='hs') return;
   const input = $('#patientCip');
   const newId = input.value.trim().toUpperCase();
   if (!current.patient || newId === current.patient || !/^DEMO-[A-Z0-9-]{3,24}$/.test(newId)) return;
@@ -1637,7 +1671,7 @@ function applyDiscardForNewCip() {
   input.value = newId;
   input.removeAttribute('aria-invalid');
   $('#cipStatus').dataset.state = 'new';
-  $('#cipStatus').textContent = 'Nueva persona de prueba preparada. Indica nombre/sexo si procede y selecciona Psoriasis para abrir el formulario.';
+  $('#cipStatus').textContent = 'Nueva persona de prueba preparada. Indica nombre/sexo si procede y selecciona la patología para abrir el formulario.';
   maybeUpdateCipDecision();
   applyIdentityLock();
   render();
@@ -1669,6 +1703,7 @@ function selectVisit(visit) {
   if (current.view === 'home' && current.patient && $('#homeSearch').value.trim().toUpperCase() !== current.patient)
     discardCurrentVisit({ persist: false });
   if (current.visit === visit && current.view === 'visit') {
+    if(current.pathology==='hs'){ $('#visitView').scrollIntoView(); return true; }
     if (current.activeVisitId) return createAdditionalDemoVisit();
     render(); return true;
   }
@@ -1762,6 +1797,8 @@ function startTurnFromDialog() {
   $('#homeSearch').focus();
 }
 function resetAllForNoTurn() {
+  limpiarHS();
+  $('#secondaryDx').value = ''; $('#dxStatus').value = '';
   current.turn = null;
   current.patient = ''; current.pathology = ''; current.visit = 'primera'; current.view = 'home'; current.activeVisitId = '';
   current.patientName = ''; current.patientSex = ''; current.birthDate = '';
@@ -1834,7 +1871,13 @@ function restoreFromStorage({ source = 'load' } = {}) {
   current.turn = { profesional: data.turno.profesional, libro: data.turno.libro };
   let rejectedDraft = false;
   const b = data.borrador;
-  if (b) {
+  if(data.hs) {
+    rejectedDraft=Boolean(b||data.caso) || !restaurarHS(current,data.hs);
+    if (!rejectedDraft) {
+      $('#patientCip').value=current.patient;
+      $('#cipStatus').textContent='Borrador de HS recuperado. Comprueba el CIP y la fecha.';
+    }
+  } else if (b) {
     const validBorrador = b && typeof b === 'object' && !Array.isArray(b) &&
       b.version === VERSION_SESION_DERMA &&
       b.turno && b.turno.profesional === data.turno.profesional && b.turno.libro === data.turno.libro &&
@@ -1859,6 +1902,8 @@ function restoreFromStorage({ source = 'load' } = {}) {
       current.pathology = b.identidad.pathology;
       current.activeVisitId = b.actId;
       current.view = 'visit';
+      $('#secondaryDx').value = typeof b.cabecera.secundario==='string'?b.cabecera.secundario:'';
+      $('#dxStatus').value = typeof b.cabecera.estado==='string'?b.cabecera.estado:'';
       current.patientName = typeof b.cabecera.patientName === 'string' ? b.cabecera.patientName : '';
       current.patientSex = typeof b.cabecera.patientSex === 'string' ? b.cabecera.patientSex : '';
       current.birthDate = typeof b.cabecera.birthDate === 'string' && fechaIsoValida(b.cabecera.birthDate) ? b.cabecera.birthDate : '';
@@ -1906,7 +1951,7 @@ function restoreFromStorage({ source = 'load' } = {}) {
     updateStorageNotice();
     persistSession();
   } else {
-    if (!b) current.view = 'home';
+    if (!b && !data.hs) current.view = 'home';
     if (res.status === 'ok') {
       storageNotice = '';
       updateStorageNotice();
@@ -2248,7 +2293,15 @@ function initEvents() {
     current.birthDate = e.target.value;
     markEdited(); updateStatus(); persistSession();
   });
+  for (const id of ['#secondaryDx','#dxStatus']) $(id).addEventListener('input',()=>{
+    if(!identityBlocked()){markEdited();persistSession();}
+  });
+  $('#reviewFH').addEventListener('click',e=>{
+    if(current.pathology==='hs'){e.stopImmediatePropagation();if(!identityBlocked())abrirSolicitudHS();}
+  },true);
+  $('#birthDate').addEventListener('input',sincronizarHS);
   $('#visitDate')?.addEventListener('input', () => {
+    if(current.pathology==='hs'&&!identityBlocked()){sincronizarHS();persistSession();return;}
     if (!current.activeVisitId || identityBlocked()) return;
     setField('fecha_visita', $('#visitDate').value);
     reconcilePrefillWithDate();
@@ -2258,9 +2311,14 @@ function initEvents() {
   });
   $('#pathology')?.addEventListener('change', e => {
     const desired = e.target.value;
-    if (current.activeVisitId && desired !== current.pathology) {
+    if ((current.activeVisitId || current.pathology==='hs') && desired !== current.pathology) {
       if (!confirmDiscardVisit()) { e.target.value = current.pathology; return; }
+      const nacimiento = current.birthDate;
+      const fecha = $('#visitDate').value;
       discardCurrentVisit({ keepPatient: true, persist: false });
+      current.birthDate = nacimiento;
+      $('#birthDate').value = nacimiento;
+      if(desired==='hs') $('#visitDate').value=fecha;
     }
     current.pathology = desired;
     if (current.patient) pathologyByVisit.set(current.patient + '|' + current.visit, current.pathology);

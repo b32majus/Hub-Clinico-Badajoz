@@ -6,7 +6,7 @@ export const CLAVE_SESION_DERMA = 'DermaNexus_D02_Sesion';
 export const VERSION_SESION_DERMA = 1;
 export const LIBRO_SINTETICO_DERMA = Object.freeze({
   id: 'DEMO-LIBRO-DERMA-PSO-01',
-  etiqueta: 'Libro sintético incorporado Derma · Psoriasis (DEMO-PSO-001 y DEMO-PSO-002)'
+  etiqueta: 'Libro sintético incorporado Derma · HS (DEMO-HS-001) y PsO (DEMO-PSO-001 y DEMO-PSO-002)'
 });
 export const PROFESIONALES_DEMO = Object.freeze([
   'Profesional DEMO A',
