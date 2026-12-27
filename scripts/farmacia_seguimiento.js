@@ -374,6 +374,12 @@
         }
     }
 
+    function followupNewUnitId() {
+        var cryptoObject = typeof crypto !== 'undefined' ? crypto : null;
+        if (cryptoObject && typeof cryptoObject.randomUUID === 'function') return cryptoObject.randomUUID().toUpperCase();
+        return (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)).toUpperCase();
+    }
+
     function createFollowupVisit(cip) {
         var declaredDemo = declaredBridgeRawDemoContext(cip);
         var normalizedCip = String(cip || '').trim();
@@ -440,12 +446,13 @@
                 source: 'workbook',
                 bookLoad: window.FarmaciaDataImports?.getBridgeReadModel?.()?.metadata?.imported_at,
                 identity: workbook.identity,
-                actId: 'FH-ACT-' + newActUnitId(),
-                eventId: 'FH-EVT-' + newActUnitId(),
-                sourceEventId: 'FH-SRC-' + newActUnitId(),
+                actId: 'FH-ACT-' + followupNewUnitId(),
+                eventId: 'FH-EVT-' + followupNewUnitId(),
+                sourceEventId: 'FH-SRC-' + followupNewUnitId(),
                 visitId: visitId
             } : null),
             bridge_raw_identity_block: declaredDemo ? null : workbook.block,
+            bridge_raw_recorded_at: null,
             created_at: new Date().toISOString().replace('T', ' ').substring(0, 19),
             selected_line_ids: [], dispensed_line_ids: [], editing_line_id: '', line_state: {},
             /* Tramo E2: marcas de «tocado» por el clínico. Lo que el clínico no
@@ -4061,6 +4068,8 @@
         var banner = document.getElementById('fhSegNoCipBanner');
         if (banner) banner.parentNode.removeChild(banner);
 
+        paintDuplicateFollowupNotice(cip);
+        paintDuplicateFollowupNotice(cip);
         if (patient.estado === 'validated') showValidatedCipNotice(patient);
     }
 
@@ -4081,6 +4090,7 @@
     }
 
     function resetPatientContext(requestedCip) {
+        paintDuplicateFollowupNotice('');
         var previousCip = currentSegPatient && currentSegPatient.cip || '';
         var previousLine = getCurrentSelectedLine();
         var previousMainContext = previousCip ? {
@@ -4231,6 +4241,15 @@
         var act = workbookAct();
         if (!act || !act.copied || followupBridgeRawCopyInFlight) return;
         if (!window.confirm('Se cerrará la ficha y se descartarán los cambios de esta sesión. Si ya pegaste las filas, guarda y carga el libro actualizado. Si vas a rectificar sin haberlas pegado, no uses la copia anterior. ¿Volver a Inicio?')) return;
+        var fc = window.FarmaciaContinuidad;
+        if (fc && typeof fc.leerPendiente === 'function') {
+            var pending = fc.leerPendiente();
+            var id = act.identity || {};
+            if (pending && pending.form === 'followup' && pending.cip === String(currentFollowupVisit.cip || '').trim() &&
+                (!pending.source || pending.source === act.sourceEventId || pending.source === id.sourceEventId)) {
+                fc.limpiarPendiente();
+            }
+        }
         window.FarmaciaPatientFlowRuntime.clear();
         window.location.assign('farmacia_index.html');
     }
@@ -5562,6 +5581,96 @@
         return context;
     }
 
+    function adoptarPendienteSeguimiento(pending) {
+        var fc = window.FarmaciaContinuidad;
+        if (!pending || !currentFollowupVisit || !fc) return false;
+        if (pending.identity) currentFollowupVisit.bridge_raw_act_identity = JSON.parse(JSON.stringify(pending.identity));
+        if (pending.visit_id) currentFollowupVisit.visit_id = pending.visit_id;
+        currentFollowupVisit.bridge_raw_recorded_at = pending.recorded_at || null;
+        if (Array.isArray(pending.selected_line_ids)) {
+            var available = currentBiologicLines.map(function (l) { return l.linea_id; });
+            currentFollowupVisit.selected_line_ids = pending.selected_line_ids.filter(function (id) { return available.indexOf(id) >= 0; });
+            currentFollowupVisit.editing_line_id = currentFollowupVisit.selected_line_ids.length === 1 ? currentFollowupVisit.selected_line_ids[0] : '';
+            renderBiologicLineCards();
+        }
+        if (pending.visit_date) {
+            var fecha = byId('fhSegFecha');
+            if (fecha && (!fecha.value || fecha.value === pending.visit_date)) {
+                fecha.value = pending.visit_date;
+                currentFollowupVisit.act_date_recorded = true;
+            }
+        }
+        var act = workbookAct();
+        if (act) {
+            act.destination = pending.destination || followupDestination();
+            act.copied = pending.binding || followupBinding();
+            var close = byId('fhSegCloseCopied');
+            if (close) { close.hidden = false; close.classList.remove('hidden'); }
+        }
+        updateFollowupBridgeRawExportAvailability();
+        return true;
+    }
+    function renovarIdentidadSeguimiento() {
+        var act = workbookAct();
+        if (!act || act.source !== 'workbook') return false;
+        var visitId = 'FH-VISIT-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+        currentFollowupVisit.visit_id = visitId;
+        act.actId = 'FH-ACT-' + followupNewUnitId();
+        act.eventId = 'FH-EVT-' + followupNewUnitId();
+        act.sourceEventId = 'FH-SRC-' + followupNewUnitId();
+        act.visitId = visitId;
+        act.copied = null;
+        act.requiresReview = false;
+        currentFollowupVisit.bridge_raw_recorded_at = null;
+        return true;
+    }
+    function maybeRecoverFollowupPending() {
+        var fc = window.FarmaciaContinuidad;
+        var imports = window.FarmaciaDataImports;
+        var book = imports && imports.getBridgeReadModel && imports.getBridgeReadModel();
+        if (!fc || !book || !book.metadata || !book.metadata.continuity_demo || !currentFollowupVisit) return;
+        if (!imports.esCargaVigente(book.metadata.imported_at)) return;
+        var cip = String(currentFollowupVisit.cip || '').trim();
+        if (!cip) return;
+        var pending = fc.leerPendiente();
+        if (!pending || !pending.tsv || pending.form !== 'followup') return;
+        if (pending.cip !== cip || pending.load !== book.metadata.imported_at) return;
+        var state = fc.estadoPendienteEnLibro(pending, book);
+        if (state === 'match') { fc.limpiarPendiente(); return; }
+        if (state === 'different') return;
+        if (currentFollowupVisit.bridge_raw_act_identity && currentFollowupVisit.bridge_raw_act_identity.copied) return;
+        if (fc.confirmarRecuperarSeguimiento()) {
+            adoptarPendienteSeguimiento(pending);
+        } else {
+            fc.limpiarPendiente();
+            renovarIdentidadSeguimiento();
+        }
+    }
+    function paintDuplicateFollowupNotice(cip) {
+        var old = document.getElementById('fhSegDuplicateFollowupNotice');
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        var imports = window.FarmaciaDataImports;
+        var book = imports && imports.getBridgeReadModel && imports.getBridgeReadModel();
+        if (!book || !Array.isArray(book.warnings) || !cip) return;
+        var found = book.warnings.some(function (w) {
+            if (!w || w.code !== 'POSSIBLE_DUPLICATE_FOLLOWUP') return false;
+            if (w.patient_id) {
+                var p = book.patients && book.patients[w.patient_id];
+                return !!(p && p.identifiers && p.identifiers.some(function (i) { return String(i.identifier_value || '').trim().toUpperCase() === String(cip).trim().toUpperCase(); }));
+            }
+            return false;
+        });
+        if (!found) return;
+        var input = document.getElementById('fhSegCip');
+        var fg = input && input.closest ? input.closest('.nx-campo') : null;
+        if (!fg) return;
+        var div = createElement('div', 'notice-box notice-box--warning');
+        div.id = 'fhSegDuplicateFollowupNotice';
+        div.setAttribute('role', 'status');
+        div.textContent = 'Hay dos seguimientos con la misma fecha y línea que podrían ser el mismo acto repetido. Revísalos por separado; no se unen automáticamente.';
+        fg.insertAdjacentElement('afterend', div);
+    }
+
     function getFollowupBridgeRawActContext() {
         if (window.FarmaciaServicioPendiente?.(fv('fhSegServicio'))) {
             failFollowupBridgeRaw('SERVICE_PENDING', 'este servicio todavía no dispone de registro en Excel.');
@@ -5627,7 +5736,7 @@
                 sourceEventId: openIdentity.sourceEventId,
                 visitId: openIdentity.visitId,
                 visitDate: visitDate,
-                recordedAt: new Date().toISOString()
+                recordedAt: currentFollowupVisit.bridge_raw_recorded_at || new Date().toISOString()
             }, declaredSelection));
             verifyLineDestination(openIdentity, book, actContext);
             return appendFollowupBridgeRawSessionLines(actContext, sessionLines);
@@ -5920,23 +6029,137 @@
         if (followupBridgeRawCopyInFlight) return;
         var button = byId('fhSegExportBridgeRawBtn');
         var status = byId('fhSegExportBridgeRawStatus');
-        var projection;
-        // La validación completa (identidad, fichas incorporadas, líneas,
-        // representabilidad) ocurre ANTES de tocar el portapapeles. Cualquier
-        // rechazo deja el portapapeles intacto y no declara éxito.
+        var fc = window.FarmaciaContinuidad;
+        var book = window.FarmaciaDataImports?.getBridgeReadModel?.();
+        var loadId = book && book.metadata ? book.metadata.imported_at : '';
+        var cip = currentFollowupVisit ? String(currentFollowupVisit.cip || '').trim() : '';
+        var pending = fc && typeof fc.leerPendiente === 'function' ? fc.leerPendiente() : null;
+        if (pending && pending.tsv && book && fc.estadoPendienteEnLibro(pending, book) === 'match') {
+            fc.limpiarPendiente(); pending = null;
+        }
+        var compatible = !!(pending && fc && fc.esCompatible(pending, 'followup', cip, loadId));
+        if (currentFollowupVisit && currentFollowupVisit.bridge_raw_act_identity &&
+            currentFollowupVisit.bridge_raw_act_identity.source === 'workbook' && !currentFollowupVisit.bridge_raw_recorded_at) {
+            currentFollowupVisit.bridge_raw_recorded_at = new Date().toISOString();
+        }
+        function buildCurrent() { return buildFollowupBridgeRawProjectionFromCurrentContext(); }
+        function buildWithPending() {
+            if (!pending || !pending.identity) return null;
+            var savedIdentity = currentFollowupVisit.bridge_raw_act_identity;
+            var savedRecorded = currentFollowupVisit.bridge_raw_recorded_at;
+            var savedVisit = currentFollowupVisit.visit_id;
+            currentFollowupVisit.bridge_raw_act_identity = JSON.parse(JSON.stringify(pending.identity));
+            currentFollowupVisit.bridge_raw_recorded_at = pending.recorded_at || savedRecorded;
+            if (pending.visit_id) currentFollowupVisit.visit_id = pending.visit_id;
+            try { return buildCurrent(); } catch (e) { return null; }
+            finally {
+                currentFollowupVisit.bridge_raw_act_identity = savedIdentity;
+                currentFollowupVisit.bridge_raw_recorded_at = savedRecorded;
+                currentFollowupVisit.visit_id = savedVisit;
+            }
+        }
+        var projection = null;
         try {
-            projection = buildFollowupBridgeRawProjectionFromCurrentContext();
+            projection = buildCurrent();
         } catch (error) {
-            if (status) status.textContent = 'No se pudo copiar: ' + bridgeRawErrorMessage(error);
+            if (!pending || !pending.tsv) { if (status) status.textContent = 'No se pudo copiar: ' + bridgeRawErrorMessage(error); return; }
+        }
+        if (pending && fc && !compatible) {
+            if (status) status.textContent = 'Copia anterior sin confirmar. Otro paciente, pantalla o libro.';
+            if (!fc.confirmarDescartePendiente('otra pantalla, paciente o libro')) return;
+            fc.limpiarPendiente(); pending = null;
+            if (!projection) { try { projection = buildCurrent(); } catch (error) { if (status) status.textContent = 'No se pudo copiar: ' + bridgeRawErrorMessage(error); return; } }
+        }
+        if (pending && compatible) {
+            var pendingProjection = buildWithPending();
+            var unchanged = pendingProjection && pendingProjection.tsv === pending.tsv;
+            if (unchanged) {
+                adoptarPendienteSeguimiento(pending);
+                if (pendingProjection) projection = pendingProjection;
+                followupBridgeRawCopyInFlight = true;
+                if (button) button.disabled = true;
+                if (status) status.textContent = 'Preparando copia...';
+                try {
+                    await copyFollowupV2TsvExact(pending.tsv);
+                    var retryAct = workbookAct();
+                    if (retryAct) {
+                        retryAct.copied = pending.binding || followupBinding();
+                        var retryClose = byId('fhSegCloseCopied');
+                        if (retryClose) { retryClose.hidden = false; retryClose.classList.remove('hidden'); }
+                    }
+                    if (status) status.textContent = 'Preparado para transferencia manual: ' + ((pendingProjection || projection)?.rows?.length || 1) + ' fila(s) copiadas al portapapeles.';
+                    if (status && window.FarmaciaDataImports?.getBridgeReadModel?.()?.metadata.continuity_demo) {
+                        status.textContent += ' Pega en ' + window.FarmaciaBridgeV2Reader.openingSheet(((pendingProjection || projection).rows || [])[0]) + ', guarda el libro y vuelve a cargarlo.';
+                    }
+                } catch (error) {
+                    if (status) status.textContent = 'No se pudo copiar: el portapapeles no está disponible o la copia no se confirmó.';
+                } finally { followupBridgeRawCopyInFlight = false; updateFollowupBridgeRawExportAvailability(); }
+                return;
+            }
+            var choice = fc.resolverModificacion();
+            if (choice === 'recover') {
+                followupBridgeRawCopyInFlight = true;
+                if (button) button.disabled = true;
+                try {
+                    await copyFollowupV2TsvExact(pending.tsv);
+                    adoptarPendienteSeguimiento(pending);
+                    if (status) status.textContent = 'Copia original recuperada: ' + ((pendingProjection || projection)?.rows?.length || 1) + ' fila(s) copiadas al portapapeles. No confirma el guardado.';
+                } catch (error) { if (status) status.textContent = 'No se pudo copiar: el portapapeles no está disponible o la copia no se confirmó.'; }
+                finally { followupBridgeRawCopyInFlight = false; updateFollowupBridgeRawExportAvailability(); }
+                return;
+            }
+            if (choice !== 'discard') {
+                if (status) status.textContent = 'Copia bloqueada. Hay cambios respecto a la copia original; recupera la original o descártala explícitamente.';
+                return;
+            }
+            fc.limpiarPendiente(); pending = null;
+            renovarIdentidadSeguimiento();
+            if (currentFollowupVisit && currentFollowupVisit.bridge_raw_act_identity &&
+                currentFollowupVisit.bridge_raw_act_identity.source === 'workbook') {
+                currentFollowupVisit.bridge_raw_recorded_at = new Date().toISOString();
+            }
+            try { projection = buildCurrent(); } catch (error) { if (status) status.textContent = 'No se pudo copiar: ' + bridgeRawErrorMessage(error); return; }
+        }
+        if (!projection) {
+            if (status) status.textContent = 'No se pudo copiar: no se pudo preparar la copia.';
             return;
         }
         var act = workbookAct();
         var binding = act && followupBinding();
+        var demo168 = !!(book && book.metadata && book.metadata.continuity_demo);
+        if (demo168 && (!fc || typeof fc.guardarPendiente !== 'function')) {
+            if (status) status.textContent = 'No se pudo copiar. Recarga para recuperar el control de transferencias.';
+            return;
+        }
+        var identity = currentFollowupVisit ? currentFollowupVisit.bridge_raw_act_identity : null;
+        var sourceId = identity && (identity.sourceEventId || identity.source_event_id) || '';
+        var previousPending = null;
+        var pendingSaved = false;
+        var copied = false;
         followupBridgeRawCopyInFlight = true;
         if (button) button.disabled = true;
         if (status) status.textContent = 'Preparando copia...';
         try {
+            if (demo168) {
+                previousPending = typeof fc.leerPendiente === 'function' ? fc.leerPendiente() : null;
+                try {
+                    fc.guardarPendiente({
+                        form: 'followup', cip: cip, load: loadId, source: sourceId, tsv: projection.tsv,
+                        identity: identity ? JSON.parse(JSON.stringify(identity)) : null,
+                        visit_id: currentFollowupVisit ? currentFollowupVisit.visit_id : '',
+                        recorded_at: currentFollowupVisit ? currentFollowupVisit.bridge_raw_recorded_at : '',
+                        visit_date: fv('fhSegFecha'), binding: binding,
+                        selected_line_ids: currentFollowupVisit ? currentFollowupVisit.selected_line_ids.slice() : [],
+                        destination: followupDestination()
+                    });
+                    pendingSaved = true;
+                } catch (saveError) {
+                    if (status) status.textContent = 'No se pudo copiar: ' + bridgeRawErrorMessage(saveError);
+                    return;
+                }
+            }
             await copyFollowupV2TsvExact(projection.tsv);
+            copied = true;
             if (act && act === workbookAct()) {
                 act.copied = binding;
                 var close = byId('fhSegCloseCopied');
@@ -5947,6 +6170,19 @@
                 status.textContent += ' Pega en ' + window.FarmaciaBridgeV2Reader.openingSheet(projection.rows[0]) + ', guarda el libro y vuelve a cargarlo.';
             }
         } catch (error) {
+            if (pendingSaved && !copied) {
+                try {
+                    if (previousPending) {
+                        if (previousPending.legacy && previousPending.source && fc.PENDING_KEY) {
+                            window.sessionStorage.setItem(fc.PENDING_KEY, previousPending.source);
+                        } else {
+                            fc.guardarPendiente(previousPending);
+                        }
+                    } else if (typeof fc.limpiarPendiente === 'function') {
+                        fc.limpiarPendiente();
+                    }
+                } catch (revertError) {}
+            }
             if (status) status.textContent = 'No se pudo copiar: el portapapeles no está disponible o la copia no se confirmó.';
         } finally {
             followupBridgeRawCopyInFlight = false;
@@ -6209,6 +6445,8 @@
             runtime.restorePageDraft('seguimiento', draftScope);
             rememberDestination();
             syncFollowupVisualState();
+            maybeRecoverFollowupPending();
+            paintDuplicateFollowupNotice(fv('fhSegCip'));
             runtime.bindPageDraft('seguimiento', draftScope);
         }
         function reviewLine(event) {

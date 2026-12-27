@@ -836,6 +836,27 @@
         });
         if (errors.length) throwErrors(errors);
 
+        // Señala para revisión posibles seguimientos repetidos (misma fecha y
+        // línea en el mismo paciente). Nunca los une ni los rechaza: dos
+        // visitas reales del mismo día deben poder documentarse por separado.
+        var seenFollowups = new Map();
+        model.events.forEach(function (event) {
+            if (event.event_type !== 'pharmacy_followup') return;
+            var rows = event.rows.map(function (item) { return item.canonical_row; });
+            var act = rows.find(function (r) { return r.row_role === 'followup_act'; });
+            var lines = rows.filter(function (r) { return r.row_role === 'followup_line' && r.line_id; })
+                .map(function (r) { return r.line_id; }).sort();
+            if (!act || !act.visit_date || !lines.length) return;
+            var key = JSON.stringify([event.patient_id, event.source_sheet, act.visit_date, lines]);
+            var first = seenFollowups.get(key);
+            if (!first) seenFollowups.set(key, event.source_event_id);
+            else model.warnings.push({
+                code: 'POSSIBLE_DUPLICATE_FOLLOWUP', patient_id: event.patient_id,
+                source_event_ids: [first, event.source_event_id],
+                visit_date: act.visit_date, source_sheet: event.source_sheet
+            });
+        });
+
         metadata.row_count = entries.length;
         metadata.event_count = model.events.length;
         metadata.patient_count = Object.keys(model.patients).length;

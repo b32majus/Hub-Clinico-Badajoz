@@ -3017,11 +3017,13 @@
             });
         }
 
-        function guardarLibroCompartido(workbook, fileName, importedAt, bridgeReadModel) {
+        var snapshotByModel = new WeakMap();
+
+        function guardarLibroCompartido(workbook, fileName, importedAt, bridgeReadModel, snapshot) {
             var payload;
             try {
                 payload = JSON.stringify({
-                    snapshot: window.FarmaciaBridgeV2Reader.snapshotWorkbook(workbook),
+                    snapshot: snapshot || (bridgeReadModel && snapshotByModel.get(bridgeReadModel)) || window.FarmaciaBridgeV2Reader.snapshotWorkbook(workbook),
                     file_name: fileName || '',
                     imported_at: importedAt,
                     identities: declaredBookIdentities(bridgeReadModel)
@@ -3072,6 +3074,7 @@
                 removeLibroCompartido();
                 return null;
             }
+            if (copia && copia.snapshot) snapshotByModel.set(modelo, copia.snapshot);
             var dataPort = null;
             if (window.FarmaciaRawExcelDataSource && typeof window.FarmaciaRawExcelDataSource.create === 'function'
                 && window.FarmaciaPatientFlowRuntime && typeof window.FarmaciaPatientFlowRuntime.setDataPort === 'function') {
@@ -3106,12 +3109,92 @@
             );
         }
 
-        // El lector ya reúne todas las filas de cada acto. La posición y el nombre del archivo pueden cambiar.
-        function actosAusentes(actual, candidato) {
-            if (!actual?.events?.length) return 0;
-            const clave = acto => JSON.stringify([acto.source_event_id, acto.event_id, acto.patient_id, acto.event_type]);
-            const presentes = new Set((candidato?.events || []).map(clave));
-            return actual.events.reduce((n, acto) => presentes.has(clave(acto)) ? n : n + 1, 0);
+        // Se compara el contenido completo de las filas de cada acto en la copia
+        // del libro (incluidas referencias, PROM y hoja), ignorando la posición
+        // física y el nombre del archivo.
+        function normalizeSnapshotCells(row) {
+            var cells = Array.isArray(row) ? row.map(function (cell) {
+                return cell === undefined || cell === null ? '' : String(cell);
+            }) : [];
+            while (cells.length && cells[cells.length - 1] === '') cells.pop();
+            return cells;
+        }
+        function normalizeTsvLine(line) {
+            return normalizeSnapshotCells(String(line).split('\t'));
+        }
+        function snapshotSourceIdIndex(snapshot) {
+            if (!snapshot || !snapshot.sheets || typeof snapshot.sheets !== 'object') return -1;
+            var names = Object.keys(snapshot.sheets);
+            for (var i = 0; i < names.length; i += 1) {
+                var rows = snapshot.sheets[names[i]];
+                if (!Array.isArray(rows) || !Array.isArray(rows[0])) continue;
+                var index = rows[0].indexOf('source_event_id');
+                if (index !== -1) return index;
+            }
+            return -1;
+        }
+        function snapshotRowsById(snapshot, includeSheet) {
+            var map = Object.create(null);
+            if (!snapshot || !snapshot.sheets || typeof snapshot.sheets !== 'object') return map;
+            Object.keys(snapshot.sheets).forEach(function (sheetName) {
+                var rows = snapshot.sheets[sheetName];
+                if (!Array.isArray(rows) || rows.length < 2) return;
+                var idIndex = normalizeSnapshotCells(rows[0]).indexOf('source_event_id');
+                if (idIndex === -1) return;
+                for (var i = 1; i < rows.length; i += 1) {
+                    var cells = normalizeSnapshotCells(rows[i]);
+                    if (!cells.length) continue;
+                    var rawId = cells[idIndex] === undefined ? '' : cells[idIndex];
+                    var key = includeSheet ? sheetName + '\u0000' + rawId : rawId;
+                    if (!map[key]) map[key] = [];
+                    map[key].push(cells.join('\t'));
+                }
+            });
+            Object.keys(map).forEach(function (key) { map[key].sort(); });
+            return map;
+        }
+        function tsvRowsById(tsv, idIndex) {
+            var text = String(tsv).replace(/\r\n?/g, '\n');
+            while (text.endsWith('\n')) text = text.slice(0, -1);
+            if (!text) return null;
+            var map = Object.create(null);
+            var order = [];
+            text.split('\n').forEach(function (line) {
+                var cells = normalizeTsvLine(line);
+                if (!cells.length) return;
+                var rawId = cells[idIndex] === undefined ? '' : cells[idIndex];
+                if (!map[rawId]) { map[rawId] = []; order.push(rawId); }
+                map[rawId].push(cells.join('\t'));
+            });
+            if (!order.length) return null;
+            Object.keys(map).forEach(function (key) { map[key].sort(); });
+            return { map: map, firstId: order[0] };
+        }
+        function decodeSourceEventId(rawId) {
+            if (rawId === undefined || rawId === null) return null;
+            try {
+                var decoded = JSON.parse(rawId);
+                return typeof decoded === 'string' ? decoded : rawId;
+            } catch (error) {
+                return rawId;
+            }
+        }
+        function compararLibros(actual, candidato) {
+            var result = { missing: 0, changed: 0, added: 0 };
+            if (!actual) return result;
+            var actualSnapshot = snapshotByModel.get(actual);
+            if (!actualSnapshot) return result;
+            var candidateSnapshot = candidato ? snapshotByModel.get(candidato) : null;
+            var before = snapshotRowsById(actualSnapshot, true);
+            var after = snapshotRowsById(candidateSnapshot, true);
+            Object.keys(before).forEach(function (id) {
+                if (!Object.prototype.hasOwnProperty.call(after, id)) result.missing += 1;
+                else if (before[id].length !== after[id].length || before[id].some(function (row, i) { return row !== after[id][i]; })) result.changed += 1;
+            });
+            Object.keys(after).forEach(function (id) {
+                if (!Object.prototype.hasOwnProperty.call(before, id)) result.added += 1;
+            });
+            return result;
         }
 
         function confirmarSustitucion(candidato) {
@@ -3119,17 +3202,41 @@
             if (activo?.shared && !esCargaVigente(activo.importedAt)) {
                 throw new Error('El libro de esta pestaña ha cambiado. Recarga la página antes de elegir otro archivo.');
             }
-            const faltan = actosAusentes(activo?.bridgeReadModel, candidato);
-            if (faltan) {
-                const aviso = faltan === 1 ? 'Falta 1 acto del libro activo.' : 'Faltan ' + faltan + ' actos del libro activo.';
+            const diff = compararLibros(activo?.bridgeReadModel, candidato);
+            if (diff.missing || diff.changed) {
+                var lineas = [];
+                if (diff.missing) lineas.push(diff.missing === 1 ? 'Falta 1 acto del libro activo.' : 'Faltan ' + diff.missing + ' actos del libro activo.');
+                if (diff.changed) lineas.push(diff.changed === 1 ? 'Cambia el contenido de 1 acto del libro activo.' : 'Cambia el contenido de ' + diff.changed + ' actos del libro activo.');
                 const total = n => n === 1 ? '1 acto' : n + ' actos';
-                const mensaje = aviso + '\n\nLibro activo · ' + total(activo.eventCount) + '\nArchivo seleccionado · ' +
+                const mensaje = lineas.join('\n') + '\n\nLibro activo · ' + total(activo.eventCount) + '\nArchivo seleccionado · ' +
                     total(candidato?.events?.length || 0) + '\n\n' +
-                    'Si cambias de libro, podrían reaparecer gestiones ya cerradas. No se modificará ningún archivo de Excel.\n\n' +
+                    'Si cambias de libro, podrían reaparecer gestiones ya cerradas o sustituirse datos ya guardados. No se modificará ningún archivo de Excel.\n\n' +
                     '¿Quieres cambiar al archivo seleccionado? Pulsa Cancelar para conservar el libro activo.';
                 if (window.confirm(mensaje) !== true) return false;
             }
             return aceptarCambioLibro();
+        }
+
+        function compararActoConLibro(tsv, model) {
+            try {
+                if (typeof tsv !== 'string' || !tsv || !model) return { status: 'invalid', source_event_id: null };
+                var snapshot = snapshotByModel.get(model);
+                if (!snapshot) return { status: 'invalid', source_event_id: null };
+                var idIndex = snapshotSourceIdIndex(snapshot);
+                if (idIndex === -1) return { status: 'invalid', source_event_id: null };
+                var tsvRows = tsvRowsById(tsv, idIndex);
+                if (!tsvRows) return { status: 'invalid', source_event_id: null };
+                var sourceRaw = tsvRows.firstId;
+                var sourceId = decodeSourceEventId(sourceRaw);
+                var map = snapshotRowsById(snapshot, false);
+                if (!Object.prototype.hasOwnProperty.call(map, sourceRaw)) return { status: 'absent', source_event_id: sourceId };
+                var actual = tsvRows.map[sourceRaw];
+                var stored = map[sourceRaw];
+                var same = actual.length === stored.length && actual.every(function (row, i) { return row === stored[i]; });
+                return { status: same ? 'match' : 'different', source_event_id: sourceId };
+            } catch (error) {
+                return { status: 'invalid', source_event_id: null };
+            }
         }
 
         function cerrarContextoLibro() {
@@ -3368,6 +3475,8 @@
                     importedAt: importedAt
                 });
                 if (bridgeReadModel) {
+                    var bridgeSnapshot = window.FarmaciaBridgeV2Reader.snapshotWorkbook(workbook);
+                    snapshotByModel.set(bridgeReadModel, bridgeSnapshot);
                     if (!confirmarSustitucion(bridgeReadModel)) {
                         const cancelacion = new Error('Cambio cancelado. Se conserva el libro activo.');
                         cancelacion.code = 'FH_CAMBIO_CANCELADO';
@@ -3378,7 +3487,7 @@
                         && window.FarmaciaPatientFlowRuntime && typeof window.FarmaciaPatientFlowRuntime.setDataPort === 'function') {
                         dataPort = window.FarmaciaRawExcelDataSource.create(bridgeReadModel);
                     }
-                    var libroCompartido = guardarLibroCompartido(workbook, fileName || '', importedAt, bridgeReadModel);
+                    var libroCompartido = guardarLibroCompartido(workbook, fileName || '', importedAt, bridgeReadModel, bridgeSnapshot);
                     cerrarContextoLibro();
                     if (dataPort) window.FarmaciaPatientFlowRuntime.setDataPort(dataPort);
                     var bridgeState = {
@@ -3618,7 +3727,9 @@
             findImportedPatientByCip: findImportedPatientByCip,
             parseWorkbook: parseWorkbook,
             importFile: importFile,
-            formatImportStatus: formatImportStatus
+            formatImportStatus: formatImportStatus,
+            compararLibros: compararLibros,
+            compararActoConLibro: compararActoConLibro
         };
     })();
 

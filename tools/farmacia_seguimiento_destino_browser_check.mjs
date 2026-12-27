@@ -79,7 +79,7 @@ try {
     await page.check(card);
     const rows = await copy();
     const again = await copy();
-    assert.equal(rows[0][154], again[0][154]);
+    assert.deepEqual(rows, again, 'El reintento conserva todas las celdas, incluida la marca de registro');
     assert.ok(rows[0][154]);
     const before = await clip();
     await select('Servicio', 'Digestivo');
