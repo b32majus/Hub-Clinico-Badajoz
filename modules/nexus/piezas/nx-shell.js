@@ -19,9 +19,9 @@
 // guardar), pide confirmación, cierra el trabajo de Nexus en esta pestaña (ADR-009 R5).
 // No borra el Excel en disco, preferencias visuales ni claves de otras aplicaciones.
 
-import { MENUS } from '../menus.js?v=20261227-0bde6a05638a';
-import { VERSION_SITIO } from '../version.js?v=20261227-0bde6a05638a';
-import { confirmar, avisar } from '../avisos.js?v=20261227-0bde6a05638a';
+import { MENUS } from '../menus.js?v=20261227-082d6219c328';
+import { VERSION_SITIO } from '../version.js?v=20261227-082d6219c328';
+import { confirmar, avisar } from '../avisos.js?v=20261227-082d6219c328';
 
 export const CLAVE_PROFESIONAL = 'hubSelectedProfessional';
 export const RUTA_MANIFIESTO = 'data/platform/home/deployment-manifest.json';

@@ -114,7 +114,10 @@
 
         var periodHeader = document.createElement('div');
         periodHeader.className = 'dlqi-period';
-        periodHeader.textContent = D.DLQI_WARNING;
+        // El modo del conjunto de pacientes no acredita el cuestionario.
+        periodHeader.textContent = root.FARMACIA_MODO?.pacientesDemo === false
+            ? 'DLQI de prueba sin homologar. No utilizar con pacientes ni para decisiones clínicas.'
+            : D.DLQI_WARNING;
         container.appendChild(periodHeader);
 
         DLQI_QUESTIONS.forEach(function (q) {
