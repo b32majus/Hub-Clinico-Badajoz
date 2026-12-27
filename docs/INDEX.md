@@ -6,6 +6,10 @@ El punto de partida es [R26.1 integrada](https://github.com/b32majus/Hub-Clinico
 
 [Alcance y estado de la entrega #1178](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1178) · [Recorrido y pruebas](manual-tecnico/11-flujos-funcionales.md#r27) · [Transferencias](manual-tecnico/05-fronteras-exportacion.md#r27) · [Recuperación](manual-tecnico/06-borrador-y-datos-navegador.md#r27). Comprobar el último commit de la PR, sus controles y la compilación de Pages para identificar la versión publicada.
 
+## Enfermería de Reuma · ENF-04.1 · 27 de diciembre de 2026
+
+[Issue #1191](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1191) · [Recorrido de la demo](manual-tecnico/11-flujos-funcionales.md#enf-041) · WO-ENF-041-INTEGRACION-271226. Registro de un tercer módulo en la portada sintética. Formularios y contactos de demostración en memoria, sin intercambio con los libros clínicos. Comprobar la entrega efectiva en Pages antes de anunciarla. Sin autorización de piloto.
+
 ## R26.1 · Serie para revisión del 27 de diciembre de 2026
 
 La referencia de partida es `promueve/nexus-v4` en `f5d9862` tras #1162. Esta serie se entrega para revisión. El estado vigente de integración, CI y Pages se comprueba en GitHub. Las anotaciones «Solo VPS» siguientes describen el momento de cada revisión anterior.
