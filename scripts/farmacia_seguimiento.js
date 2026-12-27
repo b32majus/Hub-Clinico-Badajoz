@@ -413,13 +413,6 @@
         }
         // El acto emite su propia identidad UNA vez, al crearse. Copiar el acto
         // reutiliza estos valores: no se regeneran.
-        function newActUnitId() {
-            var cryptoObject = typeof crypto !== 'undefined' ? crypto : null;
-            if (cryptoObject && typeof cryptoObject.randomUUID === 'function') {
-                return cryptoObject.randomUUID().toUpperCase();
-            }
-            return (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)).toUpperCase();
-        }
         var workbook = declaredDemo ? { identity: null, block: null } : declaredWorkbookIdentity();
         /* En demo la identidad de visita se vincula EXPLÍCITAMENTE al crear
            el acto: la visita abierta adopta el visitId declarado por la
@@ -6145,6 +6138,7 @@
                 try {
                     fc.guardarPendiente({
                         form: 'followup', cip: cip, load: loadId, source: sourceId, tsv: projection.tsv,
+                        transient: eaEventsCollection().length > 0,
                         identity: identity ? JSON.parse(JSON.stringify(identity)) : null,
                         visit_id: currentFollowupVisit ? currentFollowupVisit.visit_id : '',
                         recorded_at: currentFollowupVisit ? currentFollowupVisit.bridge_raw_recorded_at : '',
@@ -6169,15 +6163,14 @@
             if (status && window.FarmaciaDataImports?.getBridgeReadModel?.()?.metadata.continuity_demo) {
                 status.textContent += ' Pega en ' + window.FarmaciaBridgeV2Reader.openingSheet(projection.rows[0]) + ', guarda el libro y vuelve a cargarlo.';
             }
+            if (status && demo168 && eaEventsCollection().length) {
+                status.textContent += ' Con eventos adversos, la copia original solo se puede recuperar en esta pantalla. Pega y guarda antes de salir.';
+            }
         } catch (error) {
             if (pendingSaved && !copied) {
                 try {
                     if (previousPending) {
-                        if (previousPending.legacy && previousPending.source && fc.PENDING_KEY) {
-                            window.sessionStorage.setItem(fc.PENDING_KEY, previousPending.source);
-                        } else {
-                            fc.guardarPendiente(previousPending);
-                        }
+                        fc.guardarPendiente(previousPending);
                     } else if (typeof fc.limpiarPendiente === 'function') {
                         fc.limpiarPendiente();
                     }

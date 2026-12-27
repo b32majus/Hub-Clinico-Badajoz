@@ -2,11 +2,15 @@
 (function (root) {
     'use strict';
     var PENDING_KEY = 'fh-continuidad-demo-pendiente';
+    // Las tarjetas de eventos adversos solo existen en la pantalla de edición.
+    // Al salir queda una señal de transferencia, nunca su contenido clínico.
+    var transientCopy = null;
     function storage() { try { return root.sessionStorage; } catch (e) { return null; } }
     function readPending() {
         var st = storage(); if (!st) return null;
         var raw = null; try { raw = st.getItem(PENDING_KEY); } catch (e) { return null; }
         if (!raw) return null;
+        if (transientCopy && transientCopy.marker === raw) return transientCopy.record;
         if (String(raw).trim().charAt(0) === '{') {
             try { var parsed = JSON.parse(raw); if (parsed && typeof parsed === 'object') return parsed.source ? parsed : null; } catch (e) {}
         }
@@ -14,9 +18,12 @@
     }
     function savePending(record) {
         var st = storage(); if (!st) throw new Error('PENDING_STORAGE_UNAVAILABLE');
-        st.setItem(PENDING_KEY, JSON.stringify(Object.assign({ version: 2 }, record)));
+        var full = Object.assign({ version: 2 }, record);
+        var marker = JSON.stringify(full.transient ? { source: full.source, transient: true, form: full.form } : full);
+        st.setItem(PENDING_KEY, marker);
+        transientCopy = full.transient && full.tsv ? { marker: marker, record: full } : null;
     }
-    function clearPending() { var st = storage(); if (!st) return; try { st.removeItem(PENDING_KEY); } catch (e) {} }
+    function clearPending() { transientCopy = null; var st = storage(); if (!st) return; try { st.removeItem(PENDING_KEY); } catch (e) {} }
     function estadoPendienteEnLibro(pending, book) {
         if (!pending || !pending.tsv || !book || !root.FarmaciaDataImports || typeof root.FarmaciaDataImports.compararActoConLibro !== 'function') return 'unknown';
         try { var r = root.FarmaciaDataImports.compararActoConLibro(pending.tsv, book); return r && r.status ? r.status : 'unknown'; } catch (e) { return 'unknown'; }
