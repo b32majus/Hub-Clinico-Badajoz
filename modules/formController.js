@@ -339,7 +339,7 @@ function mostrarElementosAR() {
 }
 
 function sincronizarBroteActual() {
-    const activo = HubTools.normalizer.broteActivo(document.getElementById('broteActual')?.value);
+    const activo = HubTools.normalizer?.broteActivo?.(document.getElementById('broteActual')?.value);
     const grupo = document.getElementById('tipoBroteGroup');
     const tipo = document.getElementById('tipoBrote');
     if (grupo) grupo.style.display = activo ? 'block' : 'none';
@@ -1938,7 +1938,7 @@ function recopilarDatosFormulario() {
     const sliccAcrSdi = document.getElementById('sliccAcrSdi')?.value || '';
     const dosisPrednisona = document.getElementById('dosisPrednisona')?.value || '';
     const broteActual = document.getElementById('broteActual')?.value || '';
-    const tipoBrote = HubTools.normalizer.broteActivo(broteActual) ? (document.getElementById('tipoBrote')?.value || '') : '';
+    const tipoBrote = HubTools.normalizer?.broteActivo?.(broteActual) ? (document.getElementById('tipoBrote')?.value || '') : '';
     const actividadGlobalMedico = document.getElementById('actividadGlobalMedico')?.value || '';
     const actividadGlobalPaciente = document.getElementById('actividadGlobalPaciente')?.value || '';
     // Manifestaciones LES
@@ -2515,7 +2515,7 @@ function recopilarDatosFormularioSeguimiento() {
     const sliccAcrSdi = getValue('sliccAcrSdi');
     const dosisPrednisona = getValue('dosisPrednisona');
     const broteActual = getValue('broteActual');
-    const tipoBrote = HubTools.normalizer.broteActivo(broteActual) ? (getValue('tipoBrote')) : '';
+    const tipoBrote = HubTools.normalizer?.broteActivo?.(broteActual) ? (getValue('tipoBrote')) : '';
     const actividadGlobalMedico = getValue('actividadGlobalMedico');
     const actividadGlobalPaciente = getValue('actividadGlobalPaciente');
     const lesCutaneo = estadoManifestacion('lesCutaneo');

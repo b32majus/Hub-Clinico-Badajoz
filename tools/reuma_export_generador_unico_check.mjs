@@ -52,6 +52,10 @@ const PATHS = Object.keys(TOKENS);
 const VISITS = Object.keys(SUFFIX);
 
 const { sandbox } = createLegacySandbox();
+// Validar los totales con el mismo código que usa la página.
+for (const file of ['modules/fieldNormalizer.js', 'modules/scoreCalculators.js']) {
+  vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), sandbox, { filename: file });
+}
 const EX = sandbox.HubTools.export;
 
 function gen(api, pathology, visita, datos) {
@@ -243,8 +247,24 @@ if (baseSrc) {
   for (const j of CORPUS.journeys.filter((x) => ['ar', 'les', 'sjogren'].includes(x.pathology))) {
     const a = gen(BASE, j.pathology, j.tipoVisita, j.datos);
     const b = gen(EX, j.pathology, j.tipoVisita, j.datos);
+    // #1179. El corpus antiguo usa «SI» como subtotal de dominio. Es inválido.
+    // Fijar cada posición esperada sin excluir del comparador las nuevas reglas.
+    const esperado = a.slice();
+    const primera = j.tipoVisita === 'primera';
+    if (j.pathology === 'les') {
+      esperado[368 - 1] = '';
+      esperado.splice(374 - 1, 10, ...(primera
+        ? ['NO','SI','SI','NO','NO','NO','ND','ND','ND','ND']
+        : ['ND','SI','NO','ND','ND','ND','ND','ND','ND','ND']));
+    }
+    if (j.pathology === 'sjogren') {
+      esperado[443 - 1] = '';
+      esperado.splice(449 - 1, 10, ...(primera
+        ? ['SI','SI','NO','SI','ND','ND','ND','ND','ND','ND']
+        : ['SI','SI','ND','NO','ND','ND','ND','ND','ND','ND']));
+    }
     const dif = [];
-    for (let i = 0; i < 534; i++) if (a[i] !== b[i] && !PERMITIDAS.has(i + 1)) dif.push(`${i + 1}:${JSON.stringify(a[i])}→${JSON.stringify(b[i])}`);
+    for (let i = 0; i < 534; i++) if (esperado[i] !== b[i] && !PERMITIDAS.has(i + 1)) dif.push(`${i + 1}:${JSON.stringify(esperado[i])}→${JSON.stringify(b[i])}`);
     record(`7.${j.pathology}/${j.tipoVisita} igual a ${BASE_COMMIT} salvo columnas decididas`, dif.length === 0, dif.slice(0, 6).join(' '));
     record(`7.${j.pathology}/${j.tipoVisita} fila nueva mide 646 columnas`, b.length === 646, String(b.length));
   }
