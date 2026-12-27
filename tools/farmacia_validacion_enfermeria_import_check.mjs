@@ -392,7 +392,7 @@ sandbox.window.FarmaciaCatalog = { search: function () { return []; }, selectDru
 vm.runInContext(catalogSrc, sandbox);
 vm.runInContext(commonSrc, sandbox);
 
-// Real validation HTML does not load farmacia_tratamiento_common.js. Load a synthetic
+// Load a synthetic
 // dual catalog through FarmaciaCatalog exactly as the page does.
 sandbox.XLSX = {
   read: function () {
@@ -464,6 +464,7 @@ sandbox.window.FarmaciaDataImports = {
 // Load validation model in sandbox
 if (modelSrc) vm.runInContext(modelSrc, sandbox);
 
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts', 'farmacia_tratamiento_common.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts', 'farmacia_drug_autocomplete.js'), 'utf8'), sandbox);
 sandbox.window.confirm = function () { return true; };
 sandbox.window.alert = function () {};
@@ -580,7 +581,7 @@ var validatedSelectionBody = (vSrc.match(/function selectValidadoDrug\(drug\)[\s
 assert(!/drug\.(pauta|induccion)/.test(validatedSelectionBody) && !validatedSelectionBody.includes('fhValidadoInduccion'), '32i. Selección validada no propone pauta ni inducción (solo la borra si el profesional la había escrito, política 2b)');
 
 // Real validated autocomplete path with exactly the scripts loaded by farmacia_validacion.html.
-assertEqual(typeof sandbox.window.FarmaciaTratamiento, 'undefined', '32j. Sandbox no carga FarmaciaTratamiento');
+assertEqual(typeof sandbox.window.FarmaciaTratamiento.productIdentityKey, 'function', '32j. Validación usa la misma identidad de producto que Primera visita');
 $('fhDermaDosis').value = '';
 $('fhDermaVia').value = '';
 $('fhDermaPauta').value = 'Pauta solicitada profesional';
@@ -615,7 +616,7 @@ assertEqual(v('fhDermaPrincipioActivo'), 'Activo B', '32jh. Segunda selección s
 assertEqual(v('fhDermaDosis'), '200 mg', '32ji. Segunda selección solicitada con dosis escrita (tras confirmar) la sustituye por la propuesta del catálogo');
 assertEqual(v('fhDermaVia'), 'Otra', '32jj. Segunda selección solicitada con vía escrita (tras confirmar) la sustituye por la propuesta');
 assertEqual(v('fhDermaPauta'), '', '32jk. Segunda selección solicitada con pauta escrita (tras confirmar) la borra');
-assertEqual(v('fhDermaInduccion'), 'no', '32jl. Segunda selección solicitada mantiene inducción');
+assertEqual(v('fhDermaInduccion'), '', '32jl. Al sustituir el producto solicitado la inducción requiere revisión');
 $('fhValidadoPauta').value = 'Pauta profesional';
 $('fhValidadoInduccion').value = 'si';
 $('fhValEstado').value = 'pending';
@@ -656,11 +657,11 @@ $('fhValidadoFarmaco').dispatchEvent({ type: 'input' });
 $('autocompleteValidadoDropdown').firstChild.dispatchEvent({ type: 'click' });
 assertEqual(v('fhValidadoFarmaco'), 'Producto Validado B', '32t. Segunda selección reemplaza identidad');
 assertEqual(v('fhValidadoPrincipioActivo'), 'Activo B', '32u. Segunda selección reemplaza principio activo');
-assertEqual(v('fhValidadoPresentacion'), 'Presentación profesional', '32v. Segunda selección preserva presentación manual');
+assertEqual(v('fhValidadoPresentacion'), '200 mg vial', '32v. Segunda selección muestra la nueva presentación y aparta la anterior');
 assertEqual(v('fhValidadoDosis'), '200 mg', '32w. Segunda selección con dosis escrita (tras confirmar) la sustituye por la propuesta');
 assertEqual(v('fhValidadoVia'), 'IM', '32x. Segunda selección con vía escrita (tras confirmar) la sustituye por la propuesta');
 assertEqual(v('fhValidadoPauta'), '', '32y. Segunda selección con pauta escrita (tras confirmar) la borra');
-assertEqual(v('fhValidadoInduccion'), 'si', '32z. Segunda selección mantiene inducción');
+assertEqual(v('fhValidadoInduccion'), '', '32z. La nueva presentación no hereda la inducción');
 assertEqual(v('fhValEstado'), 'pending', '32aa. Segunda selección mantiene estado');
 
 // 33. Prebiológico Enfermería: una sola representación

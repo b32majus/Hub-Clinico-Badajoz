@@ -83,7 +83,8 @@ let page;
 const consoleErrors = [];
 async function nuevaFicha(){
     page = await context.newPage();
-    page.on('dialog', (dialog) => dialog.accept());
+    // Cada modificación de esta prueba sustituye expresamente una copia aún sin pegar.
+    page.on('dialog', dialog => /Recuperar copia original/.test(dialog.message()) ? dialog.dismiss() : dialog.accept());
 
     page.on('console', (message) => { if (message.type() === 'error' && message.text().indexOf('Failed to load resource') === -1) consoleErrors.push(message.text()); });
     page.on('pageerror', (error) => consoleErrors.push(String(error)));
@@ -104,6 +105,7 @@ async function addOtherDrug(type, name) {
     await page.waitForTimeout(150);
 }
 
+let previousAct;
 async function copyAndRead() {
     await page.evaluate(() => navigator.clipboard.writeText(''));
     await page.locator('#fhSegExportBridgeRawBtn').click({ timeout: 5000 });
