@@ -149,7 +149,6 @@ try {
         await page.fill('#fhPvFarmaco','PRUEBA-C');
         await page.selectOption('#fhPvEstratificacion','Nivel 2');
         await page.selectOption('#fhPvInduccionRealizada','No');
-        await page.press('#fhPvInduccionRealizada','Tab');
         let total;
         if(sheet==='02_REUMA'){
             await page.selectOption('#fhPvProms','Sí');

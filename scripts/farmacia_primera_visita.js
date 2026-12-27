@@ -2045,6 +2045,15 @@
     function initTreatmentFormEvents() {
         var farmaco = document.getElementById('fhPvFarmaco');
         if (farmaco) {
+            // Actualizar antes de que el foco pase a Copiar. Si la tarjeta crece entre
+            // pulsar y soltar el ratón, el botón deja de estar bajo el puntero.
+            farmaco.addEventListener('input', function () {
+                if (treatmentBaselineIdentity && !pendingTreatmentReview && fv('fhPvFarmaco')) {
+                    onPrimaryProductChange();
+                } else {
+                    renderValidationAndTreatmentUi();
+                }
+            });
             farmaco.addEventListener('change', onPrimaryProductChange);
         }
         ['fhPvDosis', 'fhPvVia', 'fhPvPautaOtro'].forEach(function (id) {
