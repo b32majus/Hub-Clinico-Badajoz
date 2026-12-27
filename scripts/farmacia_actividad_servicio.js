@@ -311,7 +311,8 @@
             }
         }
         F.setPatientLink(link, 'farmacia_validacion.html', context);
-        F.appendIconText(link, 'fa-check-double', 'Abrir validación');
+        F.appendIconText(link, 'fa-check-double',
+            patient.reconciliacion_fh?.pendienteFH ? 'Continuar revisión' : 'Abrir validación');
         return link;
     }
 
@@ -456,6 +457,9 @@
             body.appendChild(buildPendingMeta('fa-fingerprint', 'solicitud_id: ' + patient.solicitud_id));
         }
         var rec = patient.reconciliacion_fh;
+        if (rec && rec.pendienteFH) {
+            body.appendChild(buildPendingMeta('fa-clock', rec.pendienteFH.resumen));
+        }
         if (rec && rec.reconciliable && rec.estado === 'READY_TO_CITE') {
             body.appendChild(buildPendingMeta('fa-check-double', 'Validación FH: ' + rec.terminales.join(' + ') + ' · ' + rec.solicitud_id));
         } else if (rec && rec.reconciliable && rec.estado === 'DENIED_DO_NOT_CITE') {

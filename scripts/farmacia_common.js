@@ -735,6 +735,39 @@
         return byId;
     }
 
+    // Solo se llama tras comprobar SID, correspondencia y ausencia de terminales.
+    function ultimoPendienteFH(filas) {
+        var pendientes = (filas || []).filter(function (row) {
+            return row.validation_result === 'pending';
+        });
+        if (!pendientes.length) return null;
+        function fecha(row) {
+            return Date.parse(row.occurred_at || row.recorded_at || '');
+        }
+        function masRecientes(rows, timestamp) {
+            if (rows.length === 1) return rows;
+            var latest = rows.reduce(function (max, r) { return Math.max(max, timestamp(r)); }, -Infinity);
+            if (!Number.isFinite(latest)) return [];
+            return rows.filter(function (r) { return timestamp(r) === latest; });
+        }
+        var candidatos = masRecientes(masRecientes(pendientes, fecha), function (row) {
+            return Date.parse(row.recorded_at || '');
+        });
+        var ultimo = candidatos[0];
+        if (candidatos.length !== 1) {
+            return { resumen: 'Pendiente FH · Revisar el historial. No se puede determinar el último acto por fecha.' };
+        }
+        var solicitud = String(ultimo.request_date || '').trim();
+        var dia = String(ultimo.occurred_at || '').slice(0, 10);
+        return {
+            acto: ultimo.source_event_id || '',
+            fechaMedica: /^\d{4}-\d{2}-\d{2}$/.test(solicitud) ? solicitud : '',
+            resumen: ['Pendiente FH', 'Fecha del acto: ' + (dia || 'no consta'),
+                'Responsable: ' + (ultimo.professional_display || 'no consta'),
+                'Motivo: ' + (ultimo.validation_pending_reason || 'no consta')].join(' · ')
+        };
+    }
+
     /**
      * Resuelve el estado de reconciliación de UNA solicitud Enfermería.
      * Matching EXCLUSIVO por solicitud_id exacto. PROHIBIDO cualquier
@@ -812,6 +845,8 @@
                 return result;
             }
             result.estado = 'PENDING_FH';
+            var pendiente = ultimoPendienteFH(acts.filas);
+            if (pendiente) result.pendienteFH = pendiente;
             result.motivo = 'Solo actos de validación pendientes o no terminales con este solicitud_id.';
             return result;
         }

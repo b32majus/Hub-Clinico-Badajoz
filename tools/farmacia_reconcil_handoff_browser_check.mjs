@@ -267,6 +267,38 @@ try {
   await p11.fill('#fhDermaFecha','2025-12-01');
   const salida11=await exportValidationRow(p11,'pending');
   assert(salida11.includes('2025-12-01') && salida11.includes('SOL-DER-000001'),'Fecha médica e identidad en fila FH');
+  // R28 · Primero se recupera el acto pendiente. La sustitución posterior
+  // solo cambia el CIP en el libro de Enfermería, conservando el ID.
+  const subir = async (control, datos) => {
+    await abrirFH(p11, BASE+'farmacia_index.html');
+    await p11.setInputFiles(control, {
+      name:'sintetico.xlsx',
+      mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer:Buffer.from(XLSX.write(datos,{type:'array',bookType:'xlsx'}))
+    });
+    await p11.waitForFunction(id => !document.querySelector(id).files.length,control);
+    await abrirFH(p11, BASE+'farmacia_actividad_servicio.html');
+    await registro.waitFor();
+  };
+  const vinculo=registro.locator('[data-enf-action="validar"]');
+  XLSX.utils.sheet_add_aoa(book.Sheets['01_DERMA'],[salida11.split('\t')],{origin:-1});
+  await subir('#inputExcelFarmacia', book);
+  assert((await registro.innerText()).includes('Pendiente de informe sintético'),'Un pendiente FH conserva el motivo al importar');
+  await vinculo.click();
+  await p11.waitForSelector('#fhDermaFecha');
+  assert(await p11.inputValue('#fhDermaFecha')==='2025-12-01','Recupera fecha médica sin usar la de Enfermería');
+  await p11.click('#btnValidateRequestedSame');
+  const resuelta=await exportValidationRow(p11,'validated');
+  XLSX.utils.sheet_add_aoa(book.Sheets['01_DERMA'],[resuelta.split('\t')],{origin:-1});
+  await subir('#inputExcelFarmacia',book);
+  assert(/Listo para citar/i.test(await registro.innerText()) && await vinculo.count()===0,'El acto terminal compatible resuelve el pendiente');
+  for(const [celda,valor] of [['A6','DEMO-CIP-ENF99'],['B6','Psoriasis'],['C6','Ustekinumab']]){
+    const copia=libro11(XLSX);
+    copia.Sheets['DERMATOLOGÍA'][celda].v=valor;
+    await subir('#inputExcelEnfermeria',copia);
+    const texto=await registro.innerText();
+    assert(/conflicto|correspondencia/i.test(texto) && !/Listo para citar|Validación denegada/i.test(texto) && await vinculo.count()===0,'Aísla cambio de '+celda+' con ID repetido');
+  }
   await p11.close();
 
   await context.close();

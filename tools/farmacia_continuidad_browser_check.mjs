@@ -13,11 +13,19 @@ const require = createRequire(import.meta.url);
 const { ROOT, browser, server, base, page:original, context, consoleErrors } = await abrirPruebaFarmacia();
 let page=original;
 const dialogs=[];
+let dismissNext = null;
 page.on('dialog',d=>dialogs.push(d.message()));
 async function freshTab(count) {
     await page.close();
     page=await context.newPage();
-    page.on('dialog',d=>d.accept());
+    page.on('dialog',d=>{
+        dialogs.push(d.message());
+        if (dismissNext?.test(d.message())) {
+            dismissNext=null;
+            return d.dismiss();
+        }
+        return d.accept();
+    });
     page.on('pageerror',err=>consoleErrors.push(err.message));
     page.on('console',m=>{ if(m.type()==='error' && !m.text().includes('Failed to load resource')) consoleErrors.push(m.text()); });
     page.setDefaultTimeout(12000);
@@ -36,6 +44,69 @@ async function reload(count) {
     await page.setInputFiles('#inputExcelFarmacia',{name:filename,mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(XLSX.write(book,{type:'array',bookType:'xlsx'}))});
     await page.waitForFunction(n => window.FarmaciaDataImports?.getBridgeReadModel()?.events.length===n,count);
 }
+async function decisionChecks() {
+    const read = () => page.evaluate(()=>navigator.clipboard.readText());
+    const state = '#fhValEstado', relation = '#fhValidatedTreatmentRelation';
+    const jara = '#fhValExportTxt', excel = '[data-fh-continuidad]';
+    async function prompt(action, expected, cancel=false) {
+        const pos=dialogs.length;
+        if (cancel) dismissNext=expected;
+        await action();
+        assert.equal(dismissNext,null,'No se ofreció cancelar '+expected);
+        assert.ok(dialogs.slice(pos).some(msg=>expected.test(msg)),JSON.stringify(dialogs.slice(pos)));
+    }
+    async function blocked(expected,cancel=false) {
+        const before=await read();
+        for (const button of [jara,excel]) {
+            await prompt(()=>page.click(button),expected,cancel);
+            assert.equal(await read(),before,'Una copia bloqueada alteró el portapapeles');
+        }
+    }
+    async function report(marker) {
+        await page.click(jara);
+        await page.waitForFunction(async key=>(await navigator.clipboard.readText()).includes(key),marker);
+        return read();
+    }
+
+    await page.fill('#fhValidadoDosis','DOSIS-AJUSTADA-DEMO');
+    await page.selectOption('#fhValidadoPauta','OTRO');
+    await page.fill('#fhValidadoPautaOtro','PAUTA-AJUSTADA-DEMO');
+    await page.selectOption('#fhValidadoInduccion','no');
+    await page.fill('#fhValidadoJustificacion','NOTA-AJUSTE-DEMO');
+    await prompt(()=>page.selectOption(state,'pending'),/apartar/i,true);
+    assert.equal(await page.inputValue(state),'validated');
+    assert.equal(await page.inputValue(relation),'same_as_requested');
+    await prompt(()=>page.selectOption(state,'pending'),/apartar/i);
+    assert.equal(await page.inputValue(relation),'');
+    await blocked(/motivo.*pendiente/i);
+    await page.fill('#fhValPendingReason','PENDIENTE-DEMO-R28');
+    const pending=await report('PENDIENTE-DEMO-R28');
+    assert.doesNotMatch(pending,/TRATAMIENTO VALIDADO POR FARMACIA|AJUSTAD[AO]-DEMO|NOTA-AJUSTE-DEMO/);
+    await page.selectOption(state,'denied');
+    await page.selectOption(relation,'no_treatment_validated');
+    await blocked(/motivo.*deneg/i);
+    await page.fill('#fhValMotivo','DENEGACION-DEMO-R28');
+    const denied=await report('DENEGACION-DEMO-R28');
+    assert.doesNotMatch(denied,/TRATAMIENTO VALIDADO POR FARMACIA|AJUSTAD[AO]-DEMO|NOTA-AJUSTE-DEMO|PENDIENTE-DEMO-R28/);
+
+    await prompt(()=>page.selectOption(state,'validated'),/recuperar/i,true);
+    assert.equal(await page.inputValue(state),'denied');
+    await prompt(()=>page.selectOption(state,'validated'),/recuperar/i);
+    assert.equal(await page.inputValue(relation),'');
+    assert.equal(await page.inputValue('#fhValidadoDosis'),'DOSIS-AJUSTADA-DEMO');
+    await page.selectOption(relation,'same_as_requested');
+    await blocked(/difiere.*Modificado/i,true);
+    assert.equal(await page.inputValue(relation),'same_as_requested');
+    const adjusted=await report('NOTA-AJUSTE-DEMO');
+    assert.equal(await page.inputValue(relation),'modified_from_requested');
+    assert.match(await page.textContent('label[for="fhValidadoJustificacion"]'),/Motivo del ajuste/);
+    assert.match(adjusted,/Dosis solicitada: DOSIS-PRUEBA-B[\s\S]*Pauta: PAUTA-SOLICITADA-DEMO[\s\S]*Inducción: Sí/);
+    assert.match(adjusted,/Dosis prescrita: DOSIS-AJUSTADA-DEMO[\s\S]*Pauta: PAUTA-AJUSTADA-DEMO[\s\S]*Inducción: No/);
+    assert.doesNotMatch(adjusted,/DENEGACION-DEMO-R28|PENDIENTE-DEMO-R28/);
+    // Un ajuste no exige observaciones. Verificarlo en la fila realmente reimportada.
+    await page.fill('#fhValidadoJustificacion','');
+}
+
 async function copy(count,follow=false,service='01_DERMA') {
     const status = follow ? '#fhSegExportBridgeRawStatus' : '#fhContinuidadEstado';
     await page.click(follow ? '#fhSegExportBridgeRawBtn' : '[data-fh-continuidad]');
@@ -245,10 +316,27 @@ try {
         await page.fill('#fhManualFecha','2026-12-20');
         await page.fill('#fhManualFarmaco', drug);
         await page.fill('#fhManualDosis','DOSIS-'+drug);
+        if (drug==='PRUEBA-B') {
+            await page.selectOption('#fhManualPauta','OTRO');
+            await page.fill('#fhManualPautaOtro','PAUTA-SOLICITADA-DEMO');
+            await page.selectOption('#fhManualInduccion','si');
+        }
         await page.click('#btnValidateRequestedSame');
         await page.selectOption('#fhTipoValidacion','inicio_nuevo');
         await page.selectOption('#fhValEstado','validated');
+        if (drug==='PRUEBA-B') await decisionChecks();
         await copy(count++,false,sheet);
+        if (drug==='PRUEBA-B') {
+            const row=await page.evaluate(cip=>window.FarmaciaDataImports.getBridgeReadModel().events
+                .map(e=>e.rows[0].canonical_row).find(r=>r.identifier_value===cip && r.requested_drug_name==='PRUEBA-B'),shared);
+            assert.ok(row);
+            assert.equal(row.validated_treatment_relation,'modified_from_requested');
+            assert.deepEqual([row.requested_dose_text,row.validated_dose_text],['DOSIS-PRUEBA-B','DOSIS-AJUSTADA-DEMO']);
+            assert.deepEqual([row.requested_schedule_other_text,row.validated_schedule_other_text],['PAUTA-SOLICITADA-DEMO','PAUTA-AJUSTADA-DEMO']);
+            assert.deepEqual([row.requested_induction_status,row.validated_induction_status],['yes','no']);
+            assert.ok(!row.validation_denial_reason && !row.validation_pending_reason && !row.pharmacy_observations);
+            console.log('PASS decisión de FH, cancelación, motivos, ajuste y relectura de Excel');
+        }
     }
     await abrirFH(page,base+'farmacia_primera_visita.html');
     await page.fill('#fhPvCip',shared);
