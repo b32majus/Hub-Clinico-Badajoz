@@ -405,6 +405,8 @@ try {
   assert.equal(await page.locator('#fhPvInduccionRealizada').inputValue(), 'No');
   await page.locator('#fhPvFarmaco').fill('Edición profesional primera visita');
   assert.equal(await page.locator('#fhPvFarmaco').inputValue(), 'Edición profesional primera visita');
+  // Finalizar la edición de A antes de comparar el borrador durante la búsqueda de B.
+  await page.press('#fhPvFarmaco', 'Tab');
   // Durante la búsqueda no se puede editar ni entregar la captura de A.
   const beforeEdit = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)).drafts.primera_visita, SESSION_KEY);
   assert.equal(beforeEdit.controls.fhPvCip.value, CIP_A);

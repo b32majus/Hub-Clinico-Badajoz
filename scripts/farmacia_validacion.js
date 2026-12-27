@@ -1484,6 +1484,7 @@
                     var saved = pointer && pointer.read();
                     if (saved && saved.cip === next) {
                         switchingPatient = true;
+                        window.FarmaciaPatientFlowRuntime?.clearManualDraft?.('validacion');
                         refreshIdentityActions();
                         window.location.replace("farmacia_validacion.html");
                         return;
