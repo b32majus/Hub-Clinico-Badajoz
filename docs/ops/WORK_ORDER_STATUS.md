@@ -1,5 +1,18 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+## R26.1 · Serie para revisión del 27 de diciembre de 2026
+
+La referencia de partida es `promueve/nexus-v4` en `f5d9862` tras #1162. Esta serie se entrega para revisión. El estado vigente de integración, CI y Pages se comprueba en GitHub. Las anotaciones «Solo VPS» siguientes describen el momento de cada revisión anterior.
+
+| Tramo | Issue | PR y base de comparación |
+|---|---|---|
+| A · Recuperación hasta R17 | [#1163](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1163) | [#1167](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1167) sobre la rama canónica |
+| B · Enfermería y FH hasta R25 | [#1164](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1164) | [#1168](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1168) sobre A |
+| C · Cuestionarios compartidos R26 | [#1165](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1165) | [#1169](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1169) sobre B |
+| D · Instrucciones y trazabilidad | [#1166](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1166) | `docs/r261-d-cierre-agentes` sobre C. La ficha de la issue enlaza la PR. |
+
+La rama D reúne el candidato completo de esta serie. Las ramas A, B y C conservan además, mediante commits adicionales, las correcciones de CI y la exclusión de capturas automáticas. Revisar la base de las PR posteriores antes de integrar, sin borrar ramas dependientes. Sin nuevas habilitaciones clínicas ni cambios del contrato de PsO. La copia de integración de Dermatología queda separada en el VPS.
+
 ## Estado verificado el 27 de diciembre de 2026 · revisión local
 
 La rama [promueve/nexus-v4](https://github.com/b32majus/Hub-Clinico-Badajoz/tree/promueve/nexus-v4) llegó a [f5d9862](https://github.com/b32majus/Hub-Clinico-Badajoz/commit/f5d9862ffebb99bfa0132aa6025bb86c683903b2) con la [PR 1162](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1162). Ese tramo de [#1160](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1160) separa Primera visita de la validación en Farmacia. El [lector publicado](https://github.com/b32majus/Hub-Clinico-Badajoz/blob/f5d9862ffebb99bfa0132aa6025bb86c683903b2/scripts/farmacia_bridge_v2_reader.js) distingue V2 de 154 columnas y cabecera mixta de 168. Las menciones a 166 columnas y lectura pendiente del corte de octubre son históricas.
