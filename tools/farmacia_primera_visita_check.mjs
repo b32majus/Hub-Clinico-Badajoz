@@ -2,6 +2,7 @@
 // tools/farmacia_primera_visita_check.mjs
 // Verifica WO7D en Primera visita
 
+import { loadVisitDependencies } from './lib/farmacia_visita_vm.mjs';
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -133,11 +134,7 @@ const sandbox = {
   clearTimeout
 };
 vm.createContext(sandbox);
-const commonFixture = { window: {}, document: sandbox.document, console, setTimeout, clearTimeout };
-vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'scripts', 'farmacia_common.js'), 'utf8'), commonFixture);
-for (const name of ['visibleVisitChoice','restoreVisitChoice','populateSelect','indicacionesVisita']) {
-  sandbox.window.FarmaciaDemo[name] = commonFixture.window.FarmaciaDemo[name];
-}
+loadVisitDependencies(sandbox);
 vm.runInContext(pautasSrc, sandbox);
 vm.runInContext(helperSrc, sandbox);
 vm.runInContext(excelSrc, sandbox);

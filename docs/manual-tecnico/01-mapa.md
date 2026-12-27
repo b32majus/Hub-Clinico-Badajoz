@@ -107,7 +107,7 @@ Recuento de ficheros (generado):
 | `modules/` (solo la raíz) | 45 |
 | `modules/nexus/` | 10 |
 | `css/` | 4 |
-| `tools/` | 459 |
+| `tools/` | 460 |
 | `docs/` | 314 |
 | `schemas/` | 10 |
 <!-- mapa:recuentos:fin -->

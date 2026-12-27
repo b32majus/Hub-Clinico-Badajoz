@@ -6,6 +6,7 @@
 // Eczema crónico de manos; los programas SES inexistentes salen vacíos.
 // Excel: dos columnas nuevas DETRÁS de solicitud_id (no se mueve ninguna existente).
 
+import { loadVisitDependencies } from './lib/farmacia_visita_vm.mjs';
 import historico from './lib/fh_historico.cjs';
 import fs from 'fs';
 import path from 'path';
@@ -85,6 +86,7 @@ function bloque(src, inicio, fin) {
   const j = src.indexOf(fin, i);
   return src.slice(i, j === -1 ? i + 3000 : j);
 }
+const sharedChoices = loadVisitDependencies({window: {FarmaciaDemo: {}}, document: {addEventListener() {}}});
 const listas = [
   ['scripts/farmacia_validacion.js', 'SERVICIO_PATOLOGIAS', '};'],
   ['scripts/farmacia_common.js', 'patologiaPorServicio', '};'],
@@ -93,7 +95,11 @@ const listas = [
 ];
 const NO_CLINICAS = /^(Otra|Otro|Especificar en observaciones|Indicación oncológica( demo)?|Urticaria crónica espontánea)$/;
 for (const [rel, ini, fin] of listas) {
-  const b = bloque(read(rel), ini, fin);
+  let b = bloque(read(rel), ini, fin);
+  if (ini.startsWith('function init')) {
+    assert(b.includes('F.indicacionesVisita[servicioValue]'), '2.0 ' + rel + ': usa las indicaciones compartidas');
+    b = Object.values(sharedChoices).flat().map(label => "'" + label + "'").join(', ');
+  }
   assert(b.length > 0, '2.0 ' + rel + ': lista localizada');
   assert(b.indexOf("'EspAax'") === -1 && b.indexOf("'Espondiloartritis (EspA)'") === -1, '2.1 ' + rel + ': ya no ofrece la EspA sin partir');
   for (const nueva of ['EspA radiográfica', 'EspA no radiográfica', 'Osteoporosis', 'Eczema crónico de manos']) {
