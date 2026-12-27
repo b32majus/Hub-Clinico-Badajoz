@@ -342,6 +342,10 @@
   function promIssue(p) {
     if (!p || typeof p !== 'object') return 'Registro ilegible';
     var dlqi = p.instrument === 'DLQI';
+    if (Object.prototype.hasOwnProperty.call(p, 'instrumentVersion') &&
+        (!dlqi || typeof p.instrumentVersion !== 'string' || !/^[A-Za-z0-9._-]{1,48}$/.test(p.instrumentVersion))) {
+      return 'Versión de instrumento inválida';
+    }
     if (!dlqi && p.instrument !== 'RAPID3') {
       if (!['EVA_DOLOR', 'EVA_GLOBAL', 'EVA_PRURITO'].includes(p.instrument)) return 'Instrumento desconocido';
       if (!Number.isFinite(p.value) || p.value < 0 || p.value > 10) return 'EVA fuera de 0–10';

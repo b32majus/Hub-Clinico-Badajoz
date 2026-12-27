@@ -141,6 +141,7 @@ const drugConfirms = [];
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts', 'farmacia_drug_autocomplete.js'), 'utf8'), sandbox);
 sandbox.window.confirm = function (message) { drugConfirms.push(message); return true; };
 sandbox.window.alert = function () {};
+vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), sandbox);
 vm.runInContext(js, sandbox);
 
@@ -422,6 +423,7 @@ vm.createContext(sandboxNoHelper);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts', 'farmacia_drug_autocomplete.js'), 'utf8'), sandboxNoHelper);
 sandboxNoHelper.window.confirm = function (message) { drugConfirms.push(message); return true; };
 sandboxNoHelper.window.alert = function () {};
+vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), sandboxNoHelper);
 vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), sandboxNoHelper);
 vm.runInContext(js, sandboxNoHelper);
 const fallbackApi = sandboxNoHelper.window.FarmaciaPrimeraVisita;

@@ -520,6 +520,7 @@ function loadScenario(page) {
     calcularCalls.push({ datos, result });
     return result;
   };
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'cuestionarios.js'), 'utf8'), sandbox, { filename: 'modules/cuestionarios.js' });
   vm.runInContext(fs.readFileSync(FORM_FILE, 'utf8'), sandbox, { filename: 'modules/formController.js' });
   HubTools.form.initScoreWiring();
   return { doc, sandbox, consoleErrors, calcularCalls };

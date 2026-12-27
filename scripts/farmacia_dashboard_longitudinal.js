@@ -105,11 +105,7 @@
         }
         switch (type) {
             case 'DLQI':
-                if (n <= 1)  return { label: 'Sin efecto \u2014 demo (0-1)', cssClass: 'threshold-low' };
-                if (n <= 5)  return { label: 'Efecto peque\u00f1o \u2014 demo (2-5)', cssClass: 'threshold-low' };
-                if (n <= 10) return { label: 'Efecto moderado \u2014 demo (6-10)', cssClass: 'threshold-moderate' };
-                if (n <= 20) return { label: 'Efecto muy importante \u2014 demo (11-20)', cssClass: 'threshold-high' };
-                return { label: 'Efecto extremadamente importante \u2014 demo (21-30)', cssClass: 'threshold-severe' };
+                return globalThis.NexusCuestionarios.dlqi.tramoDemo(n);
             case 'EVA dolor':
                 if (n <= 3)  return { label: 'Bajo \u2014 demo (0-3)', cssClass: 'threshold-low' };
                 if (n <= 6)  return { label: 'Moderado \u2014 demo (4-6)', cssClass: 'threshold-moderate' };
@@ -927,7 +923,7 @@
         var body = divEl('longitudinal-legend-body');
 
         var thresholds = [
-            'DLQI: 0-1 sin efecto \u00b7 2-5 efecto peque\u00f1o \u00b7 6-10 efecto moderado \u00b7 11-20 efecto grave \u00b7 21-30 efecto muy grave',
+            globalThis.NexusCuestionarios.dlqi.leyendaDemo,
             'EVA dolor: 0-3 bajo \u00b7 4-6 moderado \u00b7 7-10 alto',
             'EVA prurito: 0-3 bajo \u00b7 4-6 moderado \u00b7 7-10 alto',
             'IHS4: 0-3 leve \u00b7 4-10 moderado \u00b7 \u226511 severo',

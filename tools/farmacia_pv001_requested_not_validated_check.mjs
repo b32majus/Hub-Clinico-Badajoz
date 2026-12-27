@@ -151,6 +151,7 @@ if (!sandbox.window.FarmaciaDemo) {
   console.error('FATAL: FarmaciaDemo no disponible en el sandbox');
   process.exit(1);
 }
+vm.runInContext(readScript('modules/cuestionarios.js'), sandbox);
 vm.runInContext(readScript('modules/farmacia_proms_servicio.js'), sandbox);
 vm.runInContext(jsSrc, sandbox);
 

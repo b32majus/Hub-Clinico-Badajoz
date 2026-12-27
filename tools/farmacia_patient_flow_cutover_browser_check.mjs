@@ -515,7 +515,7 @@ try {
   assert.equal(await page.locator('#fhSegLineCards [data-line-id="line-raw-b-2"] input').isDisabled(), true);
   await page.locator('#fhSegProms').selectOption('Sí, recoger DLQI + EVA dolor/prurito'); // #1108: texto visible «Sí», valor intacto
   assert.equal(await page.locator('#fhSegPromsExpanded').isVisible(), true);
-  await page.locator('#fhSegDlqiQ1V3').check();
+  await page.locator('#fhSegDlqiR26Q1V3').check();
   assert.equal((await page.locator('#fhSegDlqiTotal').textContent()).trim(), '—');
   const followupPromModel = await page.evaluate(() => window.FarmaciaSeguimiento.buildFollowupVisitExportModel().common_visit);
   assert.equal(followupPromModel.proms_selection, 'Sí, recoger DLQI + EVA dolor/prurito');
@@ -531,7 +531,7 @@ try {
   assert.equal(await page.locator('#fhSegCip').inputValue(), CIP_B);
   assert.equal(await page.locator('#fhSegProms').inputValue(), 'Sí, recoger DLQI + EVA dolor/prurito');
   assert.equal(await page.locator('#fhSegPromsExpanded').isVisible(), true);
-  assert.equal(await page.locator('#fhSegDlqiQ1V3').isChecked(), true);
+  assert.equal(await page.locator('#fhSegDlqiR26Q1V3').isChecked(), true);
   assert.equal((await page.locator('#fhSegDlqiTotal').textContent()).trim(), '—');
   const restoredPromModel = await page.evaluate(() => window.FarmaciaSeguimiento.buildFollowupVisitExportModel().common_visit);
   assert.equal(restoredPromModel.dlqi, '', 'una única respuesta no se transforma en puntuación');

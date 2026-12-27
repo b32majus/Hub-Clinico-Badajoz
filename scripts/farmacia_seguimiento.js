@@ -4645,77 +4645,20 @@
 
     var dlqi = window.FarmaciaPromsServicio.dlqi;
     var DLQI_QUESTIONS = dlqi.DLQI_QUESTIONS;
-    var DLQI_STANDARD_OPTIONS = dlqi.DLQI_STANDARD_OPTIONS;
-    var DLQI_OPTIONS_WITH_NR = dlqi.DLQI_OPTIONS_WITH_NR;
-    var DLQI_Q7_FOLLOWUP = dlqi.DLQI_Q7_FOLLOWUP;
     var getDLQIAnswer = dlqi.getDLQIAnswer;
-    var getDLQIInterpretation = dlqi.getDLQIInterpretation;
 
     function calculateDLQI() {
-        var result = dlqi.leer();
-        var total = result.value;
-        var answered = result.answeredCount;
-        var totalEl = document.getElementById('fhSegDlqiTotal');
-        var interpEl = document.getElementById('fhSegDlqiInterp');
-        if (totalEl) totalEl.textContent = answered === DLQI_QUESTIONS.length ? String(total) : '—';
-        if (interpEl) {
-            interpEl.textContent = answered === DLQI_QUESTIONS.length
-                ? ' — ' + getDLQIInterpretation(total)
-                : ' — (responda todas las preguntas para ver la interpretación)';
-        }
-        return total;
+        return dlqi.actualizar('fhSeg');
     }
 
-    var createDLQIOption = dlqi.opciones('fhSeg', calculateDLQI);
-
     function renderDLQI() {
-        var container = document.getElementById('fhSegDlqiQuestions');
-        if (!container) return;
-        F.clearChildren(container);
-
-        var periodHeader = document.createElement('div');
-        periodHeader.className = 'dlqi-period';
-        periodHeader.textContent = 'DURANTE LOS ÚLTIMOS 7 DÍAS';
-        container.appendChild(periodHeader);
-
-        DLQI_QUESTIONS.forEach(function (q) {
-            var card = document.createElement('div');
-            card.className = 'dlqi-card';
-            var qText = document.createElement('div');
-            qText.className = 'dlqi-card__question';
-            qText.textContent = q.id + '. ' + q.text;
-            card.appendChild(qText);
-            var optionsRow = document.createElement('div');
-            optionsRow.className = 'dlqi-card__options';
-            if (q.special) {
-                optionsRow.appendChild(createDLQIOption(7, 'a', 'Sí', 3, false));
-                optionsRow.appendChild(createDLQIOption(7, 'a', 'No', null, true));
-                card.appendChild(optionsRow);
-                var followUp = document.createElement('div');
-                followUp.className = 'dlqi-card__followup hidden';
-                var fuLabel = document.createElement('span');
-                fuLabel.className = 'dlqi-card__followup-label';
-                fuLabel.textContent = 'Durante los últimos 7 días, ¿le han molestado sus problemas de piel en su trabajo o en sus estudios?';
-                followUp.appendChild(fuLabel);
-                var fuOptions = document.createElement('div');
-                fuOptions.className = 'dlqi-card__options dlqi-card__options--followup';
-                DLQI_Q7_FOLLOWUP.forEach(function (opt) {
-                    fuOptions.appendChild(createDLQIOption(7, 'b', opt.label, opt.value, false, opt.idToken));
-                });
-                followUp.appendChild(fuOptions);
-                card.appendChild(followUp);
-            } else {
-                var opts = q.sinRelacion ? DLQI_OPTIONS_WITH_NR : DLQI_STANDARD_OPTIONS;
-                opts.forEach(function (opt) {
-                    optionsRow.appendChild(createDLQIOption(q.id, null, opt.label, opt.value, false, opt.idToken));
-                });
-                card.appendChild(optionsRow);
-            }
-            container.appendChild(card);
-        });
+        dlqi.pintar('fhSeg', calculateDLQI);
     }
 
     function setupEVASliders() {
+        document.querySelectorAll('input.eva-range').forEach(function (el) {
+            globalThis.NexusCuestionarios.eva.configurar(el);
+        });
         var dolorRange = document.getElementById('fhSegEvaDolorRange');
         var dolorValue = document.getElementById('fhSegEvaDolorValue');
         var pruritoRange = document.getElementById('fhSegEvaPruritoRange');
@@ -5233,8 +5176,8 @@
             lines.push('EVA Global: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaGlobalRange') ? textOrDash(model.common_visit.eva_global) : 'sin registrar'));
         } else {
             var count = model.common_visit.dlqi_answered;
-            if (count && count < DLQI_QUESTIONS.length) lines.push('DLQI incompleto (' + count + '/10 preguntas respondidas)');
-            else lines.push('DLQI total: ' + textOrDash(model.common_visit.dlqi));
+            if (count && count < DLQI_QUESTIONS.length) lines.push('DLQI incompleto (' + count + '/10 preguntas respondidas) · ' + dlqi.version);
+            else if (count) lines.push('DLQI total: ' + textOrDash(model.common_visit.dlqi) + ' · ' + dlqi.version);
             lines.push('EVA Dolor: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaDolorRange') ? textOrDash(model.common_visit.eva_dolor) : 'sin registrar'));
             lines.push('EVA Prurito: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaPruritoRange') ? textOrDash(model.common_visit.eva_prurito) : 'sin registrar'));
         }
