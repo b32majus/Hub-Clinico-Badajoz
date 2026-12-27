@@ -115,6 +115,8 @@ try {
     await test('Primera visita: un CIP editado sin buscar no permite sacar datos de la captura anterior', async () => {
         await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
         await page.fill('#fhPvCip', 'CIP-PV-ORIGEN');
+        // La ficha previa puede seguir abierta. Resolver primero el nuevo CIP.
+        if (await page.isHidden('#fhPvFarmaco')) await page.click('#fhPvCipSearchBtn');
         await page.fill('#fhPvFarmaco', 'FARMACO-PV-ORIGEN');
         await page.fill('#fhPvCip', 'CIP-PV-DESTINO');
         assert.ok(await page.isDisabled('#fhPvExportTxt'));
