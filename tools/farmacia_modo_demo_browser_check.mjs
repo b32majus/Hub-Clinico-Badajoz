@@ -124,6 +124,9 @@ try {
             assert.ok(!/demo/i.test(r.ind), p + ': aviso demo visible: ' + r.ind.trim());
             assert.equal(r.avisos, 0, p + ': quedan avisos de datos sintéticos');
             assert.ok(!r.sint, p + ': texto «datos sintéticos» visible');
+            if (p === 'farmacia_primera_visita' || p === 'farmacia_seguimiento') {
+                assert.match(await page.locator('.dlqi-period').textContent(), /sin homologar.+No utilizar con pacientes/);
+            }
             assert.ok(!/CIP-DEMO-FH/.test(r.body), p + ': CIP de ejemplo en pantalla');
         }
     });

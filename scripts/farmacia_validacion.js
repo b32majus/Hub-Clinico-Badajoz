@@ -945,6 +945,8 @@
     var switchingPatient = false;
 
     function sameValidationPatient(cip) {
+        if (currentPatient?.tipo_origen === 'enfermeria_v11_1' &&
+            F.classifyEnfermeriaState(currentPatient) !== 'ok_farmacia') return false;
         return !switchingPatient && (!validationCip ||
             normalizeValidationV2Cip(cip) === normalizeValidationV2Cip(validationCip));
     }
@@ -984,11 +986,43 @@
         refreshIdentityActions();
     }
 
+    function mostrarOrigenEnfermeria(p) {
+        const panel = byId('fhOrigenEnf11');
+        if (!panel) return;
+        const actual = p?.tipo_origen === 'enfermeria_v11_1';
+        panel.classList.toggle('hidden', !actual);
+        const box = byId('fhOrigenEnfDatos');
+        box.replaceChildren();
+        const editar = actual && modoActual === 'reuma';
+        byId('fhReumaFechaMedica').classList.toggle('hidden', !editar);
+        byId('fhReumaFecha').classList.toggle('hidden', editar);
+        if (!actual) { setText('fhOrigenEnfResumen', ''); return; }
+        setText('fhOrigenEnfResumen', [p.solicitud_id, p.estado_prebiologico_enfermeria,
+            p.motivo_vigilancia, p.apto_iniciar_desde && 'Apto desde ' + p.apto_iniciar_desde].filter(Boolean).join(' · '));
+        for (const f of F.detalleEnfermeria11(p)) {
+            const item = document.createElement('div');
+            item.className = 'dato-resumen';
+            const label = document.createElement('span');
+            label.className = 'dato-resumen__etiqueta';
+            label.textContent = f.label;
+            const value = document.createElement('span');
+            value.className = 'dato-resumen__valor';
+            value.textContent = f.display;
+            item.append(label, value);
+            box.appendChild(item);
+        }
+    }
+
     function updatePrebiologicoChips() {
         var p = patientForVisibleCip();
         var an = p && p.analiticaEstruct ? p.analiticaEstruct : null;
         var isEnf = p && F && typeof F.isEnfermeriaPatient === 'function' && F.isEnfermeriaPatient(p);
         var enf = isEnf ? p : null;
+        mostrarOrigenEnfermeria(enf);
+        if (enf?.tipo_origen === 'enfermeria_v11_1') {
+            applyEnfermeriaPrebioChips(enf);
+            return;
+        }
         setPbChip('pbChipAnaliticaReciente', normalizePbValue(an ? an.reciente : (enf ? enf.analitica_estado : byId('fhAnaliticaReciente').value), 'analiticaReciente'));
         setPbChip('pbChipHemograma', normalizePbValue(an ? an.hemograma : byId('fhAnaliticaHemograma').checked, 'hemograma'));
         setPbChip('pbChipBioquimica', normalizePbValue(an ? an.bioquimica : byId('fhAnaliticaBioquimica').checked, 'bioquimica'));
@@ -1036,6 +1070,23 @@
     }
 
     function applyEnfermeriaPrebioChips(enfP) {
+        if (enfP?.tipo_origen === 'enfermeria_v11_1') {
+            const campos = { AnaliticaReciente: null, Hemograma:null, Bioquimica:null, Mantoux:null,
+                Igra:'igra_estado', Vhb:'vhb_estado', Vhc:'vhc_estado', Vih:'vih_estado',
+                Vacunacion:'estado_vacunal', MedPreventiva:null };
+            Object.entries(campos).forEach(([name,key]) => {
+                const value = {text:key && enfP[key] || 'No informado'};
+                setPbChip('pbChip'+name,value);
+                setUpperPbChip('upperPbChip'+name,value);
+            });
+            setText('fhPrebiologicoObservaciones', [enfP.analitica_estado && 'Analítica de Enfermería: ' + enfP.analitica_estado,
+                enfP.observaciones_prebiologico].filter(Boolean).join(' · ') || '—');
+            const resumen = [enfP.estado_prebiologico_enfermeria,enfP.motivo_vigilancia].filter(Boolean).join(' · ');
+            setText('fhPrebioGlobalStatus', resumen);
+            setText('upperPrebioGlobalStatus', resumen);
+            mostrarOrigenEnfermeria(enfP);
+            return;
+        }
         if (!enfP) return;
         var chipMap = [
             { id: 'pbChipAnaliticaReciente', value: enfP.analitica_estado, key: 'analiticaReciente' },
@@ -1076,6 +1127,8 @@
     }
 
     function hydrateUpperFormFromEnfermeria(enfP) {
+        // La confirmación del estudio propio de Farmacia requiere entrada explícita.
+        if (enfP?.tipo_origen === 'enfermeria_v11_1') return;
         if (!enfP) return;
         function setChipVal(targetId, val) {
             if (!val || String(val).trim() === '') return;
@@ -1551,6 +1604,7 @@
         var mode = modoActual || resolveModoFromOrigen(currentOrigenEntradaValue());
         if (mode === "digestivo") return visibleElementValue("fhDigFecha");
         if (mode === "derma") return visibleElementValue("fhDermaFecha");
+        if (mode === 'reuma' && currentPatient?.tipo_origen === 'enfermeria_v11_1') return visibleElementValue("fhReumaFechaMedica");
         return currentPatient ? explicitExportValue(currentPatient.fecha_solicitud) : "";
     }
 
@@ -2653,7 +2707,9 @@
         lines.push("Analítica <3 meses: " + (byId("pbStatusAnaliticaReciente") ? byId("pbStatusAnaliticaReciente").textContent : valueOrDash(byId("fhAnaliticaReciente").value)));
         lines.push("Hemograma: " + (byId("pbStatusHemograma") ? byId("pbStatusHemograma").textContent : (byId("fhAnaliticaHemograma").checked ? "Verificado" : "No verificado")));
         lines.push("Bioquímica: " + (byId("pbStatusBioquimica") ? byId("pbStatusBioquimica").textContent : (byId("fhAnaliticaBioquimica").checked ? "Verificado" : "No verificado")));
-        lines.push("Mantoux/IGRA: " + (byId("pbStatusMantoux") ? byId("pbStatusMantoux").textContent : valueOrDash(byId("fhAnaliticaMantoux").value)));
+        if (patientForVisibleCip()?.tipo_origen === 'enfermeria_v11_1') {
+            lines.push("IGRA de Enfermería: " + valueOrDash(patientForVisibleCip().igra_estado));
+        } else lines.push("Mantoux/IGRA: " + (byId("pbStatusMantoux") ? byId("pbStatusMantoux").textContent : valueOrDash(byId("fhAnaliticaMantoux").value)));
         lines.push("VHB: " + (byId("pbStatusVhb") ? byId("pbStatusVhb").textContent : valueOrDash(byId("fhAnaliticaSerologiasVhb").value)));
         lines.push("VHC: " + (byId("pbStatusVhc") ? byId("pbStatusVhc").textContent : valueOrDash(byId("fhAnaliticaSerologiasVhc").value)));
         lines.push("VIH: " + (byId("pbStatusVih") ? byId("pbStatusVih").textContent : valueOrDash(byId("fhAnaliticaSerologiasVih").value)));

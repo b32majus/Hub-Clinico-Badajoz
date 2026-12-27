@@ -76,7 +76,7 @@ const document = {
 const F = { getQueryContext: () => ({}), readPatientContext: () => Promise.resolve({ cip: '', status: 'no_cip', patient: null, hasExplicitCip: false, patientNotFound: false }), insertNoCipBanner() {}, clearChildren(el) { if (el) { el.children = []; el.options = []; } }, setText(id, value) { node(id).textContent = value || ''; }, setValue(id, value) { const el = nodes.get(id); if (el) el.value = value || ''; }, renderFields() {} };
 const sandbox = { window: { FarmaciaDemo: F, confirm: () => true }, document, console, Event: function Event(type) { this.type = type; }, setTimeout, clearTimeout };
 vm.createContext(sandbox);
-['scripts/farmacia_pautas_catalog.js', 'scripts/farmacia_excel_row_export.js', 'modules/farmacia_export_boundary.js', 'modules/farmacia_proms_servicio.js', 'scripts/farmacia_seguimiento.js'].forEach((file) => vm.runInContext(read(file), sandbox));
+['scripts/farmacia_pautas_catalog.js', 'scripts/farmacia_excel_row_export.js', 'modules/farmacia_export_boundary.js', 'modules/cuestionarios.js', 'modules/farmacia_proms_servicio.js', 'scripts/farmacia_seguimiento.js'].forEach((file) => vm.runInContext(read(file), sandbox));
 // El arranque de la página es async (await applyContext()): se espera entero antes de comprobar nada.
 for (const fn of documentListeners.DOMContentLoaded || []) await fn();
 const api = sandbox.window.FarmaciaSeguimiento;

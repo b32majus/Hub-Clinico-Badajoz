@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { eva } from './lib/proms_fh_sinteticos.mjs';
-import { abrirFH } from './lib/entrada_fh.mjs';
+import { abrirFH, identificarFH } from './lib/entrada_fh.mjs';
 import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -269,10 +269,10 @@ try {
   assert.equal(await direct.locator('#inputExcelFarmacia, #btnCargarExcelFarmacia').count(), 0, 'statistics has no Farmacia loader');
 
   const parent = await context.newPage();
-  await abrirFH(parent, appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
+  await parent.goto(appUrl('farmacia_index.html'), { waitUntil: 'load' });
   await parent.waitForFunction(() => window.FarmaciaDataImports);
   assert.equal(await parent.evaluate(() => typeof window.FarmaciaStatisticsHandoff), 'undefined', 'Inicio no longer loads the tab-to-tab handoff');
-  await parent.locator('#inputExcelFarmacia').setInputFiles({
+  await identificarFH(parent, {
     name: 'stats-raw-sintetico.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: Buffer.from(rawBuffer)

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { eva, dlqi } from './lib/proms_fh_sinteticos.mjs';
-import { abrirFH } from './lib/entrada_fh.mjs';
+import { abrirFH, identificarFH } from './lib/entrada_fh.mjs';
 import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -281,9 +281,13 @@ try {
   const rawBuffer = rawWorkbookBuffer();
   const nurseBuffer = nursingWorkbookBuffer();
 
-  await abrirFH(page, appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
+  await page.goto(appUrl('farmacia_index.html'), { waitUntil: 'load' });
   await page.waitForFunction(() => window.FarmaciaDataImports && window.FarmaciaPatientFlowRuntime);
-  await upload('#inputExcelFarmacia', 'farmacia-raw-sintetico.xlsx', rawBuffer);
+  await identificarFH(page, {
+    name: 'farmacia-raw-sintetico.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: Buffer.from(rawBuffer)
+  });
   await page.waitForFunction(() => document.querySelector('#estadoCargaFarmacia')?.textContent.includes('Excel Farmacia cargado'));
   assert.equal(await page.locator('#fhLegacySearchPanel').count(), 1, 'the normal CIP search is the only main search');
   assert.equal(await page.locator('#fhCipInput').isEnabled(), true);
@@ -511,7 +515,7 @@ try {
   assert.equal(await page.locator('#fhSegLineCards [data-line-id="line-raw-b-2"] input').isDisabled(), true);
   await page.locator('#fhSegProms').selectOption('Sí, recoger DLQI + EVA dolor/prurito'); // #1108: texto visible «Sí», valor intacto
   assert.equal(await page.locator('#fhSegPromsExpanded').isVisible(), true);
-  await page.locator('#fhSegDlqiQ1V3').check();
+  await page.locator('#fhSegDlqiR26Q1V3').check();
   assert.equal((await page.locator('#fhSegDlqiTotal').textContent()).trim(), '—');
   const followupPromModel = await page.evaluate(() => window.FarmaciaSeguimiento.buildFollowupVisitExportModel().common_visit);
   assert.equal(followupPromModel.proms_selection, 'Sí, recoger DLQI + EVA dolor/prurito');
@@ -527,7 +531,7 @@ try {
   assert.equal(await page.locator('#fhSegCip').inputValue(), CIP_B);
   assert.equal(await page.locator('#fhSegProms').inputValue(), 'Sí, recoger DLQI + EVA dolor/prurito');
   assert.equal(await page.locator('#fhSegPromsExpanded').isVisible(), true);
-  assert.equal(await page.locator('#fhSegDlqiQ1V3').isChecked(), true);
+  assert.equal(await page.locator('#fhSegDlqiR26Q1V3').isChecked(), true);
   assert.equal((await page.locator('#fhSegDlqiTotal').textContent()).trim(), '—');
   const restoredPromModel = await page.evaluate(() => window.FarmaciaSeguimiento.buildFollowupVisitExportModel().common_visit);
   assert.equal(restoredPromModel.dlqi, '', 'una única respuesta no se transforma en puntuación');

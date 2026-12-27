@@ -8,7 +8,7 @@
 // Ejecutar: npx --yes --package=playwright node tools/farmacia_statistics_principio_activo_filter_browser_check.mjs
 
 import { estadisticasTres } from './lib/cohorte_estadisticas.mjs';
-import { abrirFH } from './lib/entrada_fh.mjs';
+import { identificarFH } from './lib/entrada_fh.mjs';
 import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -292,9 +292,9 @@ try {
     // ─── Raw route (supported Inicio upload → statistics in the same tab) ───
     const rawBuffer = workbookBuffer();
     const parent = await context.newPage();
-    await abrirFH(parent, BASE + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
+    await parent.goto(BASE + 'farmacia_index.html', { waitUntil: 'load' });
     await parent.waitForFunction(() => window.FarmaciaDataImports);
-    await parent.locator('#inputExcelFarmacia').setInputFiles({
+    await identificarFH(parent, {
         name: 'principio-raw-sintetico.xlsx',
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         buffer: Buffer.from(rawBuffer)

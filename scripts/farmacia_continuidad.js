@@ -6,7 +6,19 @@
         return current?.metadata.continuity_demo === true ? current : null;
     }
     function id(prefix) {
-        return 'demo-' + prefix + '-' + root.crypto.randomUUID().replace(/-/g, '');
+        // En una vista HTTP privada, randomUUID puede no estar disponible.
+        const api = root.crypto;
+        let uuid;
+        if (typeof api?.randomUUID === 'function') {
+            uuid = api.randomUUID().replace(/-/g, '');
+        } else {
+            if (typeof api?.getRandomValues !== 'function') throw new Error('DEMO_ID_UNAVAILABLE');
+            const bytes = api.getRandomValues(new Uint8Array(16));
+            bytes[6] = (bytes[6] & 0x0f) | 0x40;
+            bytes[8] = (bytes[8] & 0x3f) | 0x80;
+            uuid = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        }
+        return 'demo-' + prefix + '-' + uuid;
     }
     function technical(first, patientId, date) {
         var now = new Date().toISOString();

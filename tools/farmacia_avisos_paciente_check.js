@@ -282,12 +282,17 @@ test('N1 nombre del paciente: avisos con patient_name de su fila; «Renovado» s
     assert.equal(avisos.filaAccion(Object.assign({}, BASE, { accion: 'pickup_missed', citaPerdida: '2026-12-01' })).row.patient_name, null);
 });
 
+test('La fecha mostrada coincide con la regla de 365 días incluso en año bisiesto', () => {
+    assert.equal(avisos.caducidad('2024-02-01'), '2025-01-31');
+    assert.equal(avisos.caducidad('2026-12-10'), '2027-12-10');
+});
+
 test('M1 módulo puro: sin DOM, sin innerHTML, sin localStorage, sin Date() sin fecha (hoy siempre llega de fuera)', () => {
     const src = fs.readFileSync(MODULO, 'utf8');
     assert.ok(!/document\.|innerHTML|localStorage|sessionStorage/.test(src));
     assert.ok(!/new Date\(\s*\)|Date\.now\(/.test(src), 'usa la fecha del sistema');
     assert.ok(Object.isFrozen(avisos));
-    assert.deepEqual(Object.keys(avisos).sort(), ['filaAccion', 'filasDelModelo', 'recogidas', 'renovaciones']);
+    assert.deepEqual(Object.keys(avisos).sort(), ['caducidad', 'filaAccion', 'filasDelModelo', 'recogidas', 'renovaciones']);
 });
 
 test('C1 contrato escrito: docs/contracts/FARMACIA_AVISOS_PACIENTE_CONTRACT.md con el tipo, los 4 roles y las reglas', () => {

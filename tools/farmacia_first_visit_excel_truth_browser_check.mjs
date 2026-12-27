@@ -198,6 +198,7 @@ page.on('pageerror', error => pageErrors.push(error.message));
     assert.equal(cells.length,168,await page.textContent('#fhContinuidadEstado'));
     const header = cabeceraFarmacia();
     const proms = JSON.parse(cells[header.indexOf('proms_json')]);
+    assert.equal(proms.find(x=>x.instrument==='DLQI').instrumentVersion,'DLQI-D02-DEMO-1');
     assert.equal(proms.find(x=>x.instrument==='DLQI').value,Number(dlqi));
     assert.equal(proms.find(x=>x.instrument==='EVA_DOLOR').value,Number(eva));
     assert.equal(JSON.parse(cells[header.indexOf('identifier_value')]),await page.inputValue('#fhPvCip'));

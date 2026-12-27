@@ -135,7 +135,7 @@
     var SCORE_INTERPRETATIONS = {
         // IHS4: cortes publicados (Zouboulis 2017, doi:10.1111/bjd.15748), los mismos que las leyendas del panel (#1040).
         IHS4: function (v) { return v <= 3 ? 'Leve' : v <= 10 ? 'Moderado' : 'Grave'; },
-        DLQI: function (v) { return v <= 1 ? 'Sin efecto' : v <= 5 ? 'Efecto pequeño' : v <= 10 ? 'Efecto moderado' : v <= 20 ? 'Efecto grave' : 'Efecto muy grave'; },
+        DLQI: function (v) { return globalThis.NexusCuestionarios.dlqi.tramoDemo(v)?.text || ''; },
         DAS28: function (v) {
             var rule = window.HubTools.dashboard.activityCutoffs.das28.bands;
             var level = rule.level(v);
@@ -744,27 +744,7 @@
         sin_clasificar: { label: 'Estado pendiente de clasificación', icon: 'fa-question-circle', cls: '' }
     };
 
-    function classifyEnfermeriaState(patient) {
-        /* Issue #367 (N3): la resolución de reconciliación por solicitud_id
-           gana sobre el estado Enfermería crudo solo cuando existe identidad
-           y un terminal FH explícito. PENDING_FH y LEGACY_NO_ID mantienen el
-           grupo pendiente existente. EN VIGILANCIA / BLOQUEADO se leen del
-           Excel y el Hub nunca los recalcula (una incidencia de reconciliación
-           se muestra dentro del grupo propio, nunca como validada). */
-        var rec = patient && patient.reconciliacion_fh;
-        if (rec && rec.reconciliable) {
-            if (rec.estado === 'READY_TO_CITE') return 'listo_para_citar';
-            if (rec.estado === 'DENIED_DO_NOT_CITE') return 'denegado';
-            if (rec.estado === 'RECONCILIATION_CONFLICT') return 'conflicto';
-        }
-        var hasPrebiologicoState = patient && Object.prototype.hasOwnProperty.call(patient, 'estado_prebiologico_enfermeria');
-        var explicitState = hasPrebiologicoState ? patient.estado_prebiologico_enfermeria : (patient && patient.estado);
-        var normalized = String(explicitState || '').trim().toUpperCase().replace(/\s+/g, '_');
-        if (normalized === 'OK_FARMACIA') return 'ok_farmacia';
-        if (normalized === 'EN_VIGILANCIA') return 'en_vigilancia';
-        if (normalized === 'BLOQUEADO') return 'bloqueado';
-        return 'sin_clasificar';
-    }
+    const classifyEnfermeriaState = F.classifyEnfermeriaState;
 
     /**
      * Construye una tarjeta clínica para Enfermería reutilizando el

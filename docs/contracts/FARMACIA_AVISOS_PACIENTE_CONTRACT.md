@@ -3,6 +3,36 @@
 Estado: aprobado por Sil (11-12-2026), a partir de la maqueta de #1044 y #1041.
 Tramo 1: núcleo V2, esquemas, módulo puro y este contrato. Tramo 2 (12-12): pantalla y portada (sección «Pantalla»).
 
+## Retorno de Enfermería en v12 · candidato local R18–R22 · 27 de diciembre de 2026
+
+El flujo aprobado por Sil se apoya en las acciones de esta bandeja. El [contrato N0](FARMACIA_RENEWAL_HANDOFF_CONTRACT.md) conserva su alcance histórico. Este cambio local no activa una máquina de estados externa, el envío de avisos ni la escritura automática en Excel.
+
+### Archivos y responsabilidades
+
+- `PROMueve_Enfermeria_v12.xlsx` deriva de v11.1. Las tres hojas clínicas conservan A a V y cabecera en fila 5. Las tres hojas de intercambio se llaman REN_DERMATOLOGÍA, REN_REUMATOLOGÍA y REN_DIGESTIVO. Deben estar las tres o ninguna para el lector anterior. `PANEL_ENFERMERIA` separa casos abiertos, respuestas e incidencias de datos. No conoce el cierre en FH.
+- `PROMueve_Scripts_v12.zip` incluye la instalación. Asociar los dos Office Scripts al libro en la cuenta de Excel. Con una fila seleccionada, el botón escribe estado y día de Madrid en E y F. Una segunda pulsación conserva la fecha. Con el desplegable se debe anotar también F. No hay evento automático al editar una celda. La protección frente a doble pulsación no constituye un bloqueo de edición simultánea.
+- El libro FH conserva 168 columnas. El único intercambio es copiar, pegar, guardar y volver a cargar la versión actual. La aplicación no detecta que otro profesional ha modificado una copia del libro.
+
+| Desde la fila 6 hasta la 1000 | Autor y control |
+|---|---|
+| A CIP, B Fármaco, C Caduca el, D ID renovación, E Estado | FH elige un servicio y pega valores. El lote inicial deja Pendiente. El ID distingue paciente, línea y fecha de inicio. No equivale a anonimización. Exigir coincidencia de servicio, CIP, fármaco, caducidad e ID. |
+| E Estado | Enfermería marca Solicitada o Incidencia mientras gestiona la petición. El médico contesta fuera del libro. Enfermería registra Renovada o No se renueva. |
+| F Confirmación, G Fecha efectiva, H Observación | F es obligatoria al responder. G solo para una renovación conocida. No registrar en G una fecha posterior a F. H conserva la nota de trabajo. |
+| I Días, J Control | Fórmulas informativas. El lector comprueba los datos fuente y rechaza errores de estructura, fechas y duplicados antes de activar la carga. Si falla, mantiene la anterior. |
+
+### Cierre de Farmacia
+
+1. Revisar la tarjeta de respuestas en Pendientes tras importar ambos libros. No usar la coincidencia del nombre del fármaco como clave. Una discrepancia pasa a revisión sin botón de cierre. No reutilizar el listado de cuatro columnas para estas pestañas.
+2. En Renovada, confirmar la fecha efectiva que conste o que FH haya comprobado. Si se desconoce, usar la confirmación de Enfermería. La vista previa y la bandeja comparten `caducidad`. Se copia una fila `renewal_done`, sin crear una segunda validación. `occurred_at` contiene la base del nuevo ciclo. `source_event_id` comienza por `WL-EFECTIVA-AAAAMMDD-` o `WL-ENF-AAAAMMDD-`. `recorded_at` indica el momento de la acción de FH. Guardar la fila en la hoja del servicio y reimportar. Hasta entonces se puede volver a encontrar el aviso.
+3. En No se renueva, abrir Seguimiento desde la tarjeta. El contexto lleva el CIP por sesión. La línea se revisa allí. Una respuesta negativa no declara una suspensión. Si hay indicación médica, FH confirma expresamente Sí, registra la fecha en Fecha seguimiento y selecciona el motivo. El libro debe contener una identidad declarada y una línea activa identificable. Sin ellas se revisa el origen. Nunca crear un tratamiento para poder cerrar la tarea. La acción independiente `renewal_declined` del listado histórico no sustituye al registro clínico.
+4. Reabrir el libro actualizado. Contrastar el historial por paciente y línea. La confirmación de Enfermería es un dato de coordinación, la suspensión pertenece a Seguimiento y el plazo se calcula solo a partir de una renovación o validación registrada. Probar también el otro servicio y casos con varias líneas.
+
+Los archivos de trabajo se conservan fuera del repositorio. Validación con datos sintéticos. Pendientes la asociación y ejecución en Excel del centro, la prueba compartida y la aceptación por los profesionales.
+
+### Cambio de libro de Farmacia · R25 local, 27 de diciembre de 2026
+
+Si el libro propuesto omite algún acto del activo, FH debe confirmar expresamente la sustitución. Cancelar conserva el libro previo. Un archivo mal formado sigue sujeto al rechazo del lector. La confirmación cambia la fuente visible y no modifica los archivos de Excel. Ante gestiones que reaparecen, contrastar el archivo de trabajo con quien guardó el cierre antes de volver a actuar. El [recorrido de mantenimiento](../manual-tecnico/11-flujos-funcionales.md) detalla la comparación por acto y sus límites dentro de la pestaña.
+
 ## Tipo de fila nuevo: `pharmacy_worklist_action`
 
 Cada acción del farmacéutico es **una fila nueva** del libro Bridge V2, sin columnas nuevas:

@@ -376,6 +376,64 @@ if (fs.existsSync(legacyTemplatePath)) {
     assert(duplicadoN4.ok === false, 'N4.S7 duplicado dentro de hoja sigue rechazado');
 
 // ─── 10. innerHTML check ─────────────────────────────────────────────────────
+// R18. Estructura sintética y estados explícitos. Las fórmulas abreviadas son marcas de versión, no calculan un permiso.
+function libro11() {
+  const b = XLSX.utils.book_new();
+  for (const [j,name] of ORACLE_N1.clinical_sheets.entries()) {
+    const headers = ['CIP','Patología','Fármaco','Fecha inclusión','Analítica','IGRA','VHB','VHC','VIH','Varicela','Parotiditis','Sarampión','Rubéola','Herpes zóster','Med. Preventiva / AP / Estado vacunal','Apto para iniciar desde','Estado','Fecha OK proceso','Observación prebiológico','Motivo de vigilancia o bloqueo','Servicio','solicitud_id'];
+    const r = ['CIP-SINTETICO', ['HS','AR','Enfermedad de Crohn'][j],'OTRO / NO LISTADO',46023,'OK','POSITIVO - PROFILAXIS REALIZADA','NEGATIVO','NEGATIVO','NEGATIVO','Sí','No','','','Sí','OK prebiológico','',['OK FARMACIA','BLOQUEADO','EN VIGILANCIA'][j],46024,'Texto de ejemplo',['','Bloqueo vacunal','IGRA pendiente'][j],name,'SOL-'+['DER','REU','DIG'][j]+'-000001'];
+    if(j===1) r[14]='Bloqueo';
+    if(j===2) r[5]='PENDIENTE';
+    const sh=XLSX.utils.aoa_to_sheet([[],[],[],[],headers,r]);
+    sh['!ref']='A1:V6';
+    sh.Q6.f='IF(E6="NO PRECISA","OK FARMACIA","BLOQUEADO")';
+    sh.T6.f='IF(P6>TODAY(),"PROFILAXIS REALIZADA","")';
+    XLSX.utils.book_append_sheet(b,sh,name);
+  }
+  return b;
+}
+const vigente11=Imports.parseWorkbook('enfermeria',libro11(),'demo11.xlsx');
+assertEqual(vigente11.rows.length,3,'v11.1 tres hojas');
+const casos11=F.getEnfermeriaVisiblePatients().filter(p=>p.tipo_origen==='enfermeria_v11_1');
+assertEqual(casos11.length,3,'Mismo CIP, tres solicitudes independientes');
+assertEqual(casos11.map(x=>F.classifyEnfermeriaState(x)).sort().join(','),'bloqueado,en_vigilancia,ok_farmacia','Estado actual prevalece sobre primer OK');
+const uno11=casos11.find(x=>x.solicitud_id==='SOL-DER-000001');
+assert(uno11 && !uno11.fechaSolicitud && uno11.fecha_inclusion && uno11.fecha_ok_proceso && !uno11.mantoux_estado && uno11.igra_estado==='POSITIVO - PROFILAXIS REALIZADA','Fechas separadas y resultado literal');
+for(const [motivo,mutar] of [
+  ['estado sin caché',s=>{delete s.Q6.v;}],['formato anterior',s=>{s.Q6.f='IF(TRUE,"OK TRAS REVISIÓN MÉDICA","")';}],
+  ['sin ID',s=>{s.V6.v='';}],['apto futuro con OK',s=>{s.P6.v='2099-12-01';}],
+  ['duplicado',s=>{for(const col of 'ABCDEFGHIJKLMNOPQRSTUV')s[col+'7']={...s[col+'6']};s['!ref']='A1:V7';}],
+  ['otra hoja',s=>{s.U6.v='Digestivo';}],['IGRA positivo y OK',s=>{s.F6.v='POSITIVO';}]
+]) {
+  const b=libro11();mutar(b.Sheets[b.SheetNames[0]]);
+  let error=false;try { Imports.parseWorkbook('enfermeria',b,'mal.xlsx'); } catch {error=true;}
+  assert(error && Imports.getState('enfermeria').fileName==='demo11.xlsx','Rechazo y conservación por '+motivo);
+}
+
+import { agregarRen } from './farmacia_enfermeria_11_fixture.mjs';
+const filaRen=['SINT01','Fármaco de prueba','05/12/2026','REN-P1|L1|2025-12-05','Renovada','10/12/2026','09/12/2026'];
+const libro12=()=>agregarRen(libro11(),[filaRen],XLSX);
+const v12=Imports.parseWorkbook('enfermeria',libro12(),'ren12.xlsx');
+assertEqual(v12.renovaciones[0].efectiva,'2026-12-09','Fecha efectiva distinta de confirmación');
+assertEqual(v12.renovaciones[0].confirmacion,'2026-12-10','Se conserva la confirmación de Enfermería');
+for(const [motivo,mutar] of [
+  ['ID duplicado en otro servicio',b=>XLSX.utils.sheet_add_aoa(b.Sheets.REN_DIGESTIVO,[filaRen],{origin:'A6'})],
+  ['solo dos hojas',b=>b.SheetNames.pop()],
+  ['sin confirmación',(_,s)=>{delete s.F6;}],
+  ['fecha futura',(_,s)=>{s.F6.v='01/01/2099';}],
+  ['fecha efectiva posterior a la confirmación',(_,s)=>{s.G6.v='11/12/2026';}],
+  ['fecha efectiva sobre no renovación',(_,s)=>{s.E6.v='No se renueva';}],
+  ['estado suspendida no admitido',(_,s)=>{s.E6.v='Suspendida';}],
+  ['fórmula en fecha',(_,s)=>{s.F6.f='TODAY()';}],
+  ['fecha imposible',(_,s)=>{s.G6.v='31/11/2026';}],
+  ['fuera de la tabla',(_,s)=>{s.A1001={t:'s',v:'SINT01'};}]
+]) {
+  const b=libro12();
+  mutar(b,b.Sheets['REN_DERMATOLOGÍA']);
+  let error=false;try { Imports.parseWorkbook('enfermeria',b,'mal12.xlsx'); } catch {error=true;}
+  assert(error && Imports.getState('enfermeria').fileName==='ren12.xlsx','Mantiene el libro anterior ante '+motivo);
+}
+
 const innerMatches = commonSrc.match(/innerHTML/g);
 const innerCount = innerMatches ? innerMatches.length : 0;
 assert(innerCount <= 3, `innerHTML en farmacia_common.js: ${innerCount} (máx 3)`);

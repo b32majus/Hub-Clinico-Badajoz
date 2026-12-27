@@ -21,6 +21,7 @@
 //  7) console.error = 0, pageerror = 0.
 // All data synthetic — no real patients, no real CIPs, no credentials.
 
+import { libro11 } from './farmacia_enfermeria_11_fixture.mjs';
 import { abrirFH } from './lib/entrada_fh.mjs';
 import fs from 'fs';
 import path from 'path';
@@ -238,6 +239,33 @@ try {
   const manualTsv = await exportValidationRow(page, 'pending');
   const manualSidColumn = await sidTsvColumn(page, manualTsv);
   assert(manualSidColumn === '', 'Origen manual de Farmacia exporta solicitud_id VACÍO (columna solicitud_id sin identidad)');
+
+// Caso de prueba de las tres hojas con fórmulas de la plantilla v11.1.
+
+
+  const p11=await context.newPage();
+  p11.setDefaultTimeout(7500);
+  p11.on('pageerror',err=>pageErrors.push(err.message));
+  p11.on('dialog',dlg=>dlg.accept());
+  await abrirFH(p11, BASE+'farmacia_index.html');
+  await p11.setInputFiles('#inputExcelEnfermeria',{name:'v11.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(XLSX.write(libro11(XLSX),{type:'array',bookType:'xlsx'}))});
+  await p11.waitForFunction(()=>window.FarmaciaDataImports?.getState('enfermeria')?.format==='enfermeria_v11_1');
+  await abrirFH(p11, BASE+'farmacia_actividad_servicio.html');
+  const registro=p11.locator('[data-pendientes-solicitud="SOL-DER-000001"]');
+  await registro.waitFor();
+  assert(await p11.locator('[data-pendientes-solicitud^="SOL-"]').count()===3,'v11.1 tres solicitudes en Pendientes');
+  const bloqueado=p11.locator('[data-pendientes-solicitud="SOL-REU-000001"]');
+  await bloqueado.locator('button[data-pendientes-toggle]').click();
+  assert((await bloqueado.innerText()).includes('Bloqueo vacunal') && !(await bloqueado.locator('[data-enf-action="validar"]').count()),'Consulta de bloqueo sin cierre');
+  await registro.locator('[data-enf-action="validar"]').click();
+  await p11.locator('#fhOrigenEnf11 summary').click();
+  const origen=await p11.locator('#fhOrigenEnf11').innerText();
+  assert(origen.includes('PROFILAXIS REALIZADA') && origen.includes('SOL-DER-000001'), 'v11.1 resultado literal y solicitud');
+  assert(await p11.inputValue('#fhDermaFecha')==='' && await p11.inputValue('#fhAnaliticaSerologiasVhb')==='', 'Fecha médica y valoración de Farmacia sin inventar');
+  await p11.fill('#fhDermaFecha','2025-12-01');
+  const salida11=await exportValidationRow(p11,'pending');
+  assert(salida11.includes('2025-12-01') && salida11.includes('SOL-DER-000001'),'Fecha médica e identidad en fila FH');
+  await p11.close();
 
   await context.close();
 } finally {

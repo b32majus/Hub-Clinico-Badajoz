@@ -19,8 +19,8 @@
 //      are filled by scripts/farmacia_inicio_avisos.js (checked in
 //      tools/farmacia_renovaciones_browser_check.mjs).
 //   4. No second classifier: the page script reuses the published
-//      classifyEnfermeriaState (each explicit category token appears
-//      exactly once in scripts/farmacia_index.js); the broad
+//      classifyEnfermeriaState from farmacia_common.js. Each explicit category
+//      belongs to that function and is absent from the page. The broad
 //      importSource predicate (isEnfermeriaPatient) and the removed-card
 //      relabel helper (pendingSourceLabel) are gone from the page script.
 //   5. Parity oracle: the rendered Inicio summary equals the #549 queue
@@ -124,11 +124,14 @@ check('page script never touches the renewal/recogida cards (they have their own
 const indexSrcCode = indexSrc
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/(^|\s)\/\/[^\n]*/g, '$1');
-check('page script has no second classifier (each explicit category token once)',
-  (indexSrcCode.match(/OK_FARMACIA/g) || []).length === 1
-  && (indexSrcCode.match(/EN_VIGILANCIA/g) || []).length === 1
-  && (indexSrcCode.match(/BLOQUEADO/g) || []).length === 1,
-  'classifyEnfermeriaState is the single classification site');
+const commonSource = readFile('scripts/farmacia_common.js');
+const classifierBody = commonSource.match(/function classifyEnfermeriaState\(patient\) \{([\s\S]*?)\n    \}/)?.[1] || '';
+check('page imports the unique common classifier and does not repeat its categories',
+  /const classifyEnfermeriaState\s*=\s*F\.classifyEnfermeriaState;/.test(indexSrcCode)
+  && (commonSource.match(/function classifyEnfermeriaState\(/g) || []).length === 1
+  && ['OK_FARMACIA', 'EN_VIGILANCIA', 'BLOQUEADO'].every(category =>
+    !indexSrcCode.includes(category) && classifierBody.split("'" + category + "'").length === 2),
+  'classifyEnfermeriaState in farmacia_common.js is the single classification site');
 check('page script reuses the published classifier for the resumen',
   indexSrc.indexOf('classifyEnfermeriaState(patient)') !== -1
   && indexSrc.indexOf('function renderInicioResumen') !== -1

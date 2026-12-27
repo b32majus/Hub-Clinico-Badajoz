@@ -4,10 +4,13 @@ Una línea por decisión: fecha, qué se decidió, fuente y estado. Esto es un *
 
 Estados: **VIGENTE**, **SUSTITUIDA** (con por qué), **HISTÓRICA** (contexto de su época), **DIFERIDA**.
 
+- **27-12-2026 · R26.1 · Aprobada para revisión.** #1163, #1164, #1165 y #1166. Conservar los tramos A–D como PR encadenadas, sin merge. Comprobar la coincidencia entre ramas, PR, VPS y Kanban al cerrar. Separar confirmación local, revisión, integración y despliegue. Ver [publicación](manual-tecnico/02-publicacion.md) y [estado de trabajo](ops/WORK_ORDER_STATUS.md).
+
 ## 1. Producto y proceso (Sil)
 
 | Fecha | Decisión | Fuente | Estado |
 |---|---|---|---|
+| 27-12-2026 | La fecha de solicitud de FH es la médica. Inclusión y primer OK miden el circuito de Enfermería. El médico responde fuera del libro. FH confirma la renovación con fecha efectiva o, si se desconoce, confirmación de Enfermería con procedencia. Una suspensión requiere decisión, fecha y motivo en Seguimiento. | Sil, R18–R22, [contrato](contracts/FARMACIA_AVISOS_PACIENTE_CONTRACT.md) | VIGENTE para la copia local |
 | 27-12-2026 | Terminar cierra el trabajo de ambos módulos en la pestaña. Nueva entrada con nombre y Excel también en demo. Nuevo paciente pide confirmar el descarte y conserva el profesional y el libro. El nombre declarado no autentica. | Sil, R14 local, manual 06 | VIGENTE para la copia local |
 | 26-10 | La rama canónica es `promueve/nexus-v4`; `main`, `reuma-v2` y `recovery` están contenidas en ella y no se tocan | Sil, 26-10; ADR-001 | VIGENTE |
 | 26-10 | Un issue por funcionalidad con su checklist; documentación en la misma PR; sin `status:approved` por PR ni PRs posmerge | PR #853; `AGENTS.md` | VIGENTE |

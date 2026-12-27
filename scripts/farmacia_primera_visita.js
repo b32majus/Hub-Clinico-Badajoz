@@ -509,74 +509,14 @@
 
     var dlqi = window.FarmaciaPromsServicio.dlqi;
     var DLQI_QUESTIONS = dlqi.DLQI_QUESTIONS;
-    var DLQI_STANDARD_OPTIONS = dlqi.DLQI_STANDARD_OPTIONS;
-    var DLQI_OPTIONS_WITH_NR = dlqi.DLQI_OPTIONS_WITH_NR;
-    var DLQI_Q7_FOLLOWUP = dlqi.DLQI_Q7_FOLLOWUP;
     var getDLQIAnswer = dlqi.getDLQIAnswer;
-    var getDLQIInterpretation = dlqi.getDLQIInterpretation;
 
     function calculateDLQI() {
-        var result = dlqi.leer();
-        var total = result.value;
-        var answered = result.answeredCount;
-        var totalEl = document.getElementById('fhPvDlqiTotal');
-        var interpEl = document.getElementById('fhPvDlqiInterp');
-        if (totalEl) totalEl.textContent = answered === DLQI_QUESTIONS.length ? String(total) : '—';
-        if (interpEl) {
-            interpEl.textContent = answered === DLQI_QUESTIONS.length
-                ? ' — ' + getDLQIInterpretation(total)
-                : ' — (responda todas las preguntas para ver la interpretación)';
-        }
-        return total;
+        return dlqi.actualizar('fhPv');
     }
 
-    var createDLQIOption = dlqi.opciones('fhPv', calculateDLQI);
-
     function renderDLQI() {
-        var container = document.getElementById('fhPvDlqiQuestions');
-        if (!container) return;
-        F.clearChildren(container);
-
-        var periodHeader = document.createElement('div');
-        periodHeader.className = 'dlqi-period';
-        periodHeader.textContent = 'DURANTE LOS ÚLTIMOS 7 DÍAS';
-        container.appendChild(periodHeader);
-
-        DLQI_QUESTIONS.forEach(function (q) {
-            var card = document.createElement('div');
-            card.className = 'dlqi-card';
-            var qText = document.createElement('div');
-            qText.className = 'dlqi-card__question';
-            qText.textContent = q.id + '. ' + q.text;
-            card.appendChild(qText);
-            var optionsRow = document.createElement('div');
-            optionsRow.className = 'dlqi-card__options';
-            if (q.special) {
-                optionsRow.appendChild(createDLQIOption(7, 'a', 'Sí', 3, false));
-                optionsRow.appendChild(createDLQIOption(7, 'a', 'No', null, true));
-                card.appendChild(optionsRow);
-                var followUp = document.createElement('div');
-                followUp.className = 'dlqi-card__followup hidden';
-                var fuLabel = document.createElement('span');
-                fuLabel.className = 'dlqi-card__followup-label';
-                fuLabel.textContent = 'Durante los últimos 7 días, ¿le han molestado sus problemas de piel en su trabajo o en sus estudios?';
-                followUp.appendChild(fuLabel);
-                var fuOptions = document.createElement('div');
-                fuOptions.className = 'dlqi-card__options dlqi-card__options--followup';
-                DLQI_Q7_FOLLOWUP.forEach(function (opt) {
-                    fuOptions.appendChild(createDLQIOption(7, 'b', opt.label, opt.value, false, opt.idToken));
-                });
-                followUp.appendChild(fuOptions);
-                card.appendChild(followUp);
-            } else {
-                var opts = q.sinRelacion ? DLQI_OPTIONS_WITH_NR : DLQI_STANDARD_OPTIONS;
-                opts.forEach(function (opt) {
-                    optionsRow.appendChild(createDLQIOption(q.id, null, opt.label, opt.value, false, opt.idToken));
-                });
-                card.appendChild(optionsRow);
-            }
-            container.appendChild(card);
-        });
+        dlqi.pintar('fhPv', calculateDLQI);
     }
 
     function evaTouchedMarker(rangeId) {
@@ -604,6 +544,9 @@
     }
 
     function setupEVASliders() {
+        document.querySelectorAll('input.eva-range').forEach(function (el) {
+            globalThis.NexusCuestionarios.eva.configurar(el);
+        });
         var dolorRange = document.getElementById('fhPvEvaDolorRange');
         var dolorValue = document.getElementById('fhPvEvaDolorValue');
         var pruritoRange = document.getElementById('fhPvEvaPruritoRange');
@@ -740,11 +683,16 @@
                 item.answers.forEach(a => F.setValue('fhPvMdhaq' + a.item.toUpperCase(), String(a.score)));
             }
             if (!reuma && item.instrument === 'DLQI') {
+                if (item.instrumentVersion !== dlqi.version) {
+                    var note = document.querySelector('#fhPvDlqiQuestions .dlqi-period');
+                    if (note) note.textContent = 'DLQI previo de otra versión o sin identificar. Se conserva en el libro. Para la prueba R26 recoge las respuestas de nuevo.';
+                    return;
+                }
                 DLQI_QUESTIONS.forEach(function (q) {
                     var answers = item.answers.filter(a => a && a.item === q.id);
                     if (answers.length !== 1) return;
                     var answer = answers[0];
-                    var sub = q.special && answer.response !== 'Sí';
+                    var sub = q.special && String(answer.response).startsWith('No — ');
                     var name = 'dlqi_q' + q.id + (q.special ? (sub ? '_b' : '_a') : '');
                     var selected = Array.from(document.getElementsByName(name)).find(function (node) {
                         return node.getAttribute('data-dlqi-val') === String(answer.score) &&
@@ -932,7 +880,7 @@
                 lines.push('EVA Dolor: ' + (evaDolorInteractedV2 ? getEVADolor() + '/10' : 'sin registrar'));
                 lines.push('EVA Global: ' + (evaGlobalInteractedV2 ? getEVAGlobal() + '/10' : 'sin registrar'));
             } else {
-                lines.push('--- PROMs DLQI detallado ---');
+                lines.push('--- PROMs DLQI detallado · ' + dlqi.version + ' ---');
                 var anyDlqi = 0;
                 DLQI_QUESTIONS.forEach(function (q) {
                     var ans = getDLQIAnswer(q);
@@ -948,7 +896,7 @@
                 } else {
                     lines.push('DLQI total: ' + getDLQITotal() + '/30');
                     var interp = (document.getElementById('fhPvDlqiInterp') && document.getElementById('fhPvDlqiInterp').textContent || '').replace(/^ — /, '').trim();
-                    if (interp) lines.push('DLQI interpretación: ' + interp);
+                    if (interp) lines.push('DLQI versión de prueba: ' + interp);
                 }
                 lines.push('');
                 lines.push('--- PROMs EVA ---');

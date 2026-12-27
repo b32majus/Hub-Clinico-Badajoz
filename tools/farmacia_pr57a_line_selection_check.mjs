@@ -55,6 +55,7 @@ const sandbox = { window: {
   FarmaciaCatalog: { mapCatalogViaToSelect: (value) => value, getSnapshot: (ctx) => snapshots[`${ctx.cip}|${ctx.linea_id}`] || null }
 }, document, console, Event: function Event(type) { this.type = type; }, setTimeout, clearTimeout };
 vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), sandbox);
 vm.runInContext(js, sandbox);
 const api = sandbox.window.FarmaciaSeguimiento;

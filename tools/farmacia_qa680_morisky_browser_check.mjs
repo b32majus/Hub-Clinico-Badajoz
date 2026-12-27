@@ -14,7 +14,7 @@
 // inducción ni validación: ausencia != valor. Requiere PATH con Playwright:
 //   run_checks.sh -w <worktree> -t qa farmacia_qa680_morisky_browser_check.mjs
 
-import { abrirFH } from './lib/entrada_fh.mjs';
+import { identificarFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, mkdtempSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -125,8 +125,8 @@ async function moriskyScreen() {
 }
 
 async function openSeguimientoForP1() {
-    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
-    await page.setInputFiles('#inputExcelFarmacia', xlsxPath);
+    await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+    await identificarFH(page, xlsxPath);
     await page.waitForFunction(() => {
         const runtime = window.FarmaciaPatientFlowRuntime;
         const port = runtime && runtime.getDataPort && runtime.getDataPort();

@@ -681,6 +681,10 @@
     }
 
     // Contrastar cada línea, sin elegir una respuesta por el profesional.
+    function desdeRespuestaRenovacion() {
+        return typeof window !== 'undefined' && /[?&]entrada=renovacion(?:&|$)/.test(window.location?.search || '');
+    }
+
     function segLineConflict() {
         var visit = currentFollowupVisit;
         if (!visit || !visit.selected_line_ids) return '';
@@ -688,6 +692,14 @@
             var id = visit.selected_line_ids[index];
             var c = id === visit.editing_line_id ? readVisibleLineState().controls : visit.line_state?.[id]?.controls || {};
             var issue = validarControlesLinea(c);
+            if (!issue && (c.fhSegSuspension === 'Sí' || c.fhSegTipoRelacionTerapia === 'suspension') &&
+                desdeRespuestaRenovacion()) {
+                const fecha = byId('fhSegFecha')?.value;
+                if (c.fhSegSuspension !== 'Sí' || !visit.act_date_recorded || !fecha || fecha > new Date().toLocaleDateString('sv-SE') ||
+                    !followupRecordedReason(c.fhSegMotivoSusp) || c.fhSegMotivoSusp === 'No aplica') {
+                    issue = 'Confirma la suspensión, registra la fecha en Fecha seguimiento y selecciona un motivo válido.';
+                }
+            }
             if (issue) {
                 var line = currentBiologicLines.find(function (l) { return l.linea_id === id; });
                 return 'Revisa la línea ' + (line?.farmaco_nombre || line?.nombre_linea || id) + '. ' +
@@ -3175,6 +3187,7 @@
         if (!fechaEl || typeof fechaEl.addEventListener !== 'function') return;
         function markActDateRecorded() {
             if (currentFollowupVisit) currentFollowupVisit.act_date_recorded = true;
+            if (currentFollowupVisit) updateExportInterlock();
             updateFollowupBridgeRawExportAvailability();
         }
         fechaEl.addEventListener('change', markActDateRecorded);
@@ -3902,6 +3915,20 @@
     function paintRenovacionAviso(cip) {
         var caja = document.getElementById('fhSegRenovaciones');
         if (!caja || !window.FarmaciaAvisoRenovacion) return;
+        if (desdeRespuestaRenovacion()) {
+            const imports = window.FarmaciaDataImports;
+            const libro = imports?.getState('enfermeria');
+            const modelo = imports?.getBridgeReadModel();
+            if (libro?.renovaciones && modelo) {
+                const casos = window.FarmaciaAvisoRenovacion.resolverRespuestas(modelo, libro.renovaciones).pendientes
+                    .filter(x => x.r.cip === cip && x.r.estado === 'No se renueva');
+                if (casos.length) {
+                    caja.textContent = 'Enfermería ha comunicado que no se renueva. Comprueba la línea y la indicación médica. Si procede, confirma la suspensión, la fecha y el motivo. ' +
+                        casos.map(x => x.r.farmaco+' · '+x.item.validated_line_id).join(' / ');
+                    return;
+                }
+            }
+        }
         window.FarmaciaAvisoRenovacion.pintar(caja, cip || '');
     }
 
@@ -4618,77 +4645,20 @@
 
     var dlqi = window.FarmaciaPromsServicio.dlqi;
     var DLQI_QUESTIONS = dlqi.DLQI_QUESTIONS;
-    var DLQI_STANDARD_OPTIONS = dlqi.DLQI_STANDARD_OPTIONS;
-    var DLQI_OPTIONS_WITH_NR = dlqi.DLQI_OPTIONS_WITH_NR;
-    var DLQI_Q7_FOLLOWUP = dlqi.DLQI_Q7_FOLLOWUP;
     var getDLQIAnswer = dlqi.getDLQIAnswer;
-    var getDLQIInterpretation = dlqi.getDLQIInterpretation;
 
     function calculateDLQI() {
-        var result = dlqi.leer();
-        var total = result.value;
-        var answered = result.answeredCount;
-        var totalEl = document.getElementById('fhSegDlqiTotal');
-        var interpEl = document.getElementById('fhSegDlqiInterp');
-        if (totalEl) totalEl.textContent = answered === DLQI_QUESTIONS.length ? String(total) : '—';
-        if (interpEl) {
-            interpEl.textContent = answered === DLQI_QUESTIONS.length
-                ? ' — ' + getDLQIInterpretation(total)
-                : ' — (responda todas las preguntas para ver la interpretación)';
-        }
-        return total;
+        return dlqi.actualizar('fhSeg');
     }
 
-    var createDLQIOption = dlqi.opciones('fhSeg', calculateDLQI);
-
     function renderDLQI() {
-        var container = document.getElementById('fhSegDlqiQuestions');
-        if (!container) return;
-        F.clearChildren(container);
-
-        var periodHeader = document.createElement('div');
-        periodHeader.className = 'dlqi-period';
-        periodHeader.textContent = 'DURANTE LOS ÚLTIMOS 7 DÍAS';
-        container.appendChild(periodHeader);
-
-        DLQI_QUESTIONS.forEach(function (q) {
-            var card = document.createElement('div');
-            card.className = 'dlqi-card';
-            var qText = document.createElement('div');
-            qText.className = 'dlqi-card__question';
-            qText.textContent = q.id + '. ' + q.text;
-            card.appendChild(qText);
-            var optionsRow = document.createElement('div');
-            optionsRow.className = 'dlqi-card__options';
-            if (q.special) {
-                optionsRow.appendChild(createDLQIOption(7, 'a', 'Sí', 3, false));
-                optionsRow.appendChild(createDLQIOption(7, 'a', 'No', null, true));
-                card.appendChild(optionsRow);
-                var followUp = document.createElement('div');
-                followUp.className = 'dlqi-card__followup hidden';
-                var fuLabel = document.createElement('span');
-                fuLabel.className = 'dlqi-card__followup-label';
-                fuLabel.textContent = 'Durante los últimos 7 días, ¿le han molestado sus problemas de piel en su trabajo o en sus estudios?';
-                followUp.appendChild(fuLabel);
-                var fuOptions = document.createElement('div');
-                fuOptions.className = 'dlqi-card__options dlqi-card__options--followup';
-                DLQI_Q7_FOLLOWUP.forEach(function (opt) {
-                    fuOptions.appendChild(createDLQIOption(7, 'b', opt.label, opt.value, false, opt.idToken));
-                });
-                followUp.appendChild(fuOptions);
-                card.appendChild(followUp);
-            } else {
-                var opts = q.sinRelacion ? DLQI_OPTIONS_WITH_NR : DLQI_STANDARD_OPTIONS;
-                opts.forEach(function (opt) {
-                    optionsRow.appendChild(createDLQIOption(q.id, null, opt.label, opt.value, false, opt.idToken));
-                });
-                card.appendChild(optionsRow);
-            }
-            container.appendChild(card);
-        });
+        dlqi.pintar('fhSeg', calculateDLQI);
     }
 
     function setupEVASliders() {
+        document.querySelectorAll('input.eva-range').forEach(function (el) {
+            globalThis.NexusCuestionarios.eva.configurar(el);
+        });
         var dolorRange = document.getElementById('fhSegEvaDolorRange');
         var dolorValue = document.getElementById('fhSegEvaDolorValue');
         var pruritoRange = document.getElementById('fhSegEvaPruritoRange');
@@ -5206,8 +5176,8 @@
             lines.push('EVA Global: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaGlobalRange') ? textOrDash(model.common_visit.eva_global) : 'sin registrar'));
         } else {
             var count = model.common_visit.dlqi_answered;
-            if (count && count < DLQI_QUESTIONS.length) lines.push('DLQI incompleto (' + count + '/10 preguntas respondidas)');
-            else lines.push('DLQI total: ' + textOrDash(model.common_visit.dlqi));
+            if (count && count < DLQI_QUESTIONS.length) lines.push('DLQI incompleto (' + count + '/10 preguntas respondidas) · ' + dlqi.version);
+            else if (count) lines.push('DLQI total: ' + textOrDash(model.common_visit.dlqi) + ' · ' + dlqi.version);
             lines.push('EVA Dolor: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaDolorRange') ? textOrDash(model.common_visit.eva_dolor) : 'sin registrar'));
             lines.push('EVA Prurito: ' + (followupRecordedControlFlag(recordedControls, 'fhSegEvaPruritoRange') ? textOrDash(model.common_visit.eva_prurito) : 'sin registrar'));
         }

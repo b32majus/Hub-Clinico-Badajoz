@@ -135,7 +135,7 @@
     var seen = Object.create(null);
     value.forEach(function (prom, index) {
       var path = 'proms[' + index + ']';
-      if (!validateClosedObject(prom, PROM_FIELDS, path, errors)) return;
+      if (!validateClosedObject(prom, PROM_FIELDS.concat(['instrumentVersion']), path, errors)) return;
       PROM_FIELDS.forEach(function (field) { if (!own(prom, field)) push(errors, 'MISSING_REQUIRED', path + '.' + field); });
       if (['DLQI', 'EVA_DOLOR', 'EVA_PRURITO', 'RAPID3', 'EVA_GLOBAL'].indexOf(prom.instrument) === -1) push(errors, 'INVALID_ENUM', path + '.instrument');
       else if (seen[prom.instrument]) push(errors, 'DUPLICATE_PROM', path + '.instrument');

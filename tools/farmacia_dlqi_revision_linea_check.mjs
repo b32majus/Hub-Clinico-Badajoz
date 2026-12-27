@@ -5,6 +5,7 @@
 // (2) «Revisión de línea» fuera del desplegable de Seguimiento.
 // Sil 05-12 (#1038): fuera DEL TODO (Seguimiento, Estadísticas, lector y Excel).
 
+import '../modules/cuestionarios.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -36,7 +37,7 @@ expected.forEach(([v, label]) => {
 const LEYENDA = 'DLQI: 0-1 sin efecto · 2-5 efecto pequeño · 6-10 efecto moderado · 11-20 efecto grave · 21-30 efecto muy grave';
 ['farmacia_dashboard_paciente.js', 'farmacia_dashboard_longitudinal.js'].forEach((f) => {
   const src = decode(read('scripts', f));
-  check(`${f}: leyenda DLQI con la redacción acordada`, src.includes(LEYENDA));
+  check(`${f}: leyenda DLQI con la redacción acordada`, src.includes('NexusCuestionarios.dlqi.leyendaDemo') && globalThis.NexusCuestionarios.dlqi.leyendaDemo === LEYENDA);
   check(`${f}: sin «muy importante» ni «extremadamente»`, !/efecto muy importante|efecto extremadamente/.test(src));
 });
 
