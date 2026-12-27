@@ -201,6 +201,11 @@
     }
 
     function beginGroupReview(group) {
+        // Una nueva identidad invalida la procedencia aunque coincida el literal de la vía.
+        if (group.key === 'derma') {
+            delete reviewedSources[group.farmaco];
+            group.fields.forEach(function (id) { delete reviewedSources[id]; });
+        }
         var state = groupState(group.key);
         if (state.pending && state.pending.fromIdentity === state.identity) return;
         if (state.pending && !group.fields.some(groupPreviewLabel)) return;
@@ -2626,6 +2631,9 @@
             return;
         }
         var change = prepareCatalogProductChange(group, drug, newName);
+        // También se puede elegir de nuevo la misma presentación tras editar la solicitud.
+        [ids.farmaco, ids.dosis, ids.via].forEach(function (id) { delete reviewedSources[id]; });
+        if (writtenData) delete reviewedSources[ids.pauta];
         var current = {
             farmaco_nombre: byId(ids.farmaco).value,
             principio_activo: ids.principioActivo && byId(ids.principioActivo) ? byId(ids.principioActivo).value : "",

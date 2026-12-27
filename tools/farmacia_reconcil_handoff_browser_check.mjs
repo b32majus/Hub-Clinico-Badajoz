@@ -265,6 +265,20 @@ try {
   assert(origen.includes('PROFILAXIS REALIZADA') && origen.includes('SOL-DER-000001'), 'v11.1 resultado literal y solicitud');
   assert(await p11.inputValue('#fhDermaFecha')==='' && await p11.inputValue('#fhAnaliticaSerologiasVhb')==='', 'Fecha médica y valoración de Farmacia sin inventar');
   await p11.fill('#fhDermaFecha','2025-12-01');
+  // Aceptar una vía desde PreSalud y después seleccionar una presentación
+  // que propone literalmente la misma vía. Debe cambiar la procedencia.
+  await p11.route('https://cima.aemps.es/**',route=>route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{}'}));
+  await p11.fill('#fhUnifiedIntake',';ADALIMUMAB (HYRIMOZ);SC;40 MG;CADA 14 DIAS;');
+  await p11.click('[data-fh-intake-preview]');
+  const viaPropuesta=p11.locator('[data-fh-concept="requested_route"] [data-fh-concept-action="confirm"]:enabled');
+  await p11.getByText('Confirmo que estos datos PreSalud corresponden al paciente seleccionado.',{exact:true}).first().click();
+  await viaPropuesta.click();
+  const origenVia=()=>p11.evaluate(()=>window.FarmaciaValidacion.buildValidationV2Input({}).clinicalObservations
+      ?.some(o=>o.code==='procedencia_solicitud_revisada' && JSON.parse(o.value).via?.includes('presalud')));
+  assert(await p11.inputValue('#fhDermaVia')==='SC' && await origenVia(),'Vía aceptada desde PreSalud con procedencia');
+  await p11.fill('#fhDermaFarmaco','secu');
+  await p11.locator('#autocompleteDropdown .autocomplete-item').first().click();
+  assert(await p11.inputValue('#fhDermaVia')==='SC' && !await origenVia(),'La vía de CIMA no hereda la procedencia de PreSalud');
   const salida11=await exportValidationRow(p11,'pending');
   assert(salida11.includes('2025-12-01') && salida11.includes('SOL-DER-000001'),'Fecha médica e identidad en fila FH');
   // R28 · Primero se recupera el acto pendiente. La sustitución posterior
