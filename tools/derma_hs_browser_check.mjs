@@ -63,6 +63,11 @@ try {
         await h('#distintas').check();
         await h('#EX05').check();
         assert.match(await h('#ih').innerText(), /IHS4 · 9/);
+        await count(13, 1).click();
+        const cabecera = await h(follow ? '#matrixSummary' : 'thead th:last-child').boundingBox();
+        const campo = await count(13, 1).boundingBox();
+        assert.ok(cabecera && cabecera.y >= -1 && cabecera.y + cabecera.height <= campo.y, 'La cabecera regional debe seguir visible');
+        assert.equal(await count(13, 1).inputValue(), '');
         await count(3, 2).fill('7');
         assert.match(await h('#matrixSummary').innerText(), /provisional · 9/);
         await h('#distintas').check();

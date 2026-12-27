@@ -652,7 +652,7 @@ function matriz() {
         )
         .join('');
     return (
-        '<div class="matrixScroll"><table aria-label="Lesiones por región"><thead><tr><th>Región y lado</th>' +
+        '<div class="matrixScroll"><table aria-label="Lesiones por región"><colgroup><col class="region"><col span="4"></colgroup><thead><tr><td colspan="5"><div id="matrixSummary" class="stat" role="status"></div></td></tr><tr><th>Región y lado</th>' +
         lesiones
             .map((t, j) => '<th>' + t + '<small>' + ['× 1', '× 2', 'No puntúan', '× 4'][j] + '</small></th>')
             .join('') +
@@ -676,7 +676,6 @@ function exam() {
             note(
                 'Introduce las lesiones en su localización. Cada lesión cuenta una vez. Los subtotales cambian al escribir. No incluyas hallazgos ecográficos.',
             ) +
-            '<div id="matrixSummary" class="stat" role="status"></div>' +
             matriz() +
             '<div class="line">' +
             but('Confirmar ceros en zonas iniciadas', 'zeros') +

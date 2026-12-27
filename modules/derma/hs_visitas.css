@@ -767,15 +767,24 @@ body {
     grid-template-columns: minmax(0, 1fr);
     margin-block: 10px;
 }
-#matrixSummary {
+/* Conservar juntos el cálculo y sus columnas al recorrer todas las regiones. */
+thead {
     position: sticky;
     top: 0;
     z-index: 2;
+    background: #eef2f4;
+}
+thead td {
+    padding: 0;
+    text-align: left;
+}
+#matrixSummary {
     background: #e8f4f3;
 }
+.region {
+    width: 26%;
+}
 .matrixScroll {
-    max-height: min(65vh, 660px);
-    overflow: auto;
     border: 1px solid var(--line);
     border-radius: 8px;
 }
@@ -785,19 +794,8 @@ table {
     font-size: 14px;
     table-layout: fixed;
 }
-thead th,
-tfoot th,
-tfoot td {
-    position: sticky;
-    z-index: 1;
-    background: #eef2f4;
-}
-thead th {
-    top: 0;
-}
 tfoot td,
 tfoot th {
-    bottom: 0;
     background: #fbe7e2;
     font-weight: 700;
 }
@@ -827,6 +825,7 @@ tr:focus-within {
     background: var(--tint);
 }
 .count {
+    scroll-margin-block: 145px;
     text-align: center;
     max-width: 100%;
     width: 92px;
@@ -862,9 +861,11 @@ summary:focus-visible {
 @media (max-width: 980px) {
     .matrixScroll {
         border: 0;
-        max-height: 62vh;
     }
     table,
+    thead,
+    thead tr:first-child,
+    thead td,
     tbody,
     tbody tr,
     tbody td,
@@ -872,7 +873,8 @@ summary:focus-visible {
         display: block;
         width: 100%;
     }
-    thead,
+    colgroup,
+    thead tr:last-child,
     tfoot {
         display: none;
     }
