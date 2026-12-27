@@ -1,5 +1,44 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+## R26.1 · Serie para revisión del 27 de diciembre de 2026
+
+La referencia de partida es `promueve/nexus-v4` en `f5d9862` tras #1162. Esta serie se entrega para revisión. El estado vigente de integración, CI y Pages se comprueba en GitHub. Las anotaciones «Solo VPS» siguientes describen el momento de cada revisión anterior.
+
+| Tramo | Issue | PR y base de comparación |
+|---|---|---|
+| A · Recuperación hasta R17 | [#1163](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1163) | [#1167](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1167) sobre la rama canónica |
+| B · Enfermería y FH hasta R25 | [#1164](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1164) | [#1168](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1168) sobre A |
+| C · Cuestionarios compartidos R26 | [#1165](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1165) | [#1169](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1169) sobre B |
+| D · Instrucciones y trazabilidad | [#1166](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1166) | `docs/r261-d-cierre-agentes` sobre C. La ficha de la issue enlaza la PR. |
+
+La rama D reúne el candidato completo de esta serie. Las ramas A, B y C conservan además, mediante commits adicionales, las correcciones de CI y la exclusión de capturas automáticas. Revisar la base de las PR posteriores antes de integrar, sin borrar ramas dependientes. Sin nuevas habilitaciones clínicas ni cambios del contrato de PsO. La copia de integración de Dermatología queda separada en el VPS.
+
+## Estado verificado el 27 de diciembre de 2026 · revisión local
+
+La rama [promueve/nexus-v4](https://github.com/b32majus/Hub-Clinico-Badajoz/tree/promueve/nexus-v4) llegó a [f5d9862](https://github.com/b32majus/Hub-Clinico-Badajoz/commit/f5d9862ffebb99bfa0132aa6025bb86c683903b2) con la [PR 1162](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1162). Ese tramo de [#1160](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1160) separa Primera visita de la validación en Farmacia. El [lector publicado](https://github.com/b32majus/Hub-Clinico-Badajoz/blob/f5d9862ffebb99bfa0132aa6025bb86c683903b2/scripts/farmacia_bridge_v2_reader.js) distingue V2 de 154 columnas y cabecera mixta de 168. Las menciones a 166 columnas y lectura pendiente del corte de octubre son históricas.
+
+La rama aislada del VPS `fix/fh-integridad-20261226` contiene trabajo adicional sin publicar, incluida la prueba de continuidad con datos sintéticos. Consultar el registro único en `BACKLOG.md` y la evidencia en `encargos/WO-NEXUS-R10-261226/RESULTADO.md` bajo ese directorio. En Estadísticas de Reuma se suspendieron las categorías de BASDAI y HAQ (N18, criterio EULAR documentado), se conservaron los ceros de la tabla (N19) y se verificaron las puntuaciones de las tres columnas de índices del CSV (N20). R9 corrige Remisión en filtro y CSV (N21) y extiende la suspensión a la ficha, los formularios, los eventos derivados y la lectura de HAQ en Farmacia (N22). La vista histórica congelada de Cáceres conserva criterios anteriores. R10 corrige los límites de DAS28 y ASDAS (N23 y N24, R21 y R22) y verifica sus categorías en demo local. Pendientes Excel de escritorio y validación profesional. No usar con pacientes reales. Antes de continuar, comprobar HEAD, cambios locales y PR vigentes.
+
+**R26 · 27 de diciembre de 2026 · Solo VPS.** R25 aceptada y recuperada en prueba. [Cuestionarios comunes](../manual-tecnico/12-cuestionarios.md) de FH y Reuma, con integración separada de PsO. F16, F17 y Q33 siguen parciales. Pendientes publicación, revisión clínica, texto y permisos.
+
+**R25 · Farmacia · 27 de diciembre de 2026 · Solo VPS.** C01 y F20. Ante actos ausentes, FH confirma el cambio de libro en la pestaña. Cancelar conserva el activo. Ensayo de R24 repetido en Chromium con copias sintéticas. [Funcionamiento y límites](../manual-tecnico/11-flujos-funcionales.md). Sin publicación en GitHub ni autorización de uso clínico.
+
+**R18–R22 · Enfermería y FH · 27 de diciembre de 2026 · Solo VPS.** C01, F08 y F20. Lector v11.1 y v12, clasificación única, fecha médica independiente, solicitudes y prebiológico de origen, lotes por servicio y revisión de respuestas. Consultar [manual](../manual-tecnico/11-flujos-funcionales.md) y [contrato de avisos](../contracts/FARMACIA_AVISOS_PACIENTE_CONTRACT.md). Evidencia y límites en `encargos/WO-ENF-R18-22-271227/RESULTADO.md`. Pruebas sintéticas. Pendientes Excel del centro y aceptación profesional. Sin publicación ni autorización para piloto.
+
+**R17 · Mantenimiento · 27 de diciembre de 2026 · Solo VPS.** Actualizadas las instrucciones de agentes y las normas de ingeniería. Ver [manual técnico](../manual-tecnico/README.md), [dependencias](../manual-tecnico/09-dependencias.md), [criterios de intervención](../manual-tecnico/10-mantenimiento.md) y [recorridos funcionales](../manual-tecnico/11-flujos-funcionales.md). El nuevo capítulo cubre la entrada, Reuma, solicitudes de Enfermería v6, actos de Farmacia, cuestionarios y avisos. Registra la duplicación en Inicio y Pendientes. Sin cambios de aplicación ni de Excel. A02 y A03 siguen parciales. C01, F08 y el retorno de renovaciones pendientes de decisión. Evidencia local en `encargos/WO-DOC-R17-271227/RESULTADO.md` del VPS. Sin commit ni publicación.
+
+**R16 · A04 · 27 de diciembre de 2026 · Solo VPS.** N49–N60 aplicados. 88/91 ordinarias y 56/61 lentas en la primera pasada. Tras repetir las pruebas afectadas, 91/91 y 61/61. Batería técnica 143/143 y verify:fast correcto. Se preservan primera ejecución y repeticiones en encargos/WO-A04-R16-271227/RESULTADO.md. Protección de CIP y borrador en ambas visitas, contexto de PROM, alineación de fecha y cobertura del libro único. C01 y F08 pendientes con el Excel de Enfermería v11.1. R08 queda por definir. Sin commit ni publicación.
+
+**R14 · A02 y A03 · 27 de diciembre de 2026 · Solo VPS.** N37–N46, primera separación de N47 y N48 diferido en #389. Terminar cierra ambos módulos en la pestaña. Nombre y Excel obligatorios en demo. Relectura protegida de PROM, recursos versionados, aislamiento de notas, DLQI común y retirada conservadora de duplicados. Ver manual técnico 06, 09 y 10 y `encargos/WO-NEXUS-R14-271227/RESULTADO.md` del proyecto. Restan validación de centro, Excel de escritorio, revisión farmacéutica y regresión completa antes de publicar. Sin piloto ni apertura de Dermatología.
+
+**R13 · A01 y A05 · 27 de diciembre de 2026 · Solo VPS.** N28–N36 según revisión de Sil. En Farmacia se protege el cambio de CIP y se impiden copias contradictorias por línea. Las respuestas ausentes se distinguen de las negativas. Fecha clínica explícita, nombre declarado por sesión, estratificación y texto parcial según el [contrato JARA](../contracts/FARMACIA_TEXTO_JARA_CONTRACT.md). Registro en Dermatología, Reumatología y Digestivo pendiente de revisión farmacéutica. Se mantiene la plantilla de 168 columnas. En Reuma se comprueban las curvas sin introducir categorías de BASDAI. Evidencia local en `encargos/WO-NEXUS-R13-271226/RESULTADO.md` del directorio de Nexus. Sin publicación ni autorización asistencial.
+
+**R12 · F04 y F05 · 26 de diciembre de 2026 · Solo VPS.** N25 y N26 conservan las respuestas parciales con `complete=false` y `value=null` en la plantilla de 168 columnas. No se computan en estadísticas. N27 reconoce alias de una única indicación del mismo servicio en Seguimiento. Pendientes Excel de escritorio y revisión profesional.
+
+**R11 · F03 y Q27 · 26 de diciembre de 2026.** Sil elige una única plantilla de 168 columnas para Farmacia en Nexus. En el worktree local, `templates/PROMueve_FH_Continuidad_DEMO.xlsx` sustituye las de 64 y 154 columnas. Los contratos anteriores solo se generan en temporales de pruebas. Identidad de demo explícita, transferencia manual y relectura. Ver `encargos/WO-NEXUS-R11-261226/RESULTADO.md` en la carpeta de Nexus del VPS. No se ha modificado GitHub. Falta el ejercicio de pegado y guardado en Excel para Windows y la validación profesional.
+
+## Corte histórico del 26 de octubre de 2026
+
 **Última actualización:** 2026-10-26 — C2b #849/#850 MERGED con CI/Pages SUCCESS; solo demo sintética. C3a/C3b, readback y piloto pendientes.
 **Propósito:** tablero de estado y trazabilidad de work orders ejecutadas
 **Mantenedor:** Cora / Hermes PM; actualizar al cambiar el estado real de una WO

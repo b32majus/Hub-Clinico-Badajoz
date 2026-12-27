@@ -14,6 +14,7 @@
 //  3) Happy path control: persistence success keeps current behavior and the
 //     sessionStorage snapshot is really written.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import fs from 'fs';
 import path from 'path';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
@@ -141,9 +142,9 @@ console.log('\n=== 1) Sin fuente previa + persistencia fallida => importación r
 {
   const { context, page } = await newPage('A-fallo-sin-previa');
   await context.addInitScript(STORAGE_FAULT_SCRIPT);
-  // Fault from the very start: no previous source can exist.
-  await context.addInitScript(() => { window.__n5PersistenceFail = true; });
-  await page.goto(BASE + 'farmacia_index.html', { waitUntil: 'load' });
+  // Fallo tras abrir la sesión, antes de la primera importación de Enfermería.
+  await abrirFH(page, BASE + 'farmacia_index.html', { waitUntil: 'load' });
+  await page.evaluate(() => { window.__n5PersistenceFail = true; });
 
   await importEnfermeria(page, FIX_A);
   await page.waitForFunction(() => {
@@ -160,7 +161,7 @@ console.log('\n=== 1) Sin fuente previa + persistencia fallida => importación r
   assert((await activeSolicitudIds(page)).length === 0, 'cero solicitudes importadas (sin identidad fabricada)');
 
   const dbTime = await page.locator('#dbStatusTime').textContent().catch(() => '');
-  assert(!(dbTime || '').includes('Enfermería cargada'), 'indicador DB no reclama Enfermería cargada');
+  assert(!(dbTime || '').includes('Enfermería'), 'indicador DB no reclama Enfermería cargada');
 
   await context.close();
 }
@@ -170,7 +171,7 @@ console.log('\n=== 2) Sustitución con fuente previa válida => B rechazado, A s
 {
   const { context, page } = await newPage('B-reemplazo');
   await context.addInitScript(STORAGE_FAULT_SCRIPT);
-  await page.goto(BASE + 'farmacia_index.html', { waitUntil: 'load' });
+  await abrirFH(page, BASE + 'farmacia_index.html', { waitUntil: 'load' });
 
   await importEnfermeria(page, FIX_A);
   await page.waitForFunction(() => {
@@ -215,7 +216,7 @@ console.log('\n=== 3) Camino válido: persistencia confirmada sigue funcionando 
 {
   const { context, page } = await newPage('C-camino-feliz');
   await context.addInitScript(STORAGE_FAULT_SCRIPT); // fault stays OFF
-  await page.goto(BASE + 'farmacia_index.html', { waitUntil: 'load' });
+  await abrirFH(page, BASE + 'farmacia_index.html', { waitUntil: 'load' });
 
   await importEnfermeria(page, FIX_A);
   await page.waitForFunction(() => {

@@ -6,6 +6,7 @@
 // reconstruye exactamente el mismo modelo que readWorkbook, sin la librería de Excel.
 // Solo datos sintéticos (plantilla de demo).
 
+const historico = require('./lib/fh_historico.cjs');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -27,7 +28,7 @@ const reader = global.FarmaciaBridgeV2Reader;
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log('PASS ' + name); }
 
-const LIBRO = path.join(ROOT, 'templates/PROMueve_FH_Caceres_Bridge_DEMO_pacientes.xlsx');
+const LIBRO = historico('PROMueve_FH_Caceres_Bridge_DEMO_pacientes.xlsx');
 const opciones = { fileName: 'demo.xlsx', importedAt: '2026-12-11T10:00:00.000Z' };
 
 test('exporta snapshotWorkbook y readSnapshot', () => {

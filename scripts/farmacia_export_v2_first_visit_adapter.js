@@ -105,7 +105,8 @@
   var RAPID3_ANSWER_FIELDS = ['item', 'score'];
   var RAPID3_ITEMS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
   function validateRapid3Answers(prom, path, errors) {
-    if (!Array.isArray(prom.answers) || prom.answers.length !== 10) {
+    var partial = prom.complete === false && prom.value === null;
+    if (!Array.isArray(prom.answers) || prom.answers.length < 1 || prom.answers.length > 10 || (!partial && prom.answers.length !== 10)) {
       push(errors, 'INVALID_RAPID3_ANSWERS', path + '.answers');
     } else {
       var items = Object.create(null);
@@ -122,10 +123,10 @@
         else items[answer.item] = true;
         if (!Number.isInteger(answer.score) || answer.score < 0 || answer.score > 3) push(errors, 'INVALID_RAPID3_ANSWERS', answerPath + '.score');
       }
-      if (explicitAnswerCount !== 10) push(errors, 'INVALID_RAPID3_ANSWERS', path + '.answers');
+      if (explicitAnswerCount !== prom.answeredCount) push(errors, 'INVALID_RAPID3_ANSWERS', path + '.answers');
     }
-    if (prom.answeredCount !== 10) push(errors, 'INVALID_RAPID3_ANSWERS', path + '.answeredCount');
-    if (prom.complete !== true) push(errors, 'INVALID_RAPID3_ANSWERS', path + '.complete');
+    if (!partial && prom.answeredCount !== 10) push(errors, 'INVALID_RAPID3_ANSWERS', path + '.answeredCount');
+    if (!partial && prom.complete !== true) push(errors, 'INVALID_RAPID3_ANSWERS', path + '.complete');
     if (typeof prom.value === 'number' && Number.isFinite(prom.value) && (prom.value < 0 || prom.value > 30)) push(errors, 'INVALID_RAPID3_VALUE', path + '.value');
   }
   function validateProms(value, errors) {
@@ -134,12 +135,13 @@
     var seen = Object.create(null);
     value.forEach(function (prom, index) {
       var path = 'proms[' + index + ']';
-      if (!validateClosedObject(prom, PROM_FIELDS, path, errors)) return;
+      if (!validateClosedObject(prom, PROM_FIELDS.concat(['instrumentVersion']), path, errors)) return;
       PROM_FIELDS.forEach(function (field) { if (!own(prom, field)) push(errors, 'MISSING_REQUIRED', path + '.' + field); });
       if (['DLQI', 'EVA_DOLOR', 'EVA_PRURITO', 'RAPID3', 'EVA_GLOBAL'].indexOf(prom.instrument) === -1) push(errors, 'INVALID_ENUM', path + '.instrument');
       else if (seen[prom.instrument]) push(errors, 'DUPLICATE_PROM', path + '.instrument');
       else seen[prom.instrument] = true;
-      if (typeof prom.value !== 'number' || !Number.isFinite(prom.value)) push(errors, 'INVALID_FINITE_NUMBER', path + '.value');
+      var partial = prom.complete === false && (prom.instrument === 'DLQI' || prom.instrument === 'RAPID3');
+      if (partial ? prom.value !== null : (typeof prom.value !== 'number' || !Number.isFinite(prom.value))) push(errors, 'INVALID_FINITE_NUMBER', path + '.value');
       if (typeof prom.complete !== 'boolean') push(errors, 'INVALID_TYPE', path + '.complete');
       if (!Number.isInteger(prom.answeredCount) || prom.answeredCount < 0) push(errors, 'INVALID_ANSWERED_COUNT', path + '.answeredCount');
       if (prom.instrument === 'DLQI') {
@@ -245,6 +247,9 @@
       });
     }
     validateProms(input.proms, errors);
+    if (!errors.length && Array.isArray(input.proms)) input.proms.forEach(function (item, index) {
+      if (coreOrFail().promIssue(item)) push(errors, 'INVALID_PROMS', 'proms[' + index + ']');
+    });
     if (plain(input.visit)) {
       var status = own(input.visit, 'baselinePromsCollectionStatus') ? normalizeTriState(input.visit.baselinePromsCollectionStatus) : null;
       if (status === 'yes' && (!Array.isArray(input.proms) || input.proms.length < 1)) push(errors, 'PROMS_REQUIRED', 'proms');

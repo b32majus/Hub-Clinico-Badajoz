@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the Cáceres FH Excel Bridge workbook container."""
+"""Generate the single 168-column FH demo workbook."""
 
 from __future__ import annotations
 
 import argparse
+import os
 import json
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "schemas" / "farmacia_export_row_v2.schema.json"
-DEFAULT_OUTPUT = ROOT / "templates" / "PROMueve_FH_Caceres_Bridge_DEMO.xlsx"
+DEFAULT_OUTPUT = ROOT / "templates" / "PROMueve_FH_Continuidad_DEMO.xlsx"
 
 OPERATIONAL_SHEETS = (
     ("01_DERMA", "tblBridgeDermaInput"),
@@ -52,7 +53,9 @@ def load_columns() -> list[str]:
     return columns
 
 
-def build_workbook(output: Path = DEFAULT_OUTPUT) -> Path:
+def build_workbook(output: Path) -> Path:
+    """Historical prefix for regression tests only."""
+
     columns = load_columns()
     workbook = Workbook()
     workbook.remove(workbook.active)
@@ -100,11 +103,57 @@ def build_workbook(output: Path = DEFAULT_OUTPUT) -> Path:
     return output
 
 
+def build_continuity_demo(output: Path) -> Path:
+    """One input workbook for all FH journeys. Only synthetic records."""
+    from openpyxl.utils import get_column_letter
+    data = json.loads((ROOT / "tools/fixtures/farmacia_continuidad_demo.json").read_text(encoding="utf-8"))
+    columns = load_columns() + [
+        "fh_act_id", "fh_patient_ref", "ea_present", "ea_episode_id", "ea_observation_id",
+        "ea_related_episode_id", "ea_basis_observation_id", "ea_medication_ref",
+        "ea_evaluation_id", "ea_evaluation_method", "ea_record_status", "ea_evaluation_status",
+        "ea_payload_codec", "ea_payload_json"
+    ]
+    book = Workbook()
+    book.remove(book.active)
+    book.properties.title = "PROMueve · Farmacia · Demo sintética"
+    for name, service in (("01_DERMA","Derma"), ("02_REUMA","Reuma"), ("03_DIGESTIVO","Digestivo"), ("04_ONCO","Onco")):
+        sheet = book.create_sheet(name)
+        sheet.freeze_panes = "A2"
+        sheet.sheet_view.showGridLines = False
+        sheet.append(columns)
+        for row in data.get(name, []):
+            if row.get("demo_flag") != "TRUE" or set(row).difference(columns):
+                raise ValueError("Registro de muestra incompatible")
+            sheet.append([row.get(key) for key in columns])
+        for i in range(1,len(columns)+1):
+            dim = sheet.column_dimensions[get_column_letter(i)]
+            dim.number_format = "@"
+            dim.width = max(15,min(32,len(columns[i-1])+2))
+        for row in sheet.iter_rows(min_row=2, max_row=max(sheet.max_row,2)):
+            for cell in row:
+                cell.number_format = "@"
+        table = Table(displayName="tblBridge" + service + "Input", ref=sheet.dimensions)
+        table.tableStyleInfo = TableStyleInfo(name="TableStyleMedium2", showRowStripes=True)
+        sheet.add_table(table)
+    for name in (*TECHNICAL_SHEETS, "FH_DEMO_REFERENCIAS", "05_CATALOGOS", "99_CONFIG_EXPORT_MAP", "DICCIONARIO_FH"):
+        sheet = book.create_sheet(name)
+        sheet.sheet_state = "hidden"
+        for row in data.get(name, []):
+            sheet.append(row)
+        if name == "DICCIONARIO_FH":
+            sheet.column_dimensions["A"].width = 38
+            sheet.column_dimensions["B"].width = 90
+    output.parent.mkdir(exist_ok=True, parents=True)
+    book.save(output)
+    return output
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--continuity-demo", action="store_true", help="Generate the four-service demo workbook (default)")
     args = parser.parse_args()
-    output = build_workbook(args.output)
+    output = build_continuity_demo(args.output)
     print(output)
 
 

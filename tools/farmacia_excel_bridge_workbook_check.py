@@ -17,7 +17,8 @@ import generate_farmacia_excel_bridge_workbook as generator
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_WORKBOOK = ROOT / "templates" / "PROMueve_FH_Caceres_Bridge_DEMO.xlsx"
+_historical = tempfile.TemporaryDirectory(prefix="fh-prefix-")
+DEFAULT_WORKBOOK = generator.build_workbook(Path(_historical.name) / "prefix.xlsx")
 EXPECTED_SHEETS = [name for name, _ in generator.OPERATIONAL_SHEETS] + list(generator.TECHNICAL_SHEETS)
 EXPECTED_TABLES = {
     "01_DERMA": "tblBridgeDermaInput",
@@ -329,6 +330,28 @@ def check_manual_qa_copy(path: Path, core_truth: dict) -> tuple[str, int, list[s
     return corpus, row_count, run_negative_controls(DEFAULT_WORKBOOK, core_truth)
 
 
+def check_single_fh_template():
+    """Compare every column and every synthetic value with a fresh build."""
+    current = load_workbook(generator.DEFAULT_OUTPUT)
+    with tempfile.TemporaryDirectory(prefix="fh168-") as work:
+        rebuilt = load_workbook(generator.build_continuity_demo(Path(work) / "fh.xlsx"))
+    require(current.sheetnames == rebuilt.sheetnames, "FH sheet drift")
+    for sheet in current:
+        require(list(sheet.values) == list(rebuilt[sheet.title].values), "FH values drift " + sheet.title)
+    header = list(next(current["01_DERMA"].values))
+    require(len(set(header)) == len(header) == 168 and header[:154] == generator.load_columns(), "FH prefix lost")
+    for name in ("01_DERMA","02_REUMA","03_DIGESTIVO","04_ONCO"):
+        sheet = current[name]
+        require(list(next(sheet.values)) == header, name)
+        require(len(next(iter(sheet.tables.values())).tableColumns)==168, "Table truncated " + name)
+        require(all(cell.number_format == "@" for row in sheet.iter_rows(min_row=2) for cell in row), "Non-text body")
+    mapping = list(current["DICCIONARIO_FH"].values)[1:]
+    require(len(mapping) == len(dict(mapping)) == 64, "Incomplete FH dictionary")
+    for field, where in mapping:
+        require(all(col in header for col in where.split(" · ")[0].split("/")), field)
+    print("FH168 · four sheets, 64 mapped fields, 154 prefix, 168 total, matching regeneration")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workbook", type=Path, default=DEFAULT_WORKBOOK)
@@ -336,6 +359,7 @@ def main() -> None:
     parser.add_argument("--emit-manual-tsv", type=Path, help="write the exact TSV corpus for manual Excel QA")
     args = parser.parse_args()
 
+    check_single_fh_template()
     core_truth = load_core_truth()
     corpus, row_count = truth_corpus(core_truth)
     if args.emit_manual_tsv:

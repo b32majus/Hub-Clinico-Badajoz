@@ -65,7 +65,7 @@ async function test(name, fn) {
 
 const browser = await chromium.launch({ executablePath: chromiumExecutable(), headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-await context.addInitScript(() => { try { localStorage.setItem('hubSelectedProfessional', 'Prueba'); } catch (e) { /* sin almacenamiento */ } });
+await context.addInitScript(() => { try { sessionStorage.setItem('hubSelectedProfessional', 'Prueba'); } catch (e) { /* sin almacenamiento */ } });
 await context.route('https://cima.aemps.es/**', (route) => route.abort('internetdisconnected'));
 const page = await context.newPage();
 page.on('dialog', (dialog) => dialog.accept());

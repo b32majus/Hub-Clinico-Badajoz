@@ -12,6 +12,7 @@
 //  - El TSV pegado en el libro se relee por el camino antiguo y por el EA.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, mkdtempSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -106,7 +107,7 @@ const LINE_CONTENT_FIELDS = ['dispensation_status', 'dispensation_observations',
     'adherence_instrument', 'adherence_result', 'adherence_answers_json'];
 
 async function openSeguimientoForP1() {
-    await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
     await page.setInputFiles('#inputExcelFarmacia', xlsxPath);
     await page.waitForFunction(() => {
         const runtime = window.FarmaciaPatientFlowRuntime;
@@ -172,7 +173,7 @@ try {
             'adherence_instrument', 'adherence_result', 'adherence_answers_json'].forEach((field) => {
             assert.equal(line[field], null, field + ' vacío');
         });
-        assert.equal(act.professional_display, null, 'sin nombre elegido no viaja el relleno «Sin identificar»');
+        assert.equal(act.professional_display, 'Profesional sintético QA', 'viaja el profesional elegido, sin autor ficticio de relleno');
         const service = (await page.inputValue('#fhSegServicio')).trim() || null;
         const pathology = (await page.inputValue('#fhSegPatologia')).trim() || null;
         rows.forEach((row) => {
@@ -242,7 +243,8 @@ try {
         assert.equal(dlqi.answeredCount, 1);
         assert.equal(dlqi.answers.length, 1);
         assert.equal(dlqi.answers[0].item, 1);
-        assert.equal(dlqi.value, dlqi.answers[0].score);
+        assert.equal(dlqi.value, null);
+        assert.equal(dlqi.answers[0].score, 3);
         assert.deepEqual(act.proms_json[1], { instrument: 'EVA_DOLOR', value: 6, complete: true, answeredCount: 1, answers: null });
         assert.equal(line.dispensation_status, 'dispensed');
         assert.equal(line.therapeutic_movement_type, 'dose_change');

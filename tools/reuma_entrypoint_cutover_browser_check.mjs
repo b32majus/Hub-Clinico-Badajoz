@@ -158,7 +158,7 @@ function trackPage(page) {
 }
 
 // Supported session gate: real file input -> real professional select -> real
-// confirm button. Establishes localStorage.hubSelectedProfessional and the
+// confirm button. Establishes sessionStorage.hubSelectedProfessional and the
 // sessionStorage corpus cache without touching any storage key.
 async function passSupportedGate(page) {
     await page.setInputFiles('#gateExcelInput', workbookPath);

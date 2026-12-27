@@ -54,11 +54,19 @@ Backward compatibility, migrations or temporary dual paths are justified only wh
 
 Record durable, non-obvious architectural or domain decisions in the repository's normal authority surface (for example `CONTEXT.md`, ADRs, specs or canonical product docs), not only in chat, commit messages or agent memory.
 
+### Aplicación en Nexus
+
+1. **Compartir una decisión.** Compara entradas, identidad, tratamiento de ausencias, resultado y motivos para cambiar. Si coinciden, concentra el cálculo en el módulo que lo conoce y deja a cada vista el formato y la interacción. Prueba el mismo caso desde los consumidores afectados. No conviertas dos reglas clínicas distintas en una sola por similitud de sintaxis.
+2. **Retirar una pieza.** Revisa importaciones, manejadores de eventos, identificadores generados, componentes globales, CSS heredado, almacenamiento y formatos anteriores. La ausencia de una referencia literal solo identifica un candidato. Ante un consumidor desconocido, conserva la pieza y documenta qué falta confirmar. Dentro del alcance, elimina las conexiones y pruebas exclusivas del comportamiento retirado. Mantén las pruebas de seguridad y compatibilidad vigentes.
+3. **Probar el cambio.** Comprueba un caso válido y el límite que puede fallar. Si el dato persiste, incluye una recarga, un segundo paciente o un segundo envío según el riesgo. Para navegación por teclado, estilos o visibilidad, comprueba la interacción o representación afectada. Consulta la [guía de mantenimiento](docs/manual-tecnico/10-mantenimiento.md).
+
 ## 6. Technical debt must be intentional
 
 Technical debt may be accepted when the trade-off is worth it, but it must be visible, bounded and owned by a person, team, issue or explicit remediation condition.
 
 Do not silently accumulate compatibility layers, TODO architecture, duplicated implementations or temporary shortcuts as permanent design.
+
+En el registro existente de la tarea identifica el riesgo, la evidencia reproducible, los consumidores afectados, la medida provisional, el responsable o condición de revisión y la prueba que permitiría cerrar la deuda. Distingue sospecha, defecto reproducido y reparación verificada. Si el alcance excluye modificar el registro, deja esos datos en el informe. Evita inventarios paralelos.
 
 ## 7. Verification must be meaningful
 

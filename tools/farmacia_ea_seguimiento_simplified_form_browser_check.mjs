@@ -10,6 +10,7 @@
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -97,7 +98,7 @@ let drugLabel = '';
 
 try {
     await test('un EA nuevo es una sola fila: sin «Incorporar al acto», sin maqueta y con el hueco de codificación', async () => {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
         await page.waitForFunction((value) => (document.getElementById('fhSegCip') || {}).value === value, CIP, { timeout: 10000 });
         await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded, null, { timeout: 20000 });
         await page.fill('#fhSegDrugSearch', 'secukinumab');

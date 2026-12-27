@@ -42,9 +42,9 @@ const selects = [
 ];
 selects.forEach((id) => node(id, 'select'));
 const addOptions = (id, values) => values.forEach((value) => { const option = new Node('option'); option.value = value; option.textContent = value; node(id).appendChild(option); });
-addOptions('fhSegOptimiza', ['No', 'Sí']); addOptions('fhSegSuspension', ['No', 'Sí']);
-addOptions('fhSegMotivoOpt', ['No aplica', 'Respuesta clínica adecuada', 'Respuesta insuficiente', 'Ajuste por peso', 'Efecto adverso', 'Adherencia', 'Criterio farmacoterapéutico', 'Otro']);
-addOptions('fhSegMotivoSusp', ['No aplica', 'Efecto adverso', 'Falta de eficacia', 'Decisión clínica', 'Preferencia paciente', 'Problema de adherencia', 'Otro']);
+addOptions('fhSegOptimiza', ['', 'No', 'Sí']); addOptions('fhSegSuspension', ['', 'No', 'Sí']);
+addOptions('fhSegMotivoOpt', ['', 'No aplica', 'Respuesta clínica adecuada', 'Respuesta insuficiente', 'Ajuste por peso', 'Efecto adverso', 'Adherencia', 'Criterio farmacoterapéutico', 'Otro']);
+addOptions('fhSegMotivoSusp', ['', 'No aplica', 'Efecto adverso', 'Falta de eficacia', 'Decisión clínica', 'Preferencia paciente', 'Problema de adherencia', 'Otro']);
 [
   'fhSegNuevaDosis', 'fhSegNuevaPautaOtro', 'fhSegObservacionesLinea', 'fhSegEstadoLinea', 'fhSegLineCards', 'fhSegTratamientoGrid', 'fhSegMoriskyResultado', 'fhSegLineEditorHelp',
   'fhSegExportTxt', 'fhSegExportCsv', 'fhSegExcelExportBtn', 'fhSegDispenseExportNotice', 'fhSegFarmaco', 'fhSegPrincipioActivo', 'fhSegPresentacion', 'fhSegDosisActual', 'fhSegFechaInicio',
@@ -56,7 +56,7 @@ addOptions('fhSegMotivoSusp', ['No aplica', 'Efecto adverso', 'Falta de eficacia
 node('fhSeguimientoEaPresente').value = 'no_consta'; node('fhSeguimientoEaResuelto').value = 'no_consta'; node('fhSeguimientoEaCorregido').value = 'no_consta'; node('fhCausalidadFinal').value = 'No evaluada';
 
 const controls = ['fhSegTipoRelacionTerapia', 'fhSegOptimiza', 'fhSegNuevaDosis', 'fhSegNuevaPauta', 'fhSegNuevaPautaOtro', 'fhSegMotivoOpt', 'fhSegSuspension', 'fhSegMotivoSusp', 'fhSegObservacionesLinea'];
-const defaults = ['sin_cambios', 'No', '', '', '', 'No aplica', 'No', 'No aplica', ''];
+const defaults = Array(9).fill('');
 controls.forEach((id, index) => { node(id).value = defaults[index]; });
 const groups = new Map();
 [...Array(10)].map((_, i) => `naranjoQ${i + 1}`).concat(['klTemporal', 'klConocido', 'klAlternativa', 'klSuspendido', 'klMejoraRetirada', 'klReadministracion', 'klReaparece']).forEach((id) => {
@@ -76,7 +76,7 @@ const document = {
 const F = { getQueryContext: () => ({}), readPatientContext: () => Promise.resolve({ cip: '', status: 'no_cip', patient: null, hasExplicitCip: false, patientNotFound: false }), insertNoCipBanner() {}, clearChildren(el) { if (el) { el.children = []; el.options = []; } }, setText(id, value) { node(id).textContent = value || ''; }, setValue(id, value) { const el = nodes.get(id); if (el) el.value = value || ''; }, renderFields() {} };
 const sandbox = { window: { FarmaciaDemo: F, confirm: () => true }, document, console, Event: function Event(type) { this.type = type; }, setTimeout, clearTimeout };
 vm.createContext(sandbox);
-['scripts/farmacia_pautas_catalog.js', 'scripts/farmacia_excel_row_export.js', 'modules/farmacia_export_boundary.js', 'scripts/farmacia_seguimiento.js'].forEach((file) => vm.runInContext(read(file), sandbox));
+['scripts/farmacia_pautas_catalog.js', 'scripts/farmacia_excel_row_export.js', 'modules/farmacia_export_boundary.js', 'modules/cuestionarios.js', 'modules/farmacia_proms_servicio.js', 'scripts/farmacia_seguimiento.js'].forEach((file) => vm.runInContext(read(file), sandbox));
 // El arranque de la página es async (await applyContext()): se espera entero antes de comprobar nada.
 for (const fn of documentListeners.DOMContentLoaded || []) await fn();
 const api = sandbox.window.FarmaciaSeguimiento;
@@ -93,6 +93,7 @@ const patient = { cip: 'CIP-SYNTHETIC-170', servicio: 'Reumatología', patologia
   { linea_id: 'LINE-A', nombre_comercial: 'Demo A', dosis: '10 mg', via: 'SC', pauta_codigo: 'DIARIA', pauta_label: 'Diaria', estado_linea: 'activo', tipo_relacion: 'principal' },
   { linea_id: 'LINE-B', nombre_comercial: 'Demo B', dosis: '20 mg', via: 'IV', pauta_codigo: 'MENSUAL', pauta_label: 'Mensual', estado_linea: 'activo', tipo_relacion: 'adicional' }
 ] };
+node('fhSegCip').value = patient.cip;
 api.syncLinesForPatient(patient); api.toggleLineSelection('LINE-A', true); api.toggleLineSelection('LINE-B', true);
 let jara = api.buildSegLines().join('\n');
 check(jara.includes('ID línea: LINE-A') && jara.includes('ID línea: LINE-B') && rows().length === 0 && api.buildFollowupCsv(api.buildFollowupVisitExportModel()).split('\n').length === 1, 'a two evaluated, zero dispensed: JARA has both and row exports have no data');
@@ -110,9 +111,17 @@ check(model.causalities.every((item) => item.evaluated === false) && output.ever
 
 api.selectLineById('LINE-A'); setVisible({ fhSegOptimiza: 'Sí', fhSegNuevaDosis: '15 mg', fhSegNuevaPauta: 'SEMANAL', fhSegMotivoOpt: 'Adherencia', fhSegSuspension: 'Sí', fhSegMotivoSusp: 'Efecto adverso' }); api.captureEditingLineState();
 output = rows(); const rowA = output.find((row) => at(row, 'linea_id') === 'LINE-A'); const rowB = output.find((row) => at(row, 'linea_id') === 'LINE-B'); jara = api.buildSegLines().join('\n');
-check(at(rowA, 'dosis_presentacion') === '15 mg' && at(rowA, 'pauta_codigo') === 'SEMANAL' && at(rowA, 'pauta_label') === 'Semanal' && at(rowA, 'motivo_inicio_cambio_suspension') === 'Adherencia | Efecto adverso' && at(rowB, 'dosis_presentacion') === '20 mg' && jara.includes('Dosis: 15 mg') && jara.includes('Pauta: Semanal') && jara.includes('Motivo suspensión: Efecto adverso'), 'e visible Optimización/Suspensión Sí expose valid line-specific therapy and both motives');
+check(at(rowA, 'dosis_presentacion') === '15 mg' && at(rowA, 'pauta_codigo') === 'SEMANAL' && at(rowA, 'pauta_label') === 'Semanal' && at(rowA, 'motivo_inicio_cambio_suspension') === 'Adherencia | Efecto adverso' && at(rowB, 'dosis_presentacion') === '20 mg' && !jara, 'e bloqueo sin pérdida de ambos motivos al detectar contradicción');
+setVisible({ fhSegSuspension: 'No', fhSegMotivoSusp: '' });
+jara = api.buildSegLines().join('\n');
+check(jara.includes('Dosis: 15 mg') && jara.includes('Pauta: Semanal') && jara.includes('Motivo optimización: Adherencia'), 'e1 optimización íntegra al resolver');
+setVisible({ fhSegOptimiza: 'No', fhSegNuevaDosis: '', fhSegNuevaPauta: '', fhSegMotivoOpt: '', fhSegSuspension: 'Sí', fhSegMotivoSusp: 'Efecto adverso' });
+check(api.buildSegLines().join('\n').includes('Motivo suspensión: Efecto adverso'), 'e2 suspensión íntegra al resolver');
+setVisible({ fhSegSuspension: '', fhSegMotivoSusp: '' });
 
 api.selectLineById('LINE-B'); setVisible({ fhSegOptimiza: 'Sí', fhSegNuevaDosis: '999 mg', fhSegNuevaPauta: 'SEMANAL', fhSegMotivoOpt: 'Criterio farmacoterapéutico', fhSegSuspension: 'Sí', fhSegMotivoSusp: 'Decisión clínica' }); setVisible({ fhSegOptimiza: 'No', fhSegSuspension: 'No' }); api.captureEditingLineState();
+check(api.buildSegLines().length === 0, 'f0 datos ocultos pendientes de revisión impiden la copia');
+setVisible({ fhSegNuevaDosis: '', fhSegNuevaPauta: '', fhSegMotivoOpt: '', fhSegMotivoSusp: '' });
 output = rows(); const canonicalB = output.find((row) => at(row, 'linea_id') === 'LINE-B'); jara = api.buildSegLines().join('\n'); const jaraB = (jara.match(/ID línea: LINE-B[\s\S]*?Adherencia Morisky-Green/) || [''])[0];
 check(at(canonicalB, 'dosis_presentacion') === '20 mg' && at(canonicalB, 'pauta_codigo') === 'MENSUAL' && at(canonicalB, 'pauta_label') === 'Mensual' && at(canonicalB, 'motivo_inicio_cambio_suspension') === '' && node('fhSegNuevaDosis').formGroup.classList.contains('hidden') && node('fhSegMotivoSusp').formGroup.classList.contains('hidden') && jaraB.includes('Dosis: 20 mg') && jaraB.includes('Pauta: Mensual') && !jaraB.includes('999 mg') && !jaraB.includes('Semanal') && !jaraB.includes('Criterio farmacoterapéutico') && !jaraB.includes('Decisión clínica'), 'f real visible Sí→No listeners hide retained values/motives and JARA returns to canonical therapy');
 

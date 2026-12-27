@@ -74,8 +74,8 @@ test('P4 cada página carga nexus_piezas.css y el módulo nx-shell', () => {
         // La barra no espera al resto de scripts (Sil, 21-11: «tenía retraso al cargar»):
         // descarga adelantada en <head> y módulo async justo tras </nx-shell>.
         const cabeza = src.split('</head>')[0];
-        if (!cabeza.includes('<link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js">')) malas.push(`${p}: sin modulepreload en <head>`);
-        if (!/<\/nx-shell>\s*<script type="module" async src="modules\/nexus\/piezas\/nx-shell\.js"><\/script>/.test(src)) malas.push(`${p}: el módulo nx-shell no va async tras </nx-shell>`);
+        if (!/<link rel="modulepreload" href="modules\/nexus\/piezas\/nx-shell\.js\?v=[\w-]+">/.test(cabeza)) malas.push(`${p}: sin modulepreload en <head>`);
+        if (!/<\/nx-shell>\s*<script type="module" async src="modules\/nexus\/piezas\/nx-shell\.js\?v=[\w-]+"><\/script>/.test(src)) malas.push(`${p}: el módulo nx-shell no va async tras </nx-shell>`);
         if ((src.match(/<script[^>]*nx-shell\.js/g) || []).length !== 1) malas.push(`${p}: nx-shell.js cargado más de una vez`);
     }
     vacio(malas);

@@ -453,21 +453,12 @@ async function runJourney(browser, label, urlPath, cip, analitica, preventiva, e
 
 /**
  * Selects a real catalogue biologic through the REAL drug-autocomplete
- * combobox (supported interaction only). The query term is chosen from a READ
- * of the read-only catalogue state (to pick the search text); the selection
- * itself is performed through the real UI: focus the search input, type the
- * term, click the rendered result. Selecting a result writes ONLY the
+ * combobox (supported interaction only). The query starts lazy loading through focus and typing.
+ * Selecting a result writes ONLY the
  * medicine name to the native select (pre-existing contract); the dose is
  * typed by the professional into its real input when enabled.
  */
 async function selectPlanDrugViaAutocomplete(page, selectId, doseId) {
-    const drugName = await page.evaluate((category) => {
-        const catalog = window.HubTools && window.HubTools.catalog;
-        if (!catalog || typeof catalog.isLoaded !== 'function' || !catalog.isLoaded()) return null;
-        const results = typeof catalog.search === 'function' ? catalog.search('mab', category) : [];
-        return results && results.length ? results[0].name : null;
-    }, 'Biologicos');
-    if (!drugName) return { ok: false, reason: 'catálogo no disponible o sin resultados Biologicos' };
     const wrapper = `.drug-autocomplete:has(#${selectId})`;
     const inputSel = `${wrapper} > input.drug-autocomplete__input`;
     if (!(await page.locator(inputSel).count())) return { ok: false, reason: 'combobox no encontrado para ' + selectId };
@@ -475,9 +466,9 @@ async function selectPlanDrugViaAutocomplete(page, selectId, doseId) {
     try {
         await openAncestorCollapsibles(page, inputSel);
         await input.click({ timeout: 10000 });
-        await input.fill(drugName.slice(0, 4));
-        await page.waitForSelector(`${wrapper} .drug-autocomplete__item`, { timeout: 10000 });
-        await page.locator(`${wrapper} .drug-autocomplete__item`).first().click({ timeout: 10000 });
+        await input.fill('humira');
+        const result = page.locator(`${wrapper} .drug-autocomplete__item:not(.drug-autocomplete__item--clear):visible`).filter({ hasText: /humira/i }).first();
+        await result.click({ timeout: 10000 });
     } catch (e) {
         return { ok: false, reason: 'interacción combobox falló: ' + String(e).split('\n')[0] };
     }
@@ -523,9 +514,7 @@ async function runPlanWitnessJourney(browser, label, urlPath, cip, isSeguimiento
         }
         const plan = await selectPlanDrugViaAutocomplete(page, selectId, doseId);
         if (!plan.ok) {
-            // Honest skip: the witness is not reachable through supported
-            // interaction in this environment; no fabricated substitute.
-            console.log(`  [SKIP] ${label}: testigo no alcanzable por interacción soportada (${plan.reason})`);
+            record(`${label} incompleta`, false, plan.reason);
             return;
         }
         record(`${label}: fármaco real del catálogo seleccionado por combobox real${plan.dose ? ' con dosis introducida' : ''}`,

@@ -539,6 +539,10 @@ function categorizeScore(valor, scoreType) {
     }
 
     const normalizedScoreType = String(scoreType || '').toLowerCase().replace(/[-_\s]/g, '');
+    // N22. Mostrar la cifra sin adjudicar categoría ni color de actividad.
+    if (['basdai', 'haq', 'haqdi'].includes(normalizedScoreType)) {
+        return { categoria: 'unknown', label: '', color: '', backgroundColor: '' };
+    }
     const cutoffKeyMap = {
         sledai2k: 'sledai2k',
         essdai: 'essdai',
@@ -553,28 +557,15 @@ function categorizeScore(valor, scoreType) {
 
     let categoria, color, label;
     switch (cutoffKey) {
-        case 'basdai':
-            if (valor < cutoffs.remission) {
-                categoria = 'low'; color = 'var(--nx-color-ok)'; label = 'Baja Actividad';
-            } else if (valor < cutoffs.high) {
-                categoria = 'moderate'; color = 'var(--nx-color-aviso)'; label = 'Actividad Moderada';
-            } else {
-                categoria = 'high'; color = 'var(--nx-color-error)'; label = 'Actividad Alta';
-            }
-            break;
         case 'asdas':
-            // Nombres de ASAS, los mismos que escribe la nota: 2,1-3,5 es «alta» y > 3,5 «muy alta».
-            if (valor < cutoffs.remission) {
-                categoria = 'remission'; color = 'var(--nx-color-ok)'; label = 'Enfermedad Inactiva';
-            } else if (valor < cutoffs.lowActivity) {
-                categoria = 'low'; color = 'var(--nx-color-ok)'; label = 'Baja Actividad';
-            } else if (valor <= cutoffs.moderate) {
-                categoria = 'moderate'; color = 'var(--nx-color-aviso)'; label = 'Actividad Alta';
-            } else {
-                categoria = 'high'; color = 'var(--nx-color-error)'; label = 'Actividad Muy Alta';
-            }
+        case 'das28': {
+            const level = cutoffs.bands.level(valor);
+            if (level === null) return { categoria: 'unknown', label: '', color: '', backgroundColor: '' };
+            categoria = ['remission', 'low', 'moderate', 'high'][level];
+            label = cutoffs.bands.labels[level];
+            color = ['var(--nx-color-ok)', 'var(--nx-color-ok)', 'var(--nx-color-aviso)', 'var(--nx-color-error)'][level];
             break;
-        case 'das28':
+        }
         case 'cdai':
         case 'sdai':
         case 'rapid3':
@@ -610,17 +601,6 @@ function categorizeScore(valor, scoreType) {
                 categoria = 'moderate'; color = 'var(--nx-color-aviso)'; label = 'Actividad Moderada';
             } else {
                 categoria = 'high'; color = 'var(--nx-color-error)'; label = 'Actividad Alta';
-            }
-            break;
-        case 'haq':
-            if (valor < cutoffs.remission) {
-                categoria = 'remission'; color = 'var(--nx-color-ok)'; label = 'Remisión';
-            } else if (valor < cutoffs.mild) {
-                categoria = 'mild'; color = 'var(--nx-color-ok)'; label = 'Leve';
-            } else if (valor < cutoffs.moderate) {
-                categoria = 'moderate'; color = 'var(--nx-color-aviso)'; label = 'Moderado';
-            } else {
-                categoria = 'severe'; color = 'var(--nx-color-error)'; label = 'Severo';
             }
             break;
         case 'basfi':

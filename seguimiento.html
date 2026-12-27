@@ -10,16 +10,17 @@
     <link rel="preload" href="vendor/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="vendor/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <style>@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo; @import url("vendor/fontawesome/css/all.min.css?v=6.0.0-beta3") layer(nx.vendor);</style>
-    <link rel="stylesheet" href="css/nexus_tokens.css?v=20261125-ayuda">
-    <link rel="stylesheet" href="css/nexus_base.css?v=20261122-t7f">
-    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261206-bp">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js">
-    <link rel="modulepreload" href="modules/nexus/menus.js">
-    <link rel="modulepreload" href="modules/nexus/version.js">
-    <link rel="modulepreload" href="modules/nexus/avisos.js">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js">
-    <link rel="stylesheet" href="style.css?v=20261206-bp">
-    <link rel="stylesheet" href="style_seguimiento.css?v=20261206-via">
+    <link rel="stylesheet" href="css/nexus_tokens.css?v=20261227-082d6219c328">
+    <link rel="stylesheet" href="css/nexus_base.css?v=20261227-082d6219c328">
+    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261227-082d6219c328">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js?v=20261227-082d6219c328">
+    <link rel="modulepreload" href="modules/nexus/menus.js?v=20261227-082d6219c328">
+    <link rel="modulepreload" href="modules/nexus/version.js?v=20261227-082d6219c328">
+    <link rel="modulepreload" href="modules/nexus/avisos.js?v=20261227-082d6219c328">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=20261227-082d6219c328">
+    <link rel="stylesheet" href="style.css?v=20261227-082d6219c328">
+    <link rel="stylesheet" href="style_seguimiento.css?v=20261227-082d6219c328">
+    <script defer src="modules/confirmarDescarte.js?v=20261227-082d6219c328"></script>
 </head>
 
 <body class="nx-pagina">
@@ -42,7 +43,7 @@
                 </div>
             </div>
 </nx-shell>
-<script type="module" async src="modules/nexus/piezas/nx-shell.js"></script>
+<script type="module" async src="modules/nexus/piezas/nx-shell.js?v=20261227-082d6219c328"></script>
 
         <main class="nx-marco__contenido">
             <div class="form-container">
@@ -784,7 +785,7 @@
 
                                 <div class="lei-resultado-box">
                                     <span class="lei-resultado-label">LEI Total:</span>
-                                    <span class="lei-resultado-score" id="leiTotal">0</span>
+                                    <span class="lei-resultado-score" id="leiTotal">—</span>
                                     <span class="lei-resultado-max">/ 6</span>
                                 </div>
                             </div>
@@ -1350,8 +1351,7 @@
                                     <span class="haq-resultado-label">HAQ-DI Total:</span>
                                     <span class="haq-resultado-score" id="haqTotal"></span>
                                     <span id="haqCategoria" class="indice-categoria"></span>
-                                    <span class="haq-resultado-interpretacion">(0-1: Leve | 1-2: Moderado | 2-3:
-                                        Severo)</span>
+                                    <span class="haq-resultado-interpretacion">Función física (0–3)</span>
                                 </div>
                             </div>
                         </div>
@@ -1473,111 +1473,8 @@
                             <!-- Sección 1: Función Física MDHAQ (10 preguntas) -->
                             <h6 class="haq-section-title"><i
                                     class="fas fa-walking"></i> Función Física (últimos 7 días)</h6>
-                            <p class="info-note info-note--sm">0 = Sin dificultad | 1 =
-                                Con alguna dificultad | 2 = Con mucha dificultad | 3 = Incapaz</p>
-                            <div class="mdhaq-questions">
-                                <div class="mdhaq-item">
-                                    <label>a. ¿Vestirse solo/a, incluyendo abrocharse botones y atarse los
-                                        zapatos</label>
-                                    <select class="mdhaq-select nx-campo__control" id="mdhaqA">
-                                        <option value="">—</option>
-                                        <option value="0">0</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                    </select>
-                                </div>
-                                <div class="mdhaq-item">
-                                    <label>b. ¿Acostarse y levantarse de la cama</label>
-                                    <select class="mdhaq-select nx-campo__control" id="mdhaqB">
-                                        <option value="">—</option>
-                                        <option value="0">0</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                    </select>
-                                </div>
-                                <div class="mdhaq-item">
-                                    <label>c. ¿Levantar un vaso o taza llena hasta la boca</label>
-                                    <select class="mdhaq-select nx-campo__control" id="mdhaqC">
-                                        <option value="">—</option>
-                                        <option value="0">0</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                    </select>
-                                </div>
-                                <div class="mdhaq-item">
-                                    <label>d. ¿Caminar en terreno llano en exteriores</label>
-                                    <select class="mdhaq-select nx-campo__control" id="mdhaqD">
-                                        <option value="">—</option>
-                                        <option value="0">0</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                    </select>
-                                </div>
-                                <div class="mdhaq-item">
-                                    <label>e. ¿Lavarse y secarse todo el cuerpo</label>
-                                    <select class="mdhaq-select nx-campo__control" id="mdhaqE">
-                                        <option value="">—</option>
-                                        <option value="0">0</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                    </select>
-                                </div>
-                                <div class="mdhaq-item">
-                                    <label>f. ¿Agacharse a recoger ropa del suelo</label>
-                                    <select class="mdhaq-select nx-campo__control" id="mdhaqF">
-                                        <option value="">—</option>
-                                        <option value="0">0</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                    </select>
-                                </div>
-                                <div class="mdhaq-item">
-                                    <label>g. ¿Abrir y cerrar grifos</label>
-                                    <select class="mdhaq-select nx-campo__control" id="mdhaqG">
-                                        <option value="">—</option>
-                                        <option value="0">0</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                    </select>
-                                </div>
-                                <div class="mdhaq-item">
-                                    <label>h. ¿Entrar y salir de un coche, autobús, tren o avión</label>
-                                    <select class="mdhaq-select nx-campo__control" id="mdhaqH">
-                                        <option value="">—</option>
-                                        <option value="0">0</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                    </select>
-                                </div>
-                                <div class="mdhaq-item">
-                                    <label>i. ¿Caminar 3 km si lo desea</label>
-                                    <select class="mdhaq-select nx-campo__control" id="mdhaqI">
-                                        <option value="">—</option>
-                                        <option value="0">0</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                    </select>
-                                </div>
-                                <div class="mdhaq-item">
-                                    <label>j. ¿Participar en deportes y juegos como desee</label>
-                                    <select class="mdhaq-select nx-campo__control" id="mdhaqJ">
-                                        <option value="">—</option>
-                                        <option value="0">0</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                    </select>
-                                </div>
-                            </div>
+                            <p class="info-note info-note--sm" data-mdhaq-leyenda></p>
+                            <div class="mdhaq-questions" data-mdhaq-reuma></div>
                             <div class="rapid3-fn-result scale-hint">
                                 <span>FN Raw: <strong id="rapid3FnRaw">0</strong>/30</span> →
                                 <span>FN Ponderada: <strong id="rapid3Funcion">0.0</strong>/10</span>
@@ -2434,7 +2331,7 @@
                         Estructurar CSV (Excel)</button>
                     <button id="btnSolicitudFH" class="action-btn primary-btn"><i class="fas fa-file-prescription"></i>
                         Generar Solicitud FH</button>
-                    <button id="btnNuevoPaciente" class="action-btn warning-btn" onclick="if (window.HubTools &amp;&amp; HubTools.currentPatient) HubTools.currentPatient.clear(); window.location.href='reuma_index.html'"><i
+                    <button id="btnNuevoPaciente" class="action-btn warning-btn" onclick="if (!window.NexusConfirmarDescarte()) return; window.resetFormDirty?.(); window.NexusBorradorReuma?.borrar(); if (window.HubTools &amp;&amp; HubTools.currentPatient) HubTools.currentPatient.clear(); window.location.href='reuma_index.html'"><i
                             class="fas fa-user-plus"></i> Nuevo Paciente</button>
                 </div>
             </div>
@@ -2442,43 +2339,46 @@
     </div>
 
     <!-- Cargar SheetJS para manejo de Excel -->
-    <script src="modules/cargadorExcel.js?v=20261125-xl" defer></script>
+    <script src="modules/cargadorExcel.js?v=20261227-082d6219c328" defer></script>
 
     <!-- MÓDULOS HUBTOOLS - ORDEN CRTICO: hubTools.js PRIMERO -->
-    <script src="modules/hubTools.js?v=20261125-xl" defer></script>
-    <script src="modules/utils.js?v=20261226-rec" defer></script>
-    <script src="modules/reumaCurrentPatient.js?v=20261125-f5" defer></script>
-    <script src="modules/customSelect.js?v=20261125-xl" defer></script>
-    <script src="modules/fieldNormalizer.js?v=20261226-rec" defer></script>
-    <script src="modules/mockPatients.js?v=20260306l" defer></script>
-    <script src="modules/scoreCalculators.js?v=20261226-rec" defer></script>
-    <script src="modules/homunculus.js?v=20260306l" defer></script>
-    <script src="modules/profesionalesPrueba.js?v=20261209-pro" defer></script>
-    <script src="modules/dataManager.js?v=20261226-rec" defer></script>
-    <script src="scripts/farmacia_codigos_patologia.js?v=20261205-cie10" defer></script>
-    <script src="modules/exportManager.js?v=20261226-rec" defer></script>
-    <script src="modules/reuma_export_boundary.js?v=20260928a" defer></script>
-    <script src="modules/reuma_act_contract.js?v=20260929a" defer></script>
-    <script src="modules/reuma_legacy_export_adapter.js?v=20260929a" defer></script>
-    <script src="scripts/farmacia_pautas_catalog.js?v=20261125-xl" defer></script>
-    <script src="modules/centroConfig.js?v=20261207-cm" defer></script>
-    <script src="modules/formController.js?v=20261226-rec" defer></script>
-    <script src="modules/catalogoFarmacos.js?v=20261205-uno" defer></script>
-    <script src="modules/drugCatalog.js?v=20261206-com" defer></script>
-    <script src="modules/cimaSearch.js?v=20261207-lim" defer></script>
-    <script src="modules/buscadorFarmacos.js?v=20261206-via" defer></script>
-    <script src="modules/drugAutocomplete.js?v=20261212-pv" defer></script>
-    <script src="modules/prebiologicManager.js?v=20261125-xl" defer></script>
-    <script src="modules/pharmacyRequest.js?v=20261226-rec" defer></script>
+    <script src="modules/hubTools.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/utils.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/reumaCurrentPatient.js?v=20261227-082d6219c328" defer></script>
+    <script defer src="modules/cuestionarios.js?v=20261227-082d6219c328"></script>
+    <script defer src="modules/reuma_mdhaq.js?v=20261227-082d6219c328"></script>
+    <script src="modules/customSelect.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/fieldNormalizer.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/mockPatients.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/scoreCalculators.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/homunculus.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/profesionalesPrueba.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/dataManager.js?v=20261227-082d6219c328" defer></script>
+    <script src="scripts/farmacia_codigos_patologia.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/exportManager.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/reuma_export_boundary.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/reuma_act_contract.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/reuma_legacy_export_adapter.js?v=20261227-082d6219c328" defer></script>
+    <script src="scripts/farmacia_pautas_catalog.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/centroConfig.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/formController.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/catalogoFarmacos.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/drugCatalog.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/cimaSearch.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/buscadorFarmacos.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/drugAutocomplete.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/prebiologicManager.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/pharmacyRequest.js?v=20261227-082d6219c328" defer></script>
 
     <!-- Scripts globales y coordinadores -->
-    <script src="modules/buscadorPacientes.js?v=20261206-bp" defer></script>
-    <script src="script.js?v=20261206-bp" defer></script>
-    <script src="scripts/reuma_patient_read_port.js?v=20260926a" defer></script>
-    <script src="scripts/script_seguimiento.js?v=20261226-rec" defer></script>
-    <script src="modules/bloqueNinguna.js?v=20261205-cero" defer></script>
-    <script src="modules/reumaBorrador.js?v=20261226-rec" defer></script>
-<script type="module" src="modules/nexus/piezas/nx-ayuda.js"></script>
+    <script src="modules/buscadorPacientes.js?v=20261227-082d6219c328" defer></script>
+    <script src="script.js?v=20261227-082d6219c328" defer></script>
+    <script src="scripts/reuma_patient_read_port.js?v=20261227-082d6219c328" defer></script>
+    <script src="scripts/script_seguimiento.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/bloqueNinguna.js?v=20261227-082d6219c328" defer></script>
+    <script defer src="modules/reumaIdentidad.js?v=20261227-082d6219c328"></script>
+    <script src="modules/reumaBorrador.js?v=20261227-082d6219c328" defer></script>
+<script type="module" src="modules/nexus/piezas/nx-ayuda.js?v=20261227-082d6219c328"></script>
 </body>
 
 </html>

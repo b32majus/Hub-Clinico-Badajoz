@@ -248,7 +248,12 @@ async function escribirPrimeraVisitaReuma(page, cip) {
 // ─── Farmacia ───────────────────────────────────────────────────────────────
 async function abrirPanelFarmacia(page, cip) {
     await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
-    await page.setInputFiles('#inputExcelFarmacia', farmaciaWorkbookPath);
+    if (await page.isVisible('#fhNombreSesion')) {
+        await page.fill('#fhNombreSesion','Perfil sintético');
+        await page.setInputFiles('#fhExcelSesion', farmaciaWorkbookPath);
+        await page.click('#gateConfirmBtn');
+        await page.waitForSelector('#sessionGate',{state:'detached'});
+    } else await page.setInputFiles('#inputExcelFarmacia', farmaciaWorkbookPath);
     await page.waitForFunction(() => {
         const runtime = window.FarmaciaPatientFlowRuntime;
         const port = runtime && runtime.getDataPort && runtime.getDataPort();

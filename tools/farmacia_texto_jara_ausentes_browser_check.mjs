@@ -2,6 +2,7 @@
 // Issue #1099: texto JARA. Ausente ≠ 0 (EVA sin tocar, DLQI sin respuestas) y Seguimiento con textos visibles, no valores internos.
 // Solo datos sintéticos.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -15,6 +16,11 @@ const require = createRequire(import.meta.url);
 const mixed = require('./fixtures/farmacia_ea_mixed_cohort_workbook.cjs');
 mixed.loadModules();
 const { P1 } = mixed;
+async function cargarPlantilla(tab){
+    await abrirFH(tab, base+'farmacia_index.html');
+    await tab.setInputFiles('#inputExcelFarmacia',path.join(ROOT,'templates','PROMueve_FH_Continuidad_DEMO.xlsx'));
+    await tab.waitForFunction(()=>window.FarmaciaDataImports?.getBridgeReadModel()?.events.length===23);
+}
 const xlsxPath = path.join(mkdtempSync(path.join(os.tmpdir(), 'fh-jara-')), 'mixto_sintetico.xlsx');
 writeFileSync(xlsxPath, mixed.workbookBuffer());
 
@@ -81,9 +87,48 @@ page.on('pageerror', (error) => consoleErrors.push(String(error)));
 
 
 try {
+    await test('Primera visita: el texto de un tratamiento manual no acredita validación', async () => {
+        await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
+        await page.fill('#fhPvCip', 'CIP-SINTETICO-PV');
+        await page.fill('#fhPvFarmaco', 'PRODUCTO-SINTETICO-PV');
+        await page.click('#fhPvExportTxt');
+        const txt = await page.evaluate(() => navigator.clipboard.readText());
+        assert.ok(txt.includes('Tratamiento de la primera visita: PRODUCTO-SINTETICO-PV'));
+        assert.doesNotMatch(txt, /tratamiento validado/i);
+        assert.doesNotMatch(await page.locator('main').innerText(), /tratamiento validado por farmacia/i);
+    });
+
+    await test('Primera visita: la edición de un tratamiento no hereda la validación del original', async () => {
+        await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
+        await page.fill('#fhPvCip', 'CIP-DEMO-FH-003');
+        await page.click('#fhPvCipSearchBtn');
+        const grid = page.locator('#fhPvTratamientoGrid');
+        assert.match(await grid.innerText(), /\bValidado\b/);
+        await page.fill('#fhPvFarmaco', 'ALTERNATIVA-SINTETICA');
+        assert.doesNotMatch(await grid.innerText(), /\bvalidado\b/i);
+        await page.click('#fhPvExportTxt');
+        const txt = await page.evaluate(() => navigator.clipboard.readText());
+        assert.ok(txt.includes('Tratamiento de la primera visita: ALTERNATIVA-SINTETICA'));
+        assert.doesNotMatch(txt, /tratamiento validado/i);
+    });
+
+    await test('Primera visita: un CIP editado sin buscar no permite sacar datos de la captura anterior', async () => {
+        await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
+        await page.fill('#fhPvCip', 'CIP-PV-ORIGEN');
+        await page.fill('#fhPvFarmaco', 'FARMACO-PV-ORIGEN');
+        await page.fill('#fhPvCip', 'CIP-PV-DESTINO');
+        assert.ok(await page.isDisabled('#fhPvExportTxt'));
+        assert.ok(await page.isDisabled('#fhPvExcelExportBtn'));
+        await page.click('#fhPvCipSearchBtn');
+        assert.equal(await page.inputValue('#fhPvFarmaco'), '');
+        assert.equal(await page.inputValue('#fhPvCip'), 'CIP-PV-DESTINO');
+        assert.ok(await page.isEnabled('#fhPvExportTxt'));
+    });
+
     await test('Primera visita: EVA y DLQI sin recoger no salen como 0', async () => {
-        await page.goto(base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
-        await page.waitForSelector('#fhPvProms');
+        await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
+        await page.selectOption('#fhPvServicio', 'Dermatología');
+        await page.selectOption('#fhPvPatologia', 'Psoriasis');
         await page.selectOption('#fhPvProms', 'Sí');
         await page.click('#fhPvExportTxt');
         const txt = await page.evaluate(() => navigator.clipboard.readText());
@@ -95,12 +140,12 @@ try {
     });
 
     await test('Primera visita: EVA tocada a 0 sí sale como 0', async () => {
-        await page.goto(base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
+        await page.selectOption('#fhPvServicio', 'Dermatología');
+        await page.selectOption('#fhPvPatologia', 'Psoriasis');
         await page.selectOption('#fhPvProms', 'Sí');
-        await page.evaluate(() => {
-            const r = document.getElementById('fhPvEvaDolorRange');
-            r.value = '0'; r.dispatchEvent(new Event('input', { bubbles: true }));
-        });
+        await page.press('#fhPvEvaDolorRange', 'End');
+        await page.press('#fhPvEvaDolorRange', 'Home');
         await page.click('#fhPvExportTxt');
         const txt = await page.evaluate(() => navigator.clipboard.readText());
         assert.ok(txt.includes('EVA Dolor: 0/10'), 'EVA Dolor tocada');
@@ -108,15 +153,78 @@ try {
     });
 
     await test('Primera visita: la estratificación sale en el texto; sin elegir, «—» (#1160)', async () => {
-        await page.goto(base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
         const texto = async () => { await page.click('#fhPvExportTxt'); return page.evaluate(() => navigator.clipboard.readText()); };
         assert.match(await texto(), /^Estratificación: —$/m);
         await page.selectOption('#fhPvEstratificacion', 'Nivel 2');
         assert.match(await texto(), /^Estratificación: Nivel 2$/m);
     });
 
+    await test('Validación manual: cambio de CIP sin arrastre en JARA ni en Excel', async () => {
+        const page = await context.newPage();
+        let cancel = true;
+        page.on('dialog', (d) => d.type() === 'confirm' && cancel ? d.dismiss() : d.accept());
+        page.on('pageerror', (err) => consoleErrors.push(String(err)));
+        try {
+            await cargarPlantilla(page);
+            await abrirFH(page, base + 'farmacia_validacion.html', { waitUntil: 'load' });
+            async function manual() {
+                await page.selectOption('#fhServicioManual', 'derma');
+                await page.selectOption('#fhPatologiaManual', 'Psoriasis');
+            }
+            await manual();
+            const cip = page.locator('#fhManualCip');
+            await cip.fill('CIP-PRUEBA-A');
+            await page.fill('#fhManualFarmaco', 'SOLICITADO-PRUEBA-A');
+            await page.selectOption('#fhManualInduccion', 'si');
+            await page.fill('#fhManualObservaciones', 'NOTA-PRUEBA-A');
+            await page.fill('#fhValidadoFarmaco', 'DECISION-PRUEBA-A');
+            await page.selectOption('#fhValidadoInduccion', 'no');
+            await page.selectOption('#fhValEstado', 'pending');
+            await cip.fill('CIP-PRUEBA-CANCELAR');
+            assert.ok(await page.isDisabled('#fhValExportTxt'));
+            assert.ok(await page.isDisabled('#fhValExcelExportBtn'));
+            assert.equal(await page.locator('[data-fh-continuidad]').count(),1);
+            assert.equal(await page.getAttribute('#fhGoSeguimientoLink', 'href'), null);
+            await cip.press('Tab');
+            assert.equal(await cip.inputValue(), 'CIP-PRUEBA-A');
+            assert.equal(await page.inputValue('#fhManualFarmaco'), 'SOLICITADO-PRUEBA-A');
+            cancel = false;
+            await cip.fill('');
+            assert.ok(await page.isDisabled('#fhValExportTxt'));
+            await cip.fill('CIP-PRUEBA-B');
+            await cip.press('Tab');
+            await page.waitForFunction(() => document.getElementById('fhManualFarmaco').value === '', null, { timeout: 3500 });
+            await manual();
+            assert.equal(await cip.inputValue(), 'CIP-PRUEBA-B');
+            for (const id of ['fhManualFarmaco', 'fhManualInduccion', 'fhManualObservaciones', 'fhValidadoFarmaco', 'fhValidadoInduccion', 'fhValEstado']) {
+                assert.equal(await page.inputValue('#' + id), '', id);
+            }
+            await page.fill('#fhManualFarmaco', 'SOLICITADO-PRUEBA-B');
+            await page.selectOption('#fhValEstado', 'pending');
+            for (const id of ['fhValExportTxt', 'fhValExcelExportBtn']) {
+                await page.click('#' + id);
+                await page.waitForFunction(async (excel) => {
+                    const text = await navigator.clipboard.readText();
+                    return excel ? text.split('\t').length===168 && text.includes('CIP-PRUEBA-B') : text.includes('CIP-PRUEBA-B');
+                }, id === 'fhValExcelExportBtn', { timeout: 3000 });
+                const salida = await page.evaluate(() => navigator.clipboard.readText());
+                assert.ok(salida.includes('CIP-PRUEBA-B') && !salida.includes('PRUEBA-A'));
+                if (id === 'fhValExcelExportBtn') assert.ok(salida.split('\t').includes(JSON.stringify('CIP-PRUEBA-B')));
+            }
+            await cip.fill('CIP-PRUEBA-A');
+            await cip.press('Tab');
+            await page.waitForFunction(() => document.getElementById('fhManualFarmaco').value === '', null, { timeout: 3500 });
+            await manual();
+            assert.equal(await cip.inputValue(), 'CIP-PRUEBA-A');
+            assert.equal(await page.inputValue('#fhManualFarmaco'), '');
+            assert.ok(!page.url().includes('CIP-PRUEBA'));
+        } finally { await page.close(); }
+    });
+
     await test('Validación: peso, observaciones y estudio prebiológico en texto y fila (#1160)', async () => {
-        await page.goto(base + 'farmacia_validacion.html', { waitUntil: 'load' });
+        await cargarPlantilla(page);
+        await abrirFH(page, base + 'farmacia_validacion.html', { waitUntil: 'load' });
         await page.selectOption('#fhOrigenEntrada', 'manual_farmacia');
         await page.selectOption('#fhServicioManual', 'derma');
         await page.selectOption('#fhPatologiaManual', 'Psoriasis');
@@ -146,13 +254,18 @@ try {
         assert.deepEqual(lleno.pre, { tb: 'Positivo - tratado', serologias: 'VHB: Negativo; VHC: Pendiente', vacunas: 'No' });
         assert.ok(lleno.obs.includes('Peso: 72 kg'));
         await page.click('#fhValExcelExportBtn');
-        await page.waitForFunction(async () => (await navigator.clipboard.readText()).startsWith('CIP-SINTETICO-1160'));
-        const celdas = await page.evaluate(async () => { const v = (await navigator.clipboard.readText()).split('\t'); const c = window.FarmaciaExcelRowExport.WO8_COLUMNS; return [c.length === v.length, v[c.indexOf('tb_estado')], v[c.indexOf('serologias_estado')], v[c.indexOf('vacunas_estado')], v[c.indexOf('requiere_prebiologico')]]; });
+        await page.waitForFunction(async () => (await navigator.clipboard.readText()).includes('CIP-SINTETICO-1160'));
+        const celdas = await page.evaluate(async () => {
+            const v = (await navigator.clipboard.readText()).split('\t');
+            const c = window.FarmaciaExportV2Core.ROW_COLUMNS;
+            const obs = JSON.parse(v[c.indexOf('clinical_observations_json')]);
+            return [v.length===168, ...['tb_estado','serologias_estado','vacunas_estado'].map(code=>obs.find(o=>o.code===code)?.value),v[c.indexOf('prebiologic_required')]];
+        });
         assert.deepEqual(celdas, [true, 'Positivo - tratado', 'VHB: Negativo; VHC: Pendiente', 'No', '']);
     });
 
     await test('Validación: otro CIP no hereda el estudio del paciente cargado (#1160)', async () => {
-        await page.goto(base + 'farmacia_validacion.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_validacion.html', { waitUntil: 'load' });
         await page.evaluate(() => {
             const con = window.FarmaciaDemo.pacientes || window.FarmaciaDemo.patients || [];
             const p = (Array.isArray(con) ? con : Object.values(con)).find((x) => x.analiticaEstruct && x.analiticaEstruct.mantoux === 'Negativo');
@@ -165,13 +278,66 @@ try {
         await page.selectOption('#fhServicioManual', 'derma');
         await page.selectOption('#fhPatologiaManual', 'Psoriasis');
         await page.fill('#fhManualCip', 'CIP-SINTETICO-OTRO');
-        await page.locator('#fhManualCip').dispatchEvent('change');
+        await Promise.all([
+            page.waitForEvent('load', { timeout: 5000 }),
+            page.locator('#fhManualCip').press('Tab')
+        ]);
+        await page.selectOption('#fhServicioManual', 'derma');
+        await page.selectOption('#fhPatologiaManual', 'Psoriasis');
+        assert.equal(await page.inputValue('#fhManualCip'), 'CIP-SINTETICO-OTRO');
         assert.deepEqual(await pre(), null, 'el estudio del paciente cargado no viaja con otro CIP: ' + JSON.stringify(await pre()));
         assert.ok(!(await page.evaluate(() => window.FarmaciaValidacion.buildValidationLines().join('\n'))).includes('Mantoux/IGRA: Negativo'));
     });
 
+    await test('Validación desde Enfermería: cambiar CIP separa también la solicitud y el estudio', async () => {
+        const nurse = await context.newPage();
+        nurse.setDefaultTimeout(6000);
+        nurse.on('dialog', (dialog) => dialog.accept());
+        nurse.on('pageerror', (error) => consoleErrors.push(String(error)));
+        try {
+            await cargarPlantilla(nurse);
+            await nurse.setInputFiles('#inputExcelEnfermeria', path.join(ROOT, 'tools', 'fixtures', 'enfermeria_v6_sintetico_v1.xlsx'));
+            await nurse.getByText('Excel Enfermería cargado · 5 registros', { exact: false }).first().waitFor({ state: 'attached' });
+            await nurse.locator('nx-shell a[href="farmacia_actividad_servicio.html"]').click();
+            // Solo las dos solicitudes que el libro declara OK FARMACIA ofrecen la acción.
+            for (const [id, form, field, sid] of [
+                ['CIP-DEMO-ENF-004', 'formDigestivo', 'fhDigCip', 'SOL-DIG-000005'],
+                ['CIP-DEMO-ENF-001', 'formDerma', 'fhDermaCip', 'SOL-DER-000002']
+            ]) {
+                await nurse.locator('#actividadPendientesPanel [data-pendientes-solicitud="' + sid + '"] a[data-enf-action="validar"][data-fh-cip="' + id + '"]').click();
+                await nurse.waitForFunction(() => document.getElementById('fhOrigenEntrada').value === 'excel_enfermeria');
+                await nurse.locator('#' + form).waitFor({ state: 'visible' });
+                const value = await nurse.inputValue('#' + field);
+                assert.equal(value, id);
+                assert.equal(await nurse.inputValue(field === 'fhDermaCip' ? '#fhDermaFarmaco' : '#fhDigFarmaco'),
+                    field === 'fhDermaCip' ? 'Secukinumab' : 'Vedolizumab');
+                await nurse.selectOption('#fhValEstado', 'pending');
+                await nurse.click('#fhValExcelExportBtn');
+                await nurse.waitForFunction(async sid => (await navigator.clipboard.readText()).split('\t').includes(JSON.stringify(sid)), sid);
+                const row = await nurse.evaluate(() => navigator.clipboard.readText());
+                assert.ok(row.split('\t').includes(JSON.stringify(id)) && row.split('\t').includes(JSON.stringify(sid)), 'paciente y referencia de ' + sid);
+                if (sid !== 'SOL-DER-000002') await nurse.locator('nx-shell a[href="farmacia_actividad_servicio.html"]').click();
+            }
+            const cip = nurse.locator('#fhDermaCip');
+
+            await nurse.fill('#fhValidadoFarmaco', 'SOLO-ENFERMERIA-A');
+            await cip.fill('CIP-PRUEBA-NUEVA');
+            await Promise.all([nurse.waitForEvent('load'), cip.press('Tab')]);
+            assert.ok(!nurse.url().includes('solicitud_id'));
+            await nurse.selectOption('#fhServicioManual', 'derma');
+            await nurse.selectOption('#fhPatologiaManual', 'Psoriasis');
+            assert.equal(await nurse.inputValue('#fhManualCip'), 'CIP-PRUEBA-NUEVA');
+            assert.equal(await nurse.inputValue('#fhValidadoFarmaco'), '');
+            await nurse.selectOption('#fhValEstado', 'pending');
+            await nurse.click('#fhValExcelExportBtn');
+            await nurse.waitForFunction(async () => (await navigator.clipboard.readText()).split('\t').includes(JSON.stringify('CIP-PRUEBA-NUEVA')));
+            const excel = await nurse.evaluate(() => navigator.clipboard.readText());
+            assert.doesNotMatch(excel, /SOL-DER-|CIP-DEMO-ENF-001|SOLO-ENFERMERIA-A/);
+        } finally { await nurse.close(); }
+    });
+
     await test('Seguimiento: valores visibles, no internos; EVA sin recoger', async () => {
-        await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
         await page.setInputFiles('#inputExcelFarmacia', xlsxPath);
         await page.waitForFunction(() => {
             const runtime = window.FarmaciaPatientFlowRuntime;
@@ -192,7 +358,10 @@ try {
         for (const interno of ['sin_cambios', 'no_consta', 'optimizacion', 'suspension']) {
             assert.ok(!txt.includes(interno), 'valor interno en el texto: ' + interno + '\n' + txt.split('\n').filter((l) => l.includes(interno)).join(' | '));
         }
-        assert.ok(txt.includes('Movimiento terapéutico: Sin cambios'));
+        assert.ok(txt.includes('Movimiento terapéutico: No consta'));
+        await page.selectOption('#fhSegTipoRelacionTerapia','sin_cambios');
+        const chosen = await page.evaluate(() => window.FarmaciaSeguimiento.buildSegLines().join('\n'));
+        assert.ok(chosen.includes('Movimiento terapéutico: Sin cambios'));
         assert.ok(!/EVA (Dolor|Prurito): 0\b/.test(txt), 'EVA sin recoger no es 0');
     });
 

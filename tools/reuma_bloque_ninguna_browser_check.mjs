@@ -191,7 +191,7 @@ try {
             const d = window.HubTools.form.recopilarDatosFormulario();
             const con = window.generarFilaCSV_Base(d, 'primera', 'ar');
             const sin = window.generarFilaCSV_Base({ ...d, ninguna: { ...d.ninguna, comorbilidad: '' } }, 'primera', 'ar');
-            const lei = window.generarFilaCSV_Base({ ...d, ninguna: { ...d.ninguna, lei: 'SI' } }, 'primera', 'aps');
+            const lei = window.generarFilaCSV_Base(d, 'primera', 'espa');
             const ar0 = window.generarFilaCSV_AR_PrimeraVisita(d).split('\t');
             const ar1 = window.generarFilaCSV_AR_PrimeraVisita({ ...d, ninguna: { ...d.ninguna, extraArticularAR: 'SI' } }).split('\t');
             const cambios = ar0.map((v, i) => [v, ar1[i]]).filter(([a, b]) => a !== b);
@@ -199,7 +199,7 @@ try {
         });
         assert.deepEqual(r.con, Array(7).fill('NO'));
         assert.deepEqual(r.sin, Array(7).fill(''));
-        assert.deepEqual(r.lei, Array(6).fill('NO'));
+        assert.deepEqual(r.lei, Array(6).fill(''), 'LEI no ofrecido en primera visita');
         assert.equal(r.cambios.length, 14);
         assert.ok(r.cambios.every(([a, b]) => a === '' && b === 'NO'));
     });
@@ -218,14 +218,14 @@ try {
     await test('Seguimiento: el recolector lee comorbilidad, extraarticular, entesitis y «Ninguna»', async () => {
         await chip('extraArticular', 'psoriasis');
         await casilla('[data-nx-bloque="entesitis"] input[name="entesitis"][value="aquiles-der"]');
-        await pulsar('lei');
+        await page.selectOption('#diagnosticoPrimario', 'espa');
         const d = await page.evaluate(() => window.HubTools.form.recopilarDatosFormularioSeguimiento());
         assert.equal(d.comorbilidad.hta, 'NO');
         assert.equal(d.extraArticular.psoriasis, 'SI');
         assert.equal(d.extraArticular.uveitis, 'NO');
         assert.equal(d.entesitis['aquiles-der'], 'SI');
         assert.equal(d.ninguna.comorbilidad, 'SI');
-        assert.equal(d.ninguna.lei, 'SI');
+        assert.equal(d.ninguna.lei, '', 'EspA no declara el LEI de APs');
         assert.equal(d.ninguna.extraArticular, '');
         const fila = await page.evaluate((x) => window.generarFilaCSV_Base(x, 'seguimiento', 'espa'), d);
         assert.deepEqual(fila.slice(112, 121), ['NO', 'SI', 'NO', 'NO', 'NO', 'NO', 'NO', 'NO', 'NO']);

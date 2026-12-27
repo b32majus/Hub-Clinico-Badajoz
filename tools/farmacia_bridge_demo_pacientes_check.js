@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Comprueba que el libro Bridge de demo con pacientes sintéticos lo carga el lector de Farmacia. */
 'use strict';
+const historico = require('./lib/fh_historico.cjs');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -13,8 +14,8 @@ require(path.join(ROOT, 'scripts/farmacia_avisos_paciente.js'));
 const core = global.FarmaciaExportV2Core;
 const reader = global.FarmaciaBridgeV2Reader;
 
-const file = 'templates/PROMueve_FH_Caceres_Bridge_DEMO_pacientes.xlsx';
-const workbook = XLSX.read(fs.readFileSync(path.join(ROOT, file)), { type: 'buffer' });
+const file = historico('PROMueve_FH_Caceres_Bridge_DEMO_pacientes.xlsx');
+const workbook = XLSX.read(fs.readFileSync(file), { type: 'buffer' });
 const model = reader.readWorkbook(workbook, { core, xlsx: XLSX, fileName: path.basename(file), importedAt: '2026-12-09T10:00:00Z' });
 
 assert.strictEqual(model.source_errors.length, 0, 'el lector no debe dar errores');

@@ -19,11 +19,11 @@ Do not load historical Gentle/Pi/RDD/4R/OpenCode V1 material or broad product/sh
 
 ## Start from the existing situation
 
-Before proposing a step, estimating size or asking the product owner a question, find out what is already decided and what the change touches:
+Antes de proponer un paso, estimar el esfuerzo o consultar a la responsable de producto, identifica las decisiones vigentes y el alcance en estos puntos.
 
-- `docs/DECISIONES.md`, `docs/PREGUNTAS_ABIERTAS.md` and the relevant `docs/contracts/`;
-- how the base form already does it (Validation → First Visit → Follow-up);
-- the data chain: who writes it, the 166-column workbook, the reader/selectors and the screens.
+- Los acuerdos en `docs/DECISIONES.md`, las dudas en `docs/PREGUNTAS_ABIERTAS.md` y los contratos aplicables en `docs/contracts/`.
+- El funcionamiento del formulario de referencia en Validación, Primera visita y Seguimiento.
+- La cadena de datos desde la captura hasta la relectura. Comprueba el formato de cada libro en su contrato y lector. En el candidato local, el libro de continuidad de Farmacia usa 168 columnas (154 de V2 y 14 de extensión). Enfermería y Reuma tienen contratos propios. Consulta el [recorrido aplicable](docs/manual-tecnico/11-flujos-funcionales.md).
 
 Follow existing patterns (e.g. act-scoped ids). Ask only what is a genuine clinical/product choice not settled in the repo, and say where you looked. Never call a change "small" before checking the formats and consumers it crosses.
 
@@ -61,6 +61,16 @@ Aplica solo cuando la sesión llega por `opencode run -m nan/<modelo>` con un pr
 - A review PASS never grants publication authority.
 - GitHub Pages publishes only `promueve/nexus-v4`; open PRs are not live there.
 
+## Cierre y sincronización de entregas
+
+1. Antes de escribir, contrasta GitHub y el VPS. Identifica la rama base, su SHA, el HEAD de trabajo, el estado del índice y los archivos sin seguimiento. Revisa las PR y el proyecto **Nexus · Piloto y pendientes**. Registra el alcance, la reversión y las comprobaciones en la orden de trabajo.
+2. Distingue la autorización para modificar, crear una issue, aprobarla, hacer commit, subir una rama, abrir PR, integrar y desplegar. Respeta las exclusiones explícitas. Un «adelante» solo cubre la propuesta concreta. Antes de abrir PR, confirma que la issue corresponde al trabajo y tiene `status:approved`. Evita reutilizar otra por afinidad. Si falta autorización para publicar, conserva una referencia recuperable y deja indicado el paso pendiente.
+3. Revisa el contenido que se va a confirmar. Separa commits por finalidad. Excluye pacientes, identificadores reales, exportaciones clínicas, secretos, direcciones privadas, dependencias instaladas, capturas de prueba y artefactos generados ajenos al cambio. No incluyas trabajo concurrente. Registra el hash de la referencia y el modo de recuperarla en el entorno autorizado.
+4. Antes de subir, valida el mapa y las dependencias, ejecuta las pruebas dirigidas y el control rápido sobre el commit en limpio. Comprueba el diff completo respecto a la base de la PR. Si el repositorio de origen es un espejo, usa un destino explícito para una sola rama. Nunca uses un push de espejo. Verifica después que el SHA remoto coincide con el local.
+5. Contrasta el número, el estado, la base y la rama de cada PR y sus controles para el SHA vigente. Si hay PR encadenadas, registra la dependencia, el orden y los cambios que la rama anterior haya recibido después. Revisa la base de las siguientes antes de integrar. Distingue el resultado inicial de las repeticiones. La verificación de CI completa se ejecuta en GitHub. Registra la interacción de navegador y los límites del entorno por separado.
+6. Reconciliación final en el mismo tramo. Contrasta el índice, el estado de WO, contratos y manual afectados con el backlog y el relevo del VPS. Vincula cada issue autorizada al proyecto y comprueba su estado desde GitHub. Mientras falte revisión o integración, mantén la tarjeta en curso. Una PR abierta no acredita integración ni publicación en Pages. Registra por separado el SHA servido en una vista privada, el de la rama y el desplegado.
+7. Informa de los commits y PR, del estado de los controles y de qué cambios siguen solo en el VPS. Señala cualquier discrepancia y el siguiente paso. No declares sincronizada una entrega con archivos relevantes sin explicar, referencias distintas o publicación sin comprobar. Sin autorización expresa de merge, deja las PR abiertas y sin auto-merge.
+
 ## Clinical safety invariants
 
 Never infer from drug name, catalogue, prior treatment, label, tray or missing data:
@@ -79,6 +89,13 @@ Read `CODING_STANDARDS.md` before product code changes. Existing tests/oracles a
 For UI work, verify the supported interaction actually demonstrates the requested behavior. DOM tampering or impossible fixtures do not count.
 
 Newly discovered debt stays separate from the requested change unless current authority explicitly includes it.
+
+### Mantenimiento de Nexus
+
+- Antes de añadir una regla, localiza su implementación y quién la consume. Usa el [mapa de recursos](docs/manual-tecnico/09-dependencias.md) y contrástalo con la [matriz funcional](docs/manual-tecnico/10-mantenimiento.md). Comprueba llamadas y eventos en el código. Limita la búsqueda al cambio autorizado.
+- Sigue los apartados 2, 5 y 6 de [CODING_STANDARDS.md](CODING_STANDARDS.md). Si varias vistas aplican la misma decisión, mantenla en una función común del dominio correspondiente. Si difieren, indica el caso que justifica mantenerlas separadas. Un hallazgo fuera de alcance queda registrado para otra intervención.
+- Al sustituir una implementación, comprueba consumidores indirectos, compatibilidad y pruebas antes de retirarla. Amplía la prueba existente y comprueba el resultado en las salidas afectadas. Conserva los casos que protegen comportamiento vigente.
+- Al cerrar, detalla qué se reutilizó o retiró, qué cambió en entrada, persistencia y relectura, qué se comprobó y qué queda pendiente. Actualiza los capítulos afectados, los contratos y el estado cuando cambien. Si no tienes permiso de edición documental, entrega el cambio exacto al responsable de la tarea. Distingue siempre candidato local, publicación y validación de centro.
 
 ## Documentation / memory
 

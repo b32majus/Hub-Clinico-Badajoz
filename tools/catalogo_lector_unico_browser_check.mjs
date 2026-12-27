@@ -80,7 +80,7 @@ const ESPERADO = {
 
 const browser = await chromium.launch({ executablePath: chromiumExecutable(), headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-await context.addInitScript(() => { try { localStorage.setItem('hubSelectedProfessional', 'Prueba'); } catch (e) { /* sin almacenamiento */ } });
+await context.addInitScript(() => { try { sessionStorage.setItem('hubSelectedProfessional', 'Prueba'); } catch (e) { /* sin almacenamiento */ } });
 await context.route('https://cima.aemps.es/**', (route) => route.abort('internetdisconnected'));
 await context.route(JSON_RE, (route) => (jsonCaido ? route.fulfill({ status: 404, body: 'no' }) : route.continue()));
 context.on('request', (request) => { if (JSON_RE.test(request.url())) pedidas.json += 1; if (XLSX_RE.test(request.url())) pedidas.xlsx += 1; });

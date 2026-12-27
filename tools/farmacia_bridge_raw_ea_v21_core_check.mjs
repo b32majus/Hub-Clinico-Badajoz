@@ -61,7 +61,17 @@ function richInput(){
  x.adverse_events[1].another=null;
  return x;
 }
-test('schema preserves 152 originals and appends exactly 14',()=>{
+test('N38 valida EVA y coherencia de DLQI en seguimiento',()=>{
+ const prueba=prom=>{const x=input();x.visit={proms_json:[prom]};return core.buildFollowupRows(x);};
+ const eva={instrument:'EVA_DOLOR',answeredCount:1,complete:true,value:0};
+ for(const value of [0,10]) prueba({...eva,value});
+ for(const value of [-1,11]) reject('INVALID_PROMS',()=>prueba({...eva,value}));
+ const parcial={instrument:'DLQI',complete:false,value:null,answeredCount:1,answers:[{item:1,score:2,response:'Mucho'}]};
+ prueba(parcial);
+ reject('INVALID_PROMS',()=>prueba({...parcial,value:24,complete:true}));
+ reject('INVALID_PROMS',()=>prueba({...parcial,answeredCount:2,answers:[...parcial.answers,...parcial.answers]}));
+});
+test('schema preserves 154 originals and appends exactly 14',()=>{
  assert.equal(newSchema['x-column-order'].length,168);
  assert.deepEqual(Array.from(newSchema['x-column-order'].slice(0,154)),baseSchema['x-column-order']);
  assert.deepEqual(Array.from(newSchema['x-column-order'].slice(154)),EA_FIELDS);
@@ -188,7 +198,7 @@ test('legacy 152-column row and version are not silently reinterpreted',()=>{
 // Adenda C1, ampliación 31-10-2026 (Sil): la visita viaja UNA vez, en la fila
 // del acto, declarada como `visit`; nunca en el evento ni en otras filas.
 test('visit content travels once in the act row, decodes back and cannot spread to other rows',()=>{
-const x=richInput();x.visit={proms_json:[{instrument:'DLQI',value:7}],visit_general_observations:'Nota sintética no omitida'};
+const x=richInput();x.visit={proms_json:[{instrument:'DLQI',value:7,complete:true,answeredCount:10,answers:Array.from({length:10},(_,i)=>({item:i+1,score:i<7?1:0,response:i<7?'Un poco':'Nada'}))}],visit_general_observations:'Nota sintética no omitida'};
 const rows=core.buildFollowupRows(x);
 assert.equal(rows[0].visit_general_observations,'Nota sintética no omitida');
 rows.slice(1).forEach(row=>{assert.equal(row.visit_general_observations,null);assert.equal(row.proms_json,null);});

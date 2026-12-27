@@ -8,6 +8,7 @@
 // La AEMPS se simula con context.route (con retraso configurable): el check nunca sale a internet.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -112,7 +113,7 @@ page.on('request', (request) => {
 });
 
 async function openManualValidation() {
-    await page.goto(base + 'farmacia_validacion.html', { waitUntil: 'load' });
+    await abrirFH(page, base + 'farmacia_validacion.html', { waitUntil: 'load' });
     await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded, null, { timeout: 20000 });
     await page.locator('#fhOrigenEntrada').selectOption('manual_farmacia');
     await page.locator('#fhServicioManual').selectOption('derma');
@@ -185,7 +186,7 @@ try {
         xlsxRequests.length = 0;
         jsonRequests.length = 0;
         sheetjsRequests.length = 0;
-        await page.goto(base + 'farmacia_validacion.html', { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_validacion.html', { waitUntil: 'load' });
         await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded, null, { timeout: 20000 });
         await page.locator('#fhOrigenEntrada').selectOption('manual_farmacia');
         await page.locator('#fhServicioManual').selectOption('derma');

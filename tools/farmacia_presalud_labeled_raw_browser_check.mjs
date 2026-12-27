@@ -16,6 +16,7 @@
  *
  * Run: npx --yes --package=playwright node tools/farmacia_presalud_labeled_raw_browser_check.mjs
  */
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -68,7 +69,7 @@ async function pageSetup(browser, url) {
   const page = await browser.newPage();
   page.on('pageerror', e => { page.__errs = page.__errs || []; page.__errs.push(e.message); });
   page.on('console', m => { if (m.type() === 'error') { page.__errs = page.__errs || []; page.__errs.push(m.text()); } });
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => Boolean(window.FarmaciaValidacion));
   return page;
 }

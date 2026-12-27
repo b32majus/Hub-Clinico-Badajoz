@@ -9,11 +9,9 @@ Fuentes: `modules/reumaBorrador.js`, `modules/reumaCurrentPatient.js`,
 
 ## 1. Regla de oro
 
-Nexus no guarda historia clínica en el navegador. Mientras la pestaña está
-abierta puede conservar el Excel cargado, el paciente actual, un borrador de
-formulario y preferencias de la aplicación. Al cerrar la pestaña,
-`sessionStorage` se pierde. Eso no es persistencia clínica ni sustituye al
-Excel o al sistema del hospital.
+En R16 local la pestaña puede contener datos clínicos en `sessionStorage` para navegar y recuperar una recarga. Una ficha recuperada no equivale a una visita exportada. Antes de ceder el puesto, usar **Terminar**. La salida confirmada elimina el contexto de ambos módulos de esta pestaña. Cancelar mantiene el trabajo. No se toca el archivo de disco, el portapapeles ni otras pestañas.
+
+Al abrir una pestaña independiente desde cero hay que volver a elegir el profesional y cargar el Excel. No usar cerrar la ventana como garantía de borrado ante restauración de pestañas, duplicación o recuperación del navegador tras un fallo. La política del centro y la caducidad siguen pendientes.
 
 La norma para datos de paciente es **sessionStorage, nunca localStorage**.
 `localStorage` se usa solo para preferencias que no son datos de paciente.
@@ -24,6 +22,9 @@ La norma para datos de paciente es **sessionStorage, nunca localStorage**.
 
 - Claves: `HubClinico_BorradorPrimeraVisita` y
   `HubClinico_BorradorSeguimiento`.
+- Se exige el identificador aleatorio de turno creado al elegir el profesional. Nunca se restaura con otro turno, incluso si se repite el nombre. La última edición se intenta guardar al ocultar o abandonar la página. Un error de cuota se avisa mientras la página está disponible y se intenta retirar la copia desactualizada.
+- Al recargar se recupera la ficha compatible del mismo turno. Sin CIP se pide confirmación en una recarga. Una entrada nueva sin CIP no hereda esa ficha. Al volver a Primera visita con un borrador identificado se solicita confirmación. En Seguimiento se comprueba la identidad activa. Una ficha manual identificada se puede recuperar en F5 sin paciente seleccionado si se creó en modo manual.
+- La barra consulta a `NexusBorradorReuma.editado()` antes de abandonar una visita modificada. Cancelar mantiene la pantalla. La escritura temporal del borrador y la exportación son acciones distintas.
 - Va ligado al CIP del paciente; un borrador de otro paciente no se aplica en
   Seguimiento.
 - Guarda lo que el formulario ya tiene: campos, chips, biomarcadores,
@@ -36,15 +37,27 @@ La norma para datos de paciente es **sessionStorage, nunca localStorage**.
 Se borra:
 
 - al exportar con éxito;
-- con «Nuevo paciente» en Primera visita;
+- al confirmar «Nuevo paciente» en cualquiera de las visitas o al confirmar «Terminar»;
 - al cambiar de paciente o al pulsar «empezar de cero» (las claves ligadas al
   paciente están en `PATIENT_BOUND_KEYS`, en `modules/reumaCurrentPatient.js`);
-- al cerrar la pestaña, porque `sessionStorage` es por pestaña.
+- al finalizar efectivamente la sesión de almacenamiento del navegador.
+
+### Rectificar un CIP o abrir otra ficha
+
+En las dos visitas, `modules/reumaIdentidad.js` fija el CIP al terminar la restauración y al confirmar la primera entrada. La referencia vive en memoria. Si el usuario edita un CIP ya fijado, se detienen el guardado del nuevo borrador y los botones de nota, fila y solicitud mientras se resuelve la diferencia.
+
+- **Cancelar** devuelve el CIP anterior. Si el campo queda vacío hay que reponerlo o empezar una ficha nueva.
+- **Rectificar** corresponde exclusivamente a la misma persona. Mantiene la visita, retira la autorización de copia anterior, desvincula el paciente seleccionado y exige generar otra vez la nota antes de copiar la fila.
+- **Descartar y abrir ficha vacía** elimina el borrador y el contexto asociado antes de volver a la misma pantalla. Hay que introducir el CIP de la otra persona.
+
+Al cambiar estos recorridos, probar las dos visitas con el libro abierto y un dato diferenciador. Comprobar la fila física de 646 columnas, el efecto de cancelar y el de recargar durante el cambio.
 
 ## 3. Qué más queda en la sesión
 
 | Clave | Dónde | Qué es |
 |---|---|---|
+| `hubSelectedProfessional`, `nexus.reuma.turno` | `script.js` | Profesional de Reuma y turno de la pestaña. |
+| `promueve.fh.profesional.sesion`, `HubClinico_LibroFarmacia` | Selector y módulo común FH | Nombre declarado y libro temporal. Ambos obligatorios también en demo. |
 | `hubClinicoDB`, `hubClinicoDB_loadTime`, `hubClinicoDB_limited` | `modules/dataManager.js` | Copia de trabajo del Excel cargado en `sessionStorage`. |
 | `HubClinico_PacienteActual` | `modules/reumaCurrentPatient.js` | Paciente actual de Reuma; el CIP no va en la URL (decisión 14-11). |
 | `HubClinico_PrebiologicoActual` | `modules/prebiologicManager.js` | Estado prebiológico del paciente actual. |
@@ -63,8 +76,6 @@ datos viejos.
 
 Solo preferencias de la aplicación:
 
-- `hubSelectedProfessional`: profesional seleccionado en la barra
-  (`modules/nexus/piezas/nx-shell.js`).
 - `nexus.paletaGraficos.v1`: paleta de gráficos elegida
   (`modules/paletaGraficos.js`).
 - `hubClinico_debugMode`: modo de depuración (`modules/utils.js`).
@@ -108,7 +119,7 @@ npx --yes --package=playwright node tools/nexus_datos_navegador_browser_check.mj
   los conserva.
 - Copiar el Excel o el borrador a `localStorage` «para no perderlo al cerrar»
   rompe la regla de privacidad y el check.
-- Cerrar la pestaña borra el borrador; no es un guardado clínico.
+- Confirmar «Terminar» borra el borrador; no es un guardado clínico.
 - Si el check de datos falla, no lo ajustes para que pase: primero averigua qué
   código escribió el dato y dónde.
 - La conclusión de #1037 (05-12) está en la PR #1088, no en `docs/DECISIONES.md`:

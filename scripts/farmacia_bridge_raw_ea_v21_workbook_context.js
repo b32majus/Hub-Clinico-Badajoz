@@ -130,7 +130,9 @@
       active.push({
         treatmentId: declared(entry.treatment_id),
         lineId: declared(entry.line_id),
-        lineRole: declared(snapshot.line_role),
+        // V2 expresa «primary». Solo traducir si coincide con el indicador explícito.
+        lineRole: snapshot.line_role === 'primary' && snapshot.is_primary_line === true
+          ? 'principal' : declared(snapshot.line_role),
         isPrimaryLine: declared(snapshot.is_primary_line),
         lineStatusAtEvent: declared(snapshot.line_status_at_event),
         activeAtEvent: declared(snapshot.active_at_event),
@@ -159,6 +161,15 @@
       return { status: 'blocked', reason: 'PATIENT_NOT_DECLARED' };
     }
     var ref = declarablePatientRef(input.eaEnvelope);
+    // La primera visita puede declarar una referencia antes de existir
+    // un seguimiento. No equiparar la falta de episodios a «sin EA».
+    if (text(input.declaredPatientRef)) {
+      if (ref.failure && ref.failure.reason === 'PATIENT_REF_UNDECLARED') {
+        ref = { patientRef: input.declaredPatientRef };
+      } else if (!ref.failure && ref.patientRef !== input.declaredPatientRef) {
+        return { status: 'blocked', reason: 'PATIENT_REF_CONFLICT' };
+      }
+    }
     if (ref.failure) return ref.failure;
     var rows = canonicalRows(input.events);
     var demo = declarableDemoFlag(rows);

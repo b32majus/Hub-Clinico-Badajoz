@@ -31,19 +31,20 @@ const FIELD_ALIASES = {
     das28EsrResult: ['DAS28_ESR_Result', 'DAS28_ESR', 'das28EsrResult', 'das28Esr'],
     cdaiResult: ['CDAI_Result', 'CDAI', 'cdaiResult', 'cdai'],
     sdaiResult: ['SDAI_Result', 'SDAI', 'sdaiResult', 'sdai'],
-    rapid3Result: ['RAPID3_Score', 'RAPID3', 'rapid3Result', 'rapid3Total', 'rapid3'],
+    rapid3Result: ['RAPID3_Score', 'RAPID3', 'rapid3Result', 'rapid3Total', 'rapid3', 'RAPID3_Total'],
     motivoCambio: ['motivoCambio', 'Motivo_Cambio', 'Cambio_Motivo'],
     comentariosAdicionales: ['comentariosAdicionales', 'Comentarios_Adicionales'],
     // ── Aliases v2 multipatología ─────────────────────────────────────
     sledai2kResult: ['SLEDAI_2K_Result', 'sledai2kResult', 'SLEDAI_2K', 'SLEDAI_Result', 'sledaiResult', 'SLEDAI'],
-    sliccSdi: ['SLICC_ACR_SDI', 'sliccSdi', 'SLICC_SDI', 'SLICC'],
+    sliccSdi: ['SLICC_ACR_SDI', 'sliccSdi', 'SLICC_SDI', 'SLICC', 'sliccAcrSdi'],
     dosisPrednisona: ['Dosis_Prednisona_Mg_Dia', 'dosisPrednisona', 'Dosis_Prednisona', 'Prednisona'],
     esspriResult: ['ESSPRI_Result', 'esspriResult', 'ESSPRI'],
     essdaiResult: ['ESSDAI_Result', 'essdaiResult', 'ESSDAI'],
     evaSequedadOral: ['EVA_Sequedad_Oral', 'evaSequedadOral'],
     evaSequedadOcular: ['EVA_Sequedad_Ocular', 'evaSequedadOcular'],
-    evaFatigaSjogren: ['EVA_Fatiga_Sjogren', 'evaFatigaSjogren', 'EVA_Fatiga'],
-    evaDolorSjogren: ['EVA_Dolor_Sjogren', 'evaDolorSjogren', 'EVA_Dolor'],
+    evaFatigaSjogren: ['EVA_Fatiga_Sjogren', 'evaFatigaSjogren'],
+    evaDolorSjogren: ['EVA_Dolor_Sjogren', 'evaDolorSjogren'],
+    evaGlobalSjogren: ['EVA_Global_Sjogren', 'evaGlobalSjogren'],
     dapsaResult: ['DAPSA_Result', 'dapsaResult', 'DAPSA'],
     dapsaNAD68: ['DAPSA_NAD68', 'dapsaNAD68'],
     dapsaNAT66: ['DAPSA_NAT66', 'dapsaNAT66'],
@@ -77,6 +78,13 @@ function normalizePathology(value) {
     return normalized;
 }
 
+function evaSjogren(record, metric) {
+    const raw = getCanonicalField(record, metric + 'Sjogren', '');
+    if (typeof raw !== 'number' && (typeof raw !== 'string' || !/^\d+(?:[.,]\d+)?$/.test(raw.trim()))) return null;
+    const value = numeroEstricto(raw);
+    return value !== null && value >= 0 && value <= 10 ? value : null;
+}
+
 function numeroEstricto(value) {
     if (value === undefined || value === null || String(value).trim() === '') return null;
     const parsed = Number(typeof value === 'string' ? value.trim().replace(',', '.') : value);
@@ -99,6 +107,20 @@ function pcrEnMgL(record) {
 function indiceSinCategoria(value) {
     const match = typeof value === 'string' ? /^\s*(\d+(?:[.,]\d+)?)\s+-\s+\D/.exec(value) : null;
     return match ? match[1].replace(',', '.') : value;
+}
+
+// Estadísticas: los nombres de columna proceden del contrato de cada índice.
+// Una celda vacía no sustituye a otra válida y un cero nunca activa un reemplazo.
+function cohortScore(record, field) {
+    const aliases = FIELD_ALIASES[field] || [];
+    for (const alias of aliases) {
+        const raw = record?.[alias];
+        const value = field === 'cdaiResult' || field === 'sdaiResult' ? indiceSinCategoria(raw) : raw;
+        if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+(?:[.,]\d+)?$/.test(value.trim()))) continue;
+        const score = numeroEstricto(value);
+        if (score !== null && score >= 0) return score;
+    }
+    return null;
 }
 
 // #1160: último valor registrado de un biomarcador en las visitas (cualquier
@@ -183,6 +205,7 @@ function normalizeRecord(record, extra) {
         evaSequedadOral: getCanonicalField(record, 'evaSequedadOral', ''),
         evaSequedadOcular: getCanonicalField(record, 'evaSequedadOcular', ''),
         evaFatigaSjogren: getCanonicalField(record, 'evaFatigaSjogren', ''),
+        evaGlobalSjogren: getCanonicalField(record, 'evaGlobalSjogren', ''),
         evaDolorSjogren: getCanonicalField(record, 'evaDolorSjogren', ''),
         dapsaResult: getCanonicalField(record, 'dapsaResult', ''),
         dapsaNAD68: getCanonicalField(record, 'dapsaNAD68', ''),
@@ -198,6 +221,7 @@ function normalizeRecord(record, extra) {
 }
 
 if (typeof HubTools !== 'undefined') {
+    HubTools.normalizer.evaSjogren = evaSjogren;
     HubTools.normalizer.FIELD_ALIASES = FIELD_ALIASES;
     HubTools.normalizer.getCanonicalField = getCanonicalField;
     HubTools.normalizer.normalizePathology = normalizePathology;
@@ -205,5 +229,6 @@ if (typeof HubTools !== 'undefined') {
     HubTools.normalizer.getPatientCIP = getPatientCIP;
     HubTools.normalizer.pcrEnMgL = pcrEnMgL;
     HubTools.normalizer.indiceSinCategoria = indiceSinCategoria;
+    HubTools.normalizer.cohortScore = cohortScore;
     HubTools.normalizer.ultimoBiomarcador = ultimoBiomarcador;
 }

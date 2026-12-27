@@ -58,6 +58,7 @@
  * Exit code 0 = every case PASS, 1 = at least one FAIL or environment failure.
  */
 
+import { pestanaReuma } from './lib/pestana_reuma.mjs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -211,7 +212,6 @@ async function passSupportedGate(browser, origin) {
     await page.selectOption('#gateProfessionalSelect', professional);
     await page.click('#gateConfirmBtn');
     await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
-    await page.close();
     return context;
 }
 
@@ -423,7 +423,7 @@ try {
             const id = `${config.idPrefix}-${pathology.toUpperCase()}`;
             const context = await passSupportedGate(browser, origin);
             try {
-                const page = await context.newPage();
+                const page = pestanaReuma(context);
                 const entry = trackedPage(page);
                 await page.goto(`${origin}/${config.page}`, { waitUntil: 'load', timeout: 45000 });
                 let validationErrors = [];
@@ -455,7 +455,7 @@ try {
     {
         const context = await passSupportedGate(browser, origin);
         try {
-            const page = await context.newPage();
+            const page = pestanaReuma(context);
             await page.addInitScript(plantedBoundaryFailure);
             const entry = trackedPage(page);
             await page.goto(`${origin}/${PAGE_PRIMERA}`, { waitUntil: 'load', timeout: 45000 });

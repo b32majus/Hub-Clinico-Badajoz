@@ -9,6 +9,7 @@
 //   4. El flujo raw (array estructurado) conserva el renderer estructurado actual.
 // Ruta soportada: el enlace directo publicado del caso demo (Inicio Farmacia → Dashboard).
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -77,7 +78,7 @@ page.on('console', message => { if (message.type() === 'error') consoleErrors.pu
 page.on('pageerror', error => pageErrors.push(`${page.url()}: ${error.message}`));
 
 async function openDashboard(cip) {
-  await page.goto(appUrl(`farmacia_dashboard_paciente.html?cip=${cip}&entrada=dashboard`), { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, appUrl(`farmacia_dashboard_paciente.html?cip=${cip}&entrada=dashboard`), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(expected => document.querySelector('#patientIdBadge')?.textContent.trim() === expected, cip);
 }
 
@@ -131,7 +132,7 @@ try {
   assert.doesNotMatch(fh004Proms, /\bundefined\b/, 'FH-004: sin undefined');
 
   // ── 5. Ruta soportada (Escenario A): Inicio Farmacia → tarjeta demo FH-004 → Dashboard ──
-  await page.goto(appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaDemo && window.FarmaciaPatientFlowRuntime);
   const demoCard = page.locator('#demoCaseFh004 .demo-case-card__actions a', { hasText: 'Ver panel FH-004' });
   assert.equal(await demoCard.count(), 1, 'Inicio tiene la tarjeta demo FH-004 con enlace directo al Dashboard');
@@ -142,7 +143,7 @@ try {
   assert.doesNotMatch(await page.locator('body').innerText(), /\bundefined\b/, 'FH-004 vía tarjeta demo: sin undefined');
 
   // ── 6. Ruta soportada (Escenario B): búsqueda demo FH-002 → Quick View → Dashboard ──
-  await page.goto(appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaDemo && window.FarmaciaPatientFlowRuntime);
   await page.locator('#fhCipInput').fill('CIP-DEMO-FH-002');
   await page.locator('#fhSearchBtn').click();

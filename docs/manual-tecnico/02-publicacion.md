@@ -8,6 +8,21 @@ Fuentes: `AGENTS.md`, `README.md`, `docs/INDEX.md`,
 `tools/nexus_home_check.mjs`, `tools/nexus_piezas_check.mjs`,
 `tools/nexus_excel_perezoso_browser_check.mjs` y `.github/workflows/`.
 
+## Qué comprobar al entregar una revisión
+
+La [guía de agentes](../../AGENTS.md) fija la secuencia de cierre. Distingue seis comprobaciones independientes.
+
+| Pregunta | Evidencia mínima |
+|---|---|
+| ¿Qué se puede recuperar? | Inventario con archivos nuevos y retiradas, copia comprobada y prueba de extracción en otra carpeta. Mantener fuera del repositorio los contenidos sensibles. |
+| ¿Qué se confirmó? | Rama, SHA, estado del índice y archivos sin seguimiento del árbol de publicación. Contrastar el diff contra la base autorizada. |
+| ¿Qué se subió? | Comparar el SHA del commit con la rama remota consultada en GitHub. Si procede de un espejo, enviar una referencia explícita a la URL del repositorio. |
+| ¿Qué está en revisión? | Issue del mismo alcance, etiqueta de aprobación, PR, base, SHA evaluado y comprobaciones. En una serie encadenada, revisar la diferencia real entre las puntas y el ancestro común. |
+| ¿Qué está integrado y visible? | Verificar el merge en la rama canónica. Para Pages comprobar el despliegue y el recurso servido. Contrastar por separado la huella de cada demo privada. |
+| ¿Qué falta? | Conservar el primer resultado y los reintentos. Registrar bloqueos, tareas locales, tarjeta en el proyecto y siguiente decisión sin cerrar trabajos pendientes. |
+
+El ejecutor rápido necesita Python y openpyxl para reconstruir los libros sintéticos de Bridge. La comprobación de dependencias tolera finales de línea LF y CRLF y sigue detectando cambios de contenido. Si se modifica el verificador, probar también una copia de Git recién preparada.
+
 ## 1. Dónde se publica
 
 GitHub Pages sirve la rama **`promueve/nexus-v4`**, en la raíz del repositorio:
@@ -86,28 +101,9 @@ empaquetado no es idéntico byte a byte al regenerado.
 
 ## 4. El parámetro `?v=`
 
-Casi todas las etiquetas `<link>` y `<script>` de las páginas llevan una
-versión en la URL, por ejemplo:
+R14 en el VPS usa una huella común del contenido de los recursos propios. La misma URL se usa en precarga, etiqueta e importación. Tras editar código, ejecutar `node tools/nexus_version_check.mjs --write`, revisar el diff y repetir sin `--write`. El comando comprueba también el mapa de consumidores del capítulo 09. La huella cambia al editar un recurso y es independiente de la versión visible de Nexus.
 
-```text
-css/nexus_piezas.css?v=20261204-ning
-scripts/farmacia_common.js?v=20261205-ses
-```
-
-Sirve para que el navegador y la caché de Pages no reutilicen una copia vieja
-del fichero cuando cambia su contenido. No es la versión del producto.
-
-Reglas prácticas:
-
-- **Un mismo fichero lleva el mismo `?v=` en todas las páginas.** Lo comprueba
-  `tools/nexus_excel_perezoso_browser_check.mjs`; antes había ficheros con 10
-  versiones distintas y el navegador los volvía a descargar al cambiar de
-  pantalla.
-- **Si cambias el contenido de un fichero, súbele el `?v=` en todas las
-  páginas que lo cargan.** Si no cambias el contenido, no hace falta.
-- El valor es una etiqueta libre (fechas, tandas, nombres cortos). Algunos
-  checks fijan formatos concretos; por ejemplo, `reuma_fechas_visita_check`
-  exige letra en `script_estadisticas.js?v=…`.
+El control cubre enlaces estáticos de las páginas raíz, sus scripts y hojas locales bajo las rutas reconocidas. No garantiza que un servidor entregue el HTML actualizado, ni cubre bibliotecas externas, cargas dinámicas o la publicación atómica de un paquete hospitalario. Al publicar, probar una actualización desde la base anterior y comprobar que el profesional desaparece al terminar.
 
 ## 5. Secuencia de publicación
 

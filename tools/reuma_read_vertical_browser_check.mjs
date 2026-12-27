@@ -177,7 +177,7 @@ async function openPage(context) {
 }
 
 // Supported session gate on reuma_index.html: real file input -> real professional select
-// -> real confirm button. Establishes localStorage.hubSelectedProfessional and the
+// -> real confirm button. Establishes sessionStorage.hubSelectedProfessional and the
 // sessionStorage corpus cache in the returned tab, without touching any storage key.
 async function passSupportedGate(context) {
   const page = await openPage(context);
@@ -354,22 +354,13 @@ try {
       await page.goto(`${origin}/${SEARCH_PAGE}`, { waitUntil: 'load', timeout: 45000 });
       await page.waitForTimeout(900);
       const noCache = await page.evaluate(() => !sessionStorage.getItem('hubClinicoDB'));
-      await page.fill('#dashboardSearchInput', KNOWN_ID);
-      await page.click('#dashboardSearchButton');
-      await page.waitForTimeout(1200);
-      const searchCopy = await errorText(page);
-      record('C8 search without corpus shows the fail-closed unavailable copy and never mocks',
-        noCache && searchCopy === FAIL_CLOSED_UNAVAILABLE,
-        `corpuslessTab=${noCache} copy=${JSON.stringify(searchCopy)}`);
-
+      record('C8 una pestaña independiente sin libro vuelve a la entrada',
+        noCache && await page.isVisible('#gateLoadBtn') && page.url().includes('reuma_index.html'),
+        page.url());
       await page.goto(`${origin}/${DASHBOARD_PAGE}?id=${KNOWN_ID}`, { waitUntil: 'load', timeout: 45000 });
-      await page.waitForTimeout(1600);
-      const emptyCopy = await page.evaluate(() => (document.getElementById('emptyState')?.textContent || '').replace(/\s+/g, ' ').trim());
-      const failedClosed = emptyCopy.includes(FAIL_CLOSED_UNAVAILABLE) || emptyCopy.includes(FAIL_CLOSED_ERROR);
-      const noPatientRender = await page.evaluate(() => (document.getElementById('patientName')?.textContent || '') === 'Nombre del Paciente');
-      record('C9 dashboard without corpus shows a fail-closed copy instead of the unknown-id copy',
-        failedClosed && noPatientRender,
-        `empty=${JSON.stringify(emptyCopy)} noPatientRender=${noPatientRender}`);
+      await page.waitForURL('**/reuma_index.html');
+      record('C9 sin sesión el acceso al panel exige libro y profesional',
+        await page.isVisible('#sessionGate') && !await page.locator('#patientName').count(),page.url());
     } finally {
       await context.close();
     }
@@ -381,8 +372,7 @@ try {
   {
     const context = await browser.newContext();
     try {
-      await passSupportedGate(context);
-      const page = await openPage(context);
+      const {page} = await passSupportedGate(context);
       await page.addInitScript(RACE_DOUBLE);
       await page.goto(`${origin}/${SEARCH_PAGE}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
 

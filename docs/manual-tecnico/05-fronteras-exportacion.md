@@ -23,6 +23,16 @@ No es un formateador ni un lugar para arreglar datos. Es una puerta.
 
 ## 2. Farmacia
 
+### Libro único de la demo local R11
+
+Descarga `templates/PROMueve_FH_Continuidad_DEMO.xlsx` desde Inicio y carga esa misma copia. Valida, pega una sola vez en la primera fila libre de la hoja indicada, guarda y vuelve a cargar el libro antes del siguiente acto. Repite la operación para Primera visita y Seguimiento. Copiar no acredita que el archivo se haya guardado. Si hay dudas, comprueba el libro antes de repetir. No pegues filas en otra hoja ni mezcles archivos de distintas sesiones.
+
+Las cuatro hojas de entrada comparten 168 columnas. En Validación y Primera visita, `scripts/farmacia_continuidad.js` usa las proyecciones de los adaptadores, declara las referencias del acto y del paciente y valida la fila con `scripts/farmacia_bridge_v2_reader.js`. El prefijo de 154 columnas sigue siendo parte interna del esquema. La solicitud explícita viaja en `request_id`. La bandeja concilia solo validaciones registradas con resultado explícito y la misma solicitud. El CIP no reemplaza esta relación. El Seguimiento conserva las filas de acto, líneas y episodios. Las acciones de renovación y recogida dejan libre la extensión de 14 celdas.
+
+La hoja auxiliar oculta `DICCIONARIO_FH` describe las equivalencias de las 64 variables. La extensión de observaciones distingue el código, el valor, la procedencia y la patología. Un destino en el diccionario no implica una captura en todas las pantallas. Los campos sin fuente explícita permanecen ausentes. No hay migración de filas históricas. Las fuentes sintéticas de compatibilidad se generan en directorios temporales para las pruebas.
+
+### Adaptador histórico interno
+
 `modules/farmacia_export_boundary.js` expone `window.FarmaciaExportBoundary`:
 
 - `buildRow(request)` con `request = { journey, patient, opts, servicio,

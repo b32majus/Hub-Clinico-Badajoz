@@ -16,12 +16,12 @@
 // «Otros módulos» sale del perfil del hospital (deployment-manifest.json de la Home): solo los
 // activos y disponibles; si no se puede leer, no se enseña ninguno.
 // «Terminar» (R5): lanza «nx-terminar» (cancelable: la página puede impedirlo si hay cambios sin
-// guardar), pide confirmación, olvida el profesional elegido y vuelve al inicio de Nexus. Hasta que
-// #713 decida qué más se borra, no borra nada más (ADR-009).
+// guardar), pide confirmación, cierra el trabajo de Nexus en esta pestaña (ADR-009 R5).
+// No borra el Excel en disco, preferencias visuales ni claves de otras aplicaciones.
 
-import { MENUS } from '../menus.js';
-import { VERSION_SITIO } from '../version.js';
-import { confirmar } from '../avisos.js';
+import { MENUS } from '../menus.js?v=20261227-082d6219c328';
+import { VERSION_SITIO } from '../version.js?v=20261227-082d6219c328';
+import { confirmar, avisar } from '../avisos.js?v=20261227-082d6219c328';
 
 export const CLAVE_PROFESIONAL = 'hubSelectedProfessional';
 export const RUTA_MANIFIESTO = 'data/platform/home/deployment-manifest.json';
@@ -42,12 +42,39 @@ function icono(clase) {
     return i;
 }
 
+// Lista cerrada de datos de trabajo. Revisar junto al manual técnico 06.
+const DATOS_TURNO = [
+    CLAVE_PROFESIONAL, 'nexus.reuma.turno', 'promueve.fh.profesional.sesion',
+    'HubClinico_PacienteActual', 'HubClinico_PrebiologicoActual',
+    'HubClinico_BorradorPrimeraVisita', 'HubClinico_BorradorSeguimiento',
+    'hubClinicoDB', 'hubClinicoDB_loadTime', 'hubClinicoDB_limited',
+    'promueve.fh.currentPatientPointer.v1', 'promueve.fh.currentPatientSession.v1',
+    'promueve.fh.pendingSearch.v1', 'HubClinico_LibroFarmacia', 'fh-continuidad-demo-pendiente',
+    'farmaciaDemo.enfermeriaImport', 'farmaciaDemo.farmaciaImport', 'farmaciaDemo.multitreatment.v2',
+    'farmacia_drug_snapshot', 'farmacia_drug_snapshot_registry_v2'
+];
+
+function cerrarTurno() {
+    window.NexusBorradorReuma?.borrar();
+    for (const key of DATOS_TURNO) sessionStorage.removeItem(key);
+    for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith('HubClinico_Prebiologic_')) sessionStorage.removeItem(key);
+    }
+    // Migración del selector anterior. Nunca se lee el nombre persistente.
+    localStorage.removeItem(CLAVE_PROFESIONAL);
+    window.resetFormDirty?.();
+}
+
 export class NxShell extends HTMLElement {
     #armado = false;
 
     connectedCallback() {
         if (this.#armado) return;
         this.#armado = true;
+        // No reactivar una pantalla clínica congelada antes del cierre.
+        window.addEventListener('pageshow', event => {
+            if (event.persisted) location.reload();
+        });
         const raiz = this.getAttribute('raiz') || '';
         const modulo = MENUS[this.getAttribute('modulo')] ? this.getAttribute('modulo') : '';
         const menu = modulo ? MENUS[modulo] : null;
@@ -133,17 +160,18 @@ export class NxShell extends HTMLElement {
         if (!seguir) return;
         const si = await confirmar({
             titulo: '¿Terminar en este ordenador?',
-            texto: 'Se olvida el profesional elegido y se vuelve al inicio de Nexus. Lo que no haya guardado o exportado se pierde.',
+            texto: 'Se olvida el profesional elegido y se vuelve al inicio de Nexus. Se cerrarán los libros, las fichas y los borradores de esta pestaña. Se perderán los cambios sin exportar. Los archivos originales no se modifican.',
             aceptar: 'Terminar',
             cancelar: 'Seguir aquí',
         });
         if (!si) return;
         try {
-            localStorage.removeItem(CLAVE_PROFESIONAL);
+            cerrarTurno();
         } catch {
-            // Sin acceso al almacenamiento: no hay nada que olvidar.
+            avisar('No se pudo cerrar el trabajo. Cierra la pestaña antes de cambiar de profesional.', { tipo: 'error' });
+            return;
         }
-        location.assign(raiz + INICIO);
+        location.replace(raiz + INICIO);
     }
 }
 

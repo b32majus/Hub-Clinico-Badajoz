@@ -135,9 +135,13 @@
     var SCORE_INTERPRETATIONS = {
         // IHS4: cortes publicados (Zouboulis 2017, doi:10.1111/bjd.15748), los mismos que las leyendas del panel (#1040).
         IHS4: function (v) { return v <= 3 ? 'Leve' : v <= 10 ? 'Moderado' : 'Grave'; },
-        DLQI: function (v) { return v <= 1 ? 'Sin efecto' : v <= 5 ? 'Efecto pequeño' : v <= 10 ? 'Efecto moderado' : v <= 20 ? 'Efecto grave' : 'Efecto muy grave'; },
-        DAS28: function (v) { return v <= 2.6 ? 'Remisi\u00f3n' : v <= 3.2 ? 'Baja' : v <= 5.1 ? 'Moderada' : 'Alta'; },
-        HAQ: function (v) { return v <= 1 ? 'Leve' : v <= 2 ? 'Moderado' : 'Grave'; }
+        DLQI: function (v) { return globalThis.NexusCuestionarios.dlqi.tramoDemo(v)?.text || ''; },
+        DAS28: function (v) {
+            var rule = window.HubTools.dashboard.activityCutoffs.das28.bands;
+            var level = rule.level(v);
+            return level === null ? '' : rule.labels[level];
+        },
+        HAQ: function () { return 'Función física'; }
     };
 
     function knownScoreInterpretation(name, val) {
@@ -280,8 +284,8 @@
                 && prom.fecha !== null && prom.fecha !== undefined && String(prom.fecha).trim() !== '';
             group.appendChild(createPromCard({
                 name: String(prom.tipo_prom),
-                value: value,
-                interpretation: hasDate ? String(prom.fecha) : ''
+                value: prom.texto || value,
+                interpretation: prom.contexto || (hasDate ? String(prom.fecha) : '')
             }));
         });
         wrapper.appendChild(group);
@@ -408,7 +412,7 @@
             grid.appendChild(F.createField('Líneas activas explícitas', patient.lineasActivas && patient.lineasActivas.length));
             grid.appendChild(F.createField('Última adherencia', patient.adherencia));
             grid.appendChild(createEaQuickViewField(patient));
-            grid.appendChild(createRawPromsGroup(patient.proms));
+            grid.appendChild(createRawPromsGroup(patient.proms_consulta || patient.proms));
             return;
         }
         grid.appendChild(F.createField('\u00daltima solicitud FH', patient.ultimaSolicitud));
@@ -600,7 +604,7 @@
             return;
         }
         if (result.status === 'pending_changes') {
-            var discard = window.confirm('Hay cambios no exportados del paciente actual.\n¿Desea descartarlos y cambiar de paciente?');
+            var discard = (window.NexusConfirmarDescarte ? window.NexusConfirmarDescarte() : window.confirm('Hay cambios no exportados del paciente actual.\n¿Desea descartarlos y cambiar de paciente?'));
             if (!discard) {
                 setSearchStatus('Cambio de paciente cancelado.');
                 return;
@@ -652,7 +656,7 @@
         try {
             result = await facade.selectPatientByValue(cip);
             if (result && result.state === 'ok' && result.pendingChanges === true) {
-                var discard = window.confirm('Hay cambios no exportados del paciente actual.\n¿Desea descartarlos y cambiar de paciente?');
+                var discard = (window.NexusConfirmarDescarte ? window.NexusConfirmarDescarte() : window.confirm('Hay cambios no exportados del paciente actual.\n¿Desea descartarlos y cambiar de paciente?'));
                 if (!discard) {
                     setSearchStatus('Cambio de paciente cancelado.');
                     return;
@@ -740,27 +744,7 @@
         sin_clasificar: { label: 'Estado pendiente de clasificación', icon: 'fa-question-circle', cls: '' }
     };
 
-    function classifyEnfermeriaState(patient) {
-        /* Issue #367 (N3): la resolución de reconciliación por solicitud_id
-           gana sobre el estado Enfermería crudo solo cuando existe identidad
-           y un terminal FH explícito. PENDING_FH y LEGACY_NO_ID mantienen el
-           grupo pendiente existente. EN VIGILANCIA / BLOQUEADO se leen del
-           Excel y el Hub nunca los recalcula (una incidencia de reconciliación
-           se muestra dentro del grupo propio, nunca como validada). */
-        var rec = patient && patient.reconciliacion_fh;
-        if (rec && rec.reconciliable) {
-            if (rec.estado === 'READY_TO_CITE') return 'listo_para_citar';
-            if (rec.estado === 'DENIED_DO_NOT_CITE') return 'denegado';
-            if (rec.estado === 'RECONCILIATION_CONFLICT') return 'conflicto';
-        }
-        var hasPrebiologicoState = patient && Object.prototype.hasOwnProperty.call(patient, 'estado_prebiologico_enfermeria');
-        var explicitState = hasPrebiologicoState ? patient.estado_prebiologico_enfermeria : (patient && patient.estado);
-        var normalized = String(explicitState || '').trim().toUpperCase().replace(/\s+/g, '_');
-        if (normalized === 'OK_FARMACIA') return 'ok_farmacia';
-        if (normalized === 'EN_VIGILANCIA') return 'en_vigilancia';
-        if (normalized === 'BLOQUEADO') return 'bloqueado';
-        return 'sin_clasificar';
-    }
+    const classifyEnfermeriaState = F.classifyEnfermeriaState;
 
     /**
      * Construye una tarjeta clínica para Enfermería reutilizando el

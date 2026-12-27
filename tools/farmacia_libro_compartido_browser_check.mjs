@@ -6,6 +6,7 @@
 // cabe sigue funcionando solo en su página, con aviso. Un libro rechazado no toca el anterior.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { identificarFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, writeFileSync, mkdtempSync, readFileSync } from 'node:fs';
 import os from 'node:os';
@@ -15,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LIBRO = path.join(ROOT, 'templates/PROMueve_FH_Caceres_Bridge_DEMO_pacientes.xlsx');
+const LIBRO = path.join(ROOT, 'templates/PROMueve_FH_Continuidad_DEMO.xlsx');
 const CLAVE = 'HubClinico_LibroFarmacia';
 const PAGINAS = ['farmacia_validacion.html', 'farmacia_primera_visita.html', 'farmacia_seguimiento.html',
     'farmacia_dashboard_paciente.html', 'farmacia_dashboard_longitudinal.html', 'farmacia_estadisticas.html'];
@@ -75,7 +76,8 @@ const browser = await chromium.launch({ executablePath: chromiumExecutable(), he
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 const page = await context.newPage();
-page.on('dialog', (dialog) => dialog.accept());
+const aceptarDialogo = dialog => dialog.accept();
+page.on('dialog', aceptarDialogo);
 const consoleErrors = [];
 page.on('console', (message) => { if (message.type() === 'error' && message.text().indexOf('Failed to load resource') === -1) consoleErrors.push(message.text()); });
 page.on('pageerror', (error) => consoleErrors.push(String(error)));
@@ -99,7 +101,8 @@ const esperarImportsListos = () => page.waitForFunction(() => document.readyStat
 
 async function cargarEnPortada(fichero) {
     await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
-    await page.setInputFiles('#inputExcelFarmacia', fichero);
+    if (await page.isVisible('#fhExcelSesion')) await identificarFH(page, fichero);
+    else await page.setInputFiles('#inputExcelFarmacia', fichero);
 }
 
 let referencia = null;
@@ -198,6 +201,70 @@ try {
         assert.equal((await resumen()).eventos, referencia.eventos);
     });
 
+    await test('R25 · cancelar conserva el libro, aceptar cambia la copia y agregar actos no avisa', async () => {
+        await page.goto(base + 'farmacia_index.html');
+        await esperarImportsListos();
+        const XLSX = createRequire(import.meta.url)(path.join(ROOT, 'vendor/sheetjs/xlsx.full.min.js'));
+        // Las dos recogidas sintéticas tienen un seguimiento previo. Quitarlas conserva todas las identidades.
+        function copia(sinFila) {
+            const libro = XLSX.read(readFileSync(LIBRO), { type: 'buffer' });
+            const hoja = libro.Sheets['01_DERMA'];
+            for (let c = 0; c < 168; c++) delete hoja[XLSX.utils.encode_cell({ r: sinFila - 1, c })];
+            return { name: path.basename(LIBRO), mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                buffer: Buffer.from(XLSX.write(libro, { type: 'array', bookType: 'xlsx' })) };
+        }
+        const guardado = () => page.evaluate(k => sessionStorage.getItem(k), CLAVE);
+        const avisos = [];
+        let aceptar = false;
+        const responder = async dialog => {
+            avisos.push(dialog.message());
+            if (aceptar) await dialog.accept();
+            else await dialog.dismiss();
+        };
+        async function probar(archivo, confirmar) {
+            aceptar = confirmar;
+            avisos.length = 0;
+            await page.setInputFiles('#inputExcelFarmacia', archivo);
+            await page.waitForFunction(() => document.getElementById('inputExcelFarmacia').files.length === 0);
+            return page.locator('#estadoCargaFarmacia').innerText();
+        }
+        page.off('dialog', aceptarDialogo);
+        page.on('dialog', responder);
+        try {
+            const original = await guardado();
+            const sinPrimera = copia(12), sinSegunda = copia(13);
+            assert.match(await probar(copia(2), false), /BRIDGE_DEMO_IDENTITY_CONFLICT/);
+            assert.equal(avisos.length, 0, 'un libro inválido se rechaza antes del aviso');
+            assert.equal(await guardado(), original);
+            const estado = await probar(sinPrimera, false);
+            assert.equal(avisos.length, 1, estado);
+            assert.match(avisos[0], /[Ff]alta 1 acto\b/);
+            assert.doesNotMatch(avisos[0], /DEMO-CIP|FH-SYN|src-fh/i);
+            assert.match(estado, /[Cc]ambio cancelado/);
+            assert.equal(await guardado(), original);
+            assert.deepEqual(await resumen(), referencia);
+            await page.reload();
+            await esperarImportsListos();
+            assert.equal(await guardado(), original);
+            assert.match(await probar(sinPrimera, true), /Excel Farmacia cargado/);
+            assert.equal(avisos.length, 1);
+            assert.equal((await resumen()).eventos, referencia.eventos - 1);
+            const menor = await guardado();
+            assert.notEqual(menor, original);
+            assert.match(await probar(sinSegunda, false), /[Cc]ambio cancelado/);
+            assert.equal(avisos.length, 1, 'mismo número de actos, pero falta uno de la copia activa');
+            assert.equal(await guardado(), menor);
+            for (const libro of [sinPrimera, LIBRO]) {
+                assert.match(await probar(libro, false), /Excel Farmacia cargado/);
+                assert.equal(avisos.length, 0, 'sin alerta al conservar todos los actos');
+            }
+            assert.deepEqual(await resumen(), referencia);
+        } finally {
+            page.off('dialog', responder);
+            page.on('dialog', aceptarDialogo);
+        }
+    });
+
     await test('«Quitar libro» lo borra en todas las páginas', async () => {
         await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
         await esperarImportsListos();
@@ -223,7 +290,7 @@ try {
         assert.equal(r.guardado, false, 'la clave dañada se borra');
     });
 
-    await test('libro que no cabe: funciona en su página, con aviso, y no pasa a las demás', async () => {
+    await test('libro que no cabe: se avisa, no permite entrar ni pasa a las demás', async () => {
         const pagina2 = await context.newPage();
         pagina2.on('pageerror', (error) => consoleErrors.push(String(error)));
         await pagina2.addInitScript((clave) => {
@@ -234,7 +301,11 @@ try {
             };
         }, CLAVE);
         await pagina2.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
-        await pagina2.setInputFiles('#inputExcelFarmacia', LIBRO);
+        await pagina2.fill('#fhNombreSesion','QA');
+        await pagina2.setInputFiles('#fhExcelSesion', LIBRO);
+        await pagina2.click('#gateConfirmBtn');
+        await pagina2.waitForFunction(()=>document.querySelector('#fhErrorSesion')?.textContent.includes('almacenamiento'));
+        assert.ok(await pagina2.isVisible('#sessionGate'));
         await pagina2.waitForFunction(() => !!window.FarmaciaDataImports.getBridgeReadModel(), null, { timeout: 10000 });
         assert.match(await pagina2.locator('#detalleCargaFarmacia').textContent(), /solo en esta página/i);
         assert.equal(await pagina2.evaluate((clave) => sessionStorage.getItem(clave), CLAVE), null);

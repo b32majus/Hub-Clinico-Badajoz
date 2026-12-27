@@ -3,6 +3,7 @@
 // al entrar; con CIMA en directo no se lee; si CIMA no responde se lee una vez y el aviso lo dice;
 // Farmacia saca sus fármacos propios de un JSON pequeño. Solo datos sintéticos.
 
+import { abrirFH, identificarFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -71,7 +72,7 @@ let pedidasExcel = [];
 
 const browser = await chromium.launch({ executablePath: chromiumExecutable(), headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-await context.addInitScript(() => { try { localStorage.setItem('hubSelectedProfessional', 'Prueba'); } catch (e) { /* sin almacenamiento */ } });
+await context.addInitScript(() => { try { sessionStorage.setItem('hubSelectedProfessional', 'Prueba'); } catch (e) { /* sin almacenamiento */ } });
 await context.route('https://cima.aemps.es/**', async (route) => {
     if (aemps === 'caida') return route.abort('internetdisconnected');
     const url = new URL(route.request().url());
@@ -137,6 +138,7 @@ const estadoCatalogo = () => page.evaluate(() => ((document.querySelector('[data
 const estadoSesion = () => page.evaluate(() => sessionStorage.getItem('nexusCimaEstado'));
 
 try {
+    await abrirFH(page,base+'farmacia_index.html');
     await test('ninguna pantalla baja el Excel del catálogo al entrar (CIMA caída)', async () => {
         assert.ok(PAGINAS.length >= 19, 'faltan páginas: ' + PAGINAS.length);
         const culpables = [];

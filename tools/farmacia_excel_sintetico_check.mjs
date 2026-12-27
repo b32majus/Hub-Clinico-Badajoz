@@ -3,6 +3,7 @@
 // Verifica WO8.1c — Excel operativo FH poblado con datos sintéticos
 // 26+ checks deterministas
 
+import historico from './lib/fh_historico.cjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -19,8 +20,8 @@ function ok(msg) { console.log('  \u2713 ' + msg); passed++; }
 function fail(msg) { console.log('  \u2717 ' + msg); failed++; errors.push(msg); }
 function assert(condition, label) { if (condition) ok(label); else fail(label); }
 
-const xlsxPath = path.join(ROOT, 'templates', 'farmacia_excel_operativo_FH_WO8_v1_sintetico.xlsx');
-const baseXlsxPath = path.join(ROOT, 'templates', 'farmacia_excel_operativo_FH_WO8_v1.xlsx');
+const xlsxPath = historico('farmacia_excel_operativo_FH_WO8_v1_sintetico.xlsx');
+const baseXlsxPath = historico('farmacia_excel_operativo_FH_WO8_v1.xlsx');
 const expectedSheets = ['01_DERMA', '02_REUMA', '03_DIGESTIVO', '04_ONCO', '05_CATALOGOS', '99_CONFIG_EXPORT_MAP'];
 
 // 1. Existe el archivo sintético

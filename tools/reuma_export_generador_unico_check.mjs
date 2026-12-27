@@ -102,7 +102,7 @@ for (const p of ['espa', 'aps']) for (const v of VISITS) {
   for (const [, k] of Object.entries(CAMPOS)) d[k] = `SYN-${k}`;
   const r = row(p, v, d);
   // #518: el ASDAS (156-160) es solo de EspA; en APs sale vacío.
-  const esperado = (n, k) => ((p === 'aps' && n >= 156 && n <= 160) || (p !== 'aps' && n >= 186 && n <= 192) ? '' : `SYN-${k}`); // MDA (186-192): solo APs (#1160)
+  const esperado = (n, k) => ((p === 'aps' && n >= 156 && n <= 160) || (p !== 'aps' && n >= 185 && n <= 192) ? '' : `SYN-${k}`); // N03. LEI y MDA solo en APs (#1160)
   const perdidos = Object.entries(CAMPOS).filter(([n, k]) => col(r, Number(n)) !== esperado(Number(n), k)).map(([n, k]) => `${n}:${k}=${JSON.stringify(col(r, Number(n)))}`);
   record(`2.${p}/${v} cada campo en su columna`, perdidos.length === 0, perdidos.slice(0, 8).join(' ') + (perdidos.length > 8 ? ` (+${perdidos.length - 8})` : ''));
 }
@@ -171,9 +171,9 @@ for (const p of PATHS) for (const v of VISITS) for (const b of BLOQUES) {
   const falta = resto[resto.length - 1];
   const uno = Object.fromEntries(claves.filter((k) => k !== falta).map((k) => [k, k === primera ? 'SI' : 'NO']));
   const r1 = row(p, v, conBloque(p, b, uno));
-  const esperado = (k) => (k === primera ? 'SI' : k === falta ? '' : 'NO');
+  const esperado = (k) => b.nombre === 'LEI' && p !== 'aps' ? '' : (k === primera ? 'SI' : k === falta ? '' : 'NO');
   const mal1 = claves.filter((k) => col(r1, b.cols[k]) !== esperado(k)).map((k) => `${b.cols[k]}=${JSON.stringify(col(r1, b.cols[k]))}≠${esperado(k)}`);
-  record(`5.${p}/${v} ${b.nombre}: respondido → SI/NO, clave ausente vacía`, mal1.length === 0, mal1.join(' '));
+  record(`5.${p}/${v} ${b.nombre}: respondido → SI/NO solo si aplica, ausencia vacía`, mal1.length === 0, mal1.join(' '));
 }
 for (const p of PATHS) {
   const si = row(p, 'primera', { ...baseId(p), dolorNocturno: 'SI' });

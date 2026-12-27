@@ -98,7 +98,6 @@ function makeNode(tag = 'div') {
 const elementStore = new Map();
 const knownIds = [
   'fhPvCip', 'fhPvServicio', 'fhPvServicioOtro', 'fhPvPatologia', 'fhPvPatologiaOtro',
-  'fhPvFechaValidacion', 'fhPvInduccionSolicitada', 'fhPvAnalitica',
   'fhPvFarmaco', 'fhPvDosis', 'fhPvVia', 'fhPvPauta', 'fhPvPautaOtro',
   'fhPvFecha', 'fhPvInduccionRealizada', 'fhPvEstratificacion', 'fhPvProms', 'fhPvNotas',
   'fhPvTratamientoGrid', 'fhPvNoCipBanner', 'fhPvCipSearchNotice',
@@ -109,6 +108,8 @@ const knownIds = [
 ];
 knownIds.forEach((id) => { const n = makeNode(id === 'fhPvTratamientoGrid' ? 'div' : 'input'); n.id = id; elementStore.set(id, n); });
 
+const campoServicio = makeNode('div');
+elementStore.get('fhPvServicio').closest = selector => selector === '.nx-campo' ? campoServicio : null;
 const documentMock = {
   getElementById: (id) => elementStore.get(id) || null,
   createElement: (tag) => makeNode(tag),
@@ -131,6 +132,8 @@ const sandbox = {
   localStorage: makeStorageMock(),
   console,
   document: documentMock,
+  // Este ensayo solo cubre la proyección del tratamiento, sin ciclo de mutaciones DOM.
+  MutationObserver: class { observe() {} },
   location: { search: '' },
   navigator: { userAgent: 'pv001-oracle' },
   setTimeout, clearTimeout,
@@ -148,6 +151,8 @@ if (!sandbox.window.FarmaciaDemo) {
   console.error('FATAL: FarmaciaDemo no disponible en el sandbox');
   process.exit(1);
 }
+vm.runInContext(readScript('modules/cuestionarios.js'), sandbox);
+vm.runInContext(readScript('modules/farmacia_proms_servicio.js'), sandbox);
 vm.runInContext(jsSrc, sandbox);
 
 const api = sandbox.window.FarmaciaDemo;

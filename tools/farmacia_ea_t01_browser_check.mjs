@@ -22,6 +22,9 @@
 //   · Captura real 1440x900 y recorte del bloque EA para el eje Visual.
 // Ejecutar: node tools/farmacia_ea_t01_browser_check.mjs
 
+import mixed from './fixtures/farmacia_ea_mixed_cohort_workbook.cjs';
+import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -127,7 +130,7 @@ function captureTwoEa(page) {
     page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
     page.on('pageerror', (e) => pageErrors.push(String(e)));
     try {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => (document.getElementById('fhSegCip') || {}).value === 'CIP-DEMO-FH-001', null, { timeout: 10000 });
 
         // Trampas de almacenamiento instaladas antes de la interacción EA.
@@ -250,10 +253,10 @@ function captureTwoEa(page) {
         assert.equal(new Set(snapshot.events.flatMap((event) => [event.episode_id, event.observation_id])).size, 4, 'unique episode/observation identities');
         assert.ok(!Object.prototype.hasOwnProperty.call(snapshot, 'actId') && !Object.prototype.hasOwnProperty.call(snapshot, 'act_id'), 'no fabricated actId');
         assert.deepEqual(Object.keys(snapshot.events[0]).sort(), ['description', 'episode_id', 'evolution', 'observation_id', 'severity'], 'no spontaneous meds/dates/severity/causality keys');
-        // C-088 SPEC-03: la inicialización legacy autorrellena fhSegFecha sin
+        // C-088 SPEC-03: fhSegFecha empieza vacía sin
         // registro del profesional → el snapshot NO lleva act_date.
         const autoFilledDate = await page.inputValue('#fhSegFecha');
-        assert.ok(autoFilledDate, 'legacy initialization auto-fills fhSegFecha (pre-filled input behavior preserved)');
+        assert.equal(autoFilledDate, '', 'fecha sin rellenar hasta su registro');
         assert.ok(!Object.prototype.hasOwnProperty.call(snapshot, 'act_date'), 'auto-filled date is NOT treated as recorded: act_date absent until the professional records it');
         await page.fill('#fhSegFecha', '2026-10-18');
         const snapshotWithDate = await page.evaluate(() => window.FarmaciaSeguimiento.buildEaActBlockSnapshot());
@@ -333,7 +336,7 @@ function captureTwoEa(page) {
 {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     // FH-EA-MANUAL-01: el testigo lee el portapapeles real tras la copia
-    // soportada de TXT JARA y de la fila Excel WO8 manual.
+    // soportada de TXT JARA y de las filas de 168 columnas.
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const page = await context.newPage();
     page.on('dialog', (dialog) => dialog.accept());
@@ -344,7 +347,7 @@ function captureTwoEa(page) {
     page.on('pageerror', (e) => pageErrors.push(String(e)));
     page.on('download', (download) => downloads.push(download.suggestedFilename()));
     try {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => (document.getElementById('fhSegCip') || {}).value === 'CIP-DEMO-FH-001', null, { timeout: 10000 });
         await captureTwoEa(page);
         assert.equal(await page.locator('#fhSegEaList .ea-t01-card').count(), 2, 'two incorporated EA prepared');
@@ -363,7 +366,7 @@ function captureTwoEa(page) {
         ok('contradiction «Sí»→«No/No consta» blocked with explanation and no data deletion');
 
         // FH-EA-MANUAL-01: habilitar las salidas. TXT JARA representa 0..N
-        // (la copia 166 de «Filas Excel FH» tiene sus propios checks).
+        // (la copia 168 de «Filas Excel FH» tiene sus propios checks).
         await page.selectOption('#fhSegDispensado', 'si');
         await page.waitForFunction(() => !document.getElementById('fhSegExportTxt').disabled, null, { timeout: 5000 });
         const guardNotice = () => page.evaluate(() => ({
@@ -375,13 +378,10 @@ function captureTwoEa(page) {
         const exportSnapshot = await page.evaluate(() => ({
             dispensedLines: window.FarmaciaSeguimiento.buildFollowupVisitExportModel().dispensed_lines.map((item) => item.line_id),
             identities: window.FarmaciaSeguimiento.buildEaActBlockSnapshot().events.flatMap((event) => [event.episode_id, event.observation_id]),
-            columns: window.FarmaciaExcelRowExport.WO8_COLUMNS.length,
-            eaColumn: window.FarmaciaExcelRowExport.WO8_COLUMNS.indexOf('ea_descripcion'),
-            lineColumn: window.FarmaciaExcelRowExport.WO8_COLUMNS.indexOf('linea_id')
         }));
 
         // E3 (#867): Seguimiento solo ofrece «Copiar texto JARA» y «Copiar
-        // filas Excel FH» (copia 166); CSV, Excel WO8 y datos estructurados
+        // filas Excel FH» (copia 168); CSV, Excel WO8 y datos estructurados
         // (demo) ya no están en la pantalla.
         for (const removed of ['#fhSegExportCsv', '#fhSegExcelExportBtn', '#fhSegExportV2Btn']) {
             assert.equal(await page.locator(removed).count(), 0, `${removed} retirado de Seguimiento`);
@@ -403,6 +403,41 @@ function captureTwoEa(page) {
 
         assert.deepEqual(pageErrors, [], 'pageerror');
         assert.deepEqual(consoleErrors.filter(t => !resourceNoise(t)), [], 'console.error');
+        // Nueva pestaña con sesión propia. Los dos episodios deben ser legibles tras el pegado.
+        mixed.loadModules();
+        const actual=await context.newPage();
+        actual.on('pageerror',e=>pageErrors.push(e.message));
+        actual.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text());});
+        actual.on('dialog',d=>d.accept());
+        await abrirFH(actual,base+'farmacia_index.html');
+        await actual.setInputFiles('#inputExcelFarmacia',{name:'dos-ea.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(mixed.workbookBuffer())});
+        await actual.waitForFunction(()=>window.FarmaciaDataImports?.getState('farmacia')?.patientCount===3);
+        await actual.fill('#fhCipInput',mixed.P1.cip);
+        await actual.click('#fhSearchBtn');
+        await actual.locator('#fhQvActions').getByRole('link',{name:/Seguimiento/}).click();
+        await actual.waitForURL(/farmacia_seguimiento[.]html/);
+        await actual.waitForFunction(c=>document.getElementById('fhSegCip')?.value===c,mixed.P1.cip,{timeout:5000});
+        await actual.fill('#fhSegFecha','2026-10-31');
+        await actual.press('#fhSegFecha','Tab');
+        await captureTwoEa(actual);
+        await actual.evaluate(()=>navigator.clipboard.writeText(''));
+        assert.ok(await actual.isEnabled('#fhSegExportBridgeRawBtn'),await actual.textContent('#fhSegExportBridgeRawStatus'));
+        await actual.click('#fhSegExportBridgeRawBtn');
+        await actual.waitForFunction(()=>/Preparado para transferencia manual/.test(document.querySelector('#fhSegExportBridgeRawStatus').textContent),null,{timeout:5000});
+        const data=(await actual.evaluate(()=>navigator.clipboard.readText())).replace(/\r?\n$/,'');
+        for(const row of data.split(/\r?\n/)) assert.equal(row.split('\t').length,cabeceraFarmacia().length);
+        const model=global.FarmaciaBridgeV2Reader.readWorkbook(mixed.workbook({extraDermaTsv:[data]}),{
+            core:global.FarmaciaExportV2Core,xlsx:global.XLSX,fileName:'dos-ea.xlsx',importedAt:'2026-12-27T09:00:00Z'
+        });
+        const src=global.FarmaciaRawExcelDataSource.create(model);
+        assert.equal(global.FarmaciaPatientReadContractV2.create({source:src}).readAdverseEventEpisodes(mixed.P1.pid).outcome,'ok');
+        const rows=src.getVisitsAndLines(mixed.P1.pid).latest_followup.rows.map(r=>r.canonical_row);
+        assert.equal(rows.find(r=>r.row_role==='followup_act').professional_display,'Profesional sintético QA');
+        const obs=model.typed_rows.filter(r=>r.row_role==='ea_observation' && r.source_event_id===rows[0].source_event_id);
+        assert.equal(new Set(obs.map(r=>r.ea_observation_id)).size,2);
+        assert.deepEqual(obs.map(r=>global.FarmaciaBridgeEaTypedCodec.decodeObservation(r.ea_payload_json).value.description).sort(),EA_TEXTS.slice(0,2).sort());
+        assert.deepEqual(pageErrors,[]);
+        assert.deepEqual(consoleErrors.filter(t=>!resourceNoise(t)),[]);
         ok('session B journeys: console.error=0 pageerror=0');
     } catch (error) {
         bad('session B journeys', error && error.message);

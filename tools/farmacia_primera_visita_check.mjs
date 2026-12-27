@@ -63,9 +63,9 @@ const pvViaMarkup = (html.match(/<select[^>]+id="fhPvVia"[\s\S]*?<\/select>/) ||
 const pvViaLabels = [...pvViaMarkup.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((match) => match[1].trim());
 assert(JSON.stringify(pvViaLabels) === JSON.stringify(['Seleccionar…', 'SC', 'IV', 'Oral', 'IM', 'Otra']), 'fhPvVia ofrece exactamente las rutas canónicas visibles');
 
-const treatmentSectionPos = html.indexOf('Tratamiento validado por Farmacia');
+const treatmentSectionPos = html.indexOf('Tratamiento de la primera visita');
 const farmacoPos = html.indexOf('id="fhPvFarmaco"');
-assert(treatmentSectionPos !== -1 && farmacoPos > treatmentSectionPos, 'el bloque editable de tratamiento está en la tarjeta de tratamiento validado');
+assert(treatmentSectionPos !== -1 && farmacoPos > treatmentSectionPos, 'el bloque editable de tratamiento está en la tarjeta de tratamiento de la visita');
 assert(html.includes('scripts/farmacia_tratamiento_common.js'), 'Primera visita carga FarmaciaTratamiento');
 assert(countMatches(html, /<input[^>]+type="date"/g) === 1, 'Primera visita mantiene un único control de fecha canónica');
 for (const id of ['fhPvInduccionRealizada', 'fhPvEstratificacion', 'fhPvProms']) {
@@ -141,6 +141,8 @@ const drugConfirms = [];
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts', 'farmacia_drug_autocomplete.js'), 'utf8'), sandbox);
 sandbox.window.confirm = function (message) { drugConfirms.push(message); return true; };
 sandbox.window.alert = function () {};
+vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), sandbox);
 vm.runInContext(js, sandbox);
 
 const api = sandbox.window.FarmaciaPrimeraVisita;
@@ -150,7 +152,7 @@ assert(api && ['buildFirstVisitV2Input', 'buildFirstVisitV2Projection', 'buildFi
 assert(api && typeof api.searchCIP === 'function' && typeof api.setActivePatientCip === 'function', 'Primera visita exposes testable guarded CIP search');
 assert(sandbox.window.FarmaciaTratamiento, 'FarmaciaTratamiento está disponible en el entorno cargado');
 if (api && typeof api.searchCIP === 'function') {
-  const ids = ['fhPvCip', 'fhPvServicio', 'fhPvPatologia', 'fhPvFechaValidacion', 'fhPvInduccionSolicitada', 'fhPvAnalitica', 'fhPvFarmaco', 'fhPvDosis', 'fhPvVia', 'fhPvPauta', 'fhPvPautaOtro', 'fhPvProms', 'fhPvNotas', 'fhPvTratamientoGrid'];
+  const ids = ['fhPvCip', 'fhPvServicio', 'fhPvPatologia', 'fhPvFarmaco', 'fhPvDosis', 'fhPvVia', 'fhPvPauta', 'fhPvPautaOtro', 'fhPvProms', 'fhPvNotas', 'fhPvTratamientoGrid'];
   const elements = Object.fromEntries(ids.map((id) => [id, { id, value: '', textContent: '', children: [], readOnly: false, classList: { add: () => {}, remove: () => {}, toggle: () => {} }, closest: () => null }]));
   elements.fhPvCip.value = 'CIP-B';
   elements.fhPvProms.value = 'No';
@@ -366,22 +368,23 @@ if (api && typeof api.searchCIP === 'function') {
 }
 
 function sha256(value) {
-  return crypto.createHash('sha256').update(value).digest('hex');
+  return crypto.createHash('sha256').update(value.replace(/\r?\n/g, '\r\n')).digest('hex');
 }
 
 const jaraStart = js.indexOf("        const exportTxt = document.getElementById('fhPvExportTxt');");
 const csvStart = js.indexOf("        const exportCsv = document.getElementById('fhPvExportCsv');");
-const excelStart = js.indexOf('        // WO8.1b — Botón Excel FH');
+const excelStart = js.indexOf('        var runtime = window.FarmaciaPatientFlowRuntime;',csvStart);
 const jaraBlock = js.slice(jaraStart, csvStart);
 const csvBlock = js.slice(csvStart, excelStart);
-const excelBlock = js.slice(excelStart, js.indexOf('    });', excelStart));
+const excelBlock = js.slice(js.indexOf('window.FarmaciaContinuidad?.bind'),js.indexOf('initDrugAutocomplete();',js.indexOf('window.FarmaciaContinuidad?.bind')));
 assert(jaraStart !== -1 && csvStart > jaraStart && excelStart > csvStart, 'límites estructurales JARA, CSV y Excel permanecen separados');
-assertEqual(sha256(jaraBlock), '7e49936f6c300063e412f88545066fa86c93ac2f1f86b35f792d6f02bc39193e', 'snapshot fuente del bloque JARA permanece intacto');
-assertEqual(sha256(csvBlock), '4c616e8cd3afcf205ca222d2764bd2048e8dccf29a592658f56b73052ce4fe90', 'snapshot fuente del bloque CSV permanece intacto');
+assertEqual(sha256(jaraBlock), '0c28300d67529bb8146c452fa080581b2e765dfd41d3d4b0b1c1a37c24b97798', 'snapshot fuente del bloque JARA permanece intacto');
+assert(csvBlock.includes("'TratamientoPrimeraVisita'") && !csvBlock.includes("'TratamientoValidado'"), 'CSV identifica la visita sin atribuir validación');
+assertEqual(sha256(csvBlock), '8e4f02e5d10c81ee7659531c5386b0147df24b061fbc484f89cd26fcf6b91cad', 'snapshot del bloque CSV con cabecera de Primera visita');
 assert(!/\.patients\b|CIP-DEMO-FH-001/.test(excelBlock), 'bloque Excel no contiene fallback de pacientes demo');
-assert(/FarmaciaPrimeraVisita\.buildFirstVisitExcelExport\(\)/.test(excelBlock), 'handler Excel consume exclusivamente el adaptador público');
-assert(/if \(!result\.canCopy\) \{ alert\(result\.reason\); return; \}/.test(excelBlock), 'handler Excel alerta la razón cuando el adaptador bloquea');
-assert(/FarmaciaExportBoundary[\s\S]*deliverManualCopy\(result\.exportResult\)/.test(excelBlock), 'handler Excel copia únicamente la fila del adaptador por la frontera (#1043)');
+assert(excelBlock.includes('build:buildFirstVisitV2Projection'), 'El libro recibe la proyección estructurada');
+assert(excelBlock.includes('!pendingPatientSwitch()'), 'La identidad pendiente bloquea el acto');
+assert(excelBlock.includes('copy:copyFirstVisitV2TsvExact') && !js.includes('deliverManualCopy('), 'Una sola salida de Excel');
 
 const ctxTreatment = api.buildPrimaryTreatmentFromContext({ cip: 'CIP-PV-001', patient: null });
 assertEqual(ctxTreatment.paciente_cip, 'CIP-PV-001', 'paciente sin tratamiento conserva paciente_cip');
@@ -420,6 +423,8 @@ vm.createContext(sandboxNoHelper);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts', 'farmacia_drug_autocomplete.js'), 'utf8'), sandboxNoHelper);
 sandboxNoHelper.window.confirm = function (message) { drugConfirms.push(message); return true; };
 sandboxNoHelper.window.alert = function () {};
+vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), sandboxNoHelper);
+vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), sandboxNoHelper);
 vm.runInContext(js, sandboxNoHelper);
 const fallbackApi = sandboxNoHelper.window.FarmaciaPrimeraVisita;
 const fallbackTreatment = fallbackApi.buildPrimaryTreatmentFromContext({ cip: 'CIP-PV-003', patient: null });

@@ -16,6 +16,7 @@
  * Hooks only identify semantic surfaces. Gate states required by #298 must
  * also be visible user-facing text inside the corresponding source unit.
  */
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -181,7 +182,7 @@ async function withScenario(name, url, fn) {
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   page.on('pageerror', error => pageErrors.push(error.message));
   try {
-    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, url, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => Boolean(window.FarmaciaValidacion));
     const beforeClinical = await snapshotClinicalControls(page);
     const beforeStorage = await snapshotStorage(page);

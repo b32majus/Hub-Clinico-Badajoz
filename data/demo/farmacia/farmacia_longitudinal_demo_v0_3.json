@@ -339,7 +339,7 @@
           "fecha": "2026-04-05",
           "tipo_prom": "HAQ",
           "valor": "1.5",
-          "interpretacion": "Discapacidad moderada (basal al inicio de Adalimumab)",
+          "interpretacion": "Valor basal al inicio de adalimumab.",
           "fuente": "Farmacia"
         },
         {
@@ -348,7 +348,7 @@
           "fecha": "2026-05-20",
           "tipo_prom": "HAQ",
           "valor": "0.75",
-          "interpretacion": "Discapacidad leve. Mejoria significativa respecto a basal.",
+          "interpretacion": "Seguimiento respecto al valor basal.",
           "fuente": "Farmacia"
         },
         {
@@ -368,7 +368,7 @@
           "fecha": "2026-03-10",
           "tipo_indice": "DAS28",
           "valor": "5.1",
-          "interpretacion": "Actividad moderada-alta (basal pre-biologico)",
+          "interpretacion": "Actividad moderada (basal pre-biologico)",
           "servicio_origen": "Reumatologia",
           "fuente": "Servicio clinico"
         },
@@ -378,7 +378,7 @@
           "fecha": "2026-05-15",
           "tipo_indice": "DAS28",
           "valor": "3.2",
-          "interpretacion": "Actividad baja. Respuesta clinica favorable a Adalimumab.",
+          "interpretacion": "Actividad moderada. Respuesta clinica favorable a Adalimumab.",
           "servicio_origen": "Reumatologia",
           "fuente": "Servicio clinico"
         },
@@ -388,7 +388,7 @@
           "fecha": "2026-04-05",
           "tipo_indice": "HAQ",
           "valor": "1.5",
-          "interpretacion": "Discapacidad moderada (basal al inicio de Adalimumab)",
+          "interpretacion": "Valor basal al inicio de adalimumab.",
           "servicio_origen": "Farmacia",
           "fuente": "Farmacia"
         },
@@ -398,7 +398,7 @@
           "fecha": "2026-05-20",
           "tipo_indice": "HAQ",
           "valor": "0.75",
-          "interpretacion": "Discapacidad leve. Mejoria significativa respecto a basal.",
+          "interpretacion": "Seguimiento respecto al valor basal.",
           "servicio_origen": "Farmacia",
           "fuente": "Farmacia"
         }
@@ -681,7 +681,7 @@
           "fecha": "2026-02-20",
           "tipo_prom": "HAQ",
           "valor": "1.4",
-          "interpretacion": "Discapacidad moderada al inicio de Belimumab.",
+          "interpretacion": "Valor inicial al comenzar belimumab.",
           "fuente": "Farmacia"
         },
         {
@@ -710,7 +710,7 @@
           "fecha": "2026-02-14",
           "tipo_indice": "HAQ",
           "valor": "1.4",
-          "interpretacion": "Discapacidad moderada previa al cambio terapeutico.",
+          "interpretacion": "Valor previo al cambio terapéutico.",
           "servicio_origen": "Reumatologia",
           "fuente": "Servicio clinico"
         },

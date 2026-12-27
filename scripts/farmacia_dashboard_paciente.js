@@ -30,10 +30,10 @@
         return (typeof proms === 'string' && String(proms).trim() !== '') ? String(proms) : '';
     }
     function getDashboardSummaryPromsText(patient) {
-        var items = getStructuredProms(patient);
+        var items = patient?.proms_consulta || getStructuredProms(patient);
         if (items.length > 0) {
             return items.map(function (prom) {
-                return prom.tipo_prom + ': ' + explicitText(prom.valor) + (prom.fecha ? ' · ' + prom.fecha : '');
+                return prom.tipo_prom + ': ' + (prom.texto || explicitText(prom.valor)) + (prom.contexto ? ' · ' + prom.contexto : (prom.fecha ? ' · ' + prom.fecha : ''));
             }).join(' | ');
         }
         var legacy = getLegacyPromsText(patient);
@@ -414,7 +414,7 @@
             renderLegacyPromsText(container, getLegacyPromsText(patient));
             return;
         }
-        var proms = patient.proms;
+        var proms = patient.proms_consulta || patient.proms;
         var grouped = {};
         for (var pi = 0; pi < proms.length; pi++) {
             var pItem = proms[pi];
@@ -442,24 +442,24 @@
             pNameEl.textContent = tipo;
             tile.appendChild(pNameEl);
             if (items.length > 0) {
-                items.sort(function(a, b) { return (a.fecha || '').localeCompare(b.fecha || ''); });
+                items.sort(function(a, b) { return (a.fecha_acto || a.fecha || '').localeCompare(b.fecha_acto || b.fecha || ''); });
                 var latest = items[items.length - 1];
                 var pValueEl = document.createElement('div');
                 pValueEl.className = 'prom-card__value';
                 var unit = patient.__farmaciaRawPatient ? '' : ((tipo === 'DLQI') ? '/30' : '/10');
-                var latestValue = latest.valor !== undefined && latest.valor !== null && latest.valor !== '' ? latest.valor : '—';
+                var latestValue = latest.parcial ? latest.texto : latest.valor !== undefined && latest.valor !== null && latest.valor !== '' ? latest.valor : '—';
                 pValueEl.textContent = String(latestValue) + (unit ? ' ' + unit : '');
                 tile.appendChild(pValueEl);
                 var sourceEl = document.createElement('div');
                 sourceEl.className = 'prom-card__source';
                 var sourceLabel = patient.__farmaciaRawPatient
-                    ? (latest.fecha ? 'Fecha: ' + latest.fecha : 'Fecha no registrada')
+                    ? latest.contexto || (latest.fecha ? 'Fecha: ' + latest.fecha : 'Fecha no registrada')
                     : ((latest.fuente || '').toLowerCase().indexOf('remoto') !== -1 ? 'Paciente remoto' : 'Farmacia');
                 sourceEl.textContent = sourceLabel;
                 tile.appendChild(sourceEl);
                 var statusEl = document.createElement('span');
                 statusEl.className = 'prom-card__status prom-card__status--registered';
-                statusEl.textContent = '\u00daltimo valor';
+                statusEl.textContent = latest.parcial ? 'Último registro parcial' : 'Último valor';
                 tile.appendChild(statusEl);
             } else {
                 var noDataEl = document.createElement('div');
@@ -1154,11 +1154,7 @@
         if (isNaN(n) || n === null || n === undefined) return { label: 'Sin datos', cssClass: 'threshold-no-data' };
         switch (type) {
             case 'DLQI':
-                if (n <= 1) return { label: 'Sin efecto (0-1)', cssClass: 'threshold-low' };
-                if (n <= 5) return { label: 'Efecto pequeno (2-5)', cssClass: 'threshold-low' };
-                if (n <= 10) return { label: 'Efecto moderado (6-10)', cssClass: 'threshold-moderate' };
-                if (n <= 20) return { label: 'Efecto muy importante (11-20)', cssClass: 'threshold-high' };
-                return { label: 'Efecto extremadamente importante (21-30)', cssClass: 'threshold-severe' };
+                return globalThis.NexusCuestionarios.dlqi.tramoDemo(n);
             case 'EVA dolor':
             case 'EVA prurito':
                 if (n <= 3) return { label: 'Bajo (0-3)', cssClass: 'threshold-low' };
@@ -1173,14 +1169,15 @@
                 if (n <= 2.5) return { label: 'Estadio II', cssClass: 'hurley-ii' };
                 return { label: 'Estadio III', cssClass: 'hurley-iii' };
             case 'DAS28':
-                if (n < 2.6) return { label: 'Remision (<2.6)', cssClass: 'threshold-low' };
-                if (n <= 3.2) return { label: 'Baja (2.6-3.2)', cssClass: 'threshold-moderate' };
-                if (n <= 5.1) return { label: 'Moderada (>3.2-5.1)', cssClass: 'threshold-high' };
-                return { label: 'Alta (>5.1)', cssClass: 'threshold-high' };
+                var rule = window.HubTools.dashboard.activityCutoffs.das28.bands;
+                var level = rule.level(n);
+                if (level === null) return { label: 'Sin datos', cssClass: 'threshold-no-data' };
+                return {
+                    label: rule.labels[level] + ' (' + rule.ranges[level] + ')',
+                    cssClass: ['threshold-low', 'threshold-low', 'threshold-moderate', 'threshold-high'][level]
+                };
             case 'HAQ':
-                if (n <= 0.5) return { label: 'Bajo (0-0.5)', cssClass: 'threshold-low' };
-                if (n <= 1.5) return { label: 'Moderado (>0.5-1.5)', cssClass: 'threshold-moderate' };
-                return { label: 'Alto (>1.5)', cssClass: 'threshold-high' };
+                return { label: 'Función física (0–3)', cssClass: 'threshold-neutral' };
             default:
                 if (n <= 25) return { label: 'Bajo', cssClass: 'threshold-low' };
                 if (n <= 50) return { label: 'Medio', cssClass: 'threshold-moderate' };
@@ -1901,13 +1898,13 @@
         body.className = 'longitudinal-legend-body';
 
         var thresholds = [
-            'DLQI: 0-1 sin efecto \u00b7 2-5 efecto peque\u00f1o \u00b7 6-10 efecto moderado \u00b7 11-20 efecto grave \u00b7 21-30 efecto muy grave',
+            globalThis.NexusCuestionarios.dlqi.leyendaDemo,
             'EVA dolor: 0-3 bajo \u00b7 4-6 moderado \u00b7 7-10 alto',
             'EVA prurito: 0-3 bajo \u00b7 4-6 moderado \u00b7 7-10 alto',
             'IHS4: 0-3 leve \u00b7 4-10 moderado \u00b7 \u226511 severo',
             'Hurley: estadio I / II / III (categorico)',
-            'DAS28: <2.6 remision \u00b7 2.6-3.2 baja \u00b7 >3.2-5.1 moderada \u00b7 >5.1 alta',
-            'HAQ: 0-0.5 bajo \u00b7 >0.5-1.5 moderado \u00b7 >1.5 alto'
+            'DAS28: ' + window.HubTools.dashboard.activityCutoffs.das28.bands.legend,
+            'HAQ: función física (0–3), sin clasificación de actividad'
         ];
 
         for (var i = 0; i < thresholds.length; i++) {

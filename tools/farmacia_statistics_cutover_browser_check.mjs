@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { eva } from './lib/proms_fh_sinteticos.mjs';
+import { abrirFH, identificarFH } from './lib/entrada_fh.mjs';
+import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -65,9 +68,7 @@ function workbookBuffer() {
       recorded_at: `2026-07-${String((number % 27) + 1).padStart(2, '0')}T10:30:00Z`,
       visit_id: `visit-stat-${suffix}`,
       visit_date: `2026-07-${String((number % 27) + 1).padStart(2, '0')}`,
-      proms_json: { measurements: number === 1
-        ? [{ instrument: 'PROM-CERO', value: 0, answered: false }, { instrument: 'PROM-FALSO', value: false, answered: true }]
-        : [{ instrument: 'PROM-EXPLÍCITO', value: number, answered: true }] },
+      proms_json: number === 1 ? [eva('EVA_DOLOR',0),eva('EVA_GLOBAL',2)] : [eva('EVA_DOLOR',number%11)],
       adverse_event_id: number === 1 ? 'ea-stat-001' : null,
       adverse_event_status: number === 1 ? 'present' : (number === 2 ? 'absent' : 'not_recorded'),
       adverse_event_description: number === 1 ? 'EA sintético explícito' : null,
@@ -121,7 +122,7 @@ function workbookBuffer() {
         recorded_at: '2026-06-01T10:30:00Z',
         visit_id: 'visit-stat-001-historical',
         visit_date: '2026-06-01',
-        proms_json: { measurements: [{ instrument: 'PROM-HISTÓRICO', value: 9, answered: true }] }
+        proms_json: [eva('EVA_PRURITO',9)]
       };
       const historicalPayload = {
         ...followup.rowPayloads[0],
@@ -161,8 +162,8 @@ function workbookBuffer() {
 
   const toCells = row => core.serializeRowToTsv(row).split('\t');
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS, ...rows.map(toCells)]), '01_DERMA');
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS]), '03_DIGESTIVO');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia(), ...rows.map(toCells)]), '01_DERMA');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia()]), '03_DIGESTIVO');
   return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 }
 
@@ -259,19 +260,19 @@ async function openStatistics(page) {
 try {
   const rawBuffer = workbookBuffer();
   const direct = await context.newPage();
-  await direct.goto(appUrl('farmacia_estadisticas.html'), { waitUntil: 'domcontentloaded' });
-  await waitForMode(direct, 'demo', 3);
-  assert.equal((await direct.locator('#dbStatusLabel').textContent()).trim(), 'Demo sintética');
-  assert.equal(await direct.locator('#patients-table tbody tr').count(), 3);
+  await abrirFH(direct, appUrl('farmacia_estadisticas.html'), { waitUntil: 'domcontentloaded' });
+  await waitForMode(direct, 'raw', 20);
+  assert.equal((await direct.locator('#dbStatusLabel').textContent()).trim(), 'Libro de Farmacia');
+  assert.equal(await direct.locator('#patients-table tbody tr').count(), 20);
   assert.doesNotMatch(await direct.locator('body').innerText(), /CIP-DEMO-FH-011|CIP-DEMO-FH-038/);
   assert.equal(await direct.locator('input[type="file"]').count(), 1, 'only the unrelated compact catalog input exists; no statistics workbook loader');
   assert.equal(await direct.locator('#inputExcelFarmacia, #btnCargarExcelFarmacia').count(), 0, 'statistics has no Farmacia loader');
 
   const parent = await context.newPage();
-  await parent.goto(appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
+  await parent.goto(appUrl('farmacia_index.html'), { waitUntil: 'load' });
   await parent.waitForFunction(() => window.FarmaciaDataImports);
   assert.equal(await parent.evaluate(() => typeof window.FarmaciaStatisticsHandoff), 'undefined', 'Inicio no longer loads the tab-to-tab handoff');
-  await parent.locator('#inputExcelFarmacia').setInputFiles({
+  await identificarFH(parent, {
     name: 'stats-raw-sintetico.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: Buffer.from(rawBuffer)
@@ -295,8 +296,8 @@ try {
   assert.match(bodyText, /Activo múltiple A/);
   assert.match(bodyText, /Activo múltiple B/, 'all explicitly active lines are displayed');
   const pendingValidationRow = child.locator('#patients-table tbody tr').filter({ hasText: 'CIP-STAT-001' });
-  assert.match(await pendingValidationRow.innerText(), /PROM-CERO 0[\s\S]*PROM-FALSO false/, 'table displays every PROM from the latest act');
-  assert.doesNotMatch(await pendingValidationRow.innerText(), /PROM-HISTÓRICO/, 'table excludes historical PROMs from the latest-act cell');
+  assert.match(await pendingValidationRow.innerText(), /EVA_DOLOR 0[\s\S]*EVA_GLOBAL 2/, 'table displays every PROM from the latest act');
+  assert.doesNotMatch(await pendingValidationRow.innerText(), /EVA_PRURITO/, 'table excludes historical PROMs from the latest-act cell');
   assert.match(await pendingValidationRow.innerText(), /Pendiente/, 'explicit validation remains visible despite historical followup');
   const unknownRow = child.locator('#patients-table tbody tr').filter({ hasText: 'CIP-STAT-002' });
   assert.match(await unknownRow.innerText(), /No registrado/, 'unknown line is not displayed as active or suspended');
@@ -305,15 +306,15 @@ try {
   assert.match(await child.locator('#kpi-grid').innerText(), /PROM registrado/);
   assert.equal(await child.locator('#charts-grid .stats-chart-block').count(), 4);
   assert.match(await child.locator('#chart-evolucion-content').innerText(), /Último PROM registrado/);
-  assert.match(await child.locator('#chart-evolucion-content').innerText(), /PROM-CERO[\s\S]*PROM-FALSO/, 'PROM chart includes all latest-act instruments');
-  assert.doesNotMatch(await child.locator('#chart-evolucion-content').innerText(), /PROM-HISTÓRICO/, 'PROM chart excludes historical instruments');
+  assert.match(await child.locator('#chart-evolucion-content').innerText(), /EVA_DOLOR[\s\S]*EVA_GLOBAL/, 'PROM chart includes all latest-act instruments');
+  assert.doesNotMatch(await child.locator('#chart-evolucion-content').innerText(), /EVA_PRURITO/, 'PROM chart excludes historical instruments');
   assert.match(await child.locator('#chart-tratamiento-content').innerText(), /Cambio de pauta[\s\S]*Suspensión/, 'movement chart retains explicit changes and structured suspension');
   assert.doesNotMatch(await child.locator('#chart-tratamiento-content').innerText(), /no_change_recorded/, 'movement chart excludes explicit absence of change');
   // D3c-2 (#867): EA en Estadísticas sale del modelo nuevo; este libro 152 no
-  // tiene filas 166, así que todos sus pacientes son «No registrado» (≠ sin EA).
+  // tiene episodios. Las declaraciones de presencia y ausencia se filtran aparte.
   assert.match(await child.locator('#chart-riesgos-content').innerText(), /EA por paciente[\s\S]*No registrado\s*55/);
   assert.doesNotMatch(await child.locator('#chart-riesgos-content').innerText(), /present \/ absent|Gravedad/);
-  assert.deepEqual(await child.locator('#qf-ea option').evaluateAll(options => options.slice(1).map(option => option.value).sort()), ['not_recorded']);
+  assert.deepEqual(await child.locator('#qf-ea option').evaluateAll(options => options.slice(1).map(option => option.value).sort()), ['declared_absent', 'declared_present', 'not_recorded']);
   assert((await child.locator('#qf-adherencia option').evaluateAll(options => options.slice(1).map(option => option.value))).includes('multiple'));
 
   for (const id of ['qf-servicio', 'qf-patologia', 'qf-farmaco', 'qf-estado']) {
@@ -375,8 +376,8 @@ try {
 
   // Otra pestaña no hereda el libro (sessionStorage es de cada pestaña).
   const otherTab = await context.newPage();
-  await otherTab.goto(appUrl('farmacia_estadisticas.html'), { waitUntil: 'domcontentloaded' });
-  await waitForMode(otherTab, 'demo', 3);
+  await abrirFH(otherTab, appUrl('farmacia_estadisticas.html'), { waitUntil: 'domcontentloaded' });
+  await waitForMode(otherTab, 'raw', 20);
 
   for (const page of [parent, direct, otherTab]) {
     const residue = await page.evaluate(async () => {

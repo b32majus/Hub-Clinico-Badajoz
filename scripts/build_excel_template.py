@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generate WO8.1a — Plantilla Excel operativa FH."""
+"""Genera el contrato histórico únicamente para pruebas temporales."""
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
-import os
+import os, sys
 
 wb = Workbook()
 
@@ -375,7 +375,7 @@ map_ws.column_dimensions["G"].width = 25
 map_ws.freeze_panes = "A2"
 
 # ── Save ────────────────────────────────────────────────────────
-output_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates")
+output_dir = sys.argv[1]
 os.makedirs(output_dir, exist_ok=True)
 output_path = os.path.join(output_dir, "farmacia_excel_operativo_FH_WO8_v1.xlsx")
 wb.save(output_path)

@@ -338,7 +338,41 @@
     return rows;
   }
 
+  // Contrato común de los cuestionarios de Farmacia, incluida la relectura de libros editables.
+  function promIssue(p) {
+    if (!p || typeof p !== 'object') return 'Registro ilegible';
+    var dlqi = p.instrument === 'DLQI';
+    if (Object.prototype.hasOwnProperty.call(p, 'instrumentVersion') &&
+        (!dlqi || typeof p.instrumentVersion !== 'string' || !/^[A-Za-z0-9._-]{1,48}$/.test(p.instrumentVersion))) {
+      return 'Versión de instrumento inválida';
+    }
+    if (!dlqi && p.instrument !== 'RAPID3') {
+      if (!['EVA_DOLOR', 'EVA_GLOBAL', 'EVA_PRURITO'].includes(p.instrument)) return 'Instrumento desconocido';
+      if (!Number.isFinite(p.value) || p.value < 0 || p.value > 10) return 'EVA fuera de 0–10';
+      if (p.complete !== true || p.answeredCount !== 1 || p.answers != null) return 'EVA incoherente';
+      return '';
+    }
+    var a = p.answers;
+    if (!Array.isArray(a) || !a.length || a.length > 10 || a.length !== p.answeredCount) return 'Número de respuestas incoherente';
+    var ids = new Set(), total = 0;
+    for (var answer of a) {
+      if (!answer || !Number.isInteger(answer.score) || answer.score < 0 || answer.score > 3) return 'Respuesta fuera de rango';
+      if (ids.has(answer.item)) return 'Pregunta repetida';
+      ids.add(answer.item);
+      if (dlqi ? (!Number.isInteger(answer.item) || answer.item < 1 || answer.item > 10 ||
+          typeof answer.response !== 'string' || !answer.response.trim()) :
+          (typeof answer.item !== 'string' || !/^[a-j]$/.test(answer.item))) return 'Respuesta inválida';
+      total += answer.score;
+    }
+    // RAPID3 también necesita las EVA. Diez ítems MDHAQ solos pueden ser parciales.
+    if (p.complete === false && p.value === null && (!dlqi || a.length < 10)) return '';
+    if (p.complete !== true || a.length !== 10 || !Number.isFinite(p.value)) return 'Completitud y puntuación incompatibles';
+    if (p.value < 0 || p.value > 30 || (dlqi && p.value !== total)) return 'Total incoherente';
+    return '';
+  }
+
   root.FarmaciaExportV2Core = Object.freeze({
+    promIssue: promIssue,
     EVENT_SCHEMA_VERSION: EVENT_SCHEMA_VERSION,
     ROW_SCHEMA_VERSION: ROW_SCHEMA_VERSION,
     ROW_COLUMNS: ROW_COLUMNS,

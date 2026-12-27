@@ -835,7 +835,6 @@ function extractKeyEvents(visits, pathology) {
     if (visits.length < 2) return []; // Se necesitan al menos 2 visitas para inferir eventos
 
     const events = [];
-    const cutoffs = HubTools?.dashboard?.activityCutoffs || {};
 
     // Procesar visitas en orden cronolgico (antiguo a reciente)
     for (let i = visits.length - 1; i >= 0; i--) {
@@ -870,50 +869,28 @@ function extractKeyEvents(visits, pathology) {
             });
         }
 
-        // 3. Detectar flares comparando puntuaciones
+        // N22. No inferir brote o remisión a partir de BASDAI ni HAQ.
         if (previousVisit) {
             let isFlare = false;
             let flareReason = '';
 
             if (pathology === 'espa' || pathology === 'ESPA') {
-                // Comparar BASDAI
-                const currBASDAI = parseStrictNumber(currentVisit.basdaiResult || currentVisit.BASDAI);
-                const prevBASDAI = parseStrictNumber(previousVisit.basdaiResult || previousVisit.BASDAI);
-
-                if (currBASDAI !== null && prevBASDAI !== null && currBASDAI > prevBASDAI + 2) {
-                    isFlare = true;
-                    flareReason = `BASDAI ? (${prevBASDAI.toFixed(1)} ? ${currBASDAI.toFixed(1)})`;
-                }
-
                 // Comparar ASDAS-CRP
-                if (!isFlare) {
-                    const currASDAS = parseStrictNumber(currentVisit.asdasCrpResult || currentVisit.ASDAS);
-                    const prevASDAS = parseStrictNumber(previousVisit.asdasCrpResult || previousVisit.ASDAS);
+                const currASDAS = parseStrictNumber(currentVisit.asdasCrpResult || currentVisit.ASDAS);
+                const prevASDAS = parseStrictNumber(previousVisit.asdasCrpResult || previousVisit.ASDAS);
 
-                    if (currASDAS !== null && prevASDAS !== null && currASDAS > prevASDAS + 0.8) {
-                        isFlare = true;
-                        flareReason = `ASDAS ? (${prevASDAS.toFixed(2)} ? ${currASDAS.toFixed(2)})`;
-                    }
+                if (currASDAS !== null && prevASDAS !== null && currASDAS > prevASDAS + 0.8) {
+                    isFlare = true;
+                    flareReason = `ASDAS ? (${prevASDAS.toFixed(2)} ? ${currASDAS.toFixed(2)})`;
                 }
             } else if (pathology === 'aps' || pathology === 'APS') {
-                // Comparar HAQ
-                const currHAQ = parseStrictNumber(currentVisit.haqResult || currentVisit.HAQ);
-                const prevHAQ = parseStrictNumber(previousVisit.haqResult || previousVisit.HAQ);
-
-                if (currHAQ !== null && prevHAQ !== null && currHAQ > prevHAQ + 0.5) {
-                    isFlare = true;
-                    flareReason = `HAQ ? (${prevHAQ.toFixed(2)} ? ${currHAQ.toFixed(2)})`;
-                }
-
                 // Comparar RAPID3
-                if (!isFlare) {
-                    const currRAPID3 = parseStrictNumber(currentVisit.rapid3Result || currentVisit.RAPID3);
-                    const prevRAPID3 = parseStrictNumber(previousVisit.rapid3Result || previousVisit.RAPID3);
+                const currRAPID3 = parseStrictNumber(currentVisit.rapid3Result || currentVisit.RAPID3);
+                const prevRAPID3 = parseStrictNumber(previousVisit.rapid3Result || previousVisit.RAPID3);
 
-                    if (currRAPID3 !== null && prevRAPID3 !== null && currRAPID3 > prevRAPID3 + 2) {
-                        isFlare = true;
-                        flareReason = `RAPID3 ? (${prevRAPID3.toFixed(1)} ? ${currRAPID3.toFixed(1)})`;
-                    }
+                if (currRAPID3 !== null && prevRAPID3 !== null && currRAPID3 > prevRAPID3 + 2) {
+                    isFlare = true;
+                    flareReason = `RAPID3 ? (${prevRAPID3.toFixed(1)} ? ${currRAPID3.toFixed(1)})`;
                 }
             }
 
@@ -926,41 +903,6 @@ function extractKeyEvents(visits, pathology) {
             }
         }
 
-        // 4. Detectar remisin cuando se alcanzan umbrales bajos
-        let isRemission = false;
-        let remissionReason = '';
-
-        if (pathology === 'espa' || pathology === 'ESPA') {
-            const basdai = parseStrictNumber(currentVisit.basdaiResult || currentVisit.BASDAI);
-            if (basdai !== null && basdai < (cutoffs.basdai?.remission || 4)) {
-                isRemission = true;
-                remissionReason = `BASDAI baja (${basdai.toFixed(1)})`;
-            }
-        } else if (pathology === 'aps' || pathology === 'APS') {
-            const haq = parseStrictNumber(currentVisit.haqResult || currentVisit.HAQ);
-            if (haq !== null && haq < (cutoffs.haq?.remission || 0.5)) {
-                isRemission = true;
-                remissionReason = `HAQ en remisin (${haq.toFixed(2)})`;
-            }
-        }
-
-        if (isRemission && previousVisit) {
-            // Solo registrar si la visita anterior NO estaba en remisin
-            const prevBASDAI = parseStrictNumber(previousVisit.basdaiResult || previousVisit.BASDAI);
-            const prevHAQ = parseStrictNumber(previousVisit.haqResult || previousVisit.HAQ);
-
-            let shouldRecord = false;
-            if (pathology === 'espa' && prevBASDAI !== null && prevBASDAI >= 4) shouldRecord = true;
-            if (pathology === 'aps' && prevHAQ !== null && prevHAQ >= 0.5) shouldRecord = true;
-
-            if (shouldRecord) {
-                events.push({
-                    date: visitDate,
-                    type: 'remission',
-                    description: `Remisi\u00f3n cl\u00ednica alcanzada: ${remissionReason}`
-                });
-            }
-        }
     }
 
     // Ordenar eventos por fecha (ascendente)
@@ -1041,7 +983,7 @@ function getFieldValue(record, keys) {
 
 function getNumericFieldValue(record, keys) {
     const value = getFieldValue(record, keys);
-    if (value === null) return null;
+    if (value === null || typeof value === 'boolean' || String(value).trim() === '') return null;
     return parseStrictNumber(value);
 }
 
@@ -1101,30 +1043,31 @@ function getAgeValue(record) {
 }
 
 const METRIC_FIELDS = {
-    BASDAI: ['BASDAI_Result', 'BASDAI', 'basdaiResult', 'basdai'],
-    ASDAS: ['ASDAS_CRP_Result', 'ASDAS', 'asdasCrpResult', 'asdas'],
-    DAS28_CRP: ['DAS28_CRP_Result', 'DAS28_CRP', 'das28CrpResult', 'das28Crp'],
-    DAS28_ESR: ['DAS28_ESR_Result', 'DAS28_ESR', 'das28EsrResult', 'das28Esr'],
-    CDAI: ['CDAI_Result', 'CDAI', 'cdaiResult', 'cdai'],
-    SDAI: ['SDAI_Result', 'SDAI', 'sdaiResult', 'sdai'],
-    RAPID3: ['RAPID3_Score', 'RAPID3', 'rapid3Result', 'rapid3Total', 'rapid3'],
-    HAQ: ['HAQ_Total', 'HAQ', 'haqResult', 'haq'],
+    BASDAI: 'basdaiResult',
+    ASDAS: 'asdasCrpResult',
+    DAS28_CRP: 'das28CrpResult',
+    DAS28_ESR: 'das28EsrResult',
+    CDAI: 'cdaiResult',
+    SDAI: 'sdaiResult',
+    RAPID3: 'rapid3Result',
+    HAQ: 'haqResult',
     PCR: ['PCR', 'pcrResult', 'pcr'],
     VSG: ['VSG', 'vsgResult', 'vsg'],
     EVA_DOLOR: ['EVA_Dolor', 'evaDolor', 'eva_dolor'],
     EVA_GLOBAL: ['EVA_Global', 'evaGlobal', 'eva_global'],
-    SLEDAI_2K: ['SLEDAI_2K', 'SLEDAI_2K_Result', 'sledai2kResult', 'SLEDAI', 'SLEDAI_Result'],
-    SLICC_SDI: ['SLICC_SDI', 'SLICC_ACR_SDI', 'sliccAcrSdi', 'sliccSdi'],
-    ESSPRI: ['ESSPRI_Result', 'esspriResult', 'ESSPRI'],
-    ESSDAI: ['ESSDAI_Result', 'essdaiResult', 'ESSDAI'],
-    DAPSA: ['DAPSA_Result', 'DAPSA', 'dapsaResult'],
+    SLEDAI_2K: 'sledai2kResult',
+    SLICC_SDI: 'sliccSdi',
+    ESSPRI: 'esspriResult',
+    ESSDAI: 'essdaiResult',
+    DAPSA: 'dapsaResult',
     PASI: ['PASI_Score', 'PASI', 'pasiResult'],
     LEI: ['LEI_Score', 'LEI', 'leiResult'],
     BSA: ['BSA_Percentage', 'BSA', 'bsaResult'],
     PREDNISONA: ['Dosis_Prednisona', 'Dosis_Prednisona_Mg_Dia', 'dosisPrednisona'],
     EVA_SEQUEDAD_ORAL: ['EVA_Sequedad_Oral', 'evaSequedadOral'],
     EVA_SEQUEDAD_OCULAR: ['EVA_Sequedad_Ocular', 'evaSequedadOcular'],
-    EVA_FATIGA_SJOGREN: ['EVA_Fatiga_Sjogren', 'evaFatigaSjogren', 'EVA_Fatiga'],
+    EVA_FATIGA_SJOGREN: ['EVA_Fatiga_Sjogren', 'evaFatigaSjogren'],
+    EVA_GLOBAL_SJOGREN: ['EVA_Global_Sjogren', 'evaGlobalSjogren'],
     EVA_DOLOR_SJOGREN: ['EVA_Dolor_Sjogren', 'evaDolorSjogren']
 };
 
@@ -1154,31 +1097,40 @@ function resolveMetricKey(metricLabel) {
     if (normalized.includes('prednisona')) return 'PREDNISONA';
     if (normalized.includes('sequedad') && normalized.includes('oral')) return 'EVA_SEQUEDAD_ORAL';
     if (normalized.includes('sequedad') && normalized.includes('ocular')) return 'EVA_SEQUEDAD_OCULAR';
+    if (normalized.includes('global') && normalized.includes('sjogren')) return 'EVA_GLOBAL_SJOGREN';
     if (normalized.includes('fatiga') && normalized.includes('sjogren')) return 'EVA_FATIGA_SJOGREN';
     if (normalized.includes('dolor') && normalized.includes('sjogren')) return 'EVA_DOLOR_SJOGREN';
     return null;
 }
 
 function getMetricValue(record, metricLabel) {
-    const key = resolveMetricKey(metricLabel);
+    let key = resolveMetricKey(metricLabel);
     if (!key || !METRIC_FIELDS[key]) return null;
+    const diagnosis = record?.pathology || record?.Diagnostico_Primario || record?.diagnosticoPrimario;
+    if (['EVA_DOLOR', 'EVA_GLOBAL'].includes(key) && HubTools.normalizer.normalizePathology(diagnosis) === 'sjogren') key += '_SJOGREN';
+    if (key.endsWith('_SJOGREN')) {
+        return HubTools.normalizer.evaSjogren(record, { EVA_DOLOR_SJOGREN: 'evaDolor', EVA_GLOBAL_SJOGREN: 'evaGlobal', EVA_FATIGA_SJOGREN: 'evaFatiga' }[key]);
+    }
     // #1160: la PCR se compara siempre en mg/L; sin unidad no cuenta.
     if (key === 'PCR') return HubTools.normalizer.pcrEnMgL(record);
-    if (key === 'CDAI' || key === 'SDAI') {
-        return parseStrictNumber(HubTools.normalizer.indiceSinCategoria(getFieldValue(record, METRIC_FIELDS[key])));
-    }
+    if (typeof METRIC_FIELDS[key] === 'string') return HubTools.normalizer.cohortScore(record, METRIC_FIELDS[key]);
     return getNumericFieldValue(record, METRIC_FIELDS[key]);
 }
 
+// N18. ASAS-EULAR 2022, rec. 9 (doi:10.1136/ard-2022-223296).
+// El corte alternativo de BASDAI no define las cuatro categorías del panel.
+// HAQ-DI mide función (EULAR OML, CPDAI, id 251).
+function cohortClassificationNotice(label) {
+    const key = resolveMetricKey(label);
+    if (key === 'BASDAI') return 'BASDAI se muestra como puntuación. No se asignan las cuatro categorías de actividad.';
+    if (key === 'HAQ') return 'HAQ-DI mide la limitación funcional. No se usa para clasificar la actividad ni la remisión.';
+    return '';
+}
+
 const ACTIVITY_THRESHOLDS = {
-    BASDAI: { remission: 4, low: 4, moderate: 6 },
-    ASDAS: { remission: 1.3, low: 2.1, moderate: 3.5 },
-    DAS28_CRP: { remission: 2.6, low: 3.2, moderate: 5.1 },
-    DAS28_ESR: { remission: 2.6, low: 3.2, moderate: 5.1 },
     CDAI: { remission: 2.8, low: 10, moderate: 22 },
     SDAI: { remission: 3.3, low: 11, moderate: 26 },
     RAPID3: { remission: 3, low: 6, moderate: 12 },
-    HAQ: { remission: 0.5, low: 1.5, moderate: 2 },
     PCR: { remission: 5, low: 10, moderate: 20 },
     VSG: { remission: 20, low: 40, moderate: 60 },
     SLEDAI_2K: { remission: 2, low: 6, moderate: 12 },
@@ -1189,18 +1141,23 @@ const ACTIVITY_THRESHOLDS = {
     PREDNISONA: { remission: 5, low: 10, moderate: 20 }
 };
 
+function cohortActivityBands(key) {
+    if (key === 'ASDAS') return HubTools.dashboard.activityCutoffs.asdas.bands;
+    if (key === 'DAS28_CRP' || key === 'DAS28_ESR') return HubTools.dashboard.activityCutoffs.das28.bands;
+    return null;
+}
+
 function getActivityBucket(metricLabel, value) {
     const metricKey = resolveMetricKey(metricLabel);
     if (!metricKey || value === null || value === undefined) return null;
 
+    const rule = cohortActivityBands(metricKey);
+    if (rule) {
+        const level = rule.level(value);
+        return level === null ? null : rule.labels[level];
+    }
     const thresholds = ACTIVITY_THRESHOLDS[metricKey];
     if (!thresholds) return null;
-
-    if (metricKey === 'BASDAI') {
-        if (value < 4) return 'Baja Actividad';
-        if (value < 6) return 'Moderada Actividad';
-        return 'Alta Actividad';
-    }
 
     if (metricKey === 'ESSDAI') {
         if (value < 5) return 'Baja Actividad';
@@ -1293,8 +1250,11 @@ function applyFiltersToPatients(patients, filters) {
     const applyAgeFrom = ageFrom !== null;
     const applyAgeTo = ageTo !== null;
 
-    const activityState = filters.activityState && filters.activityState !== 'Todos' ? filters.activityState : null;
     const activityIndex = filters.activityIndex || 'BASDAI';
+    // N21. Mantener compatibles las selecciones anteriores sin tilde.
+    const state = filters.activityState === 'Remision' ? 'Remisión' : filters.activityState;
+    const activityState = state && state !== 'Todos' && !cohortClassificationNotice(activityIndex)
+        ? state : null;
     const evaDolorLimit = parseStrictNumber(filters.evaDolor);
     const evaGlobalLimit = parseStrictNumber(filters.evaGlobal);
     const applyEvaDolor = evaDolorLimit !== null && evaDolorLimit < 10;
@@ -1397,41 +1357,51 @@ function applyFiltersToPatients(patients, filters) {
     return result;
 }
 
-/**
- * Calcula KPIs segn la patologa seleccionada
- * - ESPA: usa BASDAI como mtrica principal (remisin < 2, alta >= 4)
- * - APS: usa HAQ como mtrica principal (remisin < 0.5, alta >= 2)
- * @param {Array} patients - Array de pacientes filtrados
- * @param {string} pathologyFilter - Patologa seleccionada ('ESPA', 'APS', 'Todos')
- */
+// Orden de presentación estable por patología. Cada escala conserva su propia población.
+const COHORT_SCALES = {
+    ESPA: ['BASDAI', 'ASDAS'],
+    APS: ['DAPSA', 'HAQ'],
+    AR: ['DAS28_CRP', 'DAS28_ESR', 'CDAI', 'SDAI', 'RAPID3'],
+    LES: ['SLEDAI_2K', 'SLICC_SDI'],
+    SJOGREN: ['ESSDAI', 'ESSPRI']
+};
+
+function summarizeCohortScale(key, values) {
+    const n = values.length;
+    const labels = cohortActivityBands(key)?.labels || ['Remisión', 'Baja Actividad', 'Moderada Actividad', 'Alta Actividad'];
+    const counts = [0, 0, 0, 0];
+    let sum = 0;
+    for (const value of values) {
+        sum += value;
+        const category = labels.indexOf(getActivityBucket(key, value));
+        if (category >= 0) counts[category]++;
+    }
+    const classified = n > 0 && counts.reduce((a, b) => a + b, 0) === n;
+    const [remission, , , high] = counts;
+    // ESSDAI no tiene categoría de remisión en getActivityBucket.
+    const start = key === 'ESSDAI' ? 1 : 0;
+    return {
+        activityLabel: key,
+        activityCount: n,
+        avgActivity: n ? Number((sum / n).toFixed(1)) : null,
+        remissionPercent: classified && !start ? Math.round(100 * remission / n) : null,
+        highActivityPercent: classified ? Math.round(100 * high / n) : null,
+        activity: {
+            activityLabel: key,
+            labels: classified ? labels.slice(start) : [],
+            datasets: [{ data: classified ? counts.slice(start) : [] }]
+        }
+    };
+}
+
 function calculateRealKPIs(patients, pathologyFilter = 'Todos') {
     const total = patients.length;
-    if (total === 0) {
-        return {
-            totalPatients: 0,
-            remissionPercent: 0,
-            highActivityPercent: 0,
-            biologicPercent: 0,
-            avgActivity: 0,
-            activityLabel: 'BASDAI',
-            metrics: {}
-        };
-    }
-
     const selectedPathology = pathologyFilter && pathologyFilter !== 'Todos'
         ? pathologyFilter.toString().toUpperCase()
         : '';
-
-    let remission = 0;
-    let highActivity = 0;
     let biologicCount = 0;
-    let activitySum = 0;
-    let activityCount = 0;
-    let activityLabel = selectedPathology === 'APS' ? 'HAQ'
-        : (selectedPathology === 'AR' ? 'DAS28_CRP'
-        : (selectedPathology === 'LES' ? 'SLEDAI_2K'
-        : (selectedPathology === 'SJOGREN' ? 'ESSDAI'
-        : 'BASDAI')));
+    const order = COHORT_SCALES[selectedPathology] || Object.values(COHORT_SCALES).flat();
+    const observations = Object.fromEntries(order.map(key => [key, []]));
 
     const metricsAcc = {
         BASDAI: { sum: 0, count: 0 },
@@ -1459,6 +1429,7 @@ function calculateRealKPIs(patients, pathologyFilter = 'Todos') {
         EVA_SEQUEDAD_ORAL: { sum: 0, count: 0 },
         EVA_SEQUEDAD_OCULAR: { sum: 0, count: 0 },
         EVA_FATIGA_SJOGREN: { sum: 0, count: 0 },
+        EVA_GLOBAL_SJOGREN: { sum: 0, count: 0 },
         EVA_DOLOR_SJOGREN: { sum: 0, count: 0 }
     };
 
@@ -1473,14 +1444,6 @@ function calculateRealKPIs(patients, pathologyFilter = 'Todos') {
         const patientPathology = (p.pathology || p.Diagnostico_Primario || p.diagnosticoPrimario || '').toString().toUpperCase();
         const effectivePathology = selectedPathology || patientPathology;
 
-        const basdai = getMetricValue(p, 'BASDAI');
-        const asdas = getMetricValue(p, 'ASDAS');
-        const haq = getMetricValue(p, 'HAQ');
-        const rapid3 = getMetricValue(p, 'RAPID3');
-        const das28Crp = getMetricValue(p, 'DAS28_CRP');
-        const das28Esr = getMetricValue(p, 'DAS28_ESR');
-        const cdai = getMetricValue(p, 'CDAI');
-        const sdai = getMetricValue(p, 'SDAI');
         const evaDolor = getMetricValue(p, 'EVA_DOLOR');
         const evaGlobal = getMetricValue(p, 'EVA_GLOBAL');
         const evaMedico = getNumericFieldValue(p, ['EVA_Medico', 'evaMedico']);
@@ -1489,14 +1452,6 @@ function calculateRealKPIs(patients, pathologyFilter = 'Todos') {
         const pasi = getNumericFieldValue(p, ['PASI_Score', 'pasiScore', 'PASI']);
         const lei = getNumericFieldValue(p, ['LEI_Score', 'leiScore', 'LEI']);
 
-        pushMetric('BASDAI', basdai);
-        pushMetric('ASDAS', asdas);
-        pushMetric('HAQ', haq);
-        pushMetric('RAPID3', rapid3);
-        pushMetric('DAS28_CRP', das28Crp);
-        pushMetric('DAS28_ESR', das28Esr);
-        pushMetric('CDAI', cdai);
-        pushMetric('SDAI', sdai);
         pushMetric('EVA_Dolor', evaDolor);
         pushMetric('EVA_Global', evaGlobal);
         pushMetric('EVA_Medico', evaMedico);
@@ -1505,11 +1460,6 @@ function calculateRealKPIs(patients, pathologyFilter = 'Todos') {
         pushMetric('PASI', pasi);
         pushMetric('LEI', lei);
 
-        const sledai2k = getMetricValue(p, 'SLEDAI_2K');
-        const slicc = getMetricValue(p, 'SLICC_SDI');
-        const esspri = getMetricValue(p, 'ESSPRI');
-        const essdai = getMetricValue(p, 'ESSDAI');
-        const dapsa = getMetricValue(p, 'DAPSA');
         const prednisona = getMetricValue(p, 'PREDNISONA');
         const evaSequedadOral = getMetricValue(p, 'EVA_SEQUEDAD_ORAL');
         const evaSequedadOcular = getMetricValue(p, 'EVA_SEQUEDAD_OCULAR');
@@ -1517,90 +1467,25 @@ function calculateRealKPIs(patients, pathologyFilter = 'Todos') {
         const evaDolorSjogren = getMetricValue(p, 'EVA_DOLOR_SJOGREN');
         const bsa = getMetricValue(p, 'BSA');
 
-        pushMetric('SLEDAI_2K', sledai2k);
-        pushMetric('SLICC_SDI', slicc);
-        pushMetric('ESSPRI', esspri);
-        pushMetric('ESSDAI', essdai);
-        pushMetric('DAPSA', dapsa);
         pushMetric('PREDNISONA', prednisona);
         pushMetric('EVA_SEQUEDAD_ORAL', evaSequedadOral);
         pushMetric('EVA_SEQUEDAD_OCULAR', evaSequedadOcular);
         pushMetric('EVA_FATIGA_SJOGREN', evaFatigaSjogren);
         pushMetric('EVA_DOLOR_SJOGREN', evaDolorSjogren);
+        pushMetric('EVA_GLOBAL_SJOGREN', getMetricValue(p, 'EVA_GLOBAL_SJOGREN'));
         pushMetric('BSA', bsa);
 
-        let activityValue = null;
-        if (effectivePathology === 'ESPA') {
-            activityValue = basdai;
-            activityLabel = 'BASDAI';
-        } else if (effectivePathology === 'APS') {
-            if (dapsa !== null && !Number.isNaN(dapsa)) {
-                activityValue = dapsa;
-                activityLabel = 'DAPSA';
-            } else {
-                activityValue = haq;
-                activityLabel = 'HAQ';
-            }
-        } else if (effectivePathology === 'AR') {
-            if (das28Crp !== null && !Number.isNaN(das28Crp)) {
-                activityValue = das28Crp;
-                activityLabel = 'DAS28_CRP';
-            } else if (das28Esr !== null && !Number.isNaN(das28Esr)) {
-                activityValue = das28Esr;
-                activityLabel = 'DAS28_ESR';
-            } else if (cdai !== null && !Number.isNaN(cdai)) {
-                activityValue = cdai;
-                activityLabel = 'CDAI';
-            } else if (sdai !== null && !Number.isNaN(sdai)) {
-                activityValue = sdai;
-                activityLabel = 'SDAI';
-            } else {
-                activityValue = rapid3;
-                activityLabel = 'RAPID3';
-            }
-        } else if (effectivePathology === 'LES') {
-            if (sledai2k !== null && !Number.isNaN(sledai2k)) {
-                activityValue = sledai2k;
-                activityLabel = 'SLEDAI_2K';
-            } else if (slicc !== null && !Number.isNaN(slicc)) {
-                activityValue = slicc;
-                activityLabel = 'SLICC_SDI';
-            }
-        } else if (effectivePathology === 'SJOGREN') {
-            if (essdai !== null && !Number.isNaN(essdai)) {
-                activityValue = essdai;
-                activityLabel = 'ESSDAI';
-            } else if (esspri !== null && !Number.isNaN(esspri)) {
-                activityValue = esspri;
-                activityLabel = 'ESSPRI';
-            }
+        // Una visita puede contribuir a varias escalas, una sola vez a cada una.
+        for (const key of COHORT_SCALES[effectivePathology] || []) {
+            const value = getMetricValue(p, key);
+            if (!Number.isFinite(value) || value < 0) continue;
+            observations[key].push(value);
+            pushMetric(key, value);
         }
-
-        if (activityValue !== null && !Number.isNaN(activityValue)) {
-            activitySum += activityValue;
-            activityCount += 1;
-
-            if (effectivePathology === 'ESPA') {
-                if (basdai !== null && basdai < 2) remission += 1;
-                if (basdai !== null && basdai >= 4) highActivity += 1;
-            } else if (effectivePathology === 'APS') {
-                if (activityLabel === 'DAPSA') {
-                    const bucket = getActivityBucket('DAPSA', activityValue);
-                    if (bucket === 'Remisi\u00f3n') remission += 1;
-                    if (bucket === 'Alta Actividad') highActivity += 1;
-                } else {
-                    if (haq !== null && haq < 0.5) remission += 1;
-                    if (haq !== null && haq >= 2) highActivity += 1;
-                }
-            } else if (effectivePathology === 'AR') {
-                const bucket = getActivityBucket(activityLabel, activityValue);
-                if (bucket === 'Remisi\u00f3n') remission += 1;
-                if (bucket === 'Alta Actividad') highActivity += 1;
-            } else if (effectivePathology === 'LES' || effectivePathology === 'SJOGREN') {
-                const bucket = getActivityBucket(activityLabel, activityValue);
-                if (bucket === 'Remisi\u00f3n') remission += 1;
-                if (bucket === 'Alta Actividad') highActivity += 1;
-            }
+        // RAPID3 también aparece como medida complementaria de APs.
+        if (selectedPathology === 'APS') {
+            const rapid3 = getMetricValue(p, 'RAPID3');
+            if (Number.isFinite(rapid3) && rapid3 >= 0) pushMetric('RAPID3', rapid3);
         }
 
         if (getTreatmentCategory(p) === 'biologic') {
@@ -1613,191 +1498,20 @@ function calculateRealKPIs(patients, pathologyFilter = 'Todos') {
         metrics[key] = acc.count > 0 ? parseFloat((acc.sum / acc.count).toFixed(2)) : null;
     });
 
+    const scales = order.filter(key => observations[key].length)
+        .map(key => summarizeCohortScale(key, observations[key]));
+    const primary = scales[0] || summarizeCohortScale(selectedPathology ? order[0] : '', []);
     return {
         totalPatients: total,
-        remissionPercent: activityCount > 0 ? Math.round((remission / activityCount) * 100) : 0,
-        highActivityPercent: activityCount > 0 ? Math.round((highActivity / activityCount) * 100) : 0,
-        biologicPercent: Math.round((biologicCount / total) * 100),
-        avgActivity: activityCount > 0 ? parseFloat((activitySum / activityCount).toFixed(1)) : 0,
-        activityLabel,
-        metrics
+        ...primary,
+        scales,
+        biologicPercent: total ? Math.round((biologicCount / total) * 100) : null,
+        metrics,
+        metricCounts: Object.fromEntries(Object.entries(metricsAcc).map(([key, acc]) => [key, acc.count]))
     };
 }
 
-function generateRealChartData(patients, filters = {}) {
-    const pathologyFilter = filters.pathology || 'Todos';
-
-    // =====================
-    // GRFICO DE ACTIVIDAD (Donut)
-    // =====================
-    const activityCounts = { remission: 0, low: 0, moderate: 0, high: 0 };
-    let activityLabel = 'BASDAI';
-
-    patients.forEach(p => {
-        const patientPathology = p.pathology || '';
-        let activityValue = null;
-
-        // Usar la mtrica correcta segn patologa
-        if (patientPathology === 'ESPA' || pathologyFilter === 'ESPA') {
-            // ESPA: usar BASDAI_Result
-            activityValue = parseStrictNumber(p.BASDAI_Result);
-            activityLabel = 'BASDAI';
-
-            if (activityValue !== null && activityValue >= 0) {
-                // Umbrales BASDAI: remisin < 2, baja < 4, moderada < 6, alta >= 6
-                if (activityValue < 2) activityCounts.remission++;
-                else if (activityValue < 4) activityCounts.low++;
-                else if (activityValue < 6) activityCounts.moderate++;
-                else activityCounts.high++;
-            }
-        } else if (patientPathology === 'APS' || pathologyFilter === 'APS') {
-            // APS: intentar DAPSA primero, fallback a HAQ_Total
-            const dapsa = getMetricValue(p, 'DAPSA');
-            if (dapsa !== null && !Number.isNaN(dapsa)) {
-                activityValue = dapsa;
-                activityLabel = 'DAPSA';
-            } else {
-                activityValue = parseStrictNumber(p.HAQ_Total);
-                activityLabel = 'HAQ';
-            }
-
-            if (activityValue !== null && !Number.isNaN(activityValue) && activityValue >= 0) {
-                const bucket = getActivityBucket(activityLabel, activityValue);
-                if (bucket === 'Remisi\u00f3n') activityCounts.remission++;
-                else if (bucket === 'Baja Actividad') activityCounts.low++;
-                else if (bucket === 'Moderada Actividad') activityCounts.moderate++;
-                else if (bucket === 'Alta Actividad') activityCounts.high++;
-            }
-        } else if (patientPathology === 'LES' || pathologyFilter === 'LES') {
-            const sledai2k = getMetricValue(p, 'SLEDAI_2K');
-            activityLabel = 'SLEDAI-2K';
-
-            if (sledai2k !== null && !Number.isNaN(sledai2k) && sledai2k >= 0) {
-                const bucket = getActivityBucket('SLEDAI_2K', sledai2k);
-                if (bucket === 'Remisi\u00f3n') activityCounts.remission++;
-                else if (bucket === 'Baja Actividad') activityCounts.low++;
-                else if (bucket === 'Moderada Actividad') activityCounts.moderate++;
-                else if (bucket === 'Alta Actividad') activityCounts.high++;
-            }
-        } else if (patientPathology === 'SJOGREN' || pathologyFilter === 'SJOGREN') {
-            const essdai = getMetricValue(p, 'ESSDAI');
-            activityLabel = 'ESSDAI';
-
-            if (essdai !== null && !Number.isNaN(essdai) && essdai >= 0) {
-                const bucket = getActivityBucket('ESSDAI', essdai);
-                if (bucket === 'Remisi\u00f3n') activityCounts.remission++;
-                else if (bucket === 'Baja Actividad') activityCounts.low++;
-                else if (bucket === 'Moderada Actividad') activityCounts.moderate++;
-                else if (bucket === 'Alta Actividad') activityCounts.high++;
-            }
-        } else if (patientPathology === 'AR' || pathologyFilter === 'AR') {
-            // AR: intentar DAS28_CRP -> DAS28_ESR -> CDAI -> SDAI -> RAPID3
-            const das28Crp = getMetricValue(p, 'DAS28_CRP');
-            const das28Esr = getMetricValue(p, 'DAS28_ESR');
-            const cdai = getMetricValue(p, 'CDAI');
-            const sdai = getMetricValue(p, 'SDAI');
-            const rapid3 = getMetricValue(p, 'RAPID3');
-
-            if (das28Crp !== null && !Number.isNaN(das28Crp)) {
-                activityValue = das28Crp;
-                activityLabel = 'DAS28_CRP';
-            } else if (das28Esr !== null && !Number.isNaN(das28Esr)) {
-                activityValue = das28Esr;
-                activityLabel = 'DAS28_ESR';
-            } else if (cdai !== null && !Number.isNaN(cdai)) {
-                activityValue = cdai;
-                activityLabel = 'CDAI';
-            } else if (sdai !== null && !Number.isNaN(sdai)) {
-                activityValue = sdai;
-                activityLabel = 'SDAI';
-            } else {
-                activityValue = rapid3;
-                activityLabel = 'RAPID3';
-            }
-
-            if (activityValue !== null && !Number.isNaN(activityValue) && activityValue >= 0) {
-                const bucket = getActivityBucket(activityLabel, activityValue);
-                if (bucket === 'Remisi\u00f3n') activityCounts.remission++;
-                else if (bucket === 'Baja Actividad') activityCounts.low++;
-                else if (bucket === 'Moderada Actividad') activityCounts.moderate++;
-                else if (bucket === 'Alta Actividad') activityCounts.high++;
-            }
-        } else {
-            // Mixto: intentar métricas por patología del paciente
-            const pp = (p.pathology || p.Diagnostico_Primario || '').toString().toUpperCase();
-
-            if (pp === 'LES') {
-                const sledai2k = getMetricValue(p, 'SLEDAI_2K');
-                if (sledai2k !== null && !Number.isNaN(sledai2k) && sledai2k >= 0) {
-                    const bucket = getActivityBucket('SLEDAI_2K', sledai2k);
-                    if (bucket === 'Remisi\u00f3n') activityCounts.remission++;
-                    else if (bucket === 'Baja Actividad') activityCounts.low++;
-                    else if (bucket === 'Moderada Actividad') activityCounts.moderate++;
-                    else if (bucket === 'Alta Actividad') activityCounts.high++;
-                    activityLabel = 'SLEDAI-2K';
-                }
-            } else if (pp === 'SJOGREN') {
-                const essdai = getMetricValue(p, 'ESSDAI');
-                if (essdai !== null && !Number.isNaN(essdai) && essdai >= 0) {
-                    const bucket = getActivityBucket('ESSDAI', essdai);
-                    if (bucket === 'Remisi\u00f3n') activityCounts.remission++;
-                    else if (bucket === 'Baja Actividad') activityCounts.low++;
-                    else if (bucket === 'Moderada Actividad') activityCounts.moderate++;
-                    else if (bucket === 'Alta Actividad') activityCounts.high++;
-                    activityLabel = 'ESSDAI';
-                }
-            } else if (pp === 'APS') {
-                const dapsa = getMetricValue(p, 'DAPSA');
-                if (dapsa !== null && !Number.isNaN(dapsa)) {
-                    const bucket = getActivityBucket('DAPSA', dapsa);
-                    if (bucket === 'Remisi\u00f3n') activityCounts.remission++;
-                    else if (bucket === 'Baja Actividad') activityCounts.low++;
-                    else if (bucket === 'Moderada Actividad') activityCounts.moderate++;
-                    else if (bucket === 'Alta Actividad') activityCounts.high++;
-                    activityLabel = 'DAPSA';
-                } else {
-                    activityValue = parseStrictNumber(p.HAQ_Total);
-                    if (activityValue !== null && activityValue >= 0) {
-                        const bucket = getActivityBucket('HAQ', activityValue);
-                        if (bucket === 'Remisi\u00f3n') activityCounts.remission++;
-                        else if (bucket === 'Baja Actividad') activityCounts.low++;
-                        else if (bucket === 'Moderada Actividad') activityCounts.moderate++;
-                        else if (bucket === 'Alta Actividad') activityCounts.high++;
-                        activityLabel = 'HAQ';
-                    }
-                }
-            } else {
-            // Fallback original: BASDAI -> HAQ -> DAS28
-            activityValue = parseStrictNumber(p.BASDAI_Result);
-            if (activityValue !== null && activityValue >= 0) {
-                if (activityValue < 2) activityCounts.remission++;
-                else if (activityValue < 4) activityCounts.low++;
-                else if (activityValue < 6) activityCounts.moderate++;
-                else activityCounts.high++;
-            } else {
-                activityValue = parseStrictNumber(p.HAQ_Total);
-                if (activityValue !== null && activityValue >= 0) {
-                    if (activityValue < 0.5) activityCounts.remission++;
-                    else if (activityValue < 1.5) activityCounts.low++;
-                    else if (activityValue < 2) activityCounts.moderate++;
-                    else activityCounts.high++;
-                } else {
-                    activityValue = getMetricValue(p, 'DAS28_CRP');
-                    if (activityValue !== null && activityValue >= 0) {
-                        const thresholds = ACTIVITY_THRESHOLDS['DAS28_CRP'];
-                        if (activityValue < thresholds.remission) activityCounts.remission++;
-                        else if (activityValue < thresholds.low) activityCounts.low++;
-                        else if (activityValue < thresholds.moderate) activityCounts.moderate++;
-                        else activityCounts.high++;
-                    }
-                }
-            }
-            }
-        }
-    });
-
-    console.log('?? Activity counts (donut):', activityCounts, 'usando', activityLabel);
-
+function generateRealChartData(patients, filters, activity) {
     // =====================
     // GRFICO DE TRATAMIENTOS (Barras)
     // =====================
@@ -1911,7 +1625,7 @@ function generateRealChartData(patients, filters = {}) {
     const yColumn = metricColumnMap[scatterY] || scatterY;
 
     // PCR (unidad), CDAI y SDAI (texto) no se pueden leer directos de la columna.
-    const valorCorrelacion = (p, metrica, columna) => (['PCR', 'CDAI', 'SDAI'].includes(metrica)
+    const valorCorrelacion = (p, metrica, columna) => (['PCR', 'CDAI', 'SDAI', 'EVA Dolor', 'EVA Global', 'EVA Dolor Sjögren', 'EVA_DOLOR_SJOGREN', 'EVA_GLOBAL_SJOGREN', 'EVA_FATIGA_SJOGREN'].includes(metrica)
         ? getMetricValue(p, metrica)
         : parseStrictNumber(p[columna]));
 
@@ -1934,14 +1648,7 @@ function generateRealChartData(patients, filters = {}) {
     }
 
     return {
-        activity: {
-            labels: ['Remisi\u00f3n', 'Baja', 'Moderada', 'Alta'],
-            datasets: [{
-                data: [activityCounts.remission, activityCounts.low, activityCounts.moderate, activityCounts.high],
-                backgroundColor: [nxColor('actividad-1'), nxColor('actividad-2'), nxColor('actividad-3'), nxColor('actividad-4')]
-            }],
-            activityLabel: activityLabel
-        },
+        activity,
         treatment: {
             labels: treatmentLabels,
             datasets: [{
@@ -2045,7 +1752,7 @@ function getRealPoblationalData(filters = {}) {
     console.log(`Después de filtros: ${filteredCohort.length} pacientes únicos`);
 
     const kpis = calculateRealKPIs(filteredCohort, pathologyFilter);
-    const chartData = generateRealChartData(filteredCohort, filters);
+    const chartData = generateRealChartData(filteredCohort, filters, kpis.activity);
 
     console.log('Datos para tabla:', {
         total: filteredCohort.length,
@@ -2085,13 +1792,7 @@ function getPoblationalData(filters = {}) {
     console.warn('No hay datos disponibles para el dashboard de estadísticas.');
     return {
         filteredCohort: [],
-        kpis: {
-            totalPatients: 0,
-            remissionPercent: 0,
-            highActivityPercent: 0,
-            biologicPercent: 0,
-            avgBasdai: 0
-        },
+        kpis: calculateRealKPIs([], filters.pathology),
         chartData: {
             activity: { labels: ['Remisi\u00f3n', 'Baja', 'Moderada', 'Alta'], datasets: [{ data: [0, 0, 0, 0], backgroundColor: [nxColor('actividad-1'), nxColor('actividad-2'), nxColor('actividad-3'), nxColor('actividad-4')] }] },
             treatment: { labels: [], datasets: [{ data: [], backgroundColor: nxColor('serie-1') }] },
@@ -2161,6 +1862,7 @@ if (typeof HubTools !== 'undefined') {
         return (record?.CIP || record?.ID_Paciente || record?.idPaciente || '').toString().trim();
     };
 
+    HubTools.data.cohortClassificationNotice = cohortClassificationNotice;
     HubTools.data.getPoblationalData = getPoblationalData;
 
     HubTools.data.getTreatmentFilterOptions = getTreatmentFilterOptions;

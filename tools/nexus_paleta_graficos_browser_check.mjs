@@ -6,6 +6,7 @@
 // el selector tiene etiqueta; que los gráficos de Farmacia cambian de color y los de Reuma se
 // vuelven a dibujar con el color nuevo; y que Primera visita (otra pantalla) no cambia. Datos sintéticos.
 
+import { abrirFH, identificarFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import fs, { createReadStream, existsSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -139,7 +140,7 @@ async function pruebaRecuerdo(page, url, etiqueta) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     page.on('pageerror', (e) => errores.push(String(e)));
-    await page.goto(base + 'farmacia_estadisticas.html', { waitUntil: 'load', timeout: 45000 });
+    await abrirFH(page,base + 'farmacia_estadisticas.html', { waitUntil: 'load', timeout: 45000 });
     await test('F1 Farmacia: selector, paletas y etiqueta', () => pruebaSelector(page, 'Farmacia'));
     await test('F2 Farmacia: se recuerda al recargar, Nature lo borra y un valor roto cae a Nature', () => pruebaRecuerdo(page, base + 'farmacia_estadisticas.html', 'Farmacia'));
     await test('F3 Farmacia: los gráficos ya dibujados cambian de color sin recargar', async () => {
@@ -196,7 +197,7 @@ await test('X2 la elección es una sola: la misma clave sirve a Reuma y a Farmac
     // Reuma sin sesión redirige: se deja la elección con la clave que usa su módulo y se abre Farmacia.
     await page.goto(base + 'primera_visita.html', { waitUntil: 'load', timeout: 45000 });
     await page.evaluate((k) => localStorage.setItem(k, 'viridis'), 'nexus.paletaGraficos.v1');
-    await page.goto(base + 'farmacia_estadisticas.html', { waitUntil: 'load', timeout: 45000 });
+    await abrirFH(page,base + 'farmacia_estadisticas.html', { waitUntil: 'load', timeout: 45000 });
     assert.equal(await atributo(page), 'viridis', 'Farmacia usa la paleta guardada (la misma clave que Reuma, R3)');
     assert.equal(await page.inputValue('#selectorPaleta'), 'viridis', 'el selector de Farmacia enseña Viridis');
     await context.close();

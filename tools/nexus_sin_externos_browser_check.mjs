@@ -99,7 +99,7 @@ try {
         return route.abort();
     });
     // Las páginas de Reuma redirigen a la portada si no hay profesional elegido.
-    await context.addInitScript(() => { try { localStorage.setItem('hubSelectedProfessional', 'Profesional Demo'); } catch (e) {} });
+    await context.addInitScript(() => { try { sessionStorage.setItem('hubSelectedProfessional', 'Profesional Demo'); } catch (e) {} });
     const page = await context.newPage();
     page.on('dialog', (dialog) => dialog.dismiss());
     page.on('response', (r) => { if (r.url().startsWith(origin) && r.status() >= 400) broken.push(`${r.status()} ${r.url().slice(origin.length)}`); });

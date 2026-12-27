@@ -14,6 +14,7 @@
 // La AEMPS se simula con page.route: el check nunca sale a internet.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { pestanaReuma } from './lib/pestana_reuma.mjs';
 import assert from 'node:assert/strict';
 import fs, { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import os from 'node:os';
@@ -159,10 +160,10 @@ await context.route('https://cima.aemps.es/**', async (route) => {
     await gate.selectOption('#gateProfessionalSelect', professional);
     await gate.click('#gateConfirmBtn');
     await gate.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
-    await gate.close();
+
 }
 
-const page = await context.newPage();
+const page = pestanaReuma(context);
 page.on('dialog', (dialog) => dialog.accept());
 page.on('request', (request) => { if (/data\/catalogos\/farmacia\/hub_catalogo_farmacologico_cima\.(json|xlsx)/.test(request.url())) catalogRequests.push(request.url()); });
 const consoleErrors = [];

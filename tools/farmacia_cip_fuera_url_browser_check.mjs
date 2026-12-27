@@ -6,6 +6,7 @@
 // empezar de cero» (Aceptar sigue, Cancelar olvida); solicitud_id, servicio y entrada se quedan.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -129,7 +130,7 @@ try {
         const cip = pageName === 'farmacia_dashboard_longitudinal.html' ? CIP_LONG : CIP;
         await test(`${pageName}: ?cip= antiguo se acepta, se limpia y ningún enlace lleva datos del paciente`, async () => {
             const page = await freshPage();
-            await page.goto(`${base}${pageName}?cip=${cip}&patologia=AR&servicio=reumatologia&entrada=dashboard`, { waitUntil: 'load' });
+            await abrirFH(page, `${base}${pageName}?cip=${cip}&patologia=AR&servicio=reumatologia&entrada=dashboard`, { waitUntil: 'load' });
             await waitCleanUrl(page);
             const params = new URL(page.url()).searchParams;
             assert.equal(params.get('servicio'), 'reumatologia', 'servicio debe quedarse en la dirección');
@@ -148,7 +149,7 @@ try {
     // 2. Navegar sin datos en la dirección conserva al paciente; F5 pregunta; Aceptar sigue; Cancelar olvida.
     await test('panel → seguimiento: el paciente pasa sin ir en la dirección', async () => {
         const page = await freshPage();
-        await page.goto(`${base}farmacia_dashboard_paciente.html?cip=${CIP}&entrada=dashboard`, { waitUntil: 'load' });
+        await abrirFH(page, `${base}farmacia_dashboard_paciente.html?cip=${CIP}&entrada=dashboard`, { waitUntil: 'load' });
         await waitCip(page, CIP);
         const link = page.locator('#navToSeguimiento');
         await link.waitFor({ timeout: 10000 });
@@ -180,7 +181,7 @@ try {
         assert.deepEqual(left, [], 'tras Cancelar no queda paciente actual en la memoria de la pestaña');
 
         dialogs.length = 0;
-        await page.goto(`${base}farmacia_dashboard_paciente.html?entrada=dashboard`, { waitUntil: 'load' });
+        await abrirFH(page, `${base}farmacia_dashboard_paciente.html?entrada=dashboard`, { waitUntil: 'load' });
         await page.waitForTimeout(800);
         assert.equal(await currentCip(page), '', 'tras empezar de cero no vuelve el paciente anterior');
         assert.deepEqual(dialogs, []);
@@ -190,9 +191,9 @@ try {
     // 3. Enlace a OTRO paciente (caso destacado de Inicio): abre ese paciente, no el que estaba puesto.
     await test('Inicio: el caso destacado FH-004 abre FH-004 aunque hubiera otro paciente puesto', async () => {
         const page = await freshPage();
-        await page.goto(`${base}farmacia_seguimiento.html?cip=${CIP}`, { waitUntil: 'load' });
+        await abrirFH(page, `${base}farmacia_seguimiento.html?cip=${CIP}`, { waitUntil: 'load' });
         await page.waitForFunction((value) => (document.getElementById('fhSegCip') || {}).value === value, CIP, { timeout: 10000 });
-        await page.goto(`${base}farmacia_index.html`, { waitUntil: 'load' });
+        await abrirFH(page, `${base}farmacia_index.html`, { waitUntil: 'load' });
         const link = page.locator('#demoCaseFh004 a[href*="farmacia_dashboard_paciente.html"]');
         assert.deepEqual(patientKeysIn(await link.getAttribute('href')), []);
         await Promise.all([page.waitForURL(/farmacia_dashboard_paciente\.html/, { timeout: 15000 }), link.click()]);
@@ -204,7 +205,7 @@ try {
     // 4. Búsqueda lateral por CIP: va a Inicio con ese paciente y sin el CIP en la dirección.
     await test('búsqueda lateral: Intro lleva a Inicio con ese paciente y sin CIP en la dirección', async () => {
         const page = await freshPage();
-        await page.goto(`${base}farmacia_seguimiento.html?cip=${CIP}`, { waitUntil: 'load' });
+        await abrirFH(page, `${base}farmacia_seguimiento.html?cip=${CIP}`, { waitUntil: 'load' });
         await waitCip(page, CIP);
         const search = page.locator('#patientSearch');
         if (await search.count() === 0) throw new Error('no hay #patientSearch en Seguimiento');
@@ -214,7 +215,7 @@ try {
         assert.deepEqual(patientKeysIn(page.url()), []);
         await page.waitForFunction((value) => (document.getElementById('fhCipInput') || {}).value === value, CIP_B, { timeout: 10000 });
         // Volver a Inicio después NO relanza la búsqueda (el aviso es de un solo uso).
-        await page.goto(`${base}farmacia_index.html`, { waitUntil: 'load' });
+        await abrirFH(page, `${base}farmacia_index.html`, { waitUntil: 'load' });
         await page.waitForTimeout(800);
         assert.equal(await page.inputValue('#fhCipInput'), '', 'volver a Inicio no reabre la ficha');
         await page.context().close();
@@ -223,7 +224,7 @@ try {
     // 5. solicitud_id se queda en la dirección (regla N4; se decidirá aparte).
     await test('makeContextUrl conserva servicio, entrada y solicitud_id y quita cip y patologia', async () => {
         const page = await freshPage();
-        await page.goto(`${base}farmacia_index.html`, { waitUntil: 'load' });
+        await abrirFH(page, `${base}farmacia_index.html`, { waitUntil: 'load' });
         const url = await page.evaluate(() => window.FarmaciaDemo.makeContextUrl('farmacia_validacion.html', {
             cip: 'CIP-DEMO-FH-002', servicio: 'reumatologia', patologia: 'AR', entrada: 'validacion', solicitud_id: 'SOL-DER-TEST-1'
         }));
@@ -238,7 +239,7 @@ try {
     // 6. Nada del paciente en localStorage.
     await test('el CIP nunca va a localStorage', async () => {
         const page = await freshPage();
-        await page.goto(`${base}farmacia_dashboard_paciente.html?cip=${CIP}`, { waitUntil: 'load' });
+        await abrirFH(page, `${base}farmacia_dashboard_paciente.html?cip=${CIP}`, { waitUntil: 'load' });
         await waitCip(page, CIP);
         const inLocal = await page.evaluate((value) => Object.keys(localStorage).filter((key) => (localStorage.getItem(key) || '').indexOf(value) !== -1), CIP);
         assert.deepEqual(inLocal, []);

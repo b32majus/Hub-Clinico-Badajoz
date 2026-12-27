@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { identificarFH } from './lib/entrada_fh.mjs';
 'use strict';
 /**
  * Hosted project-prefix browser QA for WO-NEXUS-PAGES-CUTOVER-T2 (issue #605,
@@ -380,7 +381,7 @@ try {
       const el = document.getElementById('sessionGate');
       return { present: !!el, hidden: el ? el.classList.contains('hidden') : null };
     });
-    const stored = await page.evaluate(() => localStorage.getItem('hubSelectedProfessional'));
+    const stored = await page.evaluate(() => sessionStorage.getItem('hubSelectedProfessional'));
     record('H4a Reuma tile navigates same-tab to exactly /Hub-Clinico-Badajoz/reuma_index.html',
       navigatedUrl === `${BASE}reuma_index.html` && navigatedParsed.search === '' && navigatedParsed.hash === '' &&
       context.pages().length === 1 && pagesOpened.length === 1,
@@ -413,6 +414,7 @@ try {
     const farmaciaUrl = page.url();
     record('H5a Farmacia tile reaches /Hub-Clinico-Badajoz/farmacia_index.html',
       farmaciaUrl === `${BASE}farmacia_index.html`, `url=${farmaciaUrl}`);
+    await identificarFH(page);
 
     await Promise.all([
       page.waitForURL((url) => url.pathname === `${PROJECT}/farmacia_estadisticas.html`,
@@ -421,7 +423,7 @@ try {
     ]);
     await page.waitForFunction(() => {
       const state = window.FarmaciaStatisticsDashboard?.getState();
-      return state?.source_mode === 'demo' && state?.patient_count === 3;
+      return state?.source_mode === 'raw' && state?.patient_count === 20;
     }, null, { timeout: 30000 });
     await page.locator('#informes-view-btn').click();
     await page.waitForFunction(() =>

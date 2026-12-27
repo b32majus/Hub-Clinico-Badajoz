@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """WO8.1c — Generate synthetic FH Excel populated with stress-test data.
 
-Creates templates/farmacia_excel_operativo_FH_WO8_v1_sintetico.xlsx
+Creates temporary fixture farmacia_excel_operativo_FH_WO8_v1_sintetico.xlsx
 with 40+ synthetic rows across 4 service sheets, plus catalog of special drugs.
 
 All data are clearly synthetic — no real patient data, no real CIP/NHC.
@@ -9,15 +9,15 @@ All data are clearly synthetic — no real patient data, no real CIP/NHC.
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
-import os, sys, json
+import os, sys, sys, json
 from datetime import datetime, date, timedelta
 import random
 
 random.seed(42)
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEMPLATE_PATH = os.path.join(REPO_ROOT, "templates", "farmacia_excel_operativo_FH_WO8_v1.xlsx")
-OUTPUT_PATH = os.path.join(REPO_ROOT, "templates", "farmacia_excel_operativo_FH_WO8_v1_sintetico.xlsx")
+TEMPLATE_PATH = os.path.join(sys.argv[1], "farmacia_excel_operativo_FH_WO8_v1.xlsx")
+OUTPUT_PATH = os.path.join(sys.argv[1], "farmacia_excel_operativo_FH_WO8_v1_sintetico.xlsx")
 
 # ── Column headers (61 cols, blocks A-H) ──────────────────────────
 SERVICE_COLS = [

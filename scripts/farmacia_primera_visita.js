@@ -51,8 +51,12 @@
        el contexto de la página durante la carga. Sin lookup directo de
        población en el coordinador. */
     function getCurrentContext() {
+        if (searchedContext && normalizeCipForComparison(searchedContext.cip) === normalizeCipForComparison(fv('fhPvCip'))) return searchedContext;
         try {
-            return F && typeof F.readQueryContextSync === 'function' ? F.readQueryContextSync() : {};
+            var context = F && typeof F.readQueryContextSync === 'function' ? F.readQueryContextSync() : {};
+            var sourceCip = context && context.patient && context.patient.cip;
+            if (sourceCip && normalizeCipForComparison(sourceCip) !== normalizeCipForComparison(fv('fhPvCip'))) return {};
+            return context;
         } catch (e) {
             return {};
         }
@@ -282,11 +286,23 @@
         });
     }
 
+    // La validación corresponde a la línea del acto de origen. Una
+    // edición en Primera visita no constituye una nueva validación.
+    var originalValidatedFields = null;
+    function visibleTreatmentFields() {
+        return ['fhPvCip', 'fhPvFarmaco', 'fhPvDosis', 'fhPvVia', 'fhPvPauta', 'fhPvPautaOtro'].map(fv);
+    }
+
     function getCurrentPrimaryTreatment(ctx) {
         var sourceCtx = ctx || getCurrentContext() || {};
         var snapshot = getCurrentSnapshot();
         var relation = resolvePrimaryRelation(sourceCtx);
         var treatment = buildPrimaryTreatmentFromContext(sourceCtx);
+        if (relation === 'validado' && (!originalValidatedFields ||
+            !visibleTreatmentFields().every(function (value, i) { return value === originalValidatedFields[i]; }))) {
+            relation = 'principal';
+            treatment = buildPrimaryTreatmentFromContext({ cip: fv('fhPvCip'), patient: null });
+        }
         if (!hasMeaningfulTreatment(treatment)) {
             treatment = normalizePrimaryTreatment({
                 paciente_cip: firstNonEmpty(fv('fhPvCip'), sourceCtx.cip, sourceCtx.patient && sourceCtx.patient.cip),
@@ -333,27 +349,35 @@
         if (ayuda) ayuda.textContent = codigos.ayuda;
     }
 
+    var storedVisitAuthor = null;
+    function firstVisitAuthor() {
+        if (storedVisitAuthor !== null) return storedVisitAuthor;
+        var name = (document.getElementById('currentProfessional')?.textContent || '').trim();
+        return name === 'Sin identificar' ? '' : name;
+    }
+
     function applyContext(ctx) {
         F.setValue('fhPvCip', ctx.cip);
-        var servicioVal = ctx.servicio || ctx.patient?.servicio || '';
+        // Al reabrir el acto manda su propio destino. La cabecera del paciente
+        // puede ser ambigua (p. ej. AR en Validación y la etiqueta larga en la visita).
+        var storedVisit = ctx.patient?.__farmaciaRawPatient && ctx.patient.firstVisitData;
+        storedVisitAuthor = storedVisit?.first_visit_id ? (storedVisit.professional_display || '') : null;
+        var servicioVal = storedVisit?.service_label || ctx.servicio || ctx.patient?.servicio || '';
         F.setValue('fhPvServicio', servicioVal);
         if (servicioVal && window.__pvPopulatePatologia) {
             window.__pvPopulatePatologia(servicioVal);
         }
-        F.setValue('fhPvPatologia', ctx.patologia || ctx.patient?.patologia);
+        F.setValue('fhPvPatologia', storedVisit?.pathology_label || ctx.patologia || ctx.patient?.patologia);
         paintPvCodigosPatologia();
+        syncPatientActions();
+        originalValidatedFields = null;
         if (ctx.patient) {
             var rawPatient = ctx.patient.__farmaciaRawPatient;
-            F.setValue('fhPvFechaValidacion', ctx.patient.fechaSolicitud);
-            var requestedInduction = ctx.patient.solicitud && ctx.patient.solicitud.requested_induction_status;
-            if (requestedInduction === undefined || requestedInduction === null || requestedInduction === '') {
-                requestedInduction = ctx.patient.induccion_solicitada;
+            var sourceTreatment = buildPrimaryTreatmentFromContext(ctx);
+            setTreatmentForm(sourceTreatment);
+            if (sourceTreatment.es_validado_farmacia && fv('fhPvFarmaco') && !getCurrentSnapshot()) {
+                originalValidatedFields = visibleTreatmentFields();
             }
-            F.setValue('fhPvInduccionSolicitada', rawPatient
-                ? (requestedInduction === 'yes' ? 'Sí' : (requestedInduction === 'no' ? 'No' : ''))
-                : (ctx.patient.estado === 'pending' ? 'Pendiente de confirmar' : 'No'));
-            F.setValue('fhPvAnalitica', ctx.patient.analitica);
-            setTreatmentForm(buildPrimaryTreatmentFromContext(ctx));
             if (rawPatient && ctx.patient.firstVisitData) {
                 var visit = ctx.patient.firstVisitData;
                 F.setValue('fhPvFecha', visit.first_visit_date);
@@ -481,205 +505,18 @@
         return P && typeof P.getLegacyPautaLabel === 'function' ? P.getLegacyPautaLabel(pauta) : select.value;
     }
 
-    function getPautaObjectForExport() {
-        var select = document.getElementById('fhPvPauta');
-        var otro = document.getElementById('fhPvPautaOtro');
-        if (!select || !select.value) return null;
-        if (select.value === 'OTRO') {
-            if (!(P && typeof P.getPautaByCodigo === 'function')) return null;
-            var otroObj = P.getPautaByCodigo('OTRO');
-            if (!otroObj) return null;
-            var cloned = JSON.parse(JSON.stringify(otroObj));
-            cloned.pauta_otro_texto = otro ? otro.value.trim() : '';
-            return cloned;
-        }
-        return P && typeof P.getPautaByCodigo === 'function' ? P.getPautaByCodigo(select.value) : null;
-    }
-
     // ---- T12: DLQI data and functions ----
 
-    var DLQI_QUESTIONS = [
-        { id: 1, text: 'Durante los últimos 7 días, ¿ha tenido la piel irritada, con picor, dolor o escozor?' },
-        { id: 2, text: 'Durante los últimos 7 días, ¿se ha sentido incómodo/a o avergonzado/a por tener problemas en la piel?' },
-        { id: 3, text: 'Durante los últimos 7 días, ¿han interferido sus problemas de piel en las actividades de compras o de cuidado de su casa o jardín?', sinRelacion: true },
-        { id: 4, text: 'Durante los últimos 7 días, ¿han influido sus problemas de piel en la elección de la ropa que lleva?', sinRelacion: true },
-        { id: 5, text: 'Durante los últimos 7 días, ¿han afectado sus problemas de piel a sus actividades sociales o de ocio?', sinRelacion: true },
-        { id: 6, text: 'Durante los últimos 7 días, ¿le ha sido difícil practicar algún deporte a causa de sus problemas de piel?', sinRelacion: true },
-        { id: 7, text: 'Durante los últimos 7 días, ¿sus problemas de piel le han impedido totalmente trabajar o estudiar?', special: true },
-        { id: 8, text: 'Durante los últimos 7 días, ¿han interferido sus problemas de piel en su relación con su pareja, amigos o familiares?', sinRelacion: true },
-        { id: 9, text: 'Durante los últimos 7 días, ¿le ha resultado difícil ir a la cama o dormir a causa de sus problemas de piel?', sinRelacion: true },
-        { id: 10, text: 'Durante los últimos 7 días, ¿el tratamiento para su problemas de piel le ha causado problemas en su casa o le ha resultado molesto?', sinRelacion: true }
-    ];
-
-    var DLQI_STANDARD_OPTIONS = [
-        { label: 'Mucho', value: 3 },
-        { label: 'Bastante', value: 2 },
-        { label: 'Un poco', value: 1 },
-        { label: 'Nada', value: 0 }
-    ];
-
-    var DLQI_OPTIONS_WITH_NR = [
-        { label: 'Mucho', value: 3 },
-        { label: 'Bastante', value: 2 },
-        { label: 'Un poco', value: 1 },
-        { label: 'Nada', value: 0 },
-        { label: 'Sin relación', value: 0, idToken: 'NR' }
-    ];
-
-    var DLQI_Q7_FOLLOWUP = [
-        { label: 'Bastante', value: 2 },
-        { label: 'Un poco', value: 1 },
-        { label: 'Nada', value: 0 },
-        { label: 'Sin relación', value: 0, idToken: 'NR' }
-    ];
-
-    function getDLQIInterpretation(total) {
-        if (total <= 1) return 'Sin efecto sobre la calidad de vida';
-        if (total <= 5) return 'Efecto leve sobre la calidad de vida';
-        if (total <= 10) return 'Efecto moderado sobre la calidad de vida';
-        if (total <= 20) return 'Efecto muy importante sobre la calidad de vida';
-        return 'Efecto extremadamente importante sobre la calidad de vida';
-    }
-
-    function getDLQIAnswer(q) {
-        if (q.special) {
-            var aRadio = document.querySelector('input[name="dlqi_q7_a"]:checked');
-            if (aRadio) {
-                if (aRadio.getAttribute('data-dlqi-val') !== null) {
-                    return { score: aRadio.getAttribute('data-dlqi-val'), text: 'Sí' };
-                }
-                var bRadio = document.querySelector('input[name="dlqi_q7_b"]:checked');
-                if (bRadio) {
-                    var bLabel = (bRadio.parentElement.textContent || '').trim();
-                    return { score: bRadio.getAttribute('data-dlqi-val'), text: 'No — ' + bLabel };
-                }
-            }
-        } else {
-            var radio = document.querySelector('input[name="dlqi_q' + q.id + '"]:checked');
-            if (radio) {
-                var label = (radio.parentElement.textContent || '').trim();
-                return { score: radio.getAttribute('data-dlqi-val'), text: label };
-            }
-        }
-        return null;
-    }
+    var dlqi = window.FarmaciaPromsServicio.dlqi;
+    var DLQI_QUESTIONS = dlqi.DLQI_QUESTIONS;
+    var getDLQIAnswer = dlqi.getDLQIAnswer;
 
     function calculateDLQI() {
-        var total = 0;
-        var answered = 0;
-        DLQI_QUESTIONS.forEach(function (q) {
-            if (q.special) {
-                var aRadio = document.querySelector('input[name="dlqi_q7_a"]:checked');
-                if (aRadio) {
-                    var val = aRadio.getAttribute('data-dlqi-val');
-                    if (val !== null) {
-                        total += parseInt(val, 10);
-                        answered++;
-                    } else {
-                        var bRadio = document.querySelector('input[name="dlqi_q7_b"]:checked');
-                        if (bRadio && bRadio.getAttribute('data-dlqi-val') !== null) {
-                            total += parseInt(bRadio.getAttribute('data-dlqi-val'), 10);
-                            answered++;
-                        }
-                    }
-                }
-            } else {
-                var radio = document.querySelector('input[name="dlqi_q' + q.id + '"]:checked');
-                if (radio) {
-                    total += parseInt(radio.getAttribute('data-dlqi-val'), 10);
-                    answered++;
-                }
-            }
-        });
-        var totalEl = document.getElementById('fhPvDlqiTotal');
-        var interpEl = document.getElementById('fhPvDlqiInterp');
-        if (totalEl) totalEl.textContent = String(total);
-        if (interpEl) {
-            interpEl.textContent = answered === DLQI_QUESTIONS.length
-                ? ' — ' + getDLQIInterpretation(total)
-                : ' — (responda todas las preguntas para ver la interpretación)';
-        }
-        return total;
-    }
-
-    function handleDLQIChange(e) {
-        if (e.target.hasAttribute('data-dlqi-q7-trigger')) {
-            var card = e.target.closest('.dlqi-card');
-            if (card) {
-                var followUp = card.querySelector('.dlqi-card__followup');
-                if (followUp) {
-                    followUp.classList.toggle('hidden');
-                    if (followUp.classList.contains('hidden')) {
-                        var radios = followUp.querySelectorAll('input[type="radio"]');
-                        for (var i = 0; i < radios.length; i++) radios[i].checked = false;
-                    }
-                }
-            }
-        }
-        calculateDLQI();
-    }
-
-    function createDLQIOption(qId, suffix, label, value, isQ7Trigger, idToken) {
-        var wrapper = document.createElement('label');
-        wrapper.className = 'dlqi-option';
-        var input = document.createElement('input');
-        input.type = 'radio';
-        input.name = 'dlqi_q' + qId + (suffix ? '_' + suffix : '');
-        input.id = 'fhPvDlqiQ' + qId + (suffix ? suffix.toUpperCase() : '') + 'V' + (value === null ? 'trigger' : String(value) + (idToken || ''));
-        input.setAttribute('data-dlqi-q', String(qId));
-        if (typeof value === 'number') input.setAttribute('data-dlqi-val', String(value));
-        if (isQ7Trigger) input.setAttribute('data-dlqi-q7-trigger', '');
-        input.addEventListener('change', handleDLQIChange);
-        wrapper.appendChild(input);
-        wrapper.appendChild(document.createTextNode(' ' + label));
-        return wrapper;
+        return dlqi.actualizar('fhPv');
     }
 
     function renderDLQI() {
-        var container = document.getElementById('fhPvDlqiQuestions');
-        if (!container) return;
-        F.clearChildren(container);
-
-        var periodHeader = document.createElement('div');
-        periodHeader.className = 'dlqi-period';
-        periodHeader.textContent = 'DURANTE LOS ÚLTIMOS 7 DÍAS';
-        container.appendChild(periodHeader);
-
-        DLQI_QUESTIONS.forEach(function (q) {
-            var card = document.createElement('div');
-            card.className = 'dlqi-card';
-            var qText = document.createElement('div');
-            qText.className = 'dlqi-card__question';
-            qText.textContent = q.id + '. ' + q.text;
-            card.appendChild(qText);
-            var optionsRow = document.createElement('div');
-            optionsRow.className = 'dlqi-card__options';
-            if (q.special) {
-                optionsRow.appendChild(createDLQIOption(7, 'a', 'Sí', 3, false));
-                optionsRow.appendChild(createDLQIOption(7, 'a', 'No', null, true));
-                card.appendChild(optionsRow);
-                var followUp = document.createElement('div');
-                followUp.className = 'dlqi-card__followup hidden';
-                var fuLabel = document.createElement('span');
-                fuLabel.className = 'dlqi-card__followup-label';
-                fuLabel.textContent = 'Durante los últimos 7 días, ¿le han molestado sus problemas de piel en su trabajo o en sus estudios?';
-                followUp.appendChild(fuLabel);
-                var fuOptions = document.createElement('div');
-                fuOptions.className = 'dlqi-card__options dlqi-card__options--followup';
-                DLQI_Q7_FOLLOWUP.forEach(function (opt) {
-                    fuOptions.appendChild(createDLQIOption(7, 'b', opt.label, opt.value, false, opt.idToken));
-                });
-                followUp.appendChild(fuOptions);
-                card.appendChild(followUp);
-            } else {
-                var opts = q.sinRelacion ? DLQI_OPTIONS_WITH_NR : DLQI_STANDARD_OPTIONS;
-                opts.forEach(function (opt) {
-                    optionsRow.appendChild(createDLQIOption(q.id, null, opt.label, opt.value, false, opt.idToken));
-                });
-                card.appendChild(optionsRow);
-            }
-            container.appendChild(card);
-        });
+        dlqi.pintar('fhPv', calculateDLQI);
     }
 
     function evaTouchedMarker(rangeId) {
@@ -707,6 +544,9 @@
     }
 
     function setupEVASliders() {
+        document.querySelectorAll('input.eva-range').forEach(function (el) {
+            globalThis.NexusCuestionarios.eva.configurar(el);
+        });
         var dolorRange = document.getElementById('fhPvEvaDolorRange');
         var dolorValue = document.getElementById('fhPvEvaDolorValue');
         var pruritoRange = document.getElementById('fhPvEvaPruritoRange');
@@ -746,8 +586,8 @@
         var promsSelect = document.getElementById('fhPvProms');
         var expanded = document.getElementById('fhPvPromsExpanded');
         var area = areaPromsPv();
-        // Sin servicio: los PROMs de siempre (como Dermatología). #1108
-        var sinProms = area === 'sin_definir';
+        previousPromsContext = promsContext();
+        var sinProms = !['reumatologia', 'dermatologia'].includes(area);
         if (promsSelect && expanded) {
             var promsCampo = promsSelect.closest ? promsSelect.closest('.nx-campo') : null;
             var aviso = document.getElementById('fhPvPromsAviso');
@@ -756,7 +596,8 @@
                 if (promsCampo) promsCampo.classList.add('hidden');
                 expanded.classList.add('hidden');
                 if (aviso) {
-                    aviso.textContent = 'PROMs pendientes de definir para este servicio.';
+                    aviso.textContent = area === 'sin_servicio' ? 'Selecciona servicio e indicación para ver los cuestionarios.' :
+                        'PROMs pendientes de definir para este servicio.';
                     aviso.hidden = false;
                     aviso.classList.remove('hidden');
                 }
@@ -769,7 +610,7 @@
                     aviso.classList.add('hidden');
                 }
             }
-            var layoutArea = area === 'sin_servicio' ? 'dermatologia' : area;
+            var layoutArea = area;
             var dlqiBlock = document.getElementById('fhPvDlqiBlock');
             var rapidBlock = document.getElementById('fhPvRapid3Block');
             var pruritoGroup = promsGroup('fhPvEvaPruritoRange');
@@ -814,6 +655,59 @@
         applyTratamientoValidado(getCurrentContext());
     }
 
+    function restoreBookProms(patient) {
+        var visit = patient && patient.__farmaciaRawPatient && patient.firstVisitData;
+        if (!visit || visit.baseline_proms_collection_status !== 'yes') return;
+        var entries = visit.proms_json;
+        if (typeof entries === 'string') {
+            try { entries = JSON.parse(entries); } catch (error) { entries = []; }
+        }
+        var area = areaPromsPv();
+        var reuma = area === 'reumatologia';
+        if (!Array.isArray(entries) || (!reuma && area !== 'dermatologia')) return;
+        var ranges = new Map([['EVA_DOLOR','Dolor'], reuma ? ['EVA_GLOBAL','Global'] : ['EVA_PRURITO','Prurito']]);
+        entries.forEach(function (item) {
+            if (!item || entries.filter(p => p && p.instrument === item.instrument).length !== 1) return;
+            if (ranges.has(item.instrument) && item.complete === true && Number.isFinite(item.value)) {
+                var id = 'fhPvEva' + ranges.get(item.instrument) + 'Range';
+                var range = document.getElementById(id);
+                if (!range || item.value < Number(range.min) || item.value > Number(range.max)) return;
+                range.value = String(item.value);
+                if (Number(range.value) === item.value) evaTouchedMarker(id).value = '1';
+            }
+            if (!Array.isArray(item.answers)) return;
+            if (reuma && item.instrument === 'RAPID3' && ((item.complete === true && item.answers.length === 10) ||
+                (item.complete === false && item.value === null && item.answeredCount === item.answers.length && item.answers.length > 0)) &&
+                item.answers.every(a => a && typeof a.item === 'string' && /^[a-j]$/.test(a.item) && Number.isInteger(a.score) && a.score >= 0 && a.score <= 3) &&
+                new Set(item.answers.map(a => a.item)).size === item.answers.length) {
+                item.answers.forEach(a => F.setValue('fhPvMdhaq' + a.item.toUpperCase(), String(a.score)));
+            }
+            if (!reuma && item.instrument === 'DLQI') {
+                if (item.instrumentVersion !== dlqi.version) {
+                    var note = document.querySelector('#fhPvDlqiQuestions .dlqi-period');
+                    if (note) note.textContent = 'DLQI previo de otra versión o sin identificar. Se conserva en el libro. Para la prueba R26 recoge las respuestas de nuevo.';
+                    return;
+                }
+                DLQI_QUESTIONS.forEach(function (q) {
+                    var answers = item.answers.filter(a => a && a.item === q.id);
+                    if (answers.length !== 1) return;
+                    var answer = answers[0];
+                    var sub = q.special && String(answer.response).startsWith('No — ');
+                    var name = 'dlqi_q' + q.id + (q.special ? (sub ? '_b' : '_a') : '');
+                    var selected = Array.from(document.getElementsByName(name)).find(function (node) {
+                        return node.getAttribute('data-dlqi-val') === String(answer.score) &&
+                            (sub ? 'No — ' : '') + node.parentElement.textContent.trim() === answer.response;
+                    });
+                    if (!selected) return;
+                    if (sub) document.querySelector('input[data-dlqi-q7-trigger]').checked = true;
+                    selected.checked = true;
+                });
+            }
+        });
+        syncEvaTouchedFromMarkers();
+        syncFirstVisitVisualState();
+    }
+
     function setupPromsToggle() {
         var promsSelect = document.getElementById('fhPvProms');
         if (!promsSelect) return;
@@ -835,14 +729,41 @@
         return el ? el.textContent : '—';
     }
 
-    function areaPromsPv() {
-        var P = window.FarmaciaPromsServicio;
-        return P && typeof P.areaDeServicio === 'function' ? P.areaDeServicio(fv('fhPvServicio')) : 'dermatologia';
+    var previousPromsContext;
+    function promsContext() {
+        return [fv('fhPvServicio'), fv('fhPvPatologia'), fv('fhPvPatologiaOtro')];
     }
 
-    function areaPromsPvExport() {
-        var area = areaPromsPv();
-        return area === 'sin_servicio' ? 'dermatologia' : area;
+    function areaPromsPv() {
+        var P = window.FarmaciaPromsServicio;
+        var [service, indication, other] = promsContext();
+        var area = P?.areaDeServicio?.(service) || 'sin_definir';
+        if (area === 'sin_definir') return area;
+        if (!service || !indication || (indication === 'Otra' && !other.trim())) return 'sin_servicio';
+        return area;
+    }
+
+    function changePromsContext(control, index) {
+        if (!previousPromsContext || previousPromsContext[index] === control.value) return true;
+        var answered = hasAnyDlqiAnswer() || evaDolorInteractedV2 || evaPruritoInteractedV2 ||
+            evaGlobalInteractedV2 || window.FarmaciaPromsServicio?.leerMdhaq?.('fhPv').length;
+        if (answered && !window.confirm('El cambio de servicio o indicación borrará las respuestas de los cuestionarios. Cancela para revisarlas antes de cambiar. ¿Continuar?')) {
+            control.value = previousPromsContext[index];
+            return false;
+        }
+        resetPromsAnswers();
+        F.setValue('fhPvProms', '');
+        return true;
+    }
+
+    function mdhaqWarning(legacy) {
+        var answers = window.FarmaciaPromsServicio?.leerMdhaq?.('fhPv') || [];
+        if (!answers.length) return '';
+        if (legacy) return 'El formato antiguo no admite MDHAQ. Conserva las respuestas en JARA o usa la copia de continuidad con RAPID3 completo.';
+        if (getPromsBasal() !== 'Sí' || areaPromsPv() !== 'reumatologia') {
+            return 'No se ha copiado la fila. Hay respuestas MDHAQ sin un RAPID3 exportable. Completa los 10 ítems y las dos EVA, o revisa y borra expresamente las respuestas. Puedes conservarlas en JARA.';
+        }
+        return '';
     }
 
     function rapid3FromCurrentPv() {
@@ -889,7 +810,7 @@
 
     function getDLQITotal() {
         var el = document.getElementById('fhPvDlqiTotal');
-        return el ? el.textContent : '—';
+        return el && el.textContent !== '—' ? el.textContent : '';
     }
 
     function isPromsExpandedVisible() {
@@ -921,7 +842,7 @@
             var pvCodigosPatologia = window.FarmaciaCodigosPatologia.textoCodigos(fv('fhPvPatologia'));
             if (pvCodigosPatologia) lines.push(pvCodigosPatologia);
         }
-        lines.push('Tratamiento validado: ' + (treatment.farmaco_nombre || treatment.nombre_comercial || '—'));
+        lines.push('Tratamiento de la primera visita: ' + (treatment.farmaco_nombre || treatment.nombre_comercial || '—'));
         lines.push('Principio activo: ' + (pa || '—'));
         lines.push('Presentación/dosis: ' + (treatment.dosis_texto || treatment.presentacion || '—'));
         lines.push('Vía: ' + (treatment.via || '—'));
@@ -935,11 +856,12 @@
         }
         lines.push('Inducción realizada: ' + (fv('fhPvInduccionRealizada') || '—'));
         lines.push('Estratificación: ' + (fv('fhPvEstratificacion') || '—'));
-        lines.push('Fecha primera visita: ' + (fv('fhPvFecha') || '—'));
+        lines.push('Profesional: ' + (firstVisitAuthor() || 'No consta'));
+        lines.push('Fecha primera visita: ' + (fv('fhPvFecha') || 'No consta'));
         lines.push('PROM basal: ' + (fv('fhPvProms') || '—'));
         if (getPromsBasal() === 'Sí' && isPromsExpandedVisible()) {
             lines.push('');
-            var promsArea = areaPromsPvExport();
+            var promsArea = areaPromsPv();
             if (promsArea === 'reumatologia') {
                 lines.push('--- PROMs RAPID3 detallado ---');
                 var P = window.FarmaciaPromsServicio;
@@ -958,21 +880,23 @@
                 lines.push('EVA Dolor: ' + (evaDolorInteractedV2 ? getEVADolor() + '/10' : 'sin registrar'));
                 lines.push('EVA Global: ' + (evaGlobalInteractedV2 ? getEVAGlobal() + '/10' : 'sin registrar'));
             } else {
-                lines.push('--- PROMs DLQI detallado ---');
-                var anyDlqi = false;
+                lines.push('--- PROMs DLQI detallado · ' + dlqi.version + ' ---');
+                var anyDlqi = 0;
                 DLQI_QUESTIONS.forEach(function (q) {
                     var ans = getDLQIAnswer(q);
                     if (ans) {
-                        anyDlqi = true;
+                        anyDlqi += 1;
                         lines.push('DLQI Q' + q.id + ': ' + ans.score + ' (' + ans.text + ')');
                     }
                 });
                 if (!anyDlqi) {
                     lines.push('DLQI: sin respuestas registradas');
+                } else if (anyDlqi < DLQI_QUESTIONS.length) {
+                    lines.push('DLQI incompleto (' + anyDlqi + '/10 preguntas respondidas)');
                 } else {
                     lines.push('DLQI total: ' + getDLQITotal() + '/30');
                     var interp = (document.getElementById('fhPvDlqiInterp') && document.getElementById('fhPvDlqiInterp').textContent || '').replace(/^ — /, '').trim();
-                    if (interp) lines.push('DLQI interpretación: ' + interp);
+                    if (interp) lines.push('DLQI versión de prueba: ' + interp);
                 }
                 lines.push('');
                 lines.push('--- PROMs EVA ---');
@@ -988,25 +912,58 @@
         return lines;
     }
 
+    // La caja de búsqueda permite escribir otro CIP sin cargarlo aún.
+    // Hasta resolver el cambio no se puede entregar la captura anterior.
+    var manualCaptureCip = '';
+    var searchedContext = null;
+    var switchWarning = false;
+
+    function pendingPatientSwitch() {
+        var bound = activePatientCip || manualCaptureCip;
+        return !!bound && normalizeCipForComparison(bound) !== normalizeCipForComparison(fv('fhPvCip'));
+    }
+
+    function syncPatientActions() {
+        var pending = pendingPatientSwitch();
+        var unsupported = window.FarmaciaAvisoServicio?.(document.getElementById('fhPvServicio'));
+        document.querySelectorAll('[data-pv-captura]').forEach(function (section) {
+            section.classList.toggle('hidden', pending);
+        });
+        ['fhPvExportTxt', 'fhPvExportCsv', 'fhPvExcelExportBtn'].forEach(function (id) {
+            var control = document.getElementById(id);
+            if (control) control.disabled = pending || (id === 'fhPvExcelExportBtn' && !!unsupported) || control.dataset?.bookReady === 'no' || control.dataset?.copying === 'yes';
+        });
+        if (switchWarning !== pending) {
+            clearCipNotice();
+            if (pending) showCipNotice('Pulsa Buscar para cambiar de paciente o recupera el CIP anterior antes de copiar la visita.', 'warning');
+            switchWarning = pending;
+        }
+    }
+
+    function editVisitCip(event) {
+        if (event.type === 'change' && !activePatientCip && !manualCaptureCip) manualCaptureCip = fv('fhPvCip');
+        if (pendingPatientSwitch()) event.stopPropagation();
+        syncPatientActions();
+    }
+
     function searchCIP() {
         var cipInput = document.getElementById('fhPvCip');
         if (!cipInput) return;
         var cip = cipInput.value.trim();
         if (!cip) return;
 
-        var hasContext = !!activePatientCip || hasPatientBoundData();
+        var hasContext = !!activePatientCip || pendingPatientSwitch() || hasPatientBoundData();
         var decision = F.resolvePatientContextSwitch(activePatientCip, cip, hasContext);
         if (decision.action === 'same') {
             cipInput.value = activePatientCip || cip;
-            updateFirstVisitV2ExportAvailability();
             return;
         }
         if (decision.action === 'confirm') {
-            decision = F.resolvePatientContextSwitch(activePatientCip, cip, hasContext, window.confirm(SWITCH_MESSAGE));
+            decision = F.resolvePatientContextSwitch(activePatientCip, cip, hasContext, (window.NexusConfirmarDescarte ? window.NexusConfirmarDescarte() : window.confirm(SWITCH_MESSAGE)));
         }
         if (decision.action === 'cancel') {
-            cipInput.value = activePatientCip;
-            updateFirstVisitV2ExportAvailability();
+            cipInput.value = activePatientCip || manualCaptureCip;
+            syncPatientActions();
             return;
         }
 
@@ -1022,17 +979,24 @@
             if (bridgeBookResult && bridgeBookResult.status === 'loaded') patient = bridgeBookResult.patient;
         }
         clearCipNotice();
+        switchWarning = false;
+        originalValidatedFields = null;
+        pvTransientProposal = null;
+        searchedContext = { cip: cip, patient: patient };
         resetPatientContext(cip);
+        manualCaptureCip = '';
 
         if (!patient) {
             activePatientCip = cip;
             showDrugAutocomplete();
             showCipNotice('Paciente no encontrado en demo. Puede completar los datos manualmente.', 'warning');
-            updateFirstVisitV2ExportAvailability();
+            syncPatientActions();
             return;
         }
 
         applyContext({ cip: patient.cip, patient: patient });
+        restoreBookProms(patient);
+        syncFirstVisitVisualState();
 
         var C = getCatalog();
         if (C && C.clearSnapshot) C.clearSnapshot(firstVisitCatalogContext(patient.cip));
@@ -1044,7 +1008,7 @@
 
         var banner = document.getElementById('fhPvNoCipBanner');
         if (banner) banner.parentNode.removeChild(banner);
-        updateFirstVisitV2ExportAvailability();
+        syncPatientActions();
     }
 
     function hasPatientBoundData() {
@@ -1053,11 +1017,7 @@
         return ids.some(function (id) { return !!fv(id); }) || !!proms && proms !== 'No';
     }
 
-    function resetPatientContext(requestedCip) {
-        var ids = ['fhPvServicio', 'fhPvServicioOtro', 'fhPvPatologia', 'fhPvPatologiaOtro', 'fhPvFechaValidacion', 'fhPvInduccionSolicitada', 'fhPvAnalitica', 'fhPvFarmaco', 'fhPvDosis', 'fhPvPauta', 'fhPvPautaOtro', 'fhPvVia', 'fhPvFecha', 'fhPvInduccionRealizada', 'fhPvEstratificacion', 'fhPvProms', 'fhPvNotas'];
-        ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
-        F.setValue('fhPvCip', requestedCip);
-        ['fhPvServicioOtro', 'fhPvPatologiaOtro', 'fhPvPautaOtro', 'fhPvPromsExpanded'].forEach(function (id) { var el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+    function resetPromsAnswers() {
         ['fhPvEvaDolorRange', 'fhPvEvaPruritoRange', 'fhPvEvaGlobalRange'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = '0'; });
         evaDolorInteractedV2 = false;
         evaPruritoInteractedV2 = false;
@@ -1074,6 +1034,16 @@
         F.setText && F.setText('fhPvRapid3Categoria', '');
         document.querySelectorAll('#fhPvMdhaqQuestions select').forEach(function (el) { el.value = ''; });
         document.querySelectorAll('#fhPvDlqiQuestions input').forEach(function (el) { el.checked = false; });
+    }
+
+    function resetPatientContext(requestedCip) {
+        storedVisitAuthor = null;
+        var ids = ['fhPvServicio', 'fhPvServicioOtro', 'fhPvPatologia', 'fhPvPatologiaOtro', 'fhPvFarmaco', 'fhPvDosis', 'fhPvPauta', 'fhPvPautaOtro', 'fhPvVia', 'fhPvFecha', 'fhPvInduccionRealizada', 'fhPvEstratificacion', 'fhPvProms', 'fhPvNotas'];
+        ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
+        F.setValue('fhPvCip', requestedCip);
+        ['fhPvServicioOtro', 'fhPvPatologiaOtro', 'fhPvPautaOtro', 'fhPvPromsExpanded'].forEach(function (id) { var el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+        resetPromsAnswers();
+        syncFirstVisitVisualState();
         clearTreatmentForm();
         F.clearChildren(document.getElementById('fhPvTratamientoGrid'));
         clearDrugAutocompleteDropdown();
@@ -1198,6 +1168,7 @@
             es_validado_farmacia: current.es_validado_farmacia,
             fuente: 'primera_visita'
         }), { paciente_cip: context.cip, fuente: 'primera_visita' });
+        originalValidatedFields = null;
         setTreatmentForm(treatment);
         applyTratamientoValidado(getCurrentContext());
         if (contextValid && typeof C.selectDrug === 'function') {
@@ -1337,6 +1308,7 @@
         window.__pvPopulatePatologia = populatePatologia;
 
         servicioSelect.addEventListener('change', function () {
+            if (!changePromsContext(this, 0)) return;
             var val = this.value;
             if (servicioOtro) {
                 servicioOtro.classList.toggle('hidden', val !== 'Otro');
@@ -1348,15 +1320,19 @@
 
         if (patologiaSelect) {
             patologiaSelect.addEventListener('change', function () {
+                if (!changePromsContext(this, 1)) return;
                 if (patologiaOtro) {
                     patologiaOtro.classList.toggle('hidden', this.value !== 'Otra');
                     if (this.value !== 'Otra') patologiaOtro.value = '';
                 }
                 paintPvCodigosPatologia();
-                applyTratamientoValidado(getCurrentContext());
+                syncFirstVisitVisualState();
             });
         }
 
+        if (patologiaOtro) patologiaOtro.addEventListener('change', function () {
+            if (changePromsContext(this, 2)) syncFirstVisitVisualState();
+        });
         return { servicioMap: servicioMap, populatePatologia: populatePatologia };
     }
 
@@ -1375,6 +1351,8 @@
     }
 
     function buildFirstVisitExcelExport() {
+        var warning = mdhaqWarning(true);
+        if (warning) return { canCopy: false, reason: warning };
         var cipVisible = fv('fhPvCip');
         if (!cipVisible) {
             return {
@@ -1417,7 +1395,7 @@
         var promsActive = getPromsBasal() === 'Sí' && isPromsExpandedVisible();
         // Ausente ≠ 0 (#1104): DLQI solo con respuestas; EVA solo si se tocó.
         // DLQI solo existe como PROM de Dermatología (#1108).
-        var dlqi = areaPromsPvExport() === 'dermatologia' && promsActive && hasAnyDlqiAnswer() ? safeString(getDLQITotal()) : '';
+        var dlqi = areaPromsPv() === 'dermatologia' && promsActive && hasAnyDlqiAnswer() ? safeString(getDLQITotal()) : '';
         var evaDolor = promsActive && evaDolorInteractedV2 ? safeString(getEVADolor()) : '';
         var visibleDate = fv('fhPvFecha');
         var notes = fv('fhPvNotas');
@@ -1506,14 +1484,17 @@
         var adapter = window.FarmaciaExportV2FirstVisitAdapter;
         var status = adapter.normalizeTriState(fv('fhPvProms'));
         if (status !== 'yes') return null;
-        var area = areaPromsPvExport();
-        if (area === 'sin_definir') return null;
+        var area = areaPromsPv();
+        if (!['dermatologia', 'reumatologia'].includes(area)) return null;
         var proms = [];
         if (area === 'reumatologia') {
             var P = window.FarmaciaPromsServicio;
             var mdhaqAnswers = P && typeof P.leerMdhaq === 'function' ? P.leerMdhaq('fhPv') : [];
             var rapid = rapid3FromCurrentPv();
-            if (rapid.completo) {
+            if (!rapid.completo && mdhaqAnswers.length) {
+                proms.push({ instrument: 'RAPID3', value: null, complete: false,
+                    answeredCount: mdhaqAnswers.length, answers: mdhaqAnswers });
+            } else if (rapid.completo) {
                 proms.push({ instrument: 'RAPID3', value: rapid.total, complete: true, answeredCount: 10, answers: mdhaqAnswers });
             }
             if (evaDolorInteractedV2) {
@@ -1524,18 +1505,8 @@
             }
             return proms;
         }
-        var answers = [];
-        var dlqiTotal = 0;
-        DLQI_QUESTIONS.forEach(function (question) {
-            var answer = getDLQIAnswer(question);
-            if (!answer) return;
-            var score = Number(answer.score);
-            answers.push({ item: question.id, score: score, response: answer.text });
-            dlqiTotal += score;
-        });
-        if (answers.length) {
-            proms.push({ instrument: 'DLQI', value: dlqiTotal, complete: answers.length === DLQI_QUESTIONS.length, answeredCount: answers.length, answers: answers });
-        }
+        var medida = dlqi.leer();
+        if (medida.answeredCount) proms.push(medida);
         if (evaDolorInteractedV2) {
             proms.push({ instrument: 'EVA_DOLOR', value: Number(fv('fhPvEvaDolorRange')), complete: true, answeredCount: 1, answers: null });
         }
@@ -1623,7 +1594,7 @@
                 pathologyCie10Code: pathologyCodes ? pathologyCodes.pathologyCie10Code : null,
                 pathologyLabel: visiblePathologyLabel,
                 patientName: patientNameValue,
-                professionalDisplay: explicitV2Value(document.getElementById('currentProfessional') && document.getElementById('currentProfessional').textContent === 'Sin identificar' ? '' : document.getElementById('currentProfessional') && document.getElementById('currentProfessional').textContent)
+                professionalDisplay: explicitV2Value(firstVisitAuthor())
             },
             visit: {
                 firstVisitDate: explicitV2Value(fv('fhPvFecha')),
@@ -1638,6 +1609,8 @@
     }
 
     function buildFirstVisitV2Projection(technicalContext) {
+        var warning = mdhaqWarning(false);
+        if (warning) throw new FirstVisitV2ContextError('MDHAQ_INCOMPLETE', warning);
         var adapter = window.FarmaciaExportV2FirstVisitAdapter;
         if (!adapter) throw new FirstVisitV2ContextError('V2_ADAPTER_UNAVAILABLE', 'FarmaciaExportV2FirstVisitAdapter no está disponible.');
         return adapter.buildFirstVisitProjection(buildFirstVisitV2Input(technicalContext));
@@ -1654,7 +1627,7 @@
 
     function getFirstVisitV2TechnicalContext() {
         var visibleCip = explicitV2Value(fv('fhPvCip')) || '';
-        if (normalizeCipForComparison(activePatientCip) && normalizeCipForComparison(activePatientCip) !== normalizeCipForComparison(visibleCip)) {
+        if (pendingPatientSwitch()) {
             throw new FirstVisitV2ContextError('V2_CONTEXT_STALE', 'El CIP visible no coincide con el paciente activo en Primera Visita.');
         }
         var provider = window.FarmaciaExportV2TechnicalContext;
@@ -1683,7 +1656,6 @@
         return buildFirstVisitV2Projection(getFirstVisitV2TechnicalContext());
     }
 
-    var firstVisitV2CopyInFlight = false;
 
     async function copyFirstVisitV2TsvExact(tsv) {
         if (typeof tsv !== 'string') throw new Error('La proyección v2 no contiene un TSV válido.');
@@ -1716,46 +1688,6 @@
         if (!copied) throw new Error('No se pudo confirmar la copia local al portapapeles.');
     }
 
-    function updateFirstVisitV2ExportAvailability() {
-        var button = document.getElementById('fhPvExportV2Btn');
-        var status = document.getElementById('fhPvExportV2Status');
-        if (!button) return;
-        try {
-            getFirstVisitV2TechnicalContext();
-            button.disabled = firstVisitV2CopyInFlight;
-            if (status && status.textContent.indexOf('Copia no disponible:') === 0) status.textContent = '';
-        } catch (error) {
-            button.disabled = true;
-            if (status) status.textContent = 'Copia no disponible: revise que el paciente y los datos de la visita estén completos.';
-        }
-    }
-
-    async function handleFirstVisitV2Export() {
-        if (firstVisitV2CopyInFlight) return;
-        var button = document.getElementById('fhPvExportV2Btn');
-        var status = document.getElementById('fhPvExportV2Status');
-        firstVisitV2CopyInFlight = true;
-        if (button) button.disabled = true;
-        if (status) status.textContent = 'Copiando...';
-        try {
-            var projection = window.FarmaciaPrimeraVisita.buildFirstVisitV2ProjectionFromCurrentContext();
-            await copyFirstVisitV2TsvExact(projection.tsv);
-            var rowCount = projection.rows.length;
-            var success = 'Copiado al portapapeles: ' + rowCount + ' fila(s).';
-            if (status) {
-                status.textContent = success;
-                window.setTimeout(function () {
-                    if (status.textContent === success) status.textContent = '';
-                }, 3000);
-            }
-        } catch (error) {
-            if (status) status.textContent = 'No se pudo copiar: revise los datos de la visita.';
-        } finally {
-            firstVisitV2CopyInFlight = false;
-            updateFirstVisitV2ExportAvailability();
-        }
-    }
-
     window.FarmaciaPrimeraVisita = {
         buildPrimaryTreatmentFromContext: buildPrimaryTreatmentFromContext,
         buildPrimaryTreatmentFromSelection: buildPrimaryTreatmentFromSelection,
@@ -1785,22 +1717,31 @@
 
         populatePautaSelectPv('fhPvPauta', 'fhPvPautaOtro');
         var servicioSync = initServicioPatologiaSync();
+        document.getElementById('fhPvServicio')?.addEventListener('change', syncPatientActions);
         applyContext(ctx);
         activePatientCip = ctx.patient ? (ctx.patient.cip || ctx.cip || '') : (ctx.cip || '');
         var v2Cip = document.getElementById('fhPvCip');
         if (v2Cip) {
-            v2Cip.addEventListener('input', updateFirstVisitV2ExportAvailability);
-            v2Cip.addEventListener('change', updateFirstVisitV2ExportAvailability);
+            v2Cip.addEventListener('input', editVisitCip);
+            v2Cip.addEventListener('change', editVisitCip);
         }
-        updateFirstVisitV2ExportAvailability();
-        var exportV2 = document.getElementById('fhPvExportV2Btn');
-        if (exportV2) exportV2.addEventListener('click', handleFirstVisitV2Export);
         applyTratamientoValidado(ctx);
         renderDLQI();
         setupPromsServicioPv();
         setupEVASliders();
         setupPromsToggle();
+        restoreBookProms(ctx.patient);
+        syncPatientActions();
         initCipSearch();
+        window.FarmaciaContinuidad?.bind({ first:true, cip:() => fv('fhPvCip'), date:() => fv('fhPvFecha'),
+            ready:() => !pendingPatientSwitch() && fv('fhPvFecha') && fv('fhPvFarmaco').trim(),
+            observations:cip => {
+                const read = F.readPatientByCipSync?.(cip);
+                const patient = read?.status === 'loaded' ? read.patient : getCurrentContext()?.patient;
+                return patient && normalizeCipForComparison(patient.cip) === normalizeCipForComparison(cip)
+                    ? {estado_registro:'completado',fecha_nacimiento_o_edad:patient.edad, sexo:patient.sexo} : {estado_registro:'completado'};
+            },
+            build:buildFirstVisitV2Projection, copy:copyFirstVisitV2TsvExact });
         initDrugAutocomplete();
         initTreatmentFormEvents();
 
@@ -1808,6 +1749,7 @@
 
         const exportTxt = document.getElementById('fhPvExportTxt');
         if (exportTxt) exportTxt.addEventListener('click', () => {
+            if (pendingPatientSwitch()) return;
             F.copyTextToClipboard(buildPVLines().join('\n'), 'Texto JARA copiado al portapapeles.');
         });
 
@@ -1815,12 +1757,12 @@
         if (exportCsv) exportCsv.addEventListener('click', () => {
             var treatment = getCurrentPrimaryTreatment();
             var dlqiTotalExport = (getPromsBasal() === 'Sí' && isPromsExpandedVisible() && hasAnyDlqiAnswer()) ? getDLQITotal() : '';
-            var dlqiInterpExport = (getPromsBasal() === 'Sí' && isPromsExpandedVisible()) ? (document.getElementById('fhPvDlqiInterp') && document.getElementById('fhPvDlqiInterp').textContent || '').replace(/^ — /, '').trim() : '';
+            var dlqiInterpExport = dlqiTotalExport && (getPromsBasal() === 'Sí' && isPromsExpandedVisible()) ? (document.getElementById('fhPvDlqiInterp') && document.getElementById('fhPvDlqiInterp').textContent || '').replace(/^ — /, '').trim() : '';
             var evaDolorExport = (getPromsBasal() === 'Sí' && isPromsExpandedVisible() && evaDolorInteractedV2) ? getEVADolor() : '';
             var evaPruritoExport = (getPromsBasal() === 'Sí' && isPromsExpandedVisible() && evaPruritoInteractedV2) ? getEVAPrurito() : '';
             var meta = getSnapshotMetaForExport();
             var rows = [
-                ['ID', 'FechaExportacion', 'CIP', 'Servicio', 'Patologia', 'TratamientoValidado', 'PrincipioActivo', 'PresentacionDosis', 'Pauta', 'PautaCodigo', 'PautaLabel', 'PautaIntervaloDias', 'PautaUnidad', 'PautaOtroTexto', 'Via', 'CodigoNacional', 'NRegistro', 'OrigenCatalogo', 'SelectedDrugId', 'FechaPrimeraVisita', 'InduccionRealizada', 'PROMBasal', 'DLQITotal', 'DLQIInterpretacion', 'EVADolor', 'EVAPrurito', 'Observaciones'],
+                ['ID', 'FechaExportacion', 'CIP', 'Servicio', 'Patologia', 'TratamientoPrimeraVisita', 'PrincipioActivo', 'PresentacionDosis', 'Pauta', 'PautaCodigo', 'PautaLabel', 'PautaIntervaloDias', 'PautaUnidad', 'PautaOtroTexto', 'Via', 'CodigoNacional', 'NRegistro', 'OrigenCatalogo', 'SelectedDrugId', 'FechaPrimeraVisita', 'InduccionRealizada', 'PROMBasal', 'DLQITotal', 'DLQIInterpretacion', 'EVADolor', 'EVAPrurito', 'Observaciones'],
                 ['FH-PV-' + Date.now().toString(36).toUpperCase(), new Date().toLocaleDateString('es-ES'), fv('fhPvCip') || '—', fv('fhPvServicio') || '—', fv('fhPvPatologia') || '—', treatment.farmaco_nombre || treatment.nombre_comercial || '—', treatment.principio_activo || '—', treatment.dosis_texto || treatment.presentacion || '—', treatment.pauta || '—', treatment.pauta_codigo || '—', treatment.pauta_label || '—', treatment.pauta_intervalo_dias != null ? treatment.pauta_intervalo_dias : '—', treatment.pauta_unidad || '—', treatment.pauta_otro_texto || '—', treatment.via || '—', (meta && meta.codigo_nacional) || '—', (meta && meta.nregistro) || '—', (meta && meta.source_type) || '—', (meta && meta.selected_drug_id) || '—', fv('fhPvFecha') || '—', fv('fhPvInduccionRealizada') || '—', fv('fhPvProms') || '—', dlqiTotalExport || '—', dlqiInterpExport || '—', evaDolorExport || '—', evaPruritoExport || '—', fv('fhPvNotas') || '—']
             ];
             const csv = rows.map(function (row) {
@@ -1830,25 +1772,26 @@
             }).join('\n');
             F.downloadFile('primeras_visitas_FH_' + new Date().toISOString().slice(0, 10) + '.csv', csv, 'text/csv;charset=utf-8');
         });
-        // WO8.1b — Botón Excel FH
-        (function initPvExcelBtn() {
-            var btn = document.getElementById('fhPvExcelExportBtn');
-            if (!btn) return;
-            btn.addEventListener('click', function () {
-                var boundary = window.FarmaciaExportBoundary;
-                if (!boundary) return;
-                var result = window.FarmaciaPrimeraVisita.buildFirstVisitExcelExport();
-                if (!result.canCopy) { alert(result.reason); return; }
-                boundary.deliverManualCopy(result.exportResult);
-            });
-        })();
         var runtime = window.FarmaciaPatientFlowRuntime;
         var draftScope = document.querySelector('main.nx-marco__contenido');
         if (runtime && draftScope) {
-            runtime.restorePageDraft('primera_visita', draftScope);
+            var draft = runtime.getPageDraft && runtime.getPageDraft('primera_visita');
+            var draftCip = draft && draft.controls && draft.controls.fhPvCip;
+            if (!draft || (normalizeCipForComparison(draft.cip) === normalizeCipForComparison(activePatientCip) &&
+                (!draftCip || normalizeCipForComparison(draftCip.value) === normalizeCipForComparison(activePatientCip)))) {
+                // La lista de indicaciones depende del servicio. Reconstruirla antes de
+                // restaurar la selección evita perder el contexto de los cuestionarios.
+                if (draft && servicioSync && draft.controls?.fhPvServicio) {
+                    servicioSync.populatePatologia(draft.controls.fhPvServicio.value);
+                }
+                runtime.restorePageDraft('primera_visita', draftScope);
+            } else {
+                showCipNotice('Se ha omitido un borrador de otro CIP.', 'warning');
+            }
             syncEvaTouchedFromMarkers();
             syncFirstVisitVisualState();
             runtime.bindPageDraft('primera_visita', draftScope);
+            syncPatientActions();
         }
     });
 })();

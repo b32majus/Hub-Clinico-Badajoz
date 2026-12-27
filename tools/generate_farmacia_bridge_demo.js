@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Genera templates/PROMueve_FH_Caceres_Bridge_DEMO_pacientes.xlsx con pacientes sintéticos.
+/* Genera el caso histórico de prueba PROMueve_FH_Caceres_Bridge_DEMO_pacientes.xlsx con pacientes sintéticos.
  *
  * Parte de los pacientes del libro operativo sintético (01_DERMA y 03_DIGESTIVO,
  * 20 pacientes inventados) y los pasa al formato Bridge v2 que lee Farmacia,
@@ -21,8 +21,8 @@ require(path.join(ROOT, 'scripts/farmacia_export_v2_core.js'));
 require(path.join(ROOT, 'scripts/farmacia_avisos_paciente.js'));
 const core = global.FarmaciaExportV2Core;
 
-const SOURCE = path.join(ROOT, 'templates/farmacia_excel_operativo_FH_WO8_v1_sintetico.xlsx');
-const DEFAULT_OUTPUT = path.join(ROOT, 'templates/PROMueve_FH_Caceres_Bridge_DEMO_pacientes.xlsx');
+const SOURCE = path.join(process.argv[2], 'farmacia_excel_operativo_FH_WO8_v1_sintetico.xlsx');
+const DEFAULT_OUTPUT = path.join(process.argv[2], 'PROMueve_FH_Caceres_Bridge_DEMO_pacientes.xlsx');
 const SHEETS = [
     { name: '01_DERMA', service: 'DERMA_DEMO' },
     { name: '03_DIGESTIVO', service: 'DIGESTIVO_DEMO' }
@@ -196,7 +196,7 @@ function build(output) {
 }
 
 if (require.main === module) {
-    const out = path.resolve(process.argv[2] || DEFAULT_OUTPUT);
+    const out = DEFAULT_OUTPUT;
     console.log('OK ' + build(out));
 }
 module.exports = { build };

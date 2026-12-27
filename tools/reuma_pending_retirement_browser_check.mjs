@@ -244,6 +244,10 @@ const server = createServer((request, response) => {
 async function passSupportedGate(browser, origin) {
     const context = await browser.newContext();
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin }).catch(() => {});
+    return context;
+}
+
+async function nuevaPaginaConSesion(context, origin) {
     const page = await context.newPage();
     await page.goto(`${origin}/${PAGE_INDEX}`, { waitUntil: 'load', timeout: 45000 });
     await page.setInputFiles('#gateExcelInput', workbookPath);
@@ -255,8 +259,7 @@ async function passSupportedGate(browser, origin) {
     await page.selectOption('#gateProfessionalSelect', professional);
     await page.click('#gateConfirmBtn');
     await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
-    await page.close();
-    return context;
+    return page;
 }
 
 function trackedPage(page) {
@@ -548,7 +551,7 @@ async function runHappyPathCase(browser, origin, { label, pageFile, id, patholog
     const context = await passSupportedGate(browser, origin);
     try {
         await context.addInitScript(pendingRowsEventObserver);
-        const page = await context.newPage();
+        const page = await nuevaPaginaConSesion(context, origin);
         const entry = trackedPage(page);
         await page.goto(`${origin}/${pageFile}`, { waitUntil: 'load', timeout: 45000 });
         const keysBeforeExport = await page.evaluate(() => Object.keys(window.localStorage));
@@ -626,7 +629,7 @@ try {
         const context = await passSupportedGate(browser, origin);
         try {
             await context.addInitScript(pendingRowsEventObserver);
-            const page = await context.newPage();
+            const page = await nuevaPaginaConSesion(context, origin);
             const entry = trackedPage(page);
             await page.goto(`${origin}/${PAGE_PRIMERA}`, { waitUntil: 'load', timeout: 45000 });
             const keysBeforeClick = await page.evaluate(() => Object.keys(window.localStorage));
@@ -660,7 +663,7 @@ try {
         try {
             await context.addInitScript(pendingRowsEventObserver);
             await context.addInitScript(plantedBoundaryFailure);
-            const page = await context.newPage();
+            const page = await nuevaPaginaConSesion(context, origin);
             const entry = trackedPage(page);
             await page.goto(`${origin}/${PAGE_PRIMERA}`, { waitUntil: 'load', timeout: 45000 });
             await exportTxtThenCsv(page, { id: 'SYN-RETIRE-004', pathology: 'les' });
@@ -701,7 +704,7 @@ try {
         try {
             await context.addInitScript(pendingRowsEventObserver);
             await context.addInitScript(clipboardRejectionPlant);
-            const page = await context.newPage();
+            const page = await nuevaPaginaConSesion(context, origin);
             const entry = trackedPage(page);
             await page.goto(`${origin}/${PAGE_PRIMERA}`, { waitUntil: 'load', timeout: 45000 });
             await page.fill('#idPaciente', 'SYN-RETIRE-005');
@@ -783,7 +786,7 @@ try {
         try {
             await context.addInitScript(pendingRowsEventObserver);
             await context.addInitScript(clipboardRejectionPlant);
-            const page = await context.newPage();
+            const page = await nuevaPaginaConSesion(context, origin);
             const entry = trackedPage(page);
             await page.goto(`${origin}/${PAGE_PRIMERA}`, { waitUntil: 'load', timeout: 45000 });
             await page.fill('#idPaciente', 'SYN-RETIRE-005B');
@@ -841,7 +844,7 @@ try {
         try {
             await context.addInitScript(pendingRowsEventObserver);
             await context.addInitScript(legacySentinelFixture);
-            const page = await context.newPage();
+            const page = await nuevaPaginaConSesion(context, origin);
             const entry = trackedPage(page);
             await page.goto(`${origin}/${PAGE_SEGUIMIENTO}`, { waitUntil: 'load', timeout: 45000 });
             const seeded = await page.evaluate(() => window.localStorage.getItem('hubPendingRows'));
@@ -870,7 +873,7 @@ try {
         const context = await passSupportedGate(browser, origin);
         try {
             await context.addInitScript(pendingRowsEventObserver);
-            const page = await context.newPage();
+            const page = await nuevaPaginaConSesion(context, origin);
             await page.addInitScript(storageDenialPlant);
             const entry = trackedPage(page);
             await page.goto(`${origin}/${PAGE_PRIMERA}`, { waitUntil: 'load', timeout: 45000 });
@@ -904,7 +907,7 @@ try {
         const context = await passSupportedGate(browser, origin);
         try {
             await context.addInitScript(pendingRowsEventObserver);
-            const page = await context.newPage();
+            const page = await nuevaPaginaConSesion(context, origin);
             const entry = trackedPage(page);
             await page.goto(`${origin}/${PAGE_SEGUIMIENTO}`, { waitUntil: 'load', timeout: 45000 });
             const startingKeys = await page.evaluate(() => Object.keys(window.localStorage));
@@ -934,7 +937,7 @@ try {
         try {
             await context.addInitScript(pendingRowsEventObserver);
             for (const pageFile of ALL_PAGES) {
-                const page = await context.newPage();
+                const page = await nuevaPaginaConSesion(context, origin);
                 const entry = trackedPage(page);
                 try {
                     await page.goto(`${origin}/${pageFile}`, { waitUntil: 'load', timeout: 45000 });
@@ -978,7 +981,7 @@ try {
                         window.dispatchEvent(new CustomEvent('pendingRowsUpdated', { detail: [] }));
                     });
                 });
-                const page = await context.newPage();
+                const page = await nuevaPaginaConSesion(context, origin);
                 await page.goto(`${origin}/${PAGE_INDEX}`, { waitUntil: 'load', timeout: 45000 });
                 await page.waitForTimeout(300);
                 const state = await readRetirementState(page);
@@ -1005,7 +1008,7 @@ try {
                         try { window.localStorage.setItem('hubPendingRows', JSON.stringify([{ planted: 'witness-w2' }])); } catch (error) { /* noop */ }
                     });
                 });
-                const page = await context.newPage();
+                const page = await nuevaPaginaConSesion(context, origin);
                 await page.goto(`${origin}/${PAGE_INDEX}`, { waitUntil: 'load', timeout: 45000 });
                 await page.waitForTimeout(300);
                 const state = await readRetirementState(page);
@@ -1022,7 +1025,7 @@ try {
 
         // W3 — a tampered legacy sentinel FAILS the byte-unchanged evaluator.
         try {
-            const cleanState = { pendingRowsIndicatorCount: 0, pendingRowsControlsVisible: false, recoveryApis: [], storageKeys: ['hubSelectedProfessional', 'hubPendingRows'], hubPendingRowsValue: LEGACY_HUB_PENDING_ROWS_SENTINEL, pendingRowsUpdatedEvents: 0 };
+            const cleanState = { pendingRowsIndicatorCount: 0, pendingRowsControlsVisible: false, recoveryApis: [], storageKeys: ['hubPendingRows'], hubPendingRowsValue: LEGACY_HUB_PENDING_ROWS_SENTINEL, pendingRowsUpdatedEvents: 0 };
             const tamperedState = { ...cleanState, hubPendingRowsValue: JSON.stringify([{ id: 'SYN-TAMPERED', content: 'x', sheet: 'LEGACY', createdAt: 2 }]) };
             const clean = evaluateRetirementState(cleanState, { legacySentinel: LEGACY_HUB_PENDING_ROWS_SENTINEL });
             const planted = evaluateRetirementState(tamperedState, { legacySentinel: LEGACY_HUB_PENDING_ROWS_SENTINEL });

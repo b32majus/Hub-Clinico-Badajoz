@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -75,145 +76,68 @@ const pageErrors = [];
 page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
 page.on('pageerror', error => pageErrors.push(error.message));
 
-async function assertParallelUi({ button, status, v1 }) {
-  const v2 = page.locator(button);
-  await v2.waitFor({ state: 'visible' });
-  assert.equal((await v2.textContent()).replace(/\s+/g, ' ').trim(), 'Copiar datos estructurados (demo)');
-  assert.equal(await v2.evaluate(element => element.closest('.nx-acciones, .form-actions')?.getAttribute('data-export-version')), 'v2');
-  for (const selector of v1) {
-    const control = page.locator(selector);
-    assert.equal(await control.count(), 1, `${selector} remains present`);
-    assert.notEqual(await control.evaluate(element => element.closest('.nx-acciones, .form-actions')?.getAttribute('data-export-version')), 'v2', `${selector} remains separate from v2`);
-  }
-  assert.equal(await page.locator(status).getAttribute('role'), 'status');
-  assert.equal(await page.locator(status).getAttribute('aria-live'), 'polite');
-  assert.equal(await page.getByText('Prepara una copia de los datos para demostrar futuras integraciones. Esta acción no envía información a otros sistemas ni la guarda automáticamente. Uso exclusivo con datos sintéticos.', { exact: true }).count(), 1);
-}
-
-async function installProjectionCapture(apiName, wrapperName) {
-  await page.evaluate(({ apiName, wrapperName }) => {
-    const api = window[apiName];
-    const original = api[wrapperName];
-    window.__v2ActivationCapture = { calls: 0, expectedTsv: null };
-    api[wrapperName] = function () {
-      window.__v2ActivationCapture.calls += 1;
-      const projection = original.apply(api, arguments);
-      window.__v2ActivationCapture.expectedTsv = projection.tsv;
-      return projection;
-    };
-  }, { apiName, wrapperName });
-}
-
-async function copyAndAssertExact({ button, status, expectedRows, expectedLineIds, doubleClick = false }) {
-  await page.evaluate(() => navigator.clipboard.writeText('__EMPTY__'));
-  if (doubleClick) {
-    await page.evaluate(selector => {
-      const target = document.querySelector(selector);
-      target.click();
-      target.click();
-    }, button);
-  } else {
-    await page.locator(button).click();
-  }
-  await page.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('Copiado al portapapeles:'), status);
-  const clipboard = await page.evaluate(() => navigator.clipboard.readText());
-  const capture = await page.evaluate(() => ({ ...window.__v2ActivationCapture }));
-  assert.equal(capture.calls, 1, 'one gesture invokes the FromCurrentContext wrapper exactly once');
-  assert.equal(clipboard, capture.expectedTsv, 'clipboard contains projection.tsv verbatim');
-  const physicalRows = clipboard.split('\n');
-  assert.equal(physicalRows.length, expectedRows, 'TSV has the expected physical row count without a trailing LF');
-  physicalRows.forEach(row => assert.equal(row.split('\t').length, 154, 'every TSV row has exactly 154 cells'));
-  const parsed = await page.evaluate(tsv => {
-    const rows = window.FarmaciaExportV2Core.parseTsvRows(tsv);
-    return {
-      lineIds: rows.map(row => row.line_id),
-      names: rows.map(row => row.patient_name),
-      identities: rows.map(row => ({ eventId: row.event_id, sourceEventId: row.source_event_id, rowId: row.row_id, lineId: row.line_id }))
-    };
-  }, clipboard);
-  assert.deepEqual(parsed.lineIds, expectedLineIds);
-  assert.notEqual(physicalRows[0], await page.evaluate(() => window.FarmaciaExportV2Core.ROW_COLUMNS.join('\t')), 'TSV has no header');
-  return { clipboard, identities: parsed.identities, names: parsed.names };
-}
-
-async function repeatAndAssertStable(options, first) {
-  await page.evaluate(() => { window.__v2ActivationCapture.calls = 0; });
-  const second = await copyAndAssertExact(options);
-  assert.equal(second.clipboard, first.clipboard, 'repeated copies preserve the exact TSV');
-  assert.deepEqual(second.identities, first.identities, 'event, source, row and line IDs remain stable between copies');
-}
-
-async function disabledStates(selectors) {
-  return page.locator(selectors.join(',')).evaluateAll(elements => elements.map(element => ({ id: element.id, disabled: element.disabled })));
-}
-
+// Se conserva la prueba del prefijo de integración. Solo 168 llega al portapapeles.
 try {
-  const validationV1 = ['#fhValExportTxt', '#fhValExportCsv', '#fhValExcelExportBtn'];
-  await page.goto(new URL('farmacia_validacion.html?cip=CIP-DEMO-FH-001', BASE).href, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.FarmaciaValidacion && !document.getElementById('fhValExportV2Btn')?.disabled);
-  await assertParallelUi({ button: '#fhValExportV2Btn', status: '#fhValExportV2Status', v1: validationV1 });
-  const validationV1Before = await disabledStates(validationV1);
-  await installProjectionCapture('FarmaciaValidacion', 'buildValidationV2ProjectionFromCurrentContext');
-  const validationFirst = await copyAndAssertExact({
-    button: '#fhValExportV2Btn', status: '#fhValExportV2Status', expectedRows: 1, expectedLineIds: [null], doubleClick: true
-  });
-  // #1119: el nombre real del paciente viaja en patient_name (demo FH-001 = su nombre sintético).
-  assert.deepEqual(validationFirst.names, ['Paciente Demo FH-001'], 'Validación guarda el nombre del paciente');
-  await repeatAndAssertStable({ button: '#fhValExportV2Btn', status: '#fhValExportV2Status', expectedRows: 1, expectedLineIds: [null] }, validationFirst);
-  assert.deepEqual(await disabledStates(validationV1), validationV1Before, 'Validation v1 controls are unaffected by v2 copies');
-
-  const firstVisitV1 = ['#fhPvExportTxt', '#fhPvExportCsv', '#fhPvExcelExportBtn'];
-  await page.goto(new URL('farmacia_primera_visita.html?cip=CIP-DEMO-FH-001', BASE).href, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.FarmaciaPrimeraVisita && !document.getElementById('fhPvExportV2Btn')?.disabled);
-  await page.locator('#fhPvFecha').fill('2026-08-04');
-  await page.locator('#fhPvFarmaco').fill('Farmaco sintetico explicito para prueba');
-  await assertParallelUi({ button: '#fhPvExportV2Btn', status: '#fhPvExportV2Status', v1: firstVisitV1 });
-  const firstVisitV1Before = await disabledStates(firstVisitV1);
-  await installProjectionCapture('FarmaciaPrimeraVisita', 'buildFirstVisitV2ProjectionFromCurrentContext');
-  const firstVisitFirst = await copyAndAssertExact({
-    button: '#fhPvExportV2Btn', status: '#fhPvExportV2Status', expectedRows: 1, expectedLineIds: ['BIO-FH-001-L1'], doubleClick: true
-  });
-  assert.deepEqual(firstVisitFirst.names, ['Paciente Demo FH-001'], 'Primera visita guarda el nombre del paciente');
-  await repeatAndAssertStable({ button: '#fhPvExportV2Btn', status: '#fhPvExportV2Status', expectedRows: 1, expectedLineIds: ['BIO-FH-001-L1'] }, firstVisitFirst);
-  assert.deepEqual(await disabledStates(firstVisitV1), firstVisitV1Before, 'First Visit v1 controls are unaffected by v2 copies');
-  await page.evaluate(() => {
-    window.__parallelExcelCapture = null;
-    window.FarmaciaExcelRowExport.copyTSVRowToClipboard = row => {
-      window.__parallelExcelCapture = [...row];
-      return Promise.resolve(true);
-    };
-  });
-  await page.locator('#fhPvExcelExportBtn').click();
-  assert.equal((await page.evaluate(() => window.__parallelExcelCapture))?.length, 64, 'v1 Excel remains exactly 64 columns (61 + solicitud_id per #366)');
-
-  // E3 (#867): Seguimiento ya no ofrece la copia v2 en paralelo; solo JARA y
-  // «Copiar filas Excel FH» (copia 166). Validación y Primera Visita siguen igual.
-  await page.goto(new URL('farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', BASE).href, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.FarmaciaSeguimiento && document.querySelectorAll('input[name="fhSegLineCardSelection"]').length === 1);
-  assert.equal(await page.locator('#fhSegExportV2Btn').count(), 0, 'Follow-up v2 parallel copy retired');
-  assert.equal(await page.locator('#fhSegExportTxt').isVisible(), true, 'JARA remains visible');
-  assert.equal(await page.locator('#fhSegExportBridgeRawBtn').isVisible(), true, 'Excel FH (166) visible');
-
-  await page.goto(new URL('farmacia_primera_visita.html?cip=CIP-DEMO-FH-001', BASE).href, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.FarmaciaPrimeraVisita && !document.getElementById('fhPvExportV2Btn')?.disabled);
-  const availableV1 = await disabledStates(firstVisitV1);
-  await page.locator('#fhPvCip').fill('CIP-SYN-UNKNOWN-V2');
-  page.once('dialog', dialog => dialog.accept());
-  await page.locator('#fhPvCipSearchBtn').click();
-  await page.waitForFunction(() => document.getElementById('fhPvExportV2Btn')?.disabled && document.getElementById('fhPvExportV2Status')?.textContent.includes('Copia no disponible: revise que el paciente'));
-  assert.deepEqual(await disabledStates(firstVisitV1), availableV1, 'unknown context blocks only v2');
-
-  await page.goto(new URL('farmacia_primera_visita.html?cip=CIP-DEMO-FH-002', BASE).href, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.FarmaciaPrimeraVisita && document.getElementById('fhPvCip')?.value === 'CIP-DEMO-FH-002');
-  const staleV1 = await disabledStates(firstVisitV1);
-  await page.locator('#fhPvCip').fill('CIP-DEMO-FH-001');
-  await page.waitForFunction(() => document.getElementById('fhPvExportV2Btn')?.disabled && document.getElementById('fhPvExportV2Status')?.textContent.includes('Copia no disponible: revise que el paciente'));
-  assert.deepEqual(await disabledStates(firstVisitV1), staleV1, 'stale context blocks only v2');
-
-  assert.deepEqual(consoleErrors, [], `console errors: ${consoleErrors.join('\n')}`);
-  assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join('\n')}`);
-  console.log('PASS: Export v2 parallel activation joint browser QA (Chromium, exact clipboard, v1 preserved).');
+  page.on('dialog',d=>d.accept());
+  for(const [name, api, method, button] of [
+    ['validacion','FarmaciaValidacion','buildValidationV2ProjectionFromCurrentContext','fhValExcelExportBtn'],
+    ['primera_visita','FarmaciaPrimeraVisita','buildFirstVisitV2ProjectionFromCurrentContext','fhPvExcelExportBtn']
+  ]) {
+    await abrirFH(page, BASE+'farmacia_'+name+'.html?cip=CIP-DEMO-FH-001');
+    await page.waitForFunction(api=>!!window[api],api);
+    if(name==='primera_visita'){
+      await page.fill('#fhPvFecha','2026-08-04');
+      await page.fill('#fhPvFarmaco','Fármaco sintético');
+    }
+    const names=await page.evaluate(([api,method])=>window[api][method]().rows.map(r=>r.patient_name),[api,method]);
+    assert.deepEqual(names,['Paciente Demo FH-001']);
+    assert.equal(await page.locator('[data-fh-continuidad]').count(),1);
+    assert.equal(await page.isDisabled('#'+button), name==='validacion', 'Validación aún sin resolver, primera con datos cumplimentados');
+    assert.equal(await page.evaluate(()=>window.FarmaciaDataImports.getBridgeReadModel().metadata.header_column_count),168);
+    assert.match(await page.textContent('#fhContinuidadEstado'),/guarda.*cargar/i);
+    assert.equal(await page.locator('[data-export-version]').count(),0);
+  }
+  await abrirFH(page, BASE+'farmacia_seguimiento.html?cip=CIP-DEMO-FH-001');
+  assert.equal(await page.locator('#fhSegExportV2Btn').count(),0);
+  assert.ok(await page.isVisible('#fhSegExportTxt'));
+  assert.ok(await page.isVisible('#fhSegExportBridgeRawBtn'));
+  await abrirFH(page, BASE+'farmacia_index.html');
+  assert.equal(await page.locator('a[download][href*="PROMueve_FH_"]').count(),1);
+  // La carga anterior también tenía 23 actos. Esperar al libro nuevo y al cierre del contexto previo.
+  const carga=await page.evaluate(()=>window.FarmaciaDataImports.getBridgeReadModel().metadata.imported_at);
+  await page.setInputFiles('#inputExcelFarmacia',path.join(ROOT,'templates','PROMueve_FH_Continuidad_DEMO.xlsx'));
+  await page.waitForFunction(anterior=>{
+      const modelo=window.FarmaciaDataImports.getBridgeReadModel();
+      return !document.querySelector('#inputExcelFarmacia').files.length &&
+        modelo?.metadata.imported_at!==anterior && modelo.events.length===23 &&
+        !window.FarmaciaPatientFlowRuntime.getCurrentEnvelope();
+  },carga);
+  await abrirFH(page, BASE+'farmacia_validacion.html');
+  await page.selectOption('#fhOrigenEntrada','manual_farmacia');
+  await page.selectOption('#fhServicioManual','derma');
+  await page.selectOption('#fhPatologiaManual','Psoriasis');
+  await page.fill('#fhManualCip','DEMO-CIP-REPETIR');
+  await page.fill('#fhManualFarmaco','PRUEBA-R11');
+  await page.selectOption('#fhValEstado','pending');
+  const copy = async () => {
+    await page.evaluate(()=>navigator.clipboard.writeText(''));
+    await page.click('#fhValExcelExportBtn');
+    await page.waitForFunction(()=>document.querySelector('#fhContinuidadEstado').textContent.includes('Copia lista'));
+    const tsv=await page.evaluate(()=>navigator.clipboard.readText());
+    assert.equal(tsv.split('\t').length,168);
+    assert.ok(tsv.includes('PRUEBA-R11'));
+    return tsv;
+  };
+  const first=await copy();
+  assert.equal(await copy(),first,'Mismo acto al reintentar');
+  await page.fill('#fhManualFarmaco','OTRA-DECISIÓN');
+  await page.click('#fhValExcelExportBtn');
+  assert.match(await page.textContent('#fhContinuidadEstado'),/Ya hay una copia/);
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),first);
+  assert.deepEqual(consoleErrors,[]);
+  assert.deepEqual(pageErrors,[]);
+  console.log('PASS Una única salida Excel y reintento estable');
 } finally {
   await browser.close();
-  await new Promise(resolve => server.close(resolve));
+  await new Promise(resolve=>server.close(resolve));
 }

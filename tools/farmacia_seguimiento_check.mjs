@@ -56,6 +56,8 @@ const behaviorSandbox = {
 };
 vm.createContext(behaviorSandbox);
 vm.runInContext(helperSrc, behaviorSandbox);
+vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), behaviorSandbox);
+vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), behaviorSandbox);
 vm.runInContext(js, behaviorSandbox);
 const behaviorApi = behaviorSandbox.window.FarmaciaSeguimiento;
 assert(behaviorApi && typeof behaviorApi.searchCIP === 'function' && typeof behaviorApi.setActivePatientCip === 'function', 'Seguimiento exposes testable guarded CIP search');
@@ -348,6 +350,8 @@ const eventSandbox = { window: { FarmaciaDemo: eventF, FarmaciaCatalog: eventCat
 vm.createContext(eventSandbox);
 vm.runInContext(helperSrc, eventSandbox);
 vm.runInContext(drugAutocompleteSrc, eventSandbox);
+vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), eventSandbox);
+vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), eventSandbox);
 vm.runInContext(js, eventSandbox);
 const eventApi = eventSandbox.window.FarmaciaSeguimiento;
 

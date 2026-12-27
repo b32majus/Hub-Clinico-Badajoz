@@ -9,17 +9,17 @@
     <link rel="preload" href="vendor/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="vendor/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <style>@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo; @import url("vendor/fontawesome/css/all.min.css?v=6.0.0-beta3") layer(nx.vendor);</style>
-    <link rel="stylesheet" href="css/nexus_tokens.css?v=20261125-ayuda">
-    <link rel="stylesheet" href="css/nexus_base.css?v=20261122-t7f">
-    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261206-bp">
-    <link rel="stylesheet" href="css/nexus_paletas.css?v=20261125-pal">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js">
-    <link rel="modulepreload" href="modules/nexus/menus.js">
-    <link rel="modulepreload" href="modules/nexus/version.js">
-    <link rel="modulepreload" href="modules/nexus/avisos.js">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js">
-    <link rel="stylesheet" href="style.css?v=20261206-bp">
-    <link rel="stylesheet" href="farmacia_style.css?v=20261212-renov">
+    <link rel="stylesheet" href="css/nexus_tokens.css?v=20261227-082d6219c328">
+    <link rel="stylesheet" href="css/nexus_base.css?v=20261227-082d6219c328">
+    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261227-082d6219c328">
+    <link rel="stylesheet" href="css/nexus_paletas.css?v=20261227-082d6219c328">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js?v=20261227-082d6219c328">
+    <link rel="modulepreload" href="modules/nexus/menus.js?v=20261227-082d6219c328">
+    <link rel="modulepreload" href="modules/nexus/version.js?v=20261227-082d6219c328">
+    <link rel="modulepreload" href="modules/nexus/avisos.js?v=20261227-082d6219c328">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=20261227-082d6219c328">
+    <link rel="stylesheet" href="style.css?v=20261227-082d6219c328">
+    <link rel="stylesheet" href="farmacia_style.css?v=20261227-082d6219c328">
 </head>
 <body class="nx-pagina">
     <div class="nx-marco">
@@ -42,7 +42,7 @@
 <div class="catalog-sidebar-block catalog-sidebar-block--compact">
         <div class="catalog-sidebar-header">
             <i class="fas fa-pills"></i> Catálogo farmacológico
-            <i class="fas fa-info-circle catalog-sidebar-info" title="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado." aria-label="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado."></i>
+            <i class="fas fa-info-circle catalog-sidebar-info" role="img" title="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado." aria-label="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado."></i>
         </div>
         <div class="catalog-sidebar-status" id="catalogSidebarStatus" data-catalog-status>CIMA en directo</div>
         <p class="catalog-sidebar-note" id="catalogSidebarNote">Esperando detalles…</p>
@@ -50,7 +50,7 @@
         <input type="file" id="sidebarFileCatalog" class="hidden" accept=".xlsx,.xls">
     </div>
 </nx-shell>
-<script type="module" async src="modules/nexus/piezas/nx-shell.js"></script>
+<script type="module" async src="modules/nexus/piezas/nx-shell.js?v=20261227-082d6219c328"></script>
         <main class="nx-marco__contenido farmacia-paciente farmacia-paciente--estadisticas">
             <nx-aviso tipo="aviso" role="note" data-solo-demo titulo="Demo Farmacia v0.3 — Datos sintéticos.">Prototipo funcional sin datos reales, sin integración JARA/SES/Farmatool y sin seguridad productiva.</nx-aviso>
 
@@ -63,7 +63,7 @@
                         <p class="nx-cabecera__ruta">Farmacia Hospitalaria · Gestión</p>
                         <h1 class="nx-cabecera__titulo">Estadísticas del servicio</h1>
                         <p class="nx-cabecera__texto stats-population-only">Análisis poblacional filtrable de la cohorte de pacientes de Farmacia.</p>
-                        <p class="nx-cabecera__texto stats-population-only" id="executive-summary"><strong id="summary-pacientes">0</strong> pacientes · <strong id="summary-servicios">0</strong> servicios · <strong id="summary-patologias">0</strong> patologías · <strong id="summary-farmacos">0</strong> fármacos · <strong id="summary-ea">0</strong> con EA</p>
+                        <p class="nx-cabecera__texto stats-population-only" id="executive-summary"><strong id="summary-pacientes">0</strong> pacientes · <strong id="summary-servicios">0</strong> servicios · <strong id="summary-patologias">0</strong> patologías · <strong id="summary-farmacos">0</strong> nombres de fármaco · <strong id="summary-ea">0</strong> pacientes con episodios de EA<span id="summary-ea-declarations"></span></p>
                     </div>
                     <div class="nx-campo nx-cabecera__paleta">
                         <label class="nx-campo__etiqueta" for="selectorPaleta">Colores de los gráficos</label>
@@ -77,7 +77,7 @@
                 </header>
                 <div class="nx-acciones stats-population-only">
                     <button type="button" class="nx-boton nx-boton--secundario" id="exportReportBtn"><i class="fas fa-download" aria-hidden="true"></i> Exportar cohorte CSV</button>
-                    <button type="button" class="nx-boton nx-boton--secundario nx-boton--icono stats-hero-notify" id="notifyBtn" aria-label="Notificaciones"><i class="fas fa-bell" aria-hidden="true"></i> <span class="stats-hero-notify-badge" id="notifyBadge">0</span></button>
+                    <span role="status" class="nx-boton nx-boton--secundario nx-boton--icono stats-hero-notify" id="notifyBtn" aria-label="Validaciones pendientes" title="Validaciones pendientes"><i class="fas fa-bell" aria-hidden="true"></i> <span class="stats-hero-notify-badge" id="notifyBadge">0</span></span>
                 </div>
             </div>
 
@@ -206,7 +206,7 @@
                         </select>
                     </div>
                     <div class="nx-campo stats-quick-filter-group">
-                        <label for="qf-farmaco" class="nx-campo__etiqueta stats-quick-filter-label">Fármaco</label>
+                        <label for="qf-farmaco" class="nx-campo__etiqueta stats-quick-filter-label">Fármaco o principio activo</label>
                         <select id="qf-farmaco" class="nx-campo__control stats-quick-filter-select" data-quick-filter="farmaco">
                             <option value="">Todos</option>
                         </select>
@@ -227,6 +227,23 @@
                         <label for="qf-ea" class="nx-campo__etiqueta stats-quick-filter-label">Eventos adversos</label>
                         <select id="qf-ea" class="nx-campo__control stats-quick-filter-select" data-quick-filter="ea">
                             <option value="">Todos</option>
+                        </select>
+                    </div>
+                    <div class="nx-campo stats-quick-filter-group">
+                        <label for="qf-ea_historia" class="nx-campo__etiqueta stats-quick-filter-label">Antecedente de EA</label>
+                        <select id="qf-ea_historia" class="nx-campo__control stats-quick-filter-select" data-quick-filter="ea_historia">
+                            <option value="">Todos</option>
+                            <option value="yes">Presencia declarada alguna vez</option>
+                        </select>
+                    </div>
+                    <div class="nx-campo stats-quick-filter-group">
+                        <label for="qf-ea_ultima" class="nx-campo__etiqueta stats-quick-filter-label">Última declaración explícita de EA</label>
+                        <select id="qf-ea_ultima" class="nx-campo__control stats-quick-filter-select" data-quick-filter="ea_ultima">
+                            <option value="">Todos</option>
+                            <option value="declared_present">Presencia</option>
+                            <option value="declared_absent">Ausencia</option>
+                            <option value="declared_reviewed">EA identificados o revisados</option>
+                            <option value="unknown">Sin dato</option>
                         </select>
                     </div>
                     <div class="nx-campo stats-quick-filter-group">
@@ -365,41 +382,41 @@
             </section>
         </main>
     </div>
-    <script src="modules/paletaGraficos.js?v=20261125-pal" defer></script>
-    <script type="module" src="scripts/farmacia_pautas_catalog.js?v=20261125-xl"></script>
-    <script src="modules/profesionalesPrueba.js?v=20261209-pro" defer></script>
-    <script defer src="scripts/farmacia_modo.js"></script>
-    <script src="scripts/farmacia_selector_profesional.js?v=20261209-pro" defer></script>
-    <script src="modules/catalogoFarmacos.js?v=20261205-uno" defer></script>
-    <script src="modules/buscadorPacientes.js?v=20261206-bp" defer></script>
-    <script type="module" src="modules/hubTools.js?v=20261125-xl"></script>
-    <script type="module" src="scripts/farmacia_export_v2_core.js?v=20261206-nombre"></script>
-    <script type="module" src="modules/farmacia_act_contract.js?v=20261125-xl"></script>
-    <script type="module" src="modules/farmacia_act_payloads.js?v=20261125-xl"></script>
-    <script type="module" src="modules/farmacia_ea_invariants.js?v=20261125-xl"></script>
-    <script type="module" src="scripts/farmacia_bridge_ea_typed_codec.js?v=20261125-xl"></script>
-    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_core.js?v=20261206-nombre"></script>
-    <script type="module" src="modules/farmacia_ea_patient_projection.js?v=20261029-ea-v1-demo"></script>
-    <script type="module" src="modules/farmacia_ea_episode_state.js?v=20261029-ea-v1-demo"></script>
-    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_reader.js?v=20261029-ea-v1-demo"></script>
-    <script type="module" src="modules/farmacia_ea_screen_model.js?v=20261029-ea-v1-demo"></script>
-    <script type="module" src="scripts/farmacia_bridge_v2_reader.js?v=20261211-libro"></script>
-    <script type="module" src="scripts/farmacia_bridge_v2_patient_selectors.js?v=20260805-bridge-selectors-qv-r1"></script>
-    <script type="module" src="scripts/farmacia_application_data_port.js?v=20260806-patient-flow-r1"></script>
-    <script type="module" src="scripts/farmacia_raw_excel_data_source.js?v=20260806-patient-flow-r1"></script>
-    <script type="module" src="scripts/farmacia_current_patient_session.js?v=20261125-cip"></script>
-    <script type="module" src="scripts/farmacia_patient_flow_runtime.js?v=20261212-renov3"></script>
-    <script type="module" src="scripts/farmacia_common.js?v=20261211-libro"></script>
+    <script src="modules/paletaGraficos.js?v=20261227-082d6219c328" defer></script>
+    <script type="module" src="scripts/farmacia_pautas_catalog.js?v=20261227-082d6219c328"></script>
+    <script src="modules/profesionalesPrueba.js?v=20261227-082d6219c328" defer></script>
+    <script defer src="scripts/farmacia_modo.js?v=20261227-082d6219c328"></script>
+    <script src="scripts/farmacia_selector_profesional.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/catalogoFarmacos.js?v=20261227-082d6219c328" defer></script>
+    <script src="modules/buscadorPacientes.js?v=20261227-082d6219c328" defer></script>
+    <script type="module" src="modules/hubTools.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_export_v2_core.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="modules/farmacia_act_contract.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="modules/farmacia_act_payloads.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="modules/farmacia_ea_invariants.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_bridge_ea_typed_codec.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_core.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="modules/farmacia_ea_patient_projection.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="modules/farmacia_ea_episode_state.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_reader.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="modules/farmacia_ea_screen_model.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_bridge_v2_reader.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_bridge_v2_patient_selectors.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_application_data_port.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_raw_excel_data_source.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_current_patient_session.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_patient_flow_runtime.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_common.js?v=20261227-082d6219c328"></script>
 
-    <script type="module" src="scripts/farmacia_statistics_cohort.js?v=20260806-raw-statistics-r1"></script>
-    <script type="module" src="scripts/farmacia_patient_read_contract_v2.js?v=20260806-patient-read-facade-r1"></script>
-    <script type="module" src="scripts/farmacia_patient_read_facade_v2.js?v=20260806-patient-read-facade-r1"></script>
-    <script type="module" src="scripts/farmacia_estadisticas.js?v=20261212-pestana"></script>
-    <script src="modules/cargadorExcel.js?v=20261125-xl" defer></script>
-    <script type="module" src="scripts/farmacia_cosentyx_informe_fixture.js?v=20261007-cosentyx-576-r1"></script>
-    <script type="module" src="scripts/farmacia_cosentyx_informe_model.js?v=20261007-cosentyx-576-r1"></script>
-    <script type="module" src="scripts/farmacia_kisqali_informe_fixture.js?v=20261007-kisqali-579-r1"></script>
-    <script type="module" src="scripts/farmacia_kisqali_informe_model.js?v=20261007-kisqali-579-r1"></script>
-    <script type="module" src="scripts/farmacia_estadisticas_informes.js?v=20261125-xl"></script>
+    <script type="module" src="scripts/farmacia_statistics_cohort.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_patient_read_contract_v2.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_patient_read_facade_v2.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_estadisticas.js?v=20261227-082d6219c328"></script>
+    <script src="modules/cargadorExcel.js?v=20261227-082d6219c328" defer></script>
+    <script type="module" src="scripts/farmacia_cosentyx_informe_fixture.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_cosentyx_informe_model.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_kisqali_informe_fixture.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_kisqali_informe_model.js?v=20261227-082d6219c328"></script>
+    <script type="module" src="scripts/farmacia_estadisticas_informes.js?v=20261227-082d6219c328"></script>
 </body>
 </html>

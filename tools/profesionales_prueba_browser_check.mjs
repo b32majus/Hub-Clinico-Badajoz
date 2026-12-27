@@ -78,7 +78,7 @@ page.on('pageerror', (error) => consoleErrors.push(String(error)));
 
 
 try {
-    await context.route('**/scripts/farmacia_modo.js', (route) => route.fulfill({ contentType: 'text/javascript',
+    await context.route('**/scripts/farmacia_modo.js*', (route) => route.fulfill({ contentType: 'text/javascript',
         body: 'window.FARMACIA_MODO = { pacientesDemo: false, selectorProfesional: true };' }));
 
     await test('la lista central tiene los 11 nombres, sin duplicados', async () => {
@@ -97,9 +97,12 @@ try {
 
     await test('Farmacia: al elegir, el nombre queda en la cabecera y se guarda', async () => {
         await page.selectOption('#gateProfessionalSelect', 'Paula Pérez');
+        assert.ok(await page.isDisabled('#gateConfirmBtn'));
+        await page.setInputFiles('#fhExcelSesion', 'templates/PROMueve_FH_Continuidad_DEMO.xlsx');
         await page.click('#gateConfirmBtn');
+        await page.waitForSelector('#sessionGate',{state:'detached'});
         assert.equal((await page.textContent('#currentProfessional')).trim(), 'Paula Pérez');
-        assert.equal(await page.evaluate(() => localStorage.getItem('hubSelectedProfessional')), 'Paula Pérez');
+        assert.equal(await page.evaluate(() => sessionStorage.getItem('promueve.fh.profesional.sesion')), 'Paula Pérez');
         assert.equal(await page.$('#sessionGate:not(.hidden)'), null);
     });
 
@@ -118,13 +121,13 @@ try {
         assert.ok(!/Profesional FH-0/.test(texto));
     });
 
-    await test('Farmacia sin el interruptor (versión de pruebas del repo): no pregunta', async () => {
+    await test('Farmacia sin el interruptor (versión de pruebas del repo): también exige nombre y Excel', async () => {
         const p2 = await context.newPage();
-        await p2.route('**/scripts/farmacia_modo.js', (route) => route.fulfill({ contentType: 'text/javascript',
+        await p2.route('**/scripts/farmacia_modo.js*', (route) => route.fulfill({ contentType: 'text/javascript',
             body: 'window.FARMACIA_MODO = { pacientesDemo: true, selectorProfesional: false };' }));
-        await p2.addInitScript(() => localStorage.removeItem('hubSelectedProfessional'));
+        await p2.addInitScript(() => sessionStorage.removeItem('hubSelectedProfessional'));
         await p2.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
-        assert.equal(await p2.$('#sessionGate:not(.hidden)'), null);
+        assert.ok(await p2.isVisible('#fhNombreSesion') && await p2.isDisabled('#gateConfirmBtn'));
         await p2.close();
     });
 

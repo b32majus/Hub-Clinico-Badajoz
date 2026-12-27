@@ -545,7 +545,7 @@ function nxColor(nombre) {
      *
      * Umbrales por patología:
      *   AR:      DAS28      > 5.1 + delta > 1.2 = flare    | < 2.6 + delta < -1.2 = remission
-     *   EspA:    BASDAI     > 4.0 + delta > 1.0 = flare    | < 2.0 + delta < -1.0 = remission
+     *   EspA:    sin inferencia automática desde BASDAI.
      *   APS:     DAPSA      > 14  + delta > 5   = flare    | ≤ 5   + delta < -5   = remission
      *   LES:     SLEDAI-2K  > 6   + delta > 3   = flare    | ≤ 2   + delta < -3   = remission
      *   Sjögren: ESSDAI     > 13  + delta > 4   = flare    | < 5   + delta < -4   = remission
@@ -584,15 +584,23 @@ function nxColor(nombre) {
 
         switch (normalizedPathology) {
             case 'ar':
-                currentScore = getNumericScoreFromVisit(currentVisit, ['DAS28_CRP_Result', 'DAS28_ESR_Result', 'DAS28', 'das28', 'DAS28_CRP']);
-                previousScore = getNumericScoreFromVisit(previousVisit, ['DAS28_CRP_Result', 'DAS28_ESR_Result', 'DAS28', 'das28', 'DAS28_CRP']);
-                scoreName = 'DAS28';
+                // No calcular un cambio entre dos variantes diferentes.
+                var variants = [
+                    ['DAS28-PCR', ['DAS28_CRP_Result', 'DAS28_CRP', 'das28CrpResult', 'das28Crp']],
+                    ['DAS28-VSG', ['DAS28_ESR_Result', 'DAS28_ESR', 'das28EsrResult', 'das28Esr']],
+                    ['DAS28', ['DAS28', 'das28']]
+                ];
+                for (var i = 0; i < variants.length; i++) {
+                    currentScore = getNumericScoreFromVisit(currentVisit, variants[i][1]);
+                    if (currentScore === null) continue;
+                    previousScore = getNumericScoreFromVisit(previousVisit, variants[i][1]);
+                    scoreName = variants[i][0];
+                    break;
+                }
                 break;
             case 'espa':
-                currentScore = getNumericScoreFromVisit(currentVisit, ['BASDAI_Result', 'BASDAI', 'basdai']);
-                previousScore = getNumericScoreFromVisit(previousVisit, ['BASDAI_Result', 'BASDAI', 'basdai']);
-                scoreName = 'BASDAI';
-                break;
+                // N22. La variación de BASDAI no genera brotes ni remisiones.
+                return null;
             case 'aps':
                 currentScore = getNumericScoreFromVisit(currentVisit, ['DAPSA_Result', 'DAPSA', 'dapsaResult', 'dapsa']);
                 previousScore = getNumericScoreFromVisit(previousVisit, ['DAPSA_Result', 'DAPSA', 'dapsaResult', 'dapsa']);
@@ -621,11 +629,9 @@ function nxColor(nombre) {
 
         switch (normalizedPathology) {
             case 'ar':
-                flareThreshold = 5.1; remissionThreshold = 2.6;
+                var dasLevel = HubTools.dashboard.activityCutoffs.das28.bands.level(currentScore);
+                if (dasLevel === null) return null;
                 minDeltaFlare = 1.2; minDeltaRemission = -1.2; break;
-            case 'espa':
-                flareThreshold = 4.0; remissionThreshold = 2.0;
-                minDeltaFlare = 1.0; minDeltaRemission = -1.0; break;
             case 'aps':
                 flareThreshold = 14; remissionThreshold = 4;
                 minDeltaFlare = 5; minDeltaRemission = -5; break;
@@ -642,11 +648,13 @@ function nxColor(nombre) {
         var eventType = null;
         var description = '';
 
-        if (currentScore > flareThreshold && delta >= minDeltaFlare) {
+        var above = normalizedPathology === 'ar' ? dasLevel === 3 : currentScore > flareThreshold;
+        var below = normalizedPathology === 'ar' ? dasLevel === 0 : currentScore <= remissionThreshold;
+        if (above && delta >= minDeltaFlare) {
             eventType = EVENT_TYPES.FLARE;
             description = 'Brote de actividad: ' + scoreName + ' ' +
                 previousScore + ' \u2192 ' + currentScore;
-        } else if (currentScore <= remissionThreshold && delta <= minDeltaRemission) {
+        } else if (below && delta <= minDeltaRemission) {
             eventType = EVENT_TYPES.REMISSION;
             description = 'Remisi\u00f3n: ' + scoreName + ' ' +
                 previousScore + ' \u2192 ' + currentScore;

@@ -206,8 +206,8 @@ function updateDbStatus() {
 // === Sidebar unificado ===
 
 function initSidebar() {
-    // Cargar profesional desde localStorage
-    var stored = localStorage.getItem('hubSelectedProfessional');
+    // El profesional solo dura esta sesión de pestaña.
+    var stored = sessionStorage.getItem('hubSelectedProfessional');
     var label = document.getElementById('currentProfessional');
     if (label && stored) label.textContent = stored;
 
@@ -220,7 +220,7 @@ function initSidebar() {
 function checkProfessionalSession() {
     var currentPage = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
     if (currentPage === 'reuma_index.html') return;
-    if (!localStorage.getItem('hubSelectedProfessional')) {
+    if (!sessionStorage.getItem('hubSelectedProfessional')) {
         window.location.href = 'reuma_index.html';
     }
 }
@@ -230,7 +230,7 @@ function initSessionGate() {
     if (!gate) return;
 
     // Si ya hay profesional, ocultar overlay y continuar
-    if (localStorage.getItem('hubSelectedProfessional')) {
+    if (sessionStorage.getItem('hubSelectedProfessional')) {
         gate.classList.add('hidden');
         return;
     }
@@ -302,7 +302,15 @@ function initSessionGate() {
         gateConfirmBtn.addEventListener('click', function() {
             var sel = gateProfSelect ? gateProfSelect.value : '';
             if (!sel) return;
-            localStorage.setItem('hubSelectedProfessional', sel);
+            try {
+                // Toda elección abre un contexto nuevo, también al repetir el nombre.
+                for (const key of ['HubClinico_PacienteActual','HubClinico_PrebiologicoActual','HubClinico_BorradorPrimeraVisita','HubClinico_BorradorSeguimiento']) sessionStorage.removeItem(key);
+                sessionStorage.setItem('nexus.reuma.turno', crypto.getRandomValues(new Uint32Array(4)).join('-'));
+                sessionStorage.setItem('hubSelectedProfessional', sel);
+            } catch {
+                window.alert('No se pudo iniciar la sesión en esta pestaña. Revisa el almacenamiento del navegador.');
+                return;
+            }
             var label = document.getElementById('currentProfessional');
             if (label) label.textContent = sel;
             gate.classList.add('hidden');
@@ -877,7 +885,8 @@ window.resetFormDirty = window.resetFormDirty || function () { window.isFormDirt
 
 function attemptNavigation(targetUrl) {
     if (!targetUrl) return;
-    const proceed = !window.isFormDirty || window.confirm('¿Desea salir sin guardar los cambios?');
+    const pendiente = window.isFormDirty || window.NexusBorradorReuma?.editado?.();
+    const proceed = !pendiente || window.confirm('¿Desea salir sin guardar los cambios?');
     if (proceed) {
         window.location.href = targetUrl;
     }

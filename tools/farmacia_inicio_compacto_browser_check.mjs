@@ -20,6 +20,7 @@
 //      console/pageerror = 0.
 // Ejecutar: node tools/farmacia_inicio_compacto_browser_check.mjs
 
+import { abrirFH, identificarFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -134,7 +135,7 @@ async function expectedUnionLength(page) {
 {
   const { context, page, consoleErrors, pageErrors } = await newPage();
   try {
-    await page.goto(base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.FarmaciaDemo, null, { timeout: 15000 });
     await page.waitForFunction(() => {
       const el = document.getElementById('inicioTotalCount');
@@ -158,6 +159,8 @@ async function expectedUnionLength(page) {
     for (const removed of ['Accesos rápidos', 'Actividad del servicio', 'Indicadores operativos']) {
       assert.ok(!bodyText.includes(removed), `stale copy absent: ${removed}`);
     }
+    for(const id of ['#inicioRenovacionesCard','#inicioRecogidasCard']) assert.doesNotMatch(await page.innerText(id),/Carga el libro/);
+    await page.click('#btnQuitarLibroFarmacia');
     // #1044/#1041 tramo 2: sin libro Bridge, las tarjetas de renovaciones y recogidas lo dicen
     // (nada inventado) y enlazan a su pestaña. Con libro: tools/farmacia_renovaciones_browser_check.mjs.
     for (const [cardId, hash] of [['#inicioRenovacionesCard', '#renovaciones'], ['#inicioRecogidasCard', '#recogidas']]) {
@@ -168,6 +171,8 @@ async function expectedUnionLength(page) {
       assert.ok(!text.includes('Próxima fase'), `${cardId} is no longer a future card`);
       assert.equal(await card.locator(`a[href="farmacia_renovaciones.html${hash}"]`).count(), 1, `${cardId} links to its tab`);
     }
+    await page.reload();
+    await identificarFH(page);
     // CTA reaches the published #549 surface through a real click.
     const cta = page.locator('#inicioVerPendientes');
     assert.equal(await cta.getAttribute('href'), 'farmacia_actividad_servicio.html', 'CTA destination');
@@ -192,7 +197,7 @@ const BROAD_ONLY_CIP = 'CIP-SINT-INICIO-001';
   const { context, page, consoleErrors, pageErrors } = await newPage();
   try {
     const fixture = readFileSync(path.join(ROOT, 'tools/fixtures/enfermeria_v6_sintetico_v1.xlsx'));
-    await page.goto(base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.FarmaciaDataImports, null, { timeout: 15000 });
     await page.waitForFunction(() => {
       const el = document.getElementById('inicioTotalCount');
@@ -256,7 +261,7 @@ const BROAD_ONLY_CIP = 'CIP-SINT-INICIO-001';
 {
   const { context, page, consoleErrors, pageErrors } = await newPage();
   try {
-    await page.goto(base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.FarmaciaDemo, null, { timeout: 15000 });
     // Central search, known CIP -> Quick View.
     await page.locator('#fhCipInput').fill('CIP-DEMO-FH-002');
@@ -311,7 +316,7 @@ async function attentionProbe(width, height) {
   const pageErrors = [];
   page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   page.on('pageerror', (error) => pageErrors.push(String((error && error.message) || error)));
-  await page.goto(base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !!window.FarmaciaDemo, null, { timeout: 15000 });
   await page.waitForFunction(() => {
     const el = document.getElementById('inicioTotalCount');

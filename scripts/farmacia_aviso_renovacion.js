@@ -52,6 +52,60 @@
         return '—';
     }
 
+    function idCiclo(patientId,lineId,inicio) {
+        return 'REN-' + [patientId,lineId,inicio].map(x => encodeURIComponent(x).replaceAll('*','%2A').replaceAll('~','%7E')).join('|');
+    }
+
+    // Equivalencias de presentación del libro sintético. Nunca reescribir la fila fuente.
+    function servicioVisible(item) {
+        const declarado = String(item.service_label || '').trim();
+        const codigo = new Map([['DERMA_DEMO','Dermatología'],['REUMA_DEMO','Reumatología'],['DIGESTIVO_DEMO','Digestivo']]).get(item.service_code);
+        if (declarado && codigo && normalizar(declarado) !== normalizar(codigo)) return '';
+        return declarado || codigo || '';
+    }
+
+    function paraEnfermeria(item) {
+        const servicio = servicioVisible(item).toUpperCase();
+        if (!['DERMATOLOGÍA','REUMATOLOGÍA','DIGESTIVO'].includes(servicio) ||
+            !item.identifier_value || !item.patient_id || !item.validated_line_id || !item.inicio ||
+            textoFarmaco(item) === '—') return null;
+        const id = idCiclo(item.patient_id,item.validated_line_id,item.inicio);
+        const cip = String(item.identifier_value).trim(), farmaco = textoFarmaco(item).trim();
+        if ([cip,farmaco,id].some(x => !x || /^[=+\-@]/.test(x) || /[\t\n\r]/.test(x) || x.length > 255)) return null;
+        return {id, hoja:'REN_'+servicio, cip, farmaco, caduca:item.caduca};
+    }
+
+    // Mismo ciclo, identidad y servicio. Las respuestas antiguas no son órdenes clínicas.
+    function resolverRespuestas(modelo, respuestas) {
+        const avisos = root.FarmaciaAvisosPaciente;
+        const filas = avisos.filasDelModelo(modelo);
+        const activas = new Map(), pendientes = [], revisar = [];
+        for (const item of avisos.renovaciones(filas,{hoy:hoyLocal()})) {
+            const ref = paraEnfermeria(item);
+            if (ref) activas.set(ref.id, activas.has(ref.id) ? null : {item,ref});
+        }
+        for (const r of respuestas) {
+            if (!r.confirmacion) continue;
+            const par = activas.get(r.id);
+            if (!par) {
+                const cerrada = filas.some(f => String(f.identifier_value) === r.cip && 'REN_'+servicioVisible(f).toUpperCase() === r.hoja &&
+                    (f.row_role === 'renewal_done' || (f.row_role === 'followup_line' && f.suspension_status === 'yes')) &&
+                    r.id === idCiclo(f.patient_id,f.validated_line_id || f.line_id,r.id.split('|').pop()) &&
+                    String(f.occurred_at || '').slice(0,10) > r.id.split('|').pop());
+                if (!cerrada) revisar.push(r);
+                continue;
+            }
+            const {item,ref} = par;
+            const hojas = new Set(modelo.events.filter(e => e.patient_id === item.patient_id &&
+                (e.rows || []).some(f => f.canonical_row?.service_code === item.service_code && f.canonical_row.validated_line_id === item.validated_line_id))
+                .map(e => e.source_sheet).filter(Boolean));
+            if (hojas.size !== 1 || Object.keys(ref).some(k => r[k] !== ref[k]) ||
+                (r.efectiva || r.confirmacion) <= item.inicio) revisar.push(r);
+            else pendientes.push({item,r,hoja:[...hojas][0]});
+        }
+        return {pendientes,revisar};
+    }
+
     function clasePlazo(tramo) {
         if (tramo === 'caducada' || tramo === 'error') return 'nx-etiqueta--error';
         if (tramo === 'plazo-2') return 'nx-etiqueta--plazo-2';
@@ -90,8 +144,10 @@
     function generarFila(accion, item, opciones) {
         var datos = opciones || {};
         contadorAccion += 1;
-        var sourceEventId = 'WL-' + Date.now().toString(36).toUpperCase() + '-' + contadorAccion;
-        return root.FarmaciaAvisosPaciente.filaAccion({
+        var origen = accion === 'renewal_done' && ['ENF','EFECTIVA'].includes(datos.origenFecha)
+            ? datos.origenFecha + '-' + datos.occurredAt.replaceAll('-', '') + '-' : '';
+        var sourceEventId = 'WL-' + origen + Date.now().toString(36).toUpperCase() + '-' + contadorAccion;
+        var result = root.FarmaciaAvisosPaciente.filaAccion({
             accion: accion,
             sourceEventId: sourceEventId,
             eventId: sourceEventId + '-EV',
@@ -103,6 +159,9 @@
             renovacion: item,
             citaPerdida: datos.citaPerdida === undefined ? item.cita_perdida : datos.citaPerdida
         });
+        // Una acción de bandeja no declara eventos adversos. Reservar las 14 celdas vacías.
+        if (result.tsv.split('\t').length !== 154) throw new Error('Formato de acción incompatible');
+        return { ...result, tsv: result.tsv + '\t'.repeat(14) };
     }
 
     async function copiarTexto(texto) {
@@ -230,6 +289,7 @@
     }
 
     root.FarmaciaAvisoRenovacion = Object.freeze({
+        servicioVisible, paraEnfermeria, resolverRespuestas,
         textoFarmaco: textoFarmaco,
         clasePlazo: clasePlazo,
         profesionalActual: profesionalActual,

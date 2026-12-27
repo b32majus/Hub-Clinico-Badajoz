@@ -454,7 +454,10 @@
 
     function resolveModoFromOrigen(origen) {
         if (origen === "derma" || origen === "reuma" || origen === "digestivo") return origen;
-        if (origen === "excel_enfermeria") return "reuma";
+        if (origen === "excel_enfermeria") {
+            return currentPatient && F.isEnfermeriaPatient(currentPatient)
+                ? mapServiceToken(currentPatient.servicioSlug || currentPatient.servicio) : "";
+        }
         if (origen === "manual_farmacia") return byId("fhServicioManual") ? byId("fhServicioManual").value || "" : "";
         if (origen === "demo_formacion") {
             // El paciente demo trae su servicio: FH-004 abre Reuma, no Dermatología.
@@ -527,15 +530,6 @@
         byId("formDerma").classList.toggle("hidden", (manualGate || modoActual !== "derma") && !presentation);
         byId("formReuma").classList.toggle("hidden", manualGate || modoActual !== "reuma");
         byId("formDigestivo").classList.toggle("hidden", manualGate || modoActual !== "digestivo");
-        if (isManual && manualReady && !byId("fhManualFecha").value) {
-            byId("fhManualFecha").value = new Date().toISOString().slice(0, 10);
-        }
-        if (!isManual && modoActual === "derma" && !byId("fhDermaFecha").value) {
-            byId("fhDermaFecha").value = new Date().toISOString().slice(0, 10);
-        }
-        if (!isManual && modoActual === "digestivo" && !byId("fhDigFecha").value) {
-            byId("fhDigFecha").value = new Date().toISOString().slice(0, 10);
-        }
         setDermaFormReadonly(manualGate);
         setManualContextDisplay();
         toggleHSBlock();
@@ -660,6 +654,7 @@
            dentro del seam). Mismos estados visibles; sin lookup directo. */
         var context = await F.readPatientContext();
         currentPatient = context.patient || null;
+        validationCip = (currentPatient && currentPatient.cip) || context.cip || "";
         var origen = inferOrigenEntrada(context);
         setOrigenEntrada(origen);
         setTipoValidacion(context.patient && context.patient.tipo_validacion ? context.patient.tipo_validacion : 'inicio_nuevo');
@@ -822,13 +817,9 @@
 
         if (isEnfPatient) {
             var enf = currentPatient;
-            var enfServicioSlug = enf.servicioSlug || '';
             var enfServicio = enf.servicio || '';
-            if (enfServicioSlug === 'reumatologia' || String(enfServicio).toLowerCase().indexOf('reuma') !== -1) {
-                mostrarFormulario('reuma');
-            } else {
-                mostrarFormulario('derma');
-            }
+            // Mantener el servicio tanto al abrir la solicitud como al restaurar la vista.
+            var dig = modoActual === 'digestivo';
             var dermaTitle = document.querySelector('#formDerma h2.nx-tarjeta__titulo');
             if (dermaTitle) {
                 var sd = enfServicio || 'Enfermería / Inicio biológico';
@@ -837,10 +828,10 @@
             }
             var srvInput = byId('fhDermaServicioOrigen');
             if (srvInput) srvInput.value = enfServicio || 'Enfermería / Inicio biológico';
-            F.setValue('fhDermaCip', enf.cip || '');
+            F.setValue(dig ? 'fhDigCip' : 'fhDermaCip', enf.cip || '');
             var enfPat = enf.patologia || enf.patologia_indicacion || '';
             if (enfPat) {
-                var patSelect = byId('fhDermaPatologia');
+                var patSelect = byId(dig ? 'fhDigPatologia' : 'fhDermaPatologia');
                 if (patSelect) {
                     var found = false;
                     for (var pi = 0; pi < patSelect.options.length; pi++) {
@@ -857,7 +848,13 @@
                 }
             }
             var enfFarmaco = explicitRequestedDrug(enf);
-            if (enfFarmaco) F.setValue('fhDermaFarmaco', enfFarmaco);
+            if (enfFarmaco) F.setValue(dig ? 'fhDigFarmaco' : 'fhDermaFarmaco', enfFarmaco);
+            if (dig || modoActual === 'derma') {
+                var fecha = formatImportedDate(enf.fecha_solicitud);
+                if (/^\d{2}\/\d{2}\/\d{4}$/.test(fecha)) fecha = fecha.split('/').reverse().join('-');
+                F.setValue(dig ? 'fhDigFecha' : 'fhDermaFecha', fecha || '');
+                paintCodigosPatologia();
+            }
             F.setValue('fhDermaDosis', '');
             F.setValue('fhDermaPeso', '');
             var indSel = byId('fhDermaInduccion');
@@ -942,20 +939,78 @@
         return /^NO$/i.test(String(value || "").trim()) ? "" : value;
     }
 
-    /* Al escribir el CIP de otro paciente, el estudio previo, el peso y las
-       observaciones que trajo el cargado se vacían una vez: no son suyos. */
-    var detachedStudyPatient = null;
-    function detachLoadedStudyOnCipChange() {
-        if (!currentPatient || detachedStudyPatient === currentPatient || patientForVisibleCip()) return;
-        detachedStudyPatient = currentPatient;
-        ["fhAnaliticaFecha", "fhAnaliticaReciente", "fhAnaliticaMantoux", "fhAnaliticaSerologiasVhb", "fhAnaliticaSerologiasVhc",
-            "fhAnaliticaSerologiasVih", "fhAnaliticaVacunacion", "fhAnaliticaObservaciones",
-            "fhDermaPeso", "fhDermaObservaciones", "fhDigObservaciones"].forEach(function (id) { if (byId(id)) byId(id).value = ""; });
-        ["fhAnaliticaHemograma", "fhAnaliticaBioquimica"].forEach(function (id) { if (byId(id)) byId(id).checked = false; });
-        document.querySelectorAll("[data-chip-target]").forEach(function (group) {
-            if (/^fhAnalitica/.test(group.getAttribute("data-chip-target"))) syncRadioGroup(group, "");
-        });
-        updateValidationModuleSummaries();
+    // La captura pertenece al primer CIP confirmado, incluso si se borra
+    // temporalmente el campo. Cambiar de formulario no cambia de paciente.
+    var validationCip = "";
+    var switchingPatient = false;
+
+    function sameValidationPatient(cip) {
+        if (currentPatient?.tipo_origen === 'enfermeria_v11_1' &&
+            F.classifyEnfermeriaState(currentPatient) !== 'ok_farmacia') return false;
+        return !switchingPatient && (!validationCip ||
+            normalizeValidationV2Cip(cip) === normalizeValidationV2Cip(validationCip));
+    }
+
+    function refreshIdentityActions() {
+        updateValidationExcelExportAvailability();
+        updateSeguimientoHandoffLink();
+    }
+
+    function onValidationCipEdit(event) {
+        var control = event.target;
+        var next = control.value.trim();
+        // El runtime guarda el formulario completo al recibir input/change.
+        // No escribir un identificador en edición en el borrador anterior.
+        if (!sameValidationPatient(next)) event.stopPropagation();
+        if (event.type === "change" && next && !switchingPatient) {
+            if (!validationCip) validationCip = next;
+            if (!sameValidationPatient(next)) {
+                var confirmed = (window.NexusConfirmarDescarte ? window.NexusConfirmarDescarte() : window.confirm("¿Cambiar de paciente? Se descartarán los datos sin guardar del paciente actual y se abrirá una validación nueva. Cancelar conserva el formulario."));
+                control.value = validationCip;
+                if (confirmed) {
+                    // La navegación limpia también las filas dinámicas, el catálogo
+                    // y la e-Orden. El runtime separa las sesiones por el puntero.
+                    var pointer = window.FarmaciaPatientPointer;
+                    if (pointer) pointer.write({ cip: next, patologia: "" });
+                    var saved = pointer && pointer.read();
+                    if (saved && saved.cip === next) {
+                        switchingPatient = true;
+                        refreshIdentityActions();
+                        window.location.replace("farmacia_validacion.html");
+                        return;
+                    }
+                    alert("No se pudo abrir el nuevo paciente. Se conserva la validación anterior.");
+                }
+            }
+        }
+        refreshIdentityActions();
+    }
+
+    function mostrarOrigenEnfermeria(p) {
+        const panel = byId('fhOrigenEnf11');
+        if (!panel) return;
+        const actual = p?.tipo_origen === 'enfermeria_v11_1';
+        panel.classList.toggle('hidden', !actual);
+        const box = byId('fhOrigenEnfDatos');
+        box.replaceChildren();
+        const editar = actual && modoActual === 'reuma';
+        byId('fhReumaFechaMedica').classList.toggle('hidden', !editar);
+        byId('fhReumaFecha').classList.toggle('hidden', editar);
+        if (!actual) { setText('fhOrigenEnfResumen', ''); return; }
+        setText('fhOrigenEnfResumen', [p.solicitud_id, p.estado_prebiologico_enfermeria,
+            p.motivo_vigilancia, p.apto_iniciar_desde && 'Apto desde ' + p.apto_iniciar_desde].filter(Boolean).join(' · '));
+        for (const f of F.detalleEnfermeria11(p)) {
+            const item = document.createElement('div');
+            item.className = 'dato-resumen';
+            const label = document.createElement('span');
+            label.className = 'dato-resumen__etiqueta';
+            label.textContent = f.label;
+            const value = document.createElement('span');
+            value.className = 'dato-resumen__valor';
+            value.textContent = f.display;
+            item.append(label, value);
+            box.appendChild(item);
+        }
     }
 
     function updatePrebiologicoChips() {
@@ -963,6 +1018,11 @@
         var an = p && p.analiticaEstruct ? p.analiticaEstruct : null;
         var isEnf = p && F && typeof F.isEnfermeriaPatient === 'function' && F.isEnfermeriaPatient(p);
         var enf = isEnf ? p : null;
+        mostrarOrigenEnfermeria(enf);
+        if (enf?.tipo_origen === 'enfermeria_v11_1') {
+            applyEnfermeriaPrebioChips(enf);
+            return;
+        }
         setPbChip('pbChipAnaliticaReciente', normalizePbValue(an ? an.reciente : (enf ? enf.analitica_estado : byId('fhAnaliticaReciente').value), 'analiticaReciente'));
         setPbChip('pbChipHemograma', normalizePbValue(an ? an.hemograma : byId('fhAnaliticaHemograma').checked, 'hemograma'));
         setPbChip('pbChipBioquimica', normalizePbValue(an ? an.bioquimica : byId('fhAnaliticaBioquimica').checked, 'bioquimica'));
@@ -1010,6 +1070,23 @@
     }
 
     function applyEnfermeriaPrebioChips(enfP) {
+        if (enfP?.tipo_origen === 'enfermeria_v11_1') {
+            const campos = { AnaliticaReciente: null, Hemograma:null, Bioquimica:null, Mantoux:null,
+                Igra:'igra_estado', Vhb:'vhb_estado', Vhc:'vhc_estado', Vih:'vih_estado',
+                Vacunacion:'estado_vacunal', MedPreventiva:null };
+            Object.entries(campos).forEach(([name,key]) => {
+                const value = {text:key && enfP[key] || 'No informado'};
+                setPbChip('pbChip'+name,value);
+                setUpperPbChip('upperPbChip'+name,value);
+            });
+            setText('fhPrebiologicoObservaciones', [enfP.analitica_estado && 'Analítica de Enfermería: ' + enfP.analitica_estado,
+                enfP.observaciones_prebiologico].filter(Boolean).join(' · ') || '—');
+            const resumen = [enfP.estado_prebiologico_enfermeria,enfP.motivo_vigilancia].filter(Boolean).join(' · ');
+            setText('fhPrebioGlobalStatus', resumen);
+            setText('upperPrebioGlobalStatus', resumen);
+            mostrarOrigenEnfermeria(enfP);
+            return;
+        }
         if (!enfP) return;
         var chipMap = [
             { id: 'pbChipAnaliticaReciente', value: enfP.analitica_estado, key: 'analiticaReciente' },
@@ -1050,6 +1127,8 @@
     }
 
     function hydrateUpperFormFromEnfermeria(enfP) {
+        // La confirmación del estudio propio de Farmacia requiere entrada explícita.
+        if (enfP?.tipo_origen === 'enfermeria_v11_1') return;
         if (!enfP) return;
         function setChipVal(targetId, val) {
             if (!val || String(val).trim() === '') return;
@@ -1229,7 +1308,9 @@
     function updateSeguimientoHandoffLink() {
         var link = byId('fhGoSeguimientoLink');
         if (!link) return;
-        if (isManualOrigin() && !manualSelectionReady()) {
+        if (!sameValidationPatient(selectedCip()) || (isManualOrigin() && !manualSelectionReady())) {
+            link.removeAttribute('data-fh-cip');
+            link.removeAttribute('data-fh-patologia');
             link.removeAttribute('href');
             return;
         }
@@ -1482,6 +1563,7 @@
     function visibleCipForExport() {
         if (isManualOrigin()) return visibleElementValue("fhManualCip");
         var mode = modoActual || resolveModoFromOrigen(currentOrigenEntradaValue());
+        if (!mode) return "";
         if (mode === "reuma") return visibleElementValue("fhReumaCip");
         if (mode === "digestivo") return visibleElementValue("fhDigCip");
         return visibleElementValue("fhDermaCip");
@@ -1522,6 +1604,7 @@
         var mode = modoActual || resolveModoFromOrigen(currentOrigenEntradaValue());
         if (mode === "digestivo") return visibleElementValue("fhDigFecha");
         if (mode === "derma") return visibleElementValue("fhDermaFecha");
+        if (mode === 'reuma' && currentPatient?.tipo_origen === 'enfermeria_v11_1') return visibleElementValue("fhReumaFechaMedica");
         return currentPatient ? explicitExportValue(currentPatient.fecha_solicitud) : "";
     }
 
@@ -1551,7 +1634,7 @@
         var values = useValidated ? validated : requestedTreatmentValuesForExport();
         var slot = useValidated ? "validacion.validado" : "validacion.solicitado";
         return {
-            canCopy: status.canCopy && Boolean(cip),
+            canCopy: status.canCopy && Boolean(cip) && sameValidationPatient(cip),
             resultadoValidacion: status.resultadoValidacion,
             estadoRegistro: status.estadoRegistro,
             cip: cip,
@@ -1573,18 +1656,18 @@
     }
 
     function updateValidationExcelExportAvailability() {
-        var cipReady = Boolean(visibleCipForExport());
+        var cipReady = Boolean(visibleCipForExport()) && sameValidationPatient(visibleCipForExport());
         var statusReady = normalizeValidationExportStatus(visibleElementValue("fhValEstado")).canCopy;
         var txtBtn = byId("fhValExportTxt");
         var csvBtn = byId("fhValExportCsv");
         var excelBtn = byId("fhValExcelExportBtn");
         if (txtBtn) txtBtn.disabled = !cipReady;
         if (csvBtn) csvBtn.disabled = !cipReady;
-        if (excelBtn) excelBtn.disabled = !(cipReady && statusReady);
+        if (excelBtn) excelBtn.disabled = !(cipReady && statusReady) || excelBtn.dataset?.bookReady === 'no' || excelBtn.dataset?.copying === 'yes';
     }
 
     function ensureCipForExport() {
-        if (visibleCipForExport()) return true;
+        if (visibleCipForExport() && sameValidationPatient(visibleCipForExport())) return true;
         alert("Introduce un CIP sintético no vacío antes de exportar.");
         updateValidationExcelExportAvailability();
         return false;
@@ -2510,7 +2593,7 @@
 
     function getValidationV2TechnicalContext() {
         var visibleCip = selectedCip();
-        if (currentPatient && currentPatient.cip && normalizeValidationV2Cip(currentPatient.cip) !== normalizeValidationV2Cip(visibleCip)) {
+        if (!sameValidationPatient(visibleCip)) {
             throw new ValidationV2ContextError("V2_CONTEXT_STALE", "El CIP visible no coincide con el paciente enlazado en Validación.");
         }
         var provider = window.FarmaciaExportV2TechnicalContext;
@@ -2531,7 +2614,6 @@
         return buildValidationV2Projection(getValidationV2TechnicalContext());
     }
 
-    var validationV2CopyInFlight = false;
 
     async function copyValidationV2TsvExact(tsv) {
         if (typeof tsv !== "string") throw new Error("La proyección v2 no contiene un TSV válido.");
@@ -2562,46 +2644,6 @@
             document.body.removeChild(textarea);
         }
         if (!copied) throw new Error("No se pudo confirmar la copia local al portapapeles.");
-    }
-
-    function updateValidationV2ExportAvailability() {
-        var button = byId("fhValExportV2Btn");
-        var status = byId("fhValExportV2Status");
-        if (!button) return;
-        try {
-            getValidationV2TechnicalContext();
-            button.disabled = validationV2CopyInFlight;
-            if (status && status.textContent.indexOf("Copia no disponible:") === 0) status.textContent = "";
-        } catch (error) {
-            button.disabled = true;
-            if (status) status.textContent = "Copia no disponible: revise que el paciente y los datos de la visita estén completos.";
-        }
-    }
-
-    async function handleValidationV2Export() {
-        if (validationV2CopyInFlight) return;
-        var button = byId("fhValExportV2Btn");
-        var status = byId("fhValExportV2Status");
-        validationV2CopyInFlight = true;
-        if (button) button.disabled = true;
-        if (status) status.textContent = "Copiando...";
-        try {
-            var projection = window.FarmaciaValidacion.buildValidationV2ProjectionFromCurrentContext();
-            await copyValidationV2TsvExact(projection.tsv);
-            var rowCount = projection.rows.length;
-            var success = "Copiado al portapapeles: " + rowCount + " fila(s).";
-            if (status) {
-                status.textContent = success;
-                window.setTimeout(function () {
-                    if (status.textContent === success) status.textContent = "";
-                }, 3000);
-            }
-        } catch (error) {
-            if (status) status.textContent = "No se pudo copiar: revise los datos de la visita.";
-        } finally {
-            validationV2CopyInFlight = false;
-            updateValidationV2ExportAvailability();
-        }
     }
 
     function buildValidationLines() {
@@ -2665,7 +2707,9 @@
         lines.push("Analítica <3 meses: " + (byId("pbStatusAnaliticaReciente") ? byId("pbStatusAnaliticaReciente").textContent : valueOrDash(byId("fhAnaliticaReciente").value)));
         lines.push("Hemograma: " + (byId("pbStatusHemograma") ? byId("pbStatusHemograma").textContent : (byId("fhAnaliticaHemograma").checked ? "Verificado" : "No verificado")));
         lines.push("Bioquímica: " + (byId("pbStatusBioquimica") ? byId("pbStatusBioquimica").textContent : (byId("fhAnaliticaBioquimica").checked ? "Verificado" : "No verificado")));
-        lines.push("Mantoux/IGRA: " + (byId("pbStatusMantoux") ? byId("pbStatusMantoux").textContent : valueOrDash(byId("fhAnaliticaMantoux").value)));
+        if (patientForVisibleCip()?.tipo_origen === 'enfermeria_v11_1') {
+            lines.push("IGRA de Enfermería: " + valueOrDash(patientForVisibleCip().igra_estado));
+        } else lines.push("Mantoux/IGRA: " + (byId("pbStatusMantoux") ? byId("pbStatusMantoux").textContent : valueOrDash(byId("fhAnaliticaMantoux").value)));
         lines.push("VHB: " + (byId("pbStatusVhb") ? byId("pbStatusVhb").textContent : valueOrDash(byId("fhAnaliticaSerologiasVhb").value)));
         lines.push("VHC: " + (byId("pbStatusVhc") ? byId("pbStatusVhc").textContent : valueOrDash(byId("fhAnaliticaSerologiasVhc").value)));
         lines.push("VIH: " + (byId("pbStatusVih") ? byId("pbStatusVih").textContent : valueOrDash(byId("fhAnaliticaSerologiasVih").value)));
@@ -2713,7 +2757,7 @@
         lines.push("Estado validación: " + estadoLabel());
         lines.push("Motivo denegación: " + valueOrDash(byId("fhValMotivo").value));
         lines.push("Fecha cita Farmacia: " + valueOrDash(byId("fhValCita").value));
-        lines.push("Farmacéutico responsable: " + byId("fhValFarmaceutico").textContent.trim());
+        lines.push("Farmacéutico responsable: " + (byId("fhValFarmaceutico").textContent.trim() || "No consta"));
         lines.push("Otras observaciones del acto de validación: " + valueOrDash(byId("fhValObservaciones").value));
         lines.push("");
         lines.push("=== FIN DEL INFORME ===");
@@ -2880,7 +2924,6 @@
         updateValidationModuleSummaries();
         toggleCausalityModules();
         updateValidationExcelExportAvailability();
-        updateValidationV2ExportAvailability();
     }
 
     function bindCoreEvents() {
@@ -2933,11 +2976,8 @@
         ["fhManualCip", "fhDermaCip", "fhDigCip"].forEach(function (id) {
             var cipControl = byId(id);
             if (!cipControl) return;
-            cipControl.addEventListener("change", detachLoadedStudyOnCipChange);
-            cipControl.addEventListener("input", updateValidationExcelExportAvailability);
-            cipControl.addEventListener("change", updateValidationExcelExportAvailability);
-            cipControl.addEventListener("input", updateValidationV2ExportAvailability);
-            cipControl.addEventListener("change", updateValidationV2ExportAvailability);
+            cipControl.addEventListener("input", onValidationCipEdit);
+            cipControl.addEventListener("change", onValidationCipEdit);
         });
         byId("fhValExportTxt").addEventListener("click", function () {
             if (!ensureCipForExport()) return;
@@ -3002,72 +3042,33 @@
         });
         // F4.3: applyContext resuelve el paciente vía la operación async publicada.
         await applyContext();
-        updateValidationV2ExportAvailability();
-        var exportV2 = byId("fhValExportV2Btn");
-        if (exportV2) exportV2.addEventListener("click", handleValidationV2Export);
+        window.FarmaciaContinuidad?.bind({ first:false, cip:visibleCipForExport,
+            ready:() => sameValidationPatient(visibleCipForExport()) && Boolean(visibleElementValue("fhValEstado")),
+            observations:() => {
+                const patient = patientForVisibleCip();
+                const data = buildValidationExcelExportData();
+                return { fecha_nacimiento_o_edad:patient?.edad, sexo:patient?.sexo,
+                    estado_registro:data.estadoRegistro, tb_estado:data.prebiologico?.tb,
+                    serologias_estado:data.prebiologico?.serologias, vacunas_estado:data.prebiologico?.vacunas,
+                    observaciones_generales:buildExcelGeneralObservations({patient}, data.dermaClinicalSummary) };
+            },
+            build:buildValidationV2Projection, copy:copyValidationV2TsvExact });
         initAnaliticaChips();
         updateValidationModuleSummaries();
         updateNaranjoScore();
         updateKarchLasagna();
         toggleCausalityModules();
-        // WO8.1b — Botón Excel FH
-        // F4.3: la lectura de contexto del export pasa por la operación async publicada.
-        (function initValExcelBtn() {
-            var btn = document.getElementById('fhValExcelExportBtn');
-            if (!btn) return;
-            updateValidationExcelExportAvailability();
-            btn.addEventListener('click', async function () {
-                var boundary = window.FarmaciaExportBoundary;
-                if (!boundary) return;
-                var ctx = F && typeof F.readPatientContext === 'function' ? await F.readPatientContext() : {};
-                var patient = ctx.patient || null;
-                var exportData = buildValidationExcelExportData();
-                if (!exportData.canCopy) {
-                    alert(exportData.cip
-                        ? 'Selecciona un resultado de validación antes de copiar la fila Excel FH.'
-                        : 'Introduce un CIP sintético no vacío antes de exportar.');
-                    return;
-                }
-                var opts = {
-                    patientId: exportData.cip,
-                    cip: exportData.cip,
-                    servicio: exportData.servicio,
-                    patologia: exportData.patologia,
-                    tipoActo: 'validacion_inicial',
-                    tipoValidacion: exportData.tipoValidacion,
-                    resultado: exportData.resultadoValidacion,
-                    estadoRegistro: exportData.estadoRegistro,
-                    lineaActual: exportData.lineaActual,
-                    fechaActo: new Date().toISOString().substring(0, 10),
-                    profesional: exportData.profesional,
-                    motivo: exportData.motivo,
-                    obsValidacion: exportData.obsValidacion,
-                    prebiologico: exportData.prebiologico,
-                    solicitudId: exportData.solicitudId,
-                    demoFlag: true
-                };
-                var exportResult = boundary.buildRow({
-                    journey: 'validacion',
-                    /* La identidad visible (CIP/servicio/patología) viaja en opts; el
-                       paciente leído solo aporta enriquecimiento, como hasta ahora. */
-                    patient: patient || {},
-                    opts: opts,
-                    servicio: exportData.servicio,
-                    prepareContext: function (context) {
-                        context.observaciones = buildExcelGeneralObservations(context, exportData.dermaClinicalSummary);
-                    }
-                });
-                if (!exportResult.ok) {
-                    console.warn('Farmacia export Validación: ' + exportResult.error.code);
-                    return;
-                }
-                boundary.deliverManualCopy(exportResult);
-            });
-        })();
         var runtime = window.FarmaciaPatientFlowRuntime;
         var draftScope = document.querySelector('main.nx-marco__contenido');
         if (runtime && draftScope) {
-            runtime.restorePageDraft('validacion', draftScope);
+            var draft = runtime.getPageDraft && runtime.getPageDraft('validacion');
+            var compatible = !draft || (sameValidationPatient(draft.cip) &&
+                ["fhManualCip", "fhDermaCip", "fhDigCip"].every(function (id) {
+                    var field = draft.controls && draft.controls[id];
+                    return !field || !field.value || sameValidationPatient(field.value);
+                }));
+            if (compatible) runtime.restorePageDraft('validacion', draftScope);
+            else alert("El borrador contiene otro CIP. Se ha omitido para evitar mezclar pacientes.");
             syncValidationVisualState();
             runtime.bindPageDraft('validacion', draftScope);
         }

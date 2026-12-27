@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -98,7 +99,7 @@ page.on('console', message => { if (message.type() === 'error') consoleErrors.pu
 page.on('pageerror', error => pageErrors.push(error.message));
 
 try {
-  await page.goto(new URL('farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', BASE_URL).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, new URL('farmacia_seguimiento.html?cip=CIP-DEMO-FH-001', BASE_URL).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaSeguimiento && window.FarmaciaExportV2FollowupActiveLinesAdapter && window.FarmaciaExportV2Core);
 
   const singleCard = page.locator('input[name="fhSegLineCardSelection"]');
@@ -107,7 +108,7 @@ try {
   assert.equal(await singleCard.first().isChecked(), true, 'the single active line is auto-selected by the UI');
 
   const domDate = await page.locator('#fhSegFecha').inputValue();
-  assert.ok(domDate, 'the DOM date control carries the UI-autofilled value');
+  assert.equal(domDate, '', 'the date remains empty until recorded');
   const noDateFailure = await bridgeFailure(page, technical(FH001_LINES, { identifierValue: 'CIP-DEMO-FH-001', visitDate: undefined }));
   assert.equal(noDateFailure?.name, 'FarmaciaExportV2FollowupActiveLinesAdapterError');
   assert.equal(noDateFailure?.code, 'INVALID_FOLLOWUP_INPUT');
@@ -117,8 +118,8 @@ try {
   assert.equal(fh001Projection.rows[0].row_role, 'followup_line');
   assert.equal(fh001Projection.rows[0].bridge_status, 'PENDIENTE');
   assert.equal(fh001Projection.rows[0].line_id, 'BIO-FH-001-L1');
-  assert.equal(fh001Projection.rows[0].visit_date, SYNTHETIC_VISIT_DATE, 'the technical visit date feeds v2, not the DOM-autofilled control');
-  assert.notEqual(fh001Projection.rows[0].visit_date, domDate, 'the DOM-autofilled date is never copied into v2');
+  assert.equal(fh001Projection.rows[0].visit_date, SYNTHETIC_VISIT_DATE, 'the technical visit date feeds v2, not the empty control');
+  assert.notEqual(fh001Projection.rows[0].visit_date, domDate, 'an empty date is never copied into v2');
   assert.equal(fh001Projection.rows[0].identifier_value, 'CIP-DEMO-FH-001');
   assert.equal(fh001Projection.rows[0].service_label, 'Reumatología');
 
@@ -183,7 +184,7 @@ try {
   assert.equal(zeroLines?.name, 'FarmaciaSeguimientoV2BridgeError');
   assert.equal(zeroLines?.code, 'BRIDGE_EMPTY_ACTIVE_LINES', 'zero active lines fail safely');
 
-  await page.goto(new URL(`farmacia_seguimiento.html?cip=${MANUAL_CIP}`, BASE_URL).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, new URL(`farmacia_seguimiento.html?cip=${MANUAL_CIP}`, BASE_URL).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaSeguimiento && window.FarmaciaExportV2FollowupActiveLinesAdapter && window.FarmaciaExportV2Core);
   await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded === true, null, { timeout: 15000 });
   assert.equal(await page.locator('input[name="fhSegLineCardSelection"]').count(), 0, 'the manual patient has no visible lines');

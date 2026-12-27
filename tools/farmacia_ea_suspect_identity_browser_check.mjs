@@ -35,6 +35,7 @@
 //     restoreEvaluationState — QA del seam, no recorrido UI.
 // Ejecutar: node tools/farmacia_ea_suspect_identity_browser_check.mjs
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -153,7 +154,7 @@ const SYNTH_CATALOG_GAMMA = {
         await dialog.accept();
     });
     try {
-        await page.goto(base + 'farmacia_seguimiento.html', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html', { waitUntil: 'domcontentloaded' });
         await page.fill('#fhSegCip', 'CIP-SUSP01-TEST-A');
         await page.click('#fhSegCipSearchBtn');
         await page.selectOption('#fhSeguimientoEaPresente', 'si');
@@ -442,7 +443,7 @@ const SYNTH_CATALOG_GAMMA = {
     });
     const chipList = page.locator('#fhSegEaList .ea-t01-card').first().locator('.ea-suspect-list');
     try {
-        await page.goto(base + 'farmacia_seguimiento.html', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html', { waitUntil: 'domcontentloaded' });
         await page.fill('#fhSegCip', 'CIP-SUSP01-TEST-B');
         await page.click('#fhSegCipSearchBtn');
         await page.selectOption('#fhSeguimientoEaPresente', 'si');
@@ -526,7 +527,7 @@ const SYNTH_CATALOG_GAMMA = {
         // explícita y contexto B limpio; regresar a A no simula recuperación.
         await page.fill('#fhSegCip', 'CIP-SUSP01-TEST-C');
         await page.click('#fhSegCipSearchBtn');
-        assert.ok(dialogs.some((d) => d.type === 'confirm' && d.message.includes('datos no guardados')), 'patient switch with unsaved data asks for confirmation');
+        assert.ok(dialogs.some((d) => d.type === 'confirm' && /Cambiar de paciente.*descarta.*sin guardar.*Cancelar/i.test(d.message)), 'patient switch with unsaved data asks for confirmation');
         let state = await page.evaluate(() => ({
             cip: (window.FarmaciaSeguimiento.getCurrentVisit() || {}).cip,
             events: window.FarmaciaSeguimiento.getEaEvents(),
@@ -601,7 +602,7 @@ const SYNTH_CATALOG_GAMMA = {
         window.FarmaciaSeguimiento.restoreEvaluationState(state);
     }, mutation);
     try {
-        await page.goto(base + 'farmacia_seguimiento.html', { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html', { waitUntil: 'domcontentloaded' });
         await page.fill('#fhSegCip', 'CIP-SUSP01-TEST-D');
         await page.click('#fhSegCipSearchBtn');
         await page.selectOption('#fhSeguimientoEaPresente', 'si');

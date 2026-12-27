@@ -5,6 +5,7 @@
 // actions reachable through the Quick View's own scroll at 1366x768 and 390x844,
 // no background-document scrolling caused by the overlay, close via button and
 // Escape still works, focus behavior preserved, console.error = 0, pageerror = 0.
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createServer } from 'node:http';
@@ -108,7 +109,7 @@ try {
     page.on('console', message => { if (message.type() === 'error') consoleErrors.push(`${viewport.name}: ${message.text()}`); });
     page.on('pageerror', error => pageErrors.push(`${viewport.name}: ${error.message}`));
 
-    await page.goto(`${BASE}farmacia_index.html`, { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, `${BASE}farmacia_index.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.FarmaciaPatientFlowRuntime);
 
     // Supported interaction: real CIP search opens the Quick View. Enter en el

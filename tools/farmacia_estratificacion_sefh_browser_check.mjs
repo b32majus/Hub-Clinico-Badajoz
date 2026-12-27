@@ -13,6 +13,7 @@
 // Console/page errors must stay at zero. Synthetic data only; no clinical inference.
 // Run with: npx --yes --package=playwright node tools/farmacia_estratificacion_sefh_browser_check.mjs
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -105,7 +106,7 @@ async function assertSefhAccess(page, scopeSelector) {
 try {
   // ---------- Primera Visita ----------
   const pv = await newInstrumentedPage();
-  await pv.page.goto(new URL(`farmacia_primera_visita.html?cip=${INITIAL_CIP}`, BASE_URL).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(pv.page, new URL(`farmacia_primera_visita.html?cip=${INITIAL_CIP}`, BASE_URL).href, { waitUntil: 'domcontentloaded' });
   await pv.page.waitForFunction(() => window.FarmaciaPrimeraVisita);
 
   const rowSelector = 'section:has(h2.nx-tarjeta__titulo:text("Registro de primera visita")) .nx-formulario--alinear-abajo';
@@ -120,6 +121,21 @@ try {
   assertSameBox(induccionBox, expected, 'induccion control vs fecha control');
   assertSameBox(estratBox, expected, 'estratificacion control vs fecha control');
 
+  const hoy=pv.page.locator('#fhPvFechaHoy');
+  assertSameBox(await hoy.boundingBox(),{y:fechaBox.y},'Hoy junto a fecha');
+  const normal=pv.page.viewportSize();
+  for (const width of [640,360,320]) {
+      await pv.page.setViewportSize({width,height:800});
+      const fecha=await pv.page.locator('#fhPvFecha').boundingBox();
+      const btn=await hoy.boundingBox();
+      assert.ok(fecha.x+fecha.width<=width+1 && btn.x+btn.width<=width+1, 'fecha y Hoy dentro del ancho '+width);
+      assert.ok(btn.x>=fecha.x+fecha.width-1 || btn.y>=fecha.y+fecha.height-1,'sin solapamiento');
+  }
+  await pv.page.setViewportSize(normal);
+  await hoy.focus();
+  await hoy.press('Enter');
+  const local=await pv.page.evaluate(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');});
+  assert.equal(await pv.page.inputValue('#fhPvFecha'),local);
   const pvHint = pv.page.locator('p.nx-campo__ayuda', { hasText: 'Fecha canónica única' });
   assert.equal(await pvHint.count(), 1, 'the fecha hint stays present exactly once');
 
@@ -151,7 +167,7 @@ try {
 
   // ---------- Seguimiento ----------
   const seg = await newInstrumentedPage();
-  await seg.page.goto(new URL(`farmacia_seguimiento.html?cip=${INITIAL_CIP}`, BASE_URL).href, { waitUntil: 'domcontentloaded' });
+  await abrirFH(seg.page, new URL(`farmacia_seguimiento.html?cip=${INITIAL_CIP}`, BASE_URL).href, { waitUntil: 'domcontentloaded' });
   await seg.page.waitForFunction(() => window.FarmaciaSeguimiento);
 
   const evoHeading = seg.page.locator('h2.nx-tarjeta__titulo', { hasText: 'Evolución farmacoterapéutica' });

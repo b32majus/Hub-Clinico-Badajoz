@@ -144,7 +144,8 @@
             buildOptions(state);
         }
 
-        label.textContent = selectedLabel;
+        state.selectedIndex = select.selectedIndex;
+        if (label.textContent !== selectedLabel) label.textContent = selectedLabel;
         label.classList.toggle('is-placeholder', !select.value);
         root.classList.toggle('is-disabled', !!select.disabled);
         root.classList.toggle('hidden', !!select.hidden || select.classList.contains('hidden'));
@@ -212,10 +213,12 @@
             }
         });
 
-        select.addEventListener('change', () => syncSelect(state));
+        state.onChange = () => syncSelect(state);
+        select.addEventListener('change', state.onChange);
 
         const observer = new MutationObserver(() => syncSelect(state));
-        observer.observe(select, { childList: true, subtree: true, attributes: true });
+        state.observer = observer;
+        observer.observe(select, { childList: true, subtree: true, attributes: true, characterData: true });
 
         buildOptions(state);
         syncSelect(state);
@@ -245,15 +248,53 @@
         if (event.key === 'Escape') closeAll();
     });
 
-    window.addEventListener('resize', syncAllCustomSelects);
-    window.addEventListener('scroll', syncAllCustomSelects, true);
+    function repositionOpenMenus() {
+        registry.forEach(state => {
+            if (state.root.classList.contains('is-open')) positionMenu(state);
+        });
+    }
+    window.addEventListener('resize', repositionOpenMenus);
+    window.addEventListener('scroll', repositionOpenMenus, true);
 
-    const globalObserver = new MutationObserver(() => initCustomSelects(document));
+    function visitSelects(node, action) {
+        if (!(node instanceof Element)) return;
+        if (node instanceof HTMLSelectElement) action(node);
+        else if (node.childElementCount) node.querySelectorAll('select').forEach(action);
+    }
+
+    function releaseSelect(select) {
+        const state = registry.get(select);
+        if (!state || (select.isConnected && select.parentElement === state.root)) return;
+        state.observer.disconnect();
+        select.removeEventListener('change', state.onChange);
+        state.menu.remove();
+        state.trigger.remove();
+        select.classList.remove('custom-select__native');
+        registry.delete(select);
+        if (select.parentElement === state.root) state.root.replaceWith(select);
+        else if (!state.root.childElementCount) state.root.remove();
+    }
+
+    const globalObserver = new MutationObserver(changes => {
+        for (const change of changes) change.removedNodes.forEach(node => visitSelects(node, releaseSelect));
+        for (const change of changes) change.addedNodes.forEach(node => {
+            if (node.isConnected) visitSelects(node, createCustomSelect);
+        });
+    });
     globalObserver.observe(document.documentElement, { childList: true, subtree: true });
 
+    function syncChangedSelections() {
+        // value, selectedIndex y option.selected pueden cambiar sin eventos ni mutaciones DOM.
+        if (document.hidden) return;
+        registry.forEach(state => {
+            if (state.selectedIndex !== state.select.selectedIndex) syncSelect(state);
+        });
+    }
+    document.addEventListener('visibilitychange', syncChangedSelections);
+    document.addEventListener('reset', () => setTimeout(syncChangedSelections, 0));
     document.addEventListener('DOMContentLoaded', () => {
         initCustomSelects(document);
-        window.setInterval(syncAllCustomSelects, 300);
+        window.setInterval(syncChangedSelections, 300);
     });
 
     HubTools.ui.initCustomSelects = initCustomSelects;

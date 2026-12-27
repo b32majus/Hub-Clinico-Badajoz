@@ -147,8 +147,8 @@
        error('INVALID_PROMS','PROMS instrument must be DLQI, EVA_DOLOR, EVA_PRURITO, RAPID3 or EVA_GLOBAL');
      if(seen[entry.instrument])error('INVALID_PROMS','A PROMS instrument cannot repeat');
      seen[entry.instrument]=true;
-     if(typeof entry.value!=='number'||!Number.isFinite(entry.value))
-       error('INVALID_PROMS','PROMS value must be a finite number');
+     var issue=root.FarmaciaExportV2Core.promIssue(entry);
+     if(issue)error('INVALID_PROMS',issue);
    });
  }
  function validateVisit(visit,d){

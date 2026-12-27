@@ -7,6 +7,7 @@
 // todas las líneas revisadas, cada una con su dispensación.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync, createReadStream, mkdtempSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -102,7 +103,7 @@ const LINE_CONTENT_FIELDS = ['dispensation_status', 'dispensation_observations',
     'adherence_instrument', 'adherence_result', 'adherence_answers_json'];
 
 async function openSeguimientoForP1() {
-    await page.goto(base + 'farmacia_index.html', { waitUntil: 'load' });
+    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
     await page.setInputFiles('#inputExcelFarmacia', xlsxPath);
     await page.waitForFunction(() => {
         const runtime = window.FarmaciaPatientFlowRuntime;
@@ -146,7 +147,8 @@ const pick = async (id, value) => { await page.selectOption('#' + id, value); };
 try {
     await test('la sección Exportación tiene exactamente dos botones: JARA y Filas Excel FH', async () => {
         await openSeguimientoForP1();
-        const buttons = await page.locator('#modExportacion button').evaluateAll((nodes) => nodes.map((node) => ({ id: node.id, text: node.textContent.trim() })));
+        assert.ok(await page.isHidden('#fhSegCloseCopied'));
+        const buttons = await page.locator('#modExportacion button:not(#fhSegCloseCopied)').evaluateAll((nodes) => nodes.map((node) => ({ id: node.id, text: node.textContent.trim() })));
         assert.deepEqual(buttons, [
             { id: 'fhSegExportTxt', text: 'Copiar texto JARA' },
             { id: 'fhSegExportBridgeRawBtn', text: 'Copiar filas Excel FH' }
@@ -158,7 +160,7 @@ try {
         }
     });
 
-    await test('«Copiar filas Excel FH» copia la visita 166 sin exigir línea dispensada', async () => {
+    await test('«Copiar filas Excel FH» copia la visita de 168 columnas sin exigir línea dispensada', async () => {
         assert.equal(await copyButton().isDisabled(), false, 'con fecha anotada y sin dispensar, la copia está disponible');
         const { act, line, rows } = await copyAndRead();
         assert.equal(rows.length, 2, 'acto + la línea revisada');

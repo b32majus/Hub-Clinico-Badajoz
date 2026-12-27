@@ -157,6 +157,7 @@
  *   PASS.
  */
 
+import { pestanaReuma } from './lib/pestana_reuma.mjs';
 import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
@@ -338,7 +339,7 @@ async function passSupportedGate(browser, origin) {
     await page.selectOption('#gateProfessionalSelect', professional);
     await page.click('#gateConfirmBtn');
     await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
-    await page.close();
+
     return context;
 }
 
@@ -652,19 +653,33 @@ async function readCopyObservation(page) {
     });
 }
 
-/** Toast-level observation: mostrarNotificacion renders body-level divs with
- * role=status/alert. Counting them lets a witness distinguish a FRESH false
- * success claim from a legitimate lingering toast of an earlier really-
- * confirmed copy (T20-02 reconciliation: the gate-satisfying Copiar success
- * legitimately toasts before the CSV failure observation). */
-async function readToastCounts(page) {
-    return page.evaluate(() => {
-        const toasts = Array.from(document.querySelectorAll('body > div[role="status"], body > div[role="alert"]'));
-        return {
-            successToasts: toasts.filter((t) => (t.textContent || '').includes('Contenido copiado al portapapeles.')).length,
-            failureToasts: toasts.filter((t) => (t.textContent || '').includes('Error al copiar desde el modal.')).length,
-        };
+// La notificación de la copia válida anterior caduca. Observar los avisos
+// nuevos, incluso los transitorios, sin exigir que el anterior siga visible.
+async function observarCopiaFallida(page) {
+    const monitor = await page.evaluateHandle(() => {
+        const selector='body > div[role="status"], body > div[role="alert"]';
+        const acierto=n=>n?.textContent?.includes('Contenido copiado al portapapeles.');
+        const anteriores=new Set([...document.querySelectorAll(selector)].filter(acierto));
+        const nuevos=new Set();
+        function revisar(records) {
+            for(const r of records){
+                for (const n of r.addedNodes) {
+                    if (r.target===document.body && n.matches?.('div[role="alert"], div[role="status"]') && acierto(n)) nuevos.add(n);
+                }
+                const el=r.target.nodeType===1?r.target:r.target.parentElement;
+                const aviso=el?.closest(selector);
+                if(aviso && acierto(aviso)) nuevos.add(aviso);
+            }
+            for(const n of document.querySelectorAll(selector)) if(!anteriores.has(n)&&acierto(n)) nuevos.add(n);
+        }
+        const obs=new MutationObserver(revisar);
+        obs.observe(document.body,{subtree:true,childList:true,characterData:true});
+        return ()=>{revisar(obs.takeRecords()); obs.disconnect(); return nuevos.size;};
     });
+    try {
+        const after=await observeAfterCopyClick(page);
+        return {after, nuevos:await monitor.evaluate(fin=>fin())};
+    } finally { await monitor.dispose(); }
 }
 
 /** Shared journey + payload record for a freshly opened modal. */
@@ -721,7 +736,7 @@ async function closeModal(page) {
 async function openSharedModalViaTxtJourney(browser, origin, { id }) {
     const context = await passSupportedGate(browser, origin);
     await context.addInitScript(copyTruthPlant);
-    const page = await context.newPage();
+    const page = pestanaReuma(context);
     const entry = trackedPage(page);
     await page.goto(`${origin}/${PAGE_PRIMERA}`, { waitUntil: 'load', timeout: 45000 });
     await page.fill('#idPaciente', id);
@@ -1041,15 +1056,13 @@ try {
                 `modalCount=${before.modalCount} title=${JSON.stringify(before.title)} fields=${before.textFields} readonly=${before.readonly}`);
             await snap(page, 't3_c9_pv_csv497_modal_open');
             await armRejectThenFalse(page);
-            const toastsBeforeCsvFailure = await readToastCounts(page);
-            const after = await observeAfterCopyClick(page);
-            const toastsAfterCsvFailure = await readToastCounts(page);
+            const {after,nuevos}=await observarCopiaFallida(page);
             record(`${label} plant active: writeText attempted four times (TXT auto + gate-step Copiar + CSV auto + 'Copiar' click) and rejected; armed execCommand('copy') called twice (gate step TRUE + CSV failure FALSE)`,
                 after.writeAttempts === 4 && after.execCommandCalls === 2 && after.execCommandLastResult === false,
                 `writeAttempts=${after.writeAttempts} execCommandCalls=${after.execCommandCalls} execCommandLastResult=${JSON.stringify(after.execCommandLastResult)}`);
-            record(`${label} truthful contract: the FAILED CSV 'Copiar' adds NO fresh '${SUCCESS_CLAIM_TEXT}' toast (toast count unchanged — the lingering one belongs to the gate step's really-confirmed copy) and shows the honest '${FAILURE_FEEDBACK_TEXT}' failure feedback`,
-                toastsAfterCsvFailure.successToasts === toastsBeforeCsvFailure.successToasts && after.failureFeedbackVisible === true,
-                `successToasts ${toastsBeforeCsvFailure.successToasts}->${toastsAfterCsvFailure.successToasts} failureFeedbackVisible=${after.failureFeedbackVisible}`);
+            record(`${label} truthful contract: the FAILED CSV 'Copiar' adds NO fresh '${SUCCESS_CLAIM_TEXT}' toast and shows the honest '${FAILURE_FEEDBACK_TEXT}' failure feedback`,
+                nuevos === 0 && after.failureFeedbackVisible === true,
+                `freshSuccessToasts ${nuevos} failureFeedbackVisible=${after.failureFeedbackVisible}`);
             record(`${label} truthful contract: modal stays open with the byte-identical FULL ${CSV_FIELD_COUNT}-field payload (clinical 646 projection not lost/truncated)`,
                 after.modalCount === 1 && after.textFields === CSV_FIELD_COUNT && after.text === before.text,
                 `modalCount=${after.modalCount} fields=${after.textFields} preserved=${after.text === before.text}`);
@@ -1106,14 +1119,12 @@ try {
                 `modalCount=${before.modalCount} title=${JSON.stringify(before.title)} fields=${before.textFields} readonly=${before.readonly}`);
             await snap(page, 't3_c10_seg_csv497_modal_open');
             await armRejectThenFalse(page);
-            const toastsBeforeCsvFailure = await readToastCounts(page);
-            const after = await observeAfterCopyClick(page);
-            const toastsAfterCsvFailure = await readToastCounts(page);
-            record(`${label} truthful contract: the FAILED CSV 'Copiar' adds NO fresh '${SUCCESS_CLAIM_TEXT}' toast (toast count unchanged — the lingering one belongs to the gate step's really-confirmed copy), shows honest failure feedback, and the modal stays open with the byte-identical FULL ${CSV_FIELD_COUNT}-field payload`,
-                toastsAfterCsvFailure.successToasts === toastsBeforeCsvFailure.successToasts
+            const {after,nuevos}=await observarCopiaFallida(page);
+            record(`${label} truthful contract: the FAILED CSV 'Copiar' adds NO fresh '${SUCCESS_CLAIM_TEXT}' toast, shows honest failure feedback, and the modal stays open with the byte-identical FULL ${CSV_FIELD_COUNT}-field payload`,
+                nuevos === 0
                     && after.failureFeedbackVisible === true && after.modalCount === 1
                     && after.textFields === CSV_FIELD_COUNT && after.text === before.text,
-                `successToasts ${toastsBeforeCsvFailure.successToasts}->${toastsAfterCsvFailure.successToasts} failureFeedbackVisible=${after.failureFeedbackVisible} modalCount=${after.modalCount} fields=${after.textFields} preserved=${after.text === before.text}`);
+                `freshSuccessToasts ${nuevos} failureFeedbackVisible=${after.failureFeedbackVisible} modalCount=${after.modalCount} fields=${after.textFields} preserved=${after.text === before.text}`);
             recordErrorClassificationAll(label, entry);
         } finally {
             await context.close();

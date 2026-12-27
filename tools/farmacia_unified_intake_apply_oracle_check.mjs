@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** T7 #299 independent acceptance oracle — frozen before T7 implementation. */
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -64,7 +65,7 @@ async function snapshot(ids,page) {
   })), ids);
 }
 async function pageSetup(browser,url) {
-  const page=await browser.newPage(); await page.goto(url,{waitUntil:'domcontentloaded'}); await page.waitForFunction(() => Boolean(window.FarmaciaValidacion)); return page;
+  const page=await browser.newPage(); await abrirFH(page, url,{waitUntil:'domcontentloaded'}); await page.waitForFunction(() => Boolean(window.FarmaciaValidacion)); return page;
 }
 async function preview(page,raw,minUnits=1) {
   const intake=page.locator('textarea[data-fh-intake-source]'); assert.equal(await intake.count(),1,'T6 intake surface missing'); await intake.fill(raw);

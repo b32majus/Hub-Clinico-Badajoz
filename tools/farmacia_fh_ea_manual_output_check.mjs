@@ -179,7 +179,7 @@ const sandbox = {
   navigator: { clipboard: { writeText: (text) => { clipboardWrites.push(String(text)); return Promise.resolve(); } } }
 };
 vm.createContext(sandbox);
-['scripts/farmacia_pautas_catalog.js', 'scripts/farmacia_excel_row_export.js', 'modules/farmacia_export_boundary.js', 'scripts/farmacia_seguimiento.js']
+['scripts/farmacia_pautas_catalog.js', 'scripts/farmacia_excel_row_export.js', 'modules/farmacia_export_boundary.js', 'modules/cuestionarios.js', 'modules/farmacia_proms_servicio.js', 'scripts/farmacia_seguimiento.js']
   .forEach((file) => vm.runInContext(read(file), sandbox));
 
 const api = sandbox.window.FarmaciaSeguimiento;
@@ -627,6 +627,7 @@ check(/Medicamentos sospechosos explícitos: Sin sospechoso seleccionado/.test(a
 
 // Fuente no verificable: la referencia se conserva rotulada, nunca como
 // sospecha vigente silenciosa.
+node('fhSegCip').value = 'CIP-FH-EA-MANUAL-01-P1B-PENDING';
 api.restoreEvaluationState({
   current_visit: {
     cip: 'CIP-FH-EA-MANUAL-01-P1B-PENDING',

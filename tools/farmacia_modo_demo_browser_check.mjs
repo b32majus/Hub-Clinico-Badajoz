@@ -4,6 +4,7 @@
 // false = sin pacientes de ejemplo ni aviso «Dataset demo». Las 10 páginas de Farmacia lo cargan antes de farmacia_common.js.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH, identificarFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -80,9 +81,9 @@ const PAGES = ['farmacia_index', 'farmacia_estadisticas', 'farmacia_validacion',
 const MODO_OFF = 'window.FARMACIA_MODO = { pacientesDemo: false };';
 
 async function abrir(pagina, off) {
-    await context.unroute('**/scripts/farmacia_modo.js');
-    if (off) await context.route('**/scripts/farmacia_modo.js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: MODO_OFF }));
-    await page.goto(base + pagina + '.html', { waitUntil: 'load' });
+    await context.unroute('**/scripts/farmacia_modo.js*');
+    if (off) await context.route('**/scripts/farmacia_modo.js*', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: MODO_OFF }));
+    await abrirFH(page, base + pagina + '.html', { waitUntil: 'load' });
     await page.waitForFunction(() => window.FarmaciaDemo && window.FarmaciaDemo.patients, null, { timeout: 10000 });
 }
 
@@ -103,6 +104,9 @@ try {
     });
 
     await test('M3 encendido: hay pacientes de ejemplo y el aviso demo en el indicador', async () => {
+        await page.goto(base+'farmacia_index.html');
+        await identificarFH(page, {name:'Sintetico.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            buffer:readFileSync(path.join(ROOT,'templates/PROMueve_FH_Continuidad_DEMO.xlsx'))});
         await abrir('farmacia_index', false);
         const r = await page.evaluate(() => ({ n: Object.keys(window.FarmaciaDemo.patients).length, title: document.getElementById('dbStatusIndicator').getAttribute('title') || '' }));
         assert.ok(r.n >= 3, 'pacientes: ' + r.n);
@@ -120,6 +124,9 @@ try {
             assert.ok(!/demo/i.test(r.ind), p + ': aviso demo visible: ' + r.ind.trim());
             assert.equal(r.avisos, 0, p + ': quedan avisos de datos sintéticos');
             assert.ok(!r.sint, p + ': texto «datos sintéticos» visible');
+            if (p === 'farmacia_primera_visita' || p === 'farmacia_seguimiento') {
+                assert.match(await page.locator('.dlqi-period').textContent(), /sin homologar.+No utilizar con pacientes/);
+            }
             assert.ok(!/CIP-DEMO-FH/.test(r.body), p + ': CIP de ejemplo en pantalla');
         }
     });
@@ -129,7 +136,7 @@ try {
         assert.equal(await page.evaluate(() => document.body.textContent.includes('CIP-DEMO-FH')), false);
     });
 
-    await test('M6 apagado: Estadísticas no carga la cohorte demo (espera el Excel) y el cargador demo rechaza', async () => {
+    await test('M6 apagado: Estadísticas usa solo el Excel explícito y el cargador demo rechaza', async () => {
         await abrir('farmacia_estadisticas', true);
         const r = await page.evaluate(async () => {
             const st = window.FarmaciaStatisticsDashboard.getState();
@@ -137,14 +144,15 @@ try {
             try { await window.FarmaciaDemo.loadLongitudinalDemoDataset(); } catch (e) { rechaza = true; }
             return { modo: st.source_mode, n: st.patient_count, rechaza };
         });
-        assert.equal(r.modo, 'waiting');
-        assert.equal(r.n, 0);
+        assert.equal(r.modo, 'raw');
+        assert.equal(r.n, 20);
         assert.equal(r.rechaza, true);
     });
 
-    await test('M7 encendido: Estadísticas sigue cargando la cohorte demo', async () => {
+    await test('M7 encendido: Estadísticas prioriza el libro cargado frente a la cohorte demo', async () => {
         await abrir('farmacia_estadisticas', false);
-        await page.waitForFunction(() => window.FarmaciaStatisticsDashboard.getState().patient_count > 0, null, { timeout: 15000 });
+        await page.waitForFunction(() => window.FarmaciaStatisticsDashboard.getState().patient_count === 20, null, { timeout: 15000 });
+        assert.equal(await page.evaluate(()=>window.FarmaciaStatisticsDashboard.getState().source_mode),'raw');
     });
 
     await test('sin errores de consola', async () => {

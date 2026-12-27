@@ -8,6 +8,27 @@
  * IMPORTANTE: Este archivo debe cargarse PRIMERO antes que cualquier otro módulo.
  */
 
+// N23–N24. Estados de actividad del índice, independientes de los criterios
+// de respuesta y remisión clínica ACR/EULAR. ACR 2019 (PMC6884664),
+// ASAS ASDAS calculator y nomenclatura 2018 (10.1136/annrheumdis-2018-213184).
+// Los cuatro niveles conservan el orden visual en todas las pantallas.
+function defineActivityCutoffs(label, first, second, third, labels, notes) {
+    const ranges = ['<' + first, first + ' a <' + second, second + ' a ' + third, '>' + third]
+        .map(range => range.replaceAll('.', ','));
+    const bands = {
+        labels, notes, ranges,
+        legend: ranges.map((range, i) => range + ' ' + notes[i]).join(' · '),
+        level(value) {
+            if (!Number.isFinite(value) || value < 0) return null;
+            if (value < first) return 0;
+            if (value < second) return 1;
+            return value <= third ? 2 : 3;
+        },
+        boundaries: [first, second, third]
+    };
+    return { label, remission: first, lowActivity: second, moderate: third, bands };
+}
+
 // Definir namespace global
 window.HubTools = {
     // Utilidades generales
@@ -51,19 +72,9 @@ window.HubTools = {
         // Umbrales de interpretación clínica para índices de actividad
         activityCutoffs: {
             // EspA - Espondilitis Anquilosante
-            basdai: {
-                remission: 4,        // < 4 = baja actividad
-                moderate: 6,         // 4-6 = actividad moderada
-                high: 10,            // > 6 = actividad alta
-                label: 'BASDAI'
-            },
-            asdas: {
-                remission: 1.3,      // < 1.3 = remisión clínica
-                lowActivity: 2.1,    // 1.3-2.1 = baja actividad
-                moderate: 3.5,       // 2.1-3.5 = actividad moderada
-                high: 3.5,           // > 3.5 = actividad alta
-                label: 'ASDAS-CRP'
-            },
+            asdas: defineActivityCutoffs('ASDAS-CRP', 1.3, 2.1, 3.5,
+                ['Enfermedad Inactiva', 'Baja Actividad', 'Actividad Alta', 'Actividad Muy Alta'],
+                ['inactiva', 'baja', 'alta', 'muy alta']),
             basfi: {
                 good: 4,             // < 4 = buena funcionalidad
                 moderate: 6,         // 4-6 = funcionalidad moderada
@@ -78,13 +89,6 @@ window.HubTools = {
                 moderate: 28,
                 high: 28,
                 label: 'DAPSA'
-            },
-            haq: {
-                remission: 0.5,      // < 0.5 = remisión
-                mild: 1.5,           // 0.5-1.5 = actividad leve
-                moderate: 2,         // 1.5-2 = actividad moderada
-                severe: 3,           // > 2 = actividad severa
-                label: 'HAQ'
             },
             lei: {
                 remission: 1,        // <= 1 = sin/mínima entesitis
@@ -115,13 +119,9 @@ window.HubTools = {
             },
 
             // AR - Artritis Reumatoide
-            das28: {
-                remission: 2.6,      // < 2.6 = remisión
-                lowActivity: 3.2,    // 2.6-3.2 = baja actividad
-                moderate: 5.1,       // 3.2-5.1 = actividad moderada
-                high: 5.1,           // > 5.1 = actividad alta
-                label: 'DAS28'
-            },
+            das28: defineActivityCutoffs('DAS28', 2.6, 3.2, 5.1,
+                ['Remisión', 'Baja Actividad', 'Actividad Moderada', 'Alta Actividad'],
+                ['remisión', 'baja', 'moderada', 'alta']),
             cdai: {
                 remission: 2.8,      // ≤ 2.8 = remisión
                 lowActivity: 10,     // 2.8-10 = baja actividad

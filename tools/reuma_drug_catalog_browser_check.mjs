@@ -38,6 +38,7 @@
  * Usage: node tools/reuma_drug_catalog_browser_check.mjs
  */
 
+import { pestanaReuma } from './lib/pestana_reuma.mjs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -174,7 +175,6 @@ async function passSupportedGate(browser) {
     await page.selectOption('#gateProfessionalSelect', professional);
     await page.click('#gateConfirmBtn');
     await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
-    await page.close();
     return context;
 }
 
@@ -280,7 +280,7 @@ async function selectDrug(page, selectId, query, expectSubstring) {
 async function runSuite(browser, label, pagePath, cfg) {
     console.log(`\n=== ${label} (${pagePath}) ===`);
     const context = await passSupportedGate(browser);
-    const page = await context.newPage();
+    const page = pestanaReuma(context);
     const consoleErrors = [];
     const pageErrors = [];
     page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
@@ -456,7 +456,7 @@ async function runUnavailableSuite(browser) {
             path: badCatalogPath,
         });
     });
-    const page = await context.newPage();
+    const page = pestanaReuma(context);
     const consoleErrors = [];
     const pageErrors = [];
     page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
@@ -516,7 +516,7 @@ async function runUnavailableSuite(browser) {
 async function runRestoreHydrationSuite(browser) {
     console.log('\n=== restauración de medicamento preseleccionado (primera_visita.html) ===');
     const context = await passSupportedGate(browser);
-    const page = await context.newPage();
+    const page = pestanaReuma(context);
     const consoleErrors = [];
     const pageErrors = [];
     page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
@@ -581,7 +581,7 @@ async function runRestoreHydrationSuite(browser) {
 async function runRefreshPreservesQuerySuite(browser) {
     console.log('\n=== un refresco de catálogo no pisa la búsqueda en curso (primera_visita.html) ===');
     const context = await passSupportedGate(browser);
-    const page = await context.newPage();
+    const page = pestanaReuma(context);
     const consoleErrors = [];
     const pageErrors = [];
     page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });

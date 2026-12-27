@@ -21,6 +21,8 @@
 //  7) console.error = 0, pageerror = 0.
 // All data synthetic — no real patients, no real CIPs, no credentials.
 
+import { libro11 } from './farmacia_enfermeria_11_fixture.mjs';
+import { abrirFH } from './lib/entrada_fh.mjs';
 import fs from 'fs';
 import path from 'path';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
@@ -60,7 +62,9 @@ function chromiumExecutable() {
 }
 
 const FIX_NURSING = path.join(ROOT, 'tools', 'fixtures', 'farmacia_reconcil_handoff_enfermeria_v6_sintetico_v1.xlsx');
-const FIX_FH = path.join(ROOT, 'tools', 'fixtures', 'farmacia_reconcil_handoff_fh_sintetico_v1.xlsx');
+const FIX_FH = path.join(ROOT, 'templates', 'PROMueve_FH_Continuidad_DEMO.xlsx');
+const XLSX = createRequire(import.meta.url)('../vendor/sheetjs/xlsx.full.min.js');
+const book = XLSX.read(fs.readFileSync(FIX_FH),{type:'buffer'});
 if (!existsSync(FIX_NURSING) || !existsSync(FIX_FH)) {
   console.error('FATAL: faltan fixtures sintéticos N4; ejecutar antes tools/farmacia_reconcil_fixtures_generate.mjs');
   process.exit(1);
@@ -112,18 +116,20 @@ async function readClipboard(page) {
 // full clipboard TSV. Estado is chosen through the supported result select.
 async function exportValidationRow(page, estadoValue) {
   await page.selectOption('#fhValEstado', estadoValue);
-  await page.click('#fhValExcelExportBtn');
-  await page.waitForTimeout(400);
-  return readClipboard(page);
+  if (!await page.isVisible('[data-fh-continuidad]')) throw new Error(JSON.stringify([pageErrors,consoleErrors,await page.evaluate(()=>[window.FarmaciaDataImports?.getBridgeReadModel()?.events?.length, !!sessionStorage.getItem('HubClinico_LibroFarmacia')])]));
+  await page.click('[data-fh-continuidad]',{timeout:5000});
+  await page.waitForFunction(()=>!/sin confirmar/.test(document.querySelector('#fhContinuidadEstado').textContent),null,{timeout:4000});
+  const msg = await page.textContent('#fhContinuidadEstado');
+  if (!msg.includes('Copia lista')) throw new Error(msg);
+  const tsv=await readClipboard(page);
+  assert(tsv.split('\t').length===168,'168 columnas en el portapapeles');
+  return tsv;
 }
 
-// Desde #1079 la fila WO8 sigue tras solicitud_id (códigos SES y CIE-10): se busca la columna por nombre.
 async function sidTsvColumn(page, tsv) {
-  const line = String(tsv || '').split('\n').find(l => l.trim().length);
-  if (!line) return null;
-  const index = await page.evaluate(() => window.FarmaciaExportBoundary.columns().indexOf('solicitud_id'));
-  assert(index >= 0, 'la frontera publica la columna solicitud_id');
-  return line.split('\t')[index];
+  const index = await page.evaluate(() => window.FarmaciaExportV2Core.ROW_COLUMNS.indexOf('request_id'));
+  assert(index>=0,'request_id tiene columna propia');
+  return JSON.parse(tsv.split('\t')[index] || 'null') || '';
 }
 
 async function openRequestAndVerify(page, requestLabel, expectedSid) {
@@ -163,6 +169,10 @@ async function openRequestAndVerify(page, requestLabel, expectedSid) {
   const tsv = await exportValidationRow(page, 'pending');
   const sidColumn = await sidTsvColumn(page, tsv);
   assert(sidColumn === expectedSid, `${requestLabel}: TSV exportado transporta la identidad exacta (solicitud_id=${sidColumn})`);
+  XLSX.utils.sheet_add_aoa(book.Sheets['02_REUMA'],[tsv.split('\t')],{origin:-1});
+  await abrirFH(page, BASE+'farmacia_index.html');
+  await page.setInputFiles('#inputExcelFarmacia',{name:'FH.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(XLSX.write(book,{type:'array',bookType:'xlsx'}))});
+  await page.waitForFunction(sid=>window.FarmaciaDataImports?.getBridgeReadModel()?.events.some(e=>e.rows[0].canonical_row.request_id===sid),expectedSid);
   return { url, resolved, tsvColumn: sidColumn };
 }
 
@@ -171,25 +181,21 @@ try {
   const context = await browser.newContext();
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
   const page = await context.newPage();
+  page.on('dialog',d=>d.accept());
+  page.setDefaultTimeout(11000);
   page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   // 1) Supported import of both synthetic workbooks on farmacia_index.html.
-  await page.goto(BASE + 'farmacia_index.html', { waitUntil: 'load' });
+  await abrirFH(page, BASE + 'farmacia_index.html', { waitUntil: 'load' });
   await page.setInputFiles('#inputExcelEnfermeria', FIX_NURSING);
-  await page.waitForFunction(
-    () => /importad|cargad|registrad|actualiz/i.test((document.getElementById('estadoCargaEnfermeria') || {}).textContent || ''),
-    { timeout: 15000 }
-  );
+  await page.waitForFunction(()=>window.FarmaciaDemo?.getEnfermeriaVisiblePatients().length>0 && !document.querySelector('#inputExcelEnfermeria').files.length);
   await page.setInputFiles('#inputExcelFarmacia', FIX_FH);
-  await page.waitForFunction(
-    () => /importad|cargad|registrad|actualiz/i.test((document.getElementById('estadoCargaFarmacia') || {}).textContent || ''),
-    { timeout: 15000 }
-  );
+  await page.waitForFunction(()=>window.FarmaciaDataImports?.getBridgeReadModel()?.events.length===23);
   assert(true, 'Carga soportada de los dos Excel sintéticos en farmacia_index.html');
 
   /* #550 (06-10): el tablero de enfermería salió de Inicio; las tarjetas viven en Pendientes. */
-  await page.goto(BASE + 'farmacia_actividad_servicio.html', { waitUntil: 'load' });
+  await abrirFH(page, BASE + 'farmacia_actividad_servicio.html', { waitUntil: 'load' });
   await page.waitForFunction((cip) => {
     return document.querySelectorAll(`[data-enf-cip="${cip}"][data-pendientes-solicitud]`).length >= 2;
   }, SHARED_CIP, { timeout: 15000 });
@@ -206,28 +212,60 @@ try {
   await openRequestAndVerify(page, 'Solicitud A (' + REQUEST_A + ')', REQUEST_A);
 
   // 3) Negative case: navigate back to Pendientes, open the OTHER request → its own id.
-  await page.goto(BASE + 'farmacia_actividad_servicio.html', { waitUntil: 'load' });
+  await abrirFH(page, BASE + 'farmacia_actividad_servicio.html', { waitUntil: 'load' });
   await page.waitForFunction(({ cip, sid }) => {
     return !!document.querySelector(`[data-enf-cip="${cip}"][data-pendientes-solicitud="${sid}"]`);
   }, { cip: SHARED_CIP, sid: REQUEST_B }, { timeout: 15000 });
+  const counts=await page.evaluate(()=>window.FarmaciaDemo.getEnfermeriaVisiblePatients().map(p=>[p.solicitud_id,p.reconciliacion_fh?.actos_validacion]));
+  assert(new Map(counts).get(REQUEST_A)===1 && new Map(counts).get(REQUEST_B)===0,'Solo se concilia la solicitud A del mismo CIP');
   await openRequestAndVerify(page, 'Solicitud B (' + REQUEST_B + ')', REQUEST_B);
 
   // 4) Manual-origin control: validación without supported context resolves
   //    NO patient and the exported FH row carries an EMPTY solicitud_id.
   // Desde #714 el paciente abierto se recuerda en sessionStorage: el control parte sin él.
-  await page.evaluate(() => sessionStorage.removeItem('promueve.fh.currentPatientPointer.v1'));
-  await page.goto(BASE + 'farmacia_validacion.html', { waitUntil: 'load' });
+  await abrirFH(page, BASE+'farmacia_index.html');
+  await page.click('#btnQuitarLibroFarmacia');
+  await page.setInputFiles('#inputExcelFarmacia', FIX_FH);
+  await page.waitForFunction(()=>window.FarmaciaDataImports?.getBridgeReadModel()?.events.length===23);
+  await abrirFH(page, BASE + 'farmacia_validacion.html', { waitUntil: 'load' });
   const manualOrigin = await page.inputValue('#fhOrigenEntrada');
   assert(manualOrigin === 'manual_farmacia', 'Origen manual reconocido sin contexto (control)');
   const manualPatient = await page.evaluate(() => (window.FarmaciaDemo.getQueryContext().patient === null));
   assert(manualPatient, 'Sin contexto no resuelve ningún paciente (la ausencia no se sustituye por heurística)');
-  // Supported manual interaction: servicio + patología + CIP sintético, resultado validado.
+  // Supported manual interaction: servicio + patología + CIP sintético, resultado pendiente.
   await page.selectOption('#fhServicioManual', 'derma');
   await page.selectOption('#fhPatologiaManual', 'Psoriasis');
   await page.fill('#fhManualCip', 'CIP-SYN-HANDOFF-MANUAL');
-  const manualTsv = await exportValidationRow(page, 'validated');
+  const manualTsv = await exportValidationRow(page, 'pending');
   const manualSidColumn = await sidTsvColumn(page, manualTsv);
   assert(manualSidColumn === '', 'Origen manual de Farmacia exporta solicitud_id VACÍO (columna solicitud_id sin identidad)');
+
+// Caso de prueba de las tres hojas con fórmulas de la plantilla v11.1.
+
+
+  const p11=await context.newPage();
+  p11.setDefaultTimeout(7500);
+  p11.on('pageerror',err=>pageErrors.push(err.message));
+  p11.on('dialog',dlg=>dlg.accept());
+  await abrirFH(p11, BASE+'farmacia_index.html');
+  await p11.setInputFiles('#inputExcelEnfermeria',{name:'v11.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(XLSX.write(libro11(XLSX),{type:'array',bookType:'xlsx'}))});
+  await p11.waitForFunction(()=>window.FarmaciaDataImports?.getState('enfermeria')?.format==='enfermeria_v11_1');
+  await abrirFH(p11, BASE+'farmacia_actividad_servicio.html');
+  const registro=p11.locator('[data-pendientes-solicitud="SOL-DER-000001"]');
+  await registro.waitFor();
+  assert(await p11.locator('[data-pendientes-solicitud^="SOL-"]').count()===3,'v11.1 tres solicitudes en Pendientes');
+  const bloqueado=p11.locator('[data-pendientes-solicitud="SOL-REU-000001"]');
+  await bloqueado.locator('button[data-pendientes-toggle]').click();
+  assert((await bloqueado.innerText()).includes('Bloqueo vacunal') && !(await bloqueado.locator('[data-enf-action="validar"]').count()),'Consulta de bloqueo sin cierre');
+  await registro.locator('[data-enf-action="validar"]').click();
+  await p11.locator('#fhOrigenEnf11 summary').click();
+  const origen=await p11.locator('#fhOrigenEnf11').innerText();
+  assert(origen.includes('PROFILAXIS REALIZADA') && origen.includes('SOL-DER-000001'), 'v11.1 resultado literal y solicitud');
+  assert(await p11.inputValue('#fhDermaFecha')==='' && await p11.inputValue('#fhAnaliticaSerologiasVhb')==='', 'Fecha médica y valoración de Farmacia sin inventar');
+  await p11.fill('#fhDermaFecha','2025-12-01');
+  const salida11=await exportValidationRow(p11,'pending');
+  assert(salida11.includes('2025-12-01') && salida11.includes('SOL-DER-000001'),'Fecha médica e identidad en fila FH');
+  await p11.close();
 
   await context.close();
 } finally {

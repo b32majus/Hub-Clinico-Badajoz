@@ -520,6 +520,7 @@ function loadScenario(page) {
     calcularCalls.push({ datos, result });
     return result;
   };
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'cuestionarios.js'), 'utf8'), sandbox, { filename: 'modules/cuestionarios.js' });
   vm.runInContext(fs.readFileSync(FORM_FILE, 'utf8'), sandbox, { filename: 'modules/formController.js' });
   HubTools.form.initScoreWiring();
   return { doc, sandbox, consoleErrors, calcularCalls };
@@ -568,6 +569,8 @@ function valueText(doc, id) {
 
 function verdictCase(page, label, build, expect) {
   const { doc, sandbox, consoleErrors, calcularCalls } = loadScenario(page);
+  // El escenario de Seguimiento incluye «Sin hallazgos» confirmado. En Primera no existe el bloque.
+  if (page === 'seguimiento.html') sandbox.window.NexusBloqueNinguna = { estado: key => key === 'lei' ? 'SI' : '' };
   sandbox.HubTools.form.adaptarFormulario('aps');
   build(doc);
   const final = finalText(doc);

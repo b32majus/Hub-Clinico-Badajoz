@@ -78,6 +78,8 @@ function runFollowupGetterWith(context) {
   pageSandbox.window = pageSandbox;
   pageSandbox.globalThis = pageSandbox;
   vm.createContext(pageSandbox);
+  vm.runInContext(read('modules/cuestionarios.js'), pageSandbox);
+vm.runInContext(read('modules/farmacia_proms_servicio.js'), pageSandbox);
   vm.runInContext(read('scripts/farmacia_seguimiento.js'), pageSandbox, { filename: 'scripts/farmacia_seguimiento.js' });
   return () => pageSandbox.FarmaciaSeguimiento.getFollowupV2TechnicalContext();
 }

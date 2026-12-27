@@ -71,7 +71,7 @@ function claseEstado(estadoRecogida) {
 }
 
 function servicioDe(fila) {
-    return typeof fila.service_label === 'string' ? fila.service_label : '';
+    return aviso.servicioVisible(fila);
 }
 
 function crearCelda(texto, numerica) {
@@ -363,6 +363,29 @@ function pintar() {
     pintarDatalist();
 }
 
+function copiarParaEnfermeria() {
+    const estadoCopia = document.getElementById('avisosEstadoCopia');
+    const servicio = estado.renovServicio;
+    if (!servicio) {
+        estadoCopia.textContent = 'Elige un único servicio para copiar el lote.';
+        return;
+    }
+    const ids = new Set((window.FarmaciaDataImports.getState('enfermeria')?.renovaciones || []).map(r => r.id));
+    const lote = filasDeServicio(listaRenovaciones,servicio).map(aviso.paraEnfermeria);
+    if (!lote.length || lote.some(r => !r || r.hoja !== lote[0].hoja) || new Set(lote.map(r => r.id)).size !== lote.length) {
+        estadoCopia.textContent = 'No se ha copiado el lote. Revisa el servicio, el CIP, el fármaco y el identificador de cada línea.';
+        return;
+    }
+    const nuevas = lote.filter(r => !ids.has(r.id));
+    if (!nuevas.length) {
+        estadoCopia.textContent = 'El Excel de Enfermería cargado ya contiene todos estos ciclos.';
+        return;
+    }
+    const tsv = nuevas.map(r => [r.cip,r.farmaco,formatearFecha(r.caduca),r.id,'Pendiente'].join('\t')).join('\n');
+    return copiarConAviso(tsv,'Filas copiadas para '+lote[0].hoja+' · '+nuevas.length+' de '+lote.length+
+        '. Pega solo valores desde A en la primera fila libre. Comprueba los ID si el Excel ha cambiado.');
+}
+
 function copiarExcelRenovaciones() {
     const filas = filasDeServicio(listaRenovaciones, estado.renovServicio);
     const lineas = ['CIP\tFármaco\tCaduca el\tDías'];
@@ -479,6 +502,7 @@ function conectar() {
     if (renovFecha && !renovFecha.value) renovFecha.value = hoyLocal();
     const marcar = document.getElementById('renovMarcar');
     if (marcar) marcar.addEventListener('click', function () { renovarItems(seleccionadas()); });
+    document.getElementById('renovEnfermeria')?.addEventListener('click', copiarParaEnfermeria);
     const copiarExcelRenov = document.getElementById('renovCopiarExcel');
     if (copiarExcelRenov) copiarExcelRenov.addEventListener('click', function () { copiarExcelRenovaciones().catch(function () {}); });
     const copiarTextoRenov = document.getElementById('renovCopiarTexto');

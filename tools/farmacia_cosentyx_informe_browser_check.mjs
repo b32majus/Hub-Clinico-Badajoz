@@ -3,7 +3,7 @@
  * entrada neutral + T3 #596 composición ejecutiva — supported-browser QA
  * through the real UI.
  *
- * Journey: open Estadísticas normally (demo session), snapshot the six
+ * Journey: open Estadísticas normally (sesión con libro sintético), snapshot the six
  * population KPI values, enter Informes through the supported switcher and
  * confirm the NEUTRAL landing (heading 'Reportes farmacéuticos', synthetic
  * badge, no drug/type selected, Ver reporte disabled, no computeReport
@@ -27,6 +27,7 @@
  * existing filtered-cohort CSV export still downloads. No DOM tampering;
  * supported interactions only.
  */
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -582,8 +583,8 @@ async function downloadWorkbook(page, buttonSelector, expectedFilename) {
 
 try {
     const page = await context.newPage();
-    await page.goto(appUrl('farmacia_estadisticas.html'), { waitUntil: 'domcontentloaded' });
-    await waitForMode(page, 'demo', 3);
+    await abrirFH(page, appUrl('farmacia_estadisticas.html'), { waitUntil: 'domcontentloaded' });
+    await waitForMode(page, 'raw', 20);
 
     /* Population surface is the default view; Informes hidden. Snapshot
      * the six ordinary population KPI values before any report runs. */
@@ -1012,7 +1013,7 @@ try {
     assert.deepEqual(csvLines[0].split(',').map(cell => cell.replace(/^"|"$/g, '')), csvColumns,
         'CSV column contract unchanged');
     await page.locator('#clear-quick-filters').click();
-    await page.waitForFunction(() => window.FarmaciaStatisticsDashboard.getState().filtered_patient_count === 3);
+    await page.waitForFunction(() => window.FarmaciaStatisticsDashboard.getState().filtered_patient_count === 20);
     /* Population untouched by the report journey (layout-only T3): the six
      * ordinary KPI values are identical before/after the report switch. */
     assert.deepEqual(await readPopulationKpis(page), populationKpisBefore,

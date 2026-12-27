@@ -33,6 +33,8 @@
         return a - b;
     }
 
+    function caducidad(fecha) { return sumarDias(fecha, DIAS_RENOVACION); }
+
     function sumarDias(fecha, dias) {
         var d = new Date(fecha + 'T00:00:00Z');
         d.setUTCDate(d.getUTCDate() + dias);
@@ -140,7 +142,7 @@
                 filaInicio = g.ultimaValidacion;
             }
             if (!inicio || !filaInicio) return;
-            var caduca = sumarDias(inicio, DIAS_RENOVACION);
+            var caduca = caducidad(inicio);
             var dias = diferencia(caduca, hoy);
             if (dias === null || dias > DIAS_AVISO) return;
             var declinada = declinadas[k];
@@ -297,6 +299,7 @@
     }
 
     root.FarmaciaAvisosPaciente = Object.freeze({
+        caducidad: caducidad,
         renovaciones: renovaciones,
         recogidas: recogidas,
         filasDelModelo: filasDelModelo,

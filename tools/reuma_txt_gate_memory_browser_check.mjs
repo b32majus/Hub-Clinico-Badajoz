@@ -582,6 +582,12 @@ function txtGatePlant(cfg) {
                     window.__tg.writeAttempts += 1;
                     const mode = window.__tg.writeMode;
                     if (mode === 'reject') return Promise.reject(new Error('planted clipboard rejection (QA)'));
+                    if (mode === 'reject-after-next') {
+                        return new Promise((resolve,reject) => {
+                            if (window.__tg.rejectEarlier) throw new Error('Doble solicitud inicial');
+                            window.__tg.rejectEarlier = () => reject(new Error('planted delayed clipboard rejection (QA)'));
+                        });
+                    }
                     if (mode === 'delayed-reject') {
                         const delay = Number(window.__tg.writeDelayMs) || 300;
                         return new Promise((resolve, reject) => {
@@ -638,6 +644,18 @@ async function armDelayedReject(page, delayMs) {
         window.__tg.writeMode = 'delayed-reject';
         window.__tg.writeDelayMs = ms;
     }, delayMs);
+}
+// En E8 y E11 la primera promesa tiene que fallar DESPUÉS de empezar
+// el segundo intento. Un temporizador no garantiza ese orden en un VPS ocupado.
+async function rejectSuperseded(page) {
+    await page.evaluate(() => {
+        const qa=window.__tg;
+        if(typeof qa.rejectEarlier!=='function'||qa.parked.length!==1||qa.writeAttempts!==2)
+            throw new Error('No se han observado los dos intentos TXT pendientes');
+        const reject=qa.rejectEarlier;
+        delete qa.rejectEarlier;
+        reject();
+    });
 }
 async function resolveParkedPromise(page) {
     return page.evaluate(() => {
@@ -2157,7 +2175,7 @@ try {
 
     // =====================================================================
     // J-STALE-MODAL (PV, story 10 + C1/F2): TXT #1 is armed with a DELAYED
-    // rejection (1500 ms); TXT #2 (parked, current export) supersedes it
+    // rejection (held until P2); TXT #2 (parked, current export) supersedes it
     // before P1 lands. P1's LATE rejection must perform NO side effect at
     // all: NO modal open/replace, NO fallback notification, NO success
     // claim, NO authorization (the stale branch must not even reach
@@ -2174,7 +2192,7 @@ try {
         });
         try {
             await fillClinicalBase(page, { cip: 'SYN-GATE-STALEM-1', isSeguimiento: false });
-            await armDelayedReject(page, 1500);
+            await armWriteMode(page, 'reject-after-next');
             await checkpoint(page, jl, 'after-fill');
 
             await clickTxtAndWait(page); // P1: delayed rejection (superseded below before it lands)
@@ -2184,6 +2202,7 @@ try {
             await checkpoint(page, jl, 'after-two-txt');
 
             // P1's late rejection lands: it must perform NO side effect.
+            await rejectSuperseded(page);
             await page.waitForTimeout(1600);
             const staleModal = await readModalState(page);
             const staleControls = await findAttestationControls(page);
@@ -2356,13 +2375,14 @@ try {
             await setModalAvailable(page, false);
             const dialogs = [];
             recordDialogs(page, dialogs);
-            await armDelayedReject(page, 1200);
+            await armWriteMode(page, 'reject-after-next');
             await checkpoint(page, jl, 'after-fill');
 
             await clickTxtAndWait(page); // P1 in flight: delayed rejection, download branch pending
             await armWriteMode(page, 'park');
             await clickTxtAndWait(page); // P2 parked; supersedes P1
             const parkedCount = await page.evaluate(() => window.__tg.parked.length);
+            await rejectSuperseded(page);
             await page.waitForTimeout(1300); // P1's late rejection lands
             const bodyAfterLate = await page.evaluate(() => document.body.innerText);
             const downloadNotice = bodyAfterLate.includes('Se descargar\u00e1');

@@ -9,6 +9,7 @@
 // Sin manipulación del DOM, sin fixtures imposibles y sin datos reales.
 // Ejecutar: node tools/farmacia_fh_ea_manual_output_browser_check.mjs
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -102,7 +103,7 @@ const guardNotice = () => page.evaluate(() => ({
 
 try {
     // ─── Viaje Inicio → paciente sintético → Seguimiento ────────────────────
-    await page.goto(base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
     await page.fill('#fhCipInput', 'CIP-DEMO-FH-004');
     await page.click('#fhSearchBtn');
     const seguimientoAction = page.locator('a.btn-primary', { hasText: 'Seguimiento' }).first();

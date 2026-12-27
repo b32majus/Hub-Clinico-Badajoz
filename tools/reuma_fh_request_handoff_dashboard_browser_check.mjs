@@ -193,7 +193,7 @@ const workbookPath = path.join(tempDir, 'reuma_fh_dashboard_synthetic.xlsx');
     // Two physical rows carry the same plan and explicit chart measurements.
     const rowD5Baseline = {
         ...commonRow, ID_Paciente: 'SYN-DASH-D5', Fecha_Visita: '2026-01-10',
-        Biologico: 'Biologico sintetico X', BASDAI: 3.5
+        Biologico: 'Biologico sintetico X', BASDAI: 3.5, ASDAS_CRP_Result: 2.4
     };
     const rowD5FollowUp = { ...rowD5Baseline, Fecha_Visita: '2026-03-10', BASDAI: 3 };
     // Train 25 corrector witnesses (F1). SYN_PLAN_SAME is a synthetic plan
@@ -764,6 +764,9 @@ async function runBaselinePlanJourney(browser) {
                 labels: [...chart.data.labels],
                 datasets: chart.data.datasets.map((dataset) => ({ label: dataset.label, data: [...dataset.data] })),
                 annotations: Object.keys(chart.options.plugins.annotation.annotations),
+                asdasLines: Object.entries(chart.options.plugins.annotation.annotations)
+                    .filter(([name]) => name.startsWith('asdas-'))
+                    .map(([, line]) => [line.yMin, line.yMax]).sort((a, b) => a[0] - b[0]),
                 eventTypes: (window.currentEvents || []).map((event) => event.type)
             };
         });
@@ -775,8 +778,13 @@ async function runBaselinePlanJourney(browser) {
         record(`${label}: consumidor real del gráfico no contiene biologic_start ni su marcador`,
             !initial.eventTypes.includes('biologic_start') && !initial.annotations.some((key) => key.includes('biologic_start')),
             JSON.stringify(initial));
-        record(`${label}: anotaciones ajenas al falso inicio siguen presentes`,
-            initial.annotations.some((key) => key.startsWith('basdai-')), JSON.stringify(initial.annotations));
+        record(`${label}: BASDAI conserva la curva sin categorías suspendidas`,
+            !initial.annotations.some((key) => /^(basdai|haq)-/i.test(key)), JSON.stringify(initial.annotations));
+        await page.selectOption('#selectActivityIndex', 'asdas');
+        const axial = await readChart();
+        record(label + ' ASDAS mantiene sus tres umbrales propios',
+            axial.boundToCanvas && JSON.stringify(axial.asdasLines) === '[[1.3,1.3],[2.1,2.1],[3.5,3.5]]' &&
+            !axial.annotations.some(k => k.startsWith('basdai-')), JSON.stringify(axial));
 
         await page.selectOption('#selectActivityIndex', 'pcr');
         const pcr = await readChart();

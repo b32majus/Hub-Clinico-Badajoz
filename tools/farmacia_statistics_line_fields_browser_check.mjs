@@ -4,6 +4,8 @@
 // Controles reales (fill/click), sin forzar DOM. Solo datos sintéticos.
 // Ejecutar: npx --yes --package=playwright node tools/farmacia_statistics_line_fields_browser_check.mjs
 
+import { estadisticasTres } from './lib/cohorte_estadisticas.mjs';
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -108,8 +110,8 @@ const step = async (name, fn) => { try { await fn(); ok(name); } catch (error) {
 
 try {
     const page = await context.newPage();
-    await page.goto(BASE + 'farmacia_estadisticas.html', { waitUntil: 'domcontentloaded' });
-    await waitForMode(page, 'demo', 3);
+    await estadisticasTres(page, BASE + 'farmacia_estadisticas.html');
+    await waitForMode(page, 'raw', 3);
     const optionValues = id => page.locator('#' + id + ' option').evaluateAll(o => o.map(x => x.value).filter(Boolean));
 
     for (const [id, label, chip] of [['qf-dosis', 'Dosis', 'Dosis'], ['qf-via', 'Vía', 'Vía'], ['qf-pauta', 'Pauta', 'Pauta']]) {
@@ -122,7 +124,7 @@ try {
             const values = await optionValues(id);
             await page.locator('#' + id).selectOption(values[0]);
             const count = await filteredCount(page);
-            assert.ok(count >= 1 && count <= 3, 'count ' + count);
+            assert.ok(count >= 1 && count < 3, 'count ' + count);
             assert.ok((await page.locator('.stats-cohort-chip').allTextContents()).join('|').includes(chip), 'chip');
             await page.locator('.stats-cohort-chip-remove').first().click();
             assert.equal(await filteredCount(page), 3);

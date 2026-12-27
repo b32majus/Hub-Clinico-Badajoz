@@ -144,7 +144,7 @@ async function main() {
     syncVisibility();
     assert.equal(visibilitySandbox.visible, scenario.expected, `${scenario.label}: principal autocomplete visibility`);
   }
-  const searchCipSource = functionSource(followupSource, 'searchCIP');
+  const searchCipSource = functionSource(followupSource, 'searchSegCipConfirmed');
   assert.match(searchCipSource, /syncBiologicControls\(patient\)[\s\S]*syncSegDrugAutocompleteVisibility\(\)/, 'known-patient search must sync visibility after canonical lines');
   assert.doesNotMatch(searchCipSource, /hideSegDrugAutocomplete\(\)/, 'known-patient search must not hide autocomplete unconditionally');
   assert.match(followupSource, /DOMContentLoaded[\s\S]*syncSegDrugAutocompleteVisibility\(\)/, 'initial context must use canonical-line visibility semantics');

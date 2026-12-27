@@ -17,6 +17,7 @@
 //    lector C3a sobre las filas 166 de ese paciente; sin filas 166 → null.
 //  - Libros de 152 sin cambios. Todo rechazo es cerrado.
 
+const historico = require('./lib/fh_historico.cjs');
 const assert = require('assert');
 const path = require('path');
 
@@ -40,6 +41,7 @@ global.console = quiet;
     'scripts/farmacia_bridge_raw_ea_v21_reader.js',
     'modules/farmacia_ea_screen_model.js',
     'scripts/farmacia_bridge_v2_reader.js',
+    'scripts/farmacia_continuidad.js',
     'scripts/farmacia_bridge_v2_patient_selectors.js',
     'scripts/farmacia_application_data_port.js',
     'scripts/farmacia_raw_excel_data_source.js',
@@ -252,6 +254,49 @@ test('rechazos', () => {
     } finally {
         global.FarmaciaBridgeRawEaV21Core = saved;
     }
+});
+
+test('continuidad explícita, relectura y colisiones cerradas', () => {
+    const load = () => XLSX.read(require('fs').readFileSync(path.join(ROOT,'templates','PROMueve_FH_Continuidad_DEMO.xlsx')), {type:'buffer'});
+    const book = load(), model = read(book);
+    const restored = reader.readSnapshot(reader.snapshotWorkbook(book));
+    assert.deepEqual(restored.patient_refs,model.patient_refs);
+    assert.equal(Object.keys(restored.patient_refs).length,20);
+    assert.equal(restored.events.length,23);
+    assert.equal(sourceOf(book).getAdverseEventEpisodes('FH-SYN-DER-004'), null);
+    const dictionary = XLSX.utils.sheet_to_json(book.Sheets.DICCIONARIO_FH,{header:1}).slice(1);
+    const extraFields = dictionary.filter(([,destination])=>destination.startsWith('clinical_observations_json · '));
+    assert.equal(extraFields.length,11);
+    const context = Object.fromEntries(extraFields.map(([key],i)=>[key,i===0?'INTERNO-SINTETICO':i===1?0:i===2?'Mujer':'VALOR-'+i]));
+    const original = model.events.find(e=>e.event_type==='pharmacy_validation').rows[0].canonical_row;
+    const candidate = global.FarmaciaContinuidad.withObservations({...original,
+        service_code:null, service_label:'Dermatología', pathology_label:'Hidradenitis supurativa',
+        event_id:'SYN-EVENT-R11',source_event_id:'SYN-SOURCE-R11',row_id:'SYN-SOURCE-R11::validation::main',
+        validation_id:'SYN-VALIDATION-R11'}, {...context,incidencias:false,omitir:null});
+    const tsv = reader.serializeOpening(candidate,'demo-act-'+'b'.repeat(32),model.patient_refs[original.patient_id]);
+    assert.equal(tsv.split('\t').length,168);
+    const copy=load();
+    XLSX.utils.sheet_add_aoa(copy.Sheets[reader.openingSheet(candidate)],[tsv.split('\t')],{origin:-1});
+    const saved=XLSX.read(XLSX.write(copy,{bookType:'xlsx',type:'array'}),{type:'array'});
+    const restoredRow=read(saved).events.find(e=>e.source_event_id==='SYN-SOURCE-R11').rows[0].canonical_row;
+    const values=Object.fromEntries(restoredRow.clinical_observations_json.filter(o=>o.source==='fh_context').map(o=>[o.code,o.value]));
+    assert.deepEqual(values,{...context,incidencias:false});
+    assert.equal(restoredRow.validation_result,original.validation_result);
+    assert.deepEqual(restoredRow.clinical_observations_json[0],original.clinical_observations_json);
+    const broken = load();
+    broken.Sheets.FH_DEMO_REFERENCIAS.D2.v = broken.Sheets.FH_DEMO_REFERENCIAS.D3.v;
+    expectCode('BRIDGE_DEMO_IDENTITY_CONFLICT', () => read(broken));
+    const wrong = load();
+    wrong.Sheets.FH_DEMO_REFERENCIAS.C2.v = 'DEMO-CIP-OTRO';
+    expectCode('BRIDGE_DEMO_IDENTITY_CONFLICT', () => read(wrong));
+    const row = model.events.find(e => e.event_type === 'pharmacy_validation').rows[0].canonical_row;
+    const opening = {...row,service_code:null,service_label:'Reumatología',pathology_label:'Artritis Reumatoide (AR)'};
+    const cells = reader.serializeOpening(opening,'demo-act-'+'a'.repeat(32),model.patient_refs[row.patient_id]).split('\t');
+    XLSX.utils.sheet_add_aoa(book.Sheets['01_DERMA'],[cells],{origin:-1});
+    expectCode('BRIDGE_DEMO_OPENING_INVALID', () => read(book));
+    const old = XLSX.read(require('fs').readFileSync(historico('PROMueve_FH_Caceres_Bridge_DEMO_pacientes.xlsx')),{type:'buffer'});
+    assert.ok(!read(old).metadata.continuity_demo);
+    assert.ok(!read(old).patient_refs['FH-SYN-DER-004']);
 });
 
 console.log(`farmacia_bridge_v21_mixed_workbook_check OK (${passed} casos)`);

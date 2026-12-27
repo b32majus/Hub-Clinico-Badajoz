@@ -6,6 +6,7 @@
 // 2. Dashboard Paciente (demo route): legacy human adherence strings still render unchanged.
 // Console/page errors must stay at zero. Synthetic data only.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -74,7 +75,7 @@ page.on('pageerror', error => pageErrors.push(`${page.url()}: ${error.message}`)
 
 try {
   // ── 1. Dashboard Longitudinal: structured adherence renders human text ──
-  await page.goto(appUrl('farmacia_dashboard_longitudinal.html'), { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, appUrl('farmacia_dashboard_longitudinal.html'), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => {
     const select = document.querySelector('#longitudinalPatientSelect');
     return select && select.options.length > 1;
@@ -95,7 +96,7 @@ try {
   }
 
   // ── 2. Dashboard Paciente demo route: legacy strings unchanged ──
-  await page.goto(appUrl('farmacia_dashboard_paciente.html?cip=CIP-DEMO-FH-001&entrada=dashboard'), { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, appUrl('farmacia_dashboard_paciente.html?cip=CIP-DEMO-FH-001&entrada=dashboard'), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(expected => document.querySelector('#patientIdBadge')?.textContent.trim() === expected, 'CIP-DEMO-FH-001');
   const pacienteSummary = await page.locator('#dashboardSummaryGrid').innerText();
   assert.match(pacienteSummary, /Última adherencia[\s\S]*Alta \(Morisky-Green: 4\/4\)/i,

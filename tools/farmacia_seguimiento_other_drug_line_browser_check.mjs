@@ -10,6 +10,8 @@
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { seguimientoLibro } from './lib/seguimiento_libro.mjs';
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -18,10 +20,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CIP = 'CIP-DEMO-FH-002';
-const ACT_ID = 'ACT-DEMO-FH-002';
-const LINE1 = ACT_ID + '-LIN-0001';
-const LINE2 = ACT_ID + '-LIN-0002';
+const CIP = 'DEMO-CIP-DER-002';
+let ACT_ID, LINE1, LINE2;
 
 function loadPlaywrightFromNpx() {
     for (const binDirectory of String(process.env.PATH || '').split(path.delimiter)) {
@@ -79,11 +79,16 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
 // Buscador común (tramo 3): la AEMPS «no responde» → respaldo del catálogo de Farmacia; el check nunca sale a internet.
 await context.route('https://cima.aemps.es/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
 await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-const page = await context.newPage();
-page.on('dialog', (dialog) => dialog.accept());
+let page;
 const consoleErrors = [];
-page.on('console', (message) => { if (message.type() === 'error' && message.text().indexOf('Failed to load resource') === -1) consoleErrors.push(message.text()); });
-page.on('pageerror', (error) => consoleErrors.push(String(error)));
+async function nuevaFicha(){
+    page = await context.newPage();
+    page.on('dialog', (dialog) => dialog.accept());
+
+    page.on('console', (message) => { if (message.type() === 'error' && message.text().indexOf('Failed to load resource') === -1) consoleErrors.push(message.text()); });
+    page.on('pageerror', (error) => consoleErrors.push(String(error)));
+}
+await nuevaFicha();
 
 
 
@@ -107,6 +112,7 @@ async function copyAndRead() {
     const header = await page.evaluate(() => window.FarmaciaBridgeRawEaV21Core.ROW_COLUMNS.slice());
     const rows = tsv.split('\n').filter((line) => line !== '').map((line) => {
         const cells = line.split('\t');
+        assert.equal(cells.length,168);
         const decode = (cell) => { if (cell === '') return null; if (cell === 'TRUE') return true; if (cell === 'FALSE') return false; try { return JSON.parse(cell); } catch { return cell; } };
         return Object.fromEntries(header.map((name, index) => [name, decode(cells[index])]));
     });
@@ -118,10 +124,9 @@ const relatedOf = (out) => {
     return Array.isArray(value) ? value : [];
 };
 
-try {
-    await test('preparación: primer fármaco de la visita (A1) como LIN-0001', async () => {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
-        await page.waitForFunction((value) => (document.getElementById('fhSegCip') || {}).value === value, CIP, { timeout: 10000 });
+async function primeraLinea(){
+        ACT_ID = await seguimientoLibro(page,base,CIP);
+        LINE1 = ACT_ID+'-LIN-0001'; LINE2 = ACT_ID+'-LIN-0002';
         await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded, null, { timeout: 20000 });
         await page.fill('#fhSegDrugSearch', 'secukinumab');
         await page.locator('#fhSegDrugSearch').dispatchEvent('input');
@@ -134,9 +139,8 @@ try {
         assert.equal(await cards().first().getAttribute('data-line-id'), LINE1);
         await page.fill('#fhSegFecha', '2026-11-07');
         await page.locator('#fhSegFecha').dispatchEvent('change');
-    });
-
-    await test('un «otro fármaco» Concomitante aparece como línea de la visita, seleccionada, con la misma entidad que el primero', async () => {
+}
+async function segundaLinea(){
         await addOtherDrug('Concomitante', 'Metotrexato sintético');
         assert.equal(await cards().count(), 2, 'dos tarjetas de línea');
         const second = cards().nth(1);
@@ -147,18 +151,16 @@ try {
         assert.ok(!/validad|alta/i.test(text), 'nunca alta ni validación');
         assert.ok(await second.locator('input[type="checkbox"]').isChecked(), 'seleccionada en la visita');
         assert.equal(await cards().first().getAttribute('data-line-id'), LINE1, 'la primera no cambia');
-    });
-
-    await test('se puede editar esa línea y marcarla como dispensada en la visita', async () => {
+}
+async function dispensar(){
         await page.selectOption('#fhSegLineaPrincipal', LINE2);
         assert.ok(await page.locator('#fhSegDispensado').isEnabled(), 'control de dispensación activo');
         await page.selectOption('#fhSegDispensado', 'si');
         const visit = await page.evaluate(() => window.FarmaciaSeguimiento.getCurrentVisit());
         assert.ok(visit.dispensed_line_ids.includes(LINE2), 'dispensada en esta visita');
         assert.ok(!visit.dispensed_line_ids.includes(LINE1), 'la primera no');
-    });
-
-    await test('como sospechoso del EA es la línea (`line:`), no `other:`', async () => {
+}
+async function sospecha(){
         await page.selectOption('#fhSeguimientoEaPresente', 'si');
         await page.waitForSelector('#fhSegEaZone:not(.hidden)');
         await page.click('#fhSegAddEaBtn');
@@ -169,7 +171,40 @@ try {
         assert.equal(await box.count(), 1, 'candidato line:<id>');
         await box.check();
         await page.waitForTimeout(150);
-    });
+}
+async function historico(){
+        await addOtherDrug('Biológico previo/histórico', 'Adalimumab histórico sintético');
+        assert.equal(await cards().count(), 2, 'no añade tarjeta de línea');
+        const card = page.locator('#fhSegEaList .ea-t01-card').last();
+        assert.equal(await card.locator('.ea-suspect-list input[value^="other:"]').count(), 1, 'candidato other: para el histórico');
+}
+async function retirarLinea(){
+        const first = otherCards().first();
+        await first.locator('select').first().selectOption('Exposición');
+        await page.waitForTimeout(150);
+        assert.equal(await cards().count(), 2, 'bloqueado: sigue siendo línea');
+        assert.equal(await otherCards().first().locator('select').first().inputValue(), 'Concomitante', 'el tipo vuelve a Concomitante');
+        // La identidad del fármaco tampoco se puede cambiar detrás de una sospecha.
+        await otherCards().first().locator('input[data-field="farmaco"]').fill('Otro nombre distinto');
+        await page.waitForTimeout(150);
+        assert.equal(await otherCards().first().locator('input[data-field="farmaco"]').inputValue(), 'Metotrexato sintético', 'el nombre vuelve al original');
+        await page.locator('#fhSegEaList .ea-t01-card').last().locator(`.ea-suspect-list input[value="line:${LINE2}"]`).uncheck();
+        await page.waitForTimeout(150);
+        await otherCards().first().locator('select').first().selectOption('Exposición');
+        await page.waitForTimeout(200);
+        assert.equal(await cards().count(), 1, 'ya no es línea');
+        const visit = await page.evaluate(() => window.FarmaciaSeguimiento.getCurrentVisit());
+        assert.ok(!visit.selected_line_ids.includes(LINE2) && !visit.dispensed_line_ids.includes(LINE2));
+}
+
+try {
+    await test('preparación: primer fármaco de la visita (A1) como LIN-0001', primeraLinea);
+
+    await test('un «otro fármaco» Concomitante aparece como línea de la visita, seleccionada, con la misma entidad que el primero', segundaLinea);
+
+    await test('se puede editar esa línea y marcarla como dispensada en la visita', dispensar);
+
+    await test('como sospechoso del EA es la línea (`line:`), no `other:`', sospecha);
 
     await test('«Copiar filas Excel FH»: dos followup_line (LIN-0001 principal, LIN-0002 adicional dispensada), sospecha sobre LIN-0002 y sin duplicar en related_treatments_json', async () => {
         const out = await copyAndRead();
@@ -194,10 +229,7 @@ try {
     });
 
     await test('Histórico y Exposición (no activos) no son líneas: siguen en related_treatments_json y como `other:`', async () => {
-        await addOtherDrug('Biológico previo/histórico', 'Adalimumab histórico sintético');
-        assert.equal(await cards().count(), 2, 'no añade tarjeta de línea');
-        const card = page.locator('#fhSegEaList .ea-t01-card').last();
-        assert.equal(await card.locator('.ea-suspect-list input[value^="other:"]').count(), 1, 'candidato other: para el histórico');
+        await historico();
         const out = await copyAndRead();
         assert.equal(out.lines.length, 2);
         const related = relatedOf(out);
@@ -207,22 +239,15 @@ try {
     });
 
     await test('cambiar de tipo un fármaco que es sospechoso se bloquea; sin sospecha, deja de ser línea (con aviso al perder la dispensación)', async () => {
-        const first = otherCards().first();
-        await first.locator('select').first().selectOption('Exposición');
-        await page.waitForTimeout(150);
-        assert.equal(await cards().count(), 2, 'bloqueado: sigue siendo línea');
-        assert.equal(await otherCards().first().locator('select').first().inputValue(), 'Concomitante', 'el tipo vuelve a Concomitante');
-        // La identidad del fármaco tampoco se puede cambiar detrás de una sospecha.
-        await otherCards().first().locator('input[data-field="farmaco"]').fill('Otro nombre distinto');
-        await page.waitForTimeout(150);
-        assert.equal(await otherCards().first().locator('input[data-field="farmaco"]').inputValue(), 'Metotrexato sintético', 'el nombre vuelve al original');
-        await page.locator('#fhSegEaList .ea-t01-card').last().locator(`.ea-suspect-list input[value="line:${LINE2}"]`).uncheck();
-        await page.waitForTimeout(150);
-        await otherCards().first().locator('select').first().selectOption('Exposición');
-        await page.waitForTimeout(200);
-        assert.equal(await cards().count(), 1, 'ya no es línea');
-        const visit = await page.evaluate(() => window.FarmaciaSeguimiento.getCurrentVisit());
-        assert.ok(!visit.selected_line_ids.includes(LINE2) && !visit.dispensed_line_ids.includes(LINE2));
+        await retirarLinea();
+        assert.ok(await page.isDisabled('#fhSegExportBridgeRawBtn'),'Tras copiar, cambiar las líneas protege la transferencia anterior');
+        await nuevaFicha();
+        await primeraLinea();
+        await segundaLinea();
+        await dispensar();
+        await sospecha();
+        await historico();
+        await retirarLinea();
         const out = await copyAndRead();
         assert.equal(out.lines.length, 1);
         assert.equal(relatedOf(out).length, 2, 'pasa a tratamientos relacionados con el histórico');

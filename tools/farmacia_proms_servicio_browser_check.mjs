@@ -3,6 +3,7 @@
 // Dermatología igual que antes; Reumatología = RAPID3 (MDHAQ) + EVA dolor + EVA global; resto sin PROMs.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -82,6 +83,7 @@ async function tocar(id, valor) {
 }
 async function servicio(id, valor) {
     await page.selectOption('#' + id, valor);
+    if (id === 'fhPvServicio' && valor) await page.selectOption('#fhPvPatologia', { index: 1 });
     await page.waitForTimeout(100);
 }
 async function responderMdhaq(p, valor, menos) {
@@ -95,8 +97,8 @@ const instrumentos = (proms) => (proms || []).map((x) => x.instrument);
 try {
     // ---------------- Primera visita ----------------
     await test('PV: lista de servicios sin «Farmacia Hospitalaria»; Alergología, Oncología y Otro se quedan', async () => {
-        await page.goto(base + 'farmacia_primera_visita.html?cip=' + CIP, { waitUntil: 'load' });
-        await page.waitForSelector('#fhPvProms');
+        await abrirFH(page, base + 'farmacia_primera_visita.html?cip=' + CIP, { waitUntil: 'load' });
+        await page.waitForSelector('#fhPvServicio');
         const opts = await page.$$eval('#fhPvServicio option', (os) => os.map((o) => o.value));
         assert.ok(!opts.includes('Farmacia Hospitalaria'), 'sobra Farmacia Hospitalaria: ' + opts.join('|'));
         for (const s of ['Dermatología', 'Reumatología', 'Digestivo', 'Alergología', 'Oncología', 'Otro']) assert.ok(opts.includes(s), 'falta ' + s);
@@ -169,18 +171,19 @@ try {
         await page.selectOption('#fhPvMdhaqJ', '');
         assert.equal((await page.textContent('#fhPvRapid3Total')).trim(), '—');
         const pr = await page.evaluate(() => window.FarmaciaPrimeraVisita.buildFirstVisitPromsV2());
-        assert.deepEqual(instrumentos(pr), ['EVA_DOLOR', 'EVA_GLOBAL']);
+        assert.deepEqual(instrumentos(pr), ['RAPID3', 'EVA_DOLOR', 'EVA_GLOBAL']); assert.equal(pr[0].value,null); assert.equal(pr[0].complete,false); assert.equal(pr[0].answers.length,9);
         await page.click('#fhPvExportTxt');
         await page.waitForTimeout(200);
         assert.ok((await page.evaluate(() => navigator.clipboard.readText())).includes('RAPID3: incompleto'));
     });
 
     await test('PV Reumatología: EVA global sin tocar no se exporta', async () => {
-        await page.goto(base + 'farmacia_primera_visita.html?cip=' + CIP, { waitUntil: 'load' });
-        await page.waitForSelector('#fhPvProms');
-        await page.evaluate(() => sessionStorage.clear());
-        await page.reload({ waitUntil: 'load' });
-        await page.waitForSelector('#fhPvProms');
+        await abrirFH(page, base + 'farmacia_primera_visita.html?cip=' + CIP, { waitUntil: 'load' });
+        await page.waitForSelector('#fhPvServicio');
+        await page.click('.nx-shell__terminar');
+        await Promise.all([page.waitForNavigation(), page.locator('dialog[open]').getByRole('button',{name:'Terminar'}).click()]);
+        await abrirFH(page, base + 'farmacia_primera_visita.html?cip=' + CIP, { waitUntil: 'load' });
+        await page.waitForSelector('#fhPvServicio');
         await servicio('fhPvServicio', 'Reumatología');
         await page.selectOption('#fhPvProms', 'Sí');
         await tocar('fhPvEvaDolorRange', '0');
@@ -199,18 +202,20 @@ try {
         });
     }
 
-    await test('PV sin servicio: los PROMs de siempre (como Dermatología), sin aviso', async () => {
+    await test('PV sin servicio e indicación no ofrece cuestionarios', async () => {
         await servicio('fhPvServicio', '');
-        assert.ok(await visible('#fhPvProms'), 'desplegable PROMs visible');
-        assert.ok(!(await visible('#fhPvPromsAviso')), 'sin aviso');
-        await page.selectOption('#fhPvProms', 'Sí');
-        assert.ok(await visible('#fhPvDlqiBlock'), 'DLQI visible');
-        assert.ok(!(await visible('#fhPvRapid3Block')), 'RAPID3 oculto');
+        assert.ok(!(await visible('#fhPvProms')));
+        assert.ok(await visible('#fhPvPromsAviso'));
+        await page.selectOption('#fhPvServicio', 'Dermatología');
+        assert.ok(!(await visible('#fhPvProms')));
+        assert.ok(!(await visible('#fhPvDlqiBlock')));
+        assert.ok(!(await visible('#fhPvRapid3Block')));
+        assert.equal(await page.evaluate(() => window.FarmaciaPrimeraVisita.buildFirstVisitPromsV2()), null);
     });
 
     // ---------------- Seguimiento ----------------
     await test('Seg: lista de servicios sin «Farmacia Hospitalaria»', async () => {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
         await page.waitForFunction((value) => (document.getElementById('fhSegCip') || {}).value === value, CIP, { timeout: 10000 });
         const opts = await page.$$eval('#fhSegServicio option', (os) => os.map((o) => o.value));
         assert.ok(!opts.includes('Farmacia Hospitalaria'), 'sobra Farmacia Hospitalaria');
@@ -228,6 +233,9 @@ try {
         assert.ok(await visible('#fhSegDlqiBlock'), 'DLQI visible en Derma');
         assert.ok(!(await visible('#fhSegRapid3Block')), 'RAPID3 oculto en Derma');
         await page.locator('#fhSegPromsExpanded input[name="dlqi_q1"]').nth(1).check();
+        const lines = await page.evaluate(() => window.FarmaciaSeguimiento.buildSegLines().join(' '));
+        assert.ok(lines.includes('DLQI incompleto (1/10'));
+        assert.doesNotMatch(lines, /DLQI total:/);
         await servicio('fhSegServicio', 'Reumatología');
         if (await page.inputValue('#fhSegProms') !== SEG_SI) await page.selectOption('#fhSegProms', SEG_SI);
         assert.ok(await visible('#fhSegRapid3Block'), 'RAPID3 visible');

@@ -7,6 +7,9 @@
 // No DOM forcing, no readonly tampering, no traps.
 // Ejecutar: npx --yes --package=playwright node tools/farmacia_statistics_principio_activo_filter_browser_check.mjs
 
+import { estadisticasTres } from './lib/cohorte_estadisticas.mjs';
+import { identificarFH } from './lib/entrada_fh.mjs';
+import { cabeceraFarmacia } from './lib/cabecera_farmacia.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -107,8 +110,8 @@ function workbookBuffer() {
     }
     const toCells = row => core.serializeRowToTsv(row).split('\t');
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS, ...rows.map(toCells)]), '01_DERMA');
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([core.ROW_COLUMNS]), '03_DIGESTIVO');
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia(), ...rows.map(toCells)]), '01_DERMA');
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabeceraFarmacia()]), '03_DIGESTIVO');
     return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 }
 
@@ -232,7 +235,7 @@ async function assertReachable(page, label) {
         }
         return { overlap, scrollW: row.scrollWidth, clientW: row.clientWidth, count: groups.length };
     });
-    assert.equal(rowCheck.count, 17, `${label}: seventeen groups in the row (D3c-2: gravedad → sospechoso + método de EA; #691: + concurrentes; #690: + Desde/Hasta; #687/#688/#689: + Dosis/Vía/Pauta)`);
+    assert.equal(rowCheck.count, 19, `${label}: nineteen groups in the row (D3c-2: gravedad → sospechoso + método de EA; #691: + concurrentes; #690: + Desde/Hasta; #687/#688/#689: + Dosis/Vía/Pauta)`);
     assert.equal(rowCheck.overlap, '', `${label}: no quick-filter group overlaps another (${rowCheck.overlap})`);
     assert(rowCheck.scrollW <= rowCheck.clientW + 1, `${label}: row contains its groups (scroll=${rowCheck.scrollW} client=${rowCheck.clientW})`);
     const docOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -247,17 +250,17 @@ function bad(name, detail) { failures.push(name); console.log(`FAIL ${name}${det
 try {
     // ─── Demo route (direct open, versioned demo cohort) ───
     const demo = await context.newPage();
-    await demo.goto(BASE + 'farmacia_estadisticas.html', { waitUntil: 'domcontentloaded' });
-    await waitForMode(demo, 'demo', DEMO_COUNT);
+    await estadisticasTres(demo, BASE + 'farmacia_estadisticas.html');
+    await waitForMode(demo, 'raw', DEMO_COUNT);
 
     try {
-        assert.equal(await demo.locator('.stats-quick-filter-group').count(), 17, 'seventeen quick-filter groups');
+        assert.equal(await demo.locator('.stats-quick-filter-group').count(), 19, 'nineteen quick-filter groups');
         assert.equal(await demo.locator('#qf-principio').getAttribute('data-quick-filter'), 'principio');
         assert.equal((await demo.locator('label[for="qf-principio"]').textContent()).trim(), 'Principio activo registrado');
         const order = await demo.locator('.stats-quick-filter-select').evaluateAll(nodes => nodes.map(node => node.id));
-        assert.deepEqual(order, ['qf-servicio', 'qf-patologia', 'qf-farmaco', 'qf-estado', 'qf-validacion', 'qf-ea', 'qf-adherencia', 'qf-principio', 'qf-ea_sospechoso', 'qf-ea_metodo', 'qf-movimiento', 'qf-concurrentes', 'qf-desde', 'qf-hasta', 'qf-dosis', 'qf-via', 'qf-pauta'], 'desde/hasta (#690) appended after concurrentes; dosis/via/pauta (#687/#688/#689) after hasta');
-        ok('demo: seventeen controls present, labelled, appended in approved order');
-    } catch (error) { bad('demo: seventeen controls present, labelled, appended in approved order', error.message); }
+        assert.deepEqual(order, ['qf-servicio', 'qf-patologia', 'qf-farmaco', 'qf-estado', 'qf-validacion', 'qf-ea', 'qf-ea_historia', 'qf-ea_ultima', 'qf-adherencia', 'qf-principio', 'qf-ea_sospechoso', 'qf-ea_metodo', 'qf-movimiento', 'qf-concurrentes', 'qf-desde', 'qf-hasta', 'qf-dosis', 'qf-via', 'qf-pauta'], 'desde/hasta (#690) appended after concurrentes; dosis/via/pauta (#687/#688/#689) after hasta');
+        ok('demo: nineteen controls present, labelled, appended in approved order');
+    } catch (error) { bad('demo: nineteen controls present, labelled, appended in approved order', error.message); }
 
     try {
         const options = await principioOptions(demo);
@@ -289,9 +292,9 @@ try {
     // ─── Raw route (supported Inicio upload → statistics in the same tab) ───
     const rawBuffer = workbookBuffer();
     const parent = await context.newPage();
-    await parent.goto(BASE + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
+    await parent.goto(BASE + 'farmacia_index.html', { waitUntil: 'load' });
     await parent.waitForFunction(() => window.FarmaciaDataImports);
-    await parent.locator('#inputExcelFarmacia').setInputFiles({
+    await identificarFH(parent, {
         name: 'principio-raw-sintetico.xlsx',
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         buffer: Buffer.from(rawBuffer)
@@ -429,8 +432,8 @@ try {
         await child.locator('#qf-principio').selectOption(RA_MOLECULE_ALFA);
         await child.waitForFunction(() => window.FarmaciaStatisticsDashboard.getState().filtered_patient_count === 2);
         const demoAgain = await context.newPage();
-        await demoAgain.goto(BASE + 'farmacia_estadisticas.html', { waitUntil: 'domcontentloaded' });
-        await waitForMode(demoAgain, 'demo', DEMO_COUNT);
+        await estadisticasTres(demoAgain, BASE + 'farmacia_estadisticas.html');
+        await waitForMode(demoAgain, 'raw', DEMO_COUNT);
         assert.equal(await demoAgain.locator('#qf-principio').inputValue(), '', 'no stale principio selection in a tab without the book');
         assert.deepEqual((await principioOptions(demoAgain)).slice(1), EXPECTED_DEMO_MOLECULES, 'demo options restored');
         assert.equal(await filteredCount(demoAgain), DEMO_COUNT);

@@ -77,22 +77,30 @@ page.on('pageerror', (error) => consoleErrors.push(String(error)));
 
 
 const TC = { eventId: 'e1', sourceEventId: 's1', firstVisitId: 'f1', patientId: 'p1', occurredAt: '2026-08-03T11:00:00Z', recordedAt: '2026-08-03T11:02:00Z', demoFlag: true, eventStatus: 'completed', hospitalCode: 'H', professionalRef: 'x', identifierSystem: 'urn:s', lineContext: { rowKey: 'k', treatmentId: 't', lineId: 'l', lineRole: 'principal', isPrimaryLine: true, lineStatusAtEvent: 'active', activeAtEvent: true } };
-async function profesionalExportado(texto) {
-    await page.evaluate((x) => { document.getElementById('currentProfessional').textContent = x; }, texto);
+async function profesionalExportado() {
     return page.evaluate((tc) => window.FarmaciaPrimeraVisita.buildFirstVisitV2Input(tc).context.professionalDisplay, TC);
 }
 
 try {
     await page.route('https://cima.aemps.es/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
     await page.goto(base + 'farmacia_primera_visita.html?cip=CIP-DEMO-FH-001', { waitUntil: 'load' });
-    await page.waitForFunction(() => window.FarmaciaPrimeraVisita);
-
-    await test('con un nombre elegido sale ese nombre', async () => {
-        assert.equal(await profesionalExportado('Dra. Prueba Uno'), 'Dra. Prueba Uno');
+    await page.waitForURL('**/farmacia_index.html');
+    await test('Sin identificar no puede empezar ni exportar', async () => {
+        await page.setInputFiles('#fhExcelSesion','templates/PROMueve_FH_Continuidad_DEMO.xlsx');
+        assert.ok(await page.isDisabled('#gateConfirmBtn'));
     });
-    await test('«Sin identificar» no se exporta como profesional', async () => {
-        const valor = await profesionalExportado('Sin identificar');
-        assert.ok(valor === null || valor === '', 'salió: ' + valor);
+    await test('nombre declarado en sesión y cierre con Terminar', async () => {
+        await page.fill('#fhNombreSesion','Dra. Prueba Uno');
+        await page.click('#gateConfirmBtn');
+        await page.waitForSelector('#sessionGate',{state:'detached'});
+        await page.goto(base+'farmacia_primera_visita.html?cip=CIP-DEMO-FH-001');
+        assert.equal(await profesionalExportado(), 'Dra. Prueba Uno');
+        await page.locator('.nx-shell__terminar').click();
+        await Promise.all([page.waitForNavigation(), page.locator('dialog[open]').getByRole('button',{name:'Terminar'}).click()]);
+        await page.goto(base + 'farmacia_index.html');
+        assert.equal(await page.textContent('#currentProfessional'),'Sin identificar');
+        assert.ok(await page.isVisible('#fhNombreSesion'));
+        assert.equal(await page.evaluate(()=>window.FarmaciaDataImports.getBridgeReadModel()),null);
     });
 
     await test('sin errores de consola', async () => {

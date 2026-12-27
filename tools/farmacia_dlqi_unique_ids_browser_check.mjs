@@ -10,9 +10,10 @@
 // - radio-group mutual exclusion preserved;
 // - selecting `Nada` records score 0 + text `Nada`, `Sin relación` records
 //   score 0 + text `Sin relación` (PV contract via buildFirstVisitPromsV2);
-// - Q7 + follow-up behavior preserved (`No — Sin relación` response text);
-// - DLQI total and interpretation unchanged for a known answer sequence;
+// - Q7 + follow-up behavior preserved (`Sin relación` response text);
+// - DLQI total and technical feedback for a known answer sequence;
 // - console.error = 0, pageerror = 0.
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createServer } from 'node:http';
@@ -80,10 +81,10 @@ const pageErrors = [];
 
 // Known answer sequence: mixed standard / Nada / Sin relación answers.
 // Q1=Mucho(3) Q2=Bastante(2) Q3=Sin relación(0) Q4=Un poco(1) Q5=Mucho(3)
-// Q6=Nada(0) Q7=No + follow-up Sin relación(0) Q8=Bastante(2) Q9=Nada(0) Q10=Un poco(1)
-// Total = 12; interpretation = "Efecto muy importante sobre la calidad de vida".
+// Q6=Nada(0) Q7=Sin relación(0) Q8=Bastante(2) Q9=Nada(0) Q10=Un poco(1)
+// Total = 12; interpretation = "Suma técnica de prueba R26".
 const EXPECTED_TOTAL = 12;
-const EXPECTED_INTERPRETATION = 'Efecto muy importante sobre la calidad de vida';
+const EXPECTED_INTERPRETATION = 'Suma técnica de prueba R26';
 const ANSWER_IDS = (prefix) => [
   `${prefix}Q1V3`, `${prefix}Q2V2`, `${prefix}Q3V0NR`, `${prefix}Q4V1`, `${prefix}Q5V3`,
   `${prefix}Q6V0`, `${prefix}Q7AVtrigger`, null, `${prefix}Q8V2`, `${prefix}Q9V0`, `${prefix}Q10V1`
@@ -91,7 +92,7 @@ const ANSWER_IDS = (prefix) => [
 
 for (const surface of ['farmacia_primera_visita.html', 'farmacia_seguimiento.html']) {
   const isPv = surface === 'farmacia_primera_visita.html';
-  const idPrefix = isPv ? 'fhPvDlqi' : 'fhSegDlqi';
+  const idPrefix = isPv ? 'fhPvDlqiR26' : 'fhSegDlqiR26';
   const containerId = isPv ? 'fhPvDlqiQuestions' : 'fhSegDlqiQuestions';
   const promsSelect = isPv ? '#fhPvProms' : '#fhSegProms';
   const promsValue = isPv ? 'Sí' : 'Sí, recoger DLQI + EVA dolor/prurito';
@@ -104,8 +105,13 @@ for (const surface of ['farmacia_primera_visita.html', 'farmacia_seguimiento.htm
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(`${surface}: ${message.text()}`); });
   page.on('pageerror', error => pageErrors.push(`${surface}: ${String(error)}`));
 
-  await page.goto(`${BASE}${surface}`, { waitUntil: 'domcontentloaded' });
+  await abrirFH(page, `${BASE}${surface}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction((cid) => document.querySelectorAll(`#${cid} input[id]`).length > 0, containerId);
+
+  if (isPv) {
+        await page.selectOption('#fhPvServicio', 'Dermatología');
+        await page.selectOption('#fhPvPatologia', 'Psoriasis');
+  }
 
   // 1. Zero duplicate DLQI ids after supported rendering.
   const dupReport = await page.evaluate((cid) => {
@@ -127,7 +133,7 @@ for (const surface of ['farmacia_primera_visita.html', 'farmacia_seguimiento.htm
   });
   assert.deepEqual(docDuplicates, [], `${surface}: zero duplicate input ids in the whole document`);
 
-  // 2. Nada vs Sin relación: same score 0, distinct ids, per-question and Q7 follow-up.
+  // 2. Nada vs Sin relación: same score 0, distinct ids, outside Q7.
   const identity = await page.evaluate((cid) => {
     const radios = [...document.querySelectorAll(`#${cid} input[type="radio"]`)];
     const byName = (name) => radios.filter(r => r.name === name);
@@ -144,7 +150,7 @@ for (const surface of ['farmacia_primera_visita.html', 'farmacia_seguimiento.htm
     }
     return zeroPairs;
   }, containerId);
-  assert.equal(identity.length, 8, `${surface}: 8 groups with both Nada and Sin relación (Q3-Q6, Q8-Q10 + Q7 follow-up)`);
+  assert.equal(identity.length, 7, `${surface}: 7 groups with both Nada and Sin relación (Q3-Q6, Q8-Q10)`);
   for (const pair of identity) {
     assert.equal(new Set(pair.ids).size, 2, `${surface} ${pair.group}: Nada and Sin relación have distinct ids`);
     assert.equal(new Set(pair.ids).has('') , false, `${surface} ${pair.group}: no empty id`);
@@ -181,18 +187,21 @@ for (const surface of ['farmacia_primera_visita.html', 'farmacia_seguimiento.htm
   assert.equal(await page.isChecked(`#${idPrefix}Q3V0`), false, `${surface}: Nada (Q3) excluded while Sin relación checked`);
   assert.equal(await page.getAttribute(`#${idPrefix}Q3V0NR`, 'data-dlqi-val'), '0', `${surface}: Sin relación keeps score 0`);
 
-  // 6. Q7: trigger + follow-up with Sin relación, supported interaction.
-  await page.check(`#${idPrefix}Q7AVtrigger`);
-  const followupVisible = await page.evaluate((cid) => {
-    const card = document.querySelector(`#${cid} .dlqi-card__followup`);
-    return card && !card.classList.contains('hidden');
-  }, containerId);
-  assert.equal(followupVisible, true, `${surface}: Q7 follow-up becomes visible after selecting No`);
-  await page.check(`#${idPrefix}Q7BV0NR`);
-  assert.equal(await page.isChecked(`#${idPrefix}Q7BV0NR`), true, `${surface}: Sin relación follow-up selectable`);
-  assert.equal(await page.getAttribute(`#${idPrefix}Q7BV0NR`, 'data-dlqi-val'), '0', `${surface}: Q7 follow-up Sin relación keeps score 0`);
+  // R26. Tres opciones iniciales, tres grados solo tras No. Borrar detalle residual.
+  assert.equal(await page.locator('[name="dlqi_q7_a"]').count(), 3);
+  assert.equal(await page.locator('[name="dlqi_q7_b"]').count(), 3);
+  assert.match(await page.locator('#'+containerId+' .dlqi-card__question').nth(8).innerText(), /sexuales/);
+  await page.check('#'+idPrefix+'Q7AVtrigger');
+  await page.check('#'+idPrefix+'Q7BV2');
+  await page.check('#'+idPrefix+'Q7AV3');
+  assert.equal(await page.isVisible('#'+idPrefix+'Q7BV2'),false);
+  assert.equal(await page.isChecked('#'+idPrefix+'Q7BV2'),false);
+  await page.check('#'+idPrefix+'Q7AVtrigger');
+  assert.equal(await page.textContent('#'+totalId),'—');
+  await page.check('#'+idPrefix+'Q7AV0NR');
+  assert.equal(await page.isVisible('#'+idPrefix+'Q7BV0'),false);
 
-  // 7. Fill the known sequence and verify total + interpretation are unchanged.
+  // 7. Fill the known sequence and verify total + technical feedback.
   await page.check(`#${idPrefix}Q1V3`);
   await page.check(`#${idPrefix}Q2V2`);
   await page.check(`#${idPrefix}Q4V1`);
@@ -203,7 +212,7 @@ for (const surface of ['farmacia_primera_visita.html', 'farmacia_seguimiento.htm
   await page.check(`#${idPrefix}Q10V1`);
   assert.equal(await page.textContent(`#${totalId}`), String(EXPECTED_TOTAL), `${surface}: DLQI total unchanged for known sequence`);
   const interp = (await page.textContent(`#${interpId}`)).replace(/^ — /, '').trim();
-  assert.equal(interp, EXPECTED_INTERPRETATION, `${surface}: DLQI interpretation unchanged`);
+  assert.equal(interp, EXPECTED_INTERPRETATION, `${surface}: DLQI technical feedback`);
 
   // 8. PV: answer-text semantics through the supported export projection.
   if (isPv) {
@@ -214,18 +223,19 @@ for (const surface of ['farmacia_primera_visita.html', 'farmacia_seguimiento.htm
     const q3 = dlqi.answers.find(a => a.item === 3);
     const q6 = dlqi.answers.find(a => a.item === 6);
     const q7 = dlqi.answers.find(a => a.item === 7);
+    assert.equal(dlqi.instrumentVersion, 'DLQI-D02-DEMO-1');
     assert.equal(q3.score, 0, 'PV: Q3 score 0');
     assert.equal(q3.response, 'Sin relación', 'PV: Q3 response text `Sin relación`');
     assert.equal(q6.score, 0, 'PV: Q6 score 0');
     assert.equal(q6.response, 'Nada', 'PV: Q6 response text `Nada`');
-    assert.equal(q7.score, 0, 'PV: Q7 follow-up score preserved');
-    assert.equal(q7.response, 'No — Sin relación', 'PV: Q7 follow-up response text preserved');
+    assert.equal(q7.score, 0, 'PV: Q7 primary zero');
+    assert.equal(q7.response, 'Sin relación', 'PV: Q7 primary response text');
     assert.equal(dlqi.value, EXPECTED_TOTAL, 'PV: projection DLQI total unchanged');
     assert.equal(dlqi.complete, true, 'PV: DLQI completeness preserved');
   } else {
     // Seguimiento: observe the checked option and its preserved score/text contract.
     const q3Nada = await page.evaluate(() => {
-      const el = document.querySelector('#fhSegDlqiQ3V0NR');
+      const el = document.querySelector('#fhSegDlqiR26Q3V0NR');
       const label = (el.closest('label') ? el.closest('label').textContent : '').trim();
       return { checked: el.checked, score: el.getAttribute('data-dlqi-val'), label };
     });

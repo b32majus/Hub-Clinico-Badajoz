@@ -11,6 +11,8 @@
 // Solo datos sintéticos (libro mixto de tools/fixtures). CSV sin cambios.
 // Ejecutar con un PATH que exponga node_modules/.bin de Playwright.
 
+import { estadisticasTres } from './lib/cohorte_estadisticas.mjs';
+import { identificarFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -103,13 +105,13 @@ async function check(name, fn) {
 try {
     // ─── Modo demo: sin modelo nuevo, EA = No registrado; sin gravedad ───
     const demo = await context.newPage();
-    await demo.goto(BASE + 'farmacia_estadisticas.html', { waitUntil: 'domcontentloaded' });
-    await demo.waitForFunction(() => window.FarmaciaStatisticsDashboard?.getState()?.source_mode === 'demo');
+    await estadisticasTres(demo, BASE + 'farmacia_estadisticas.html');
+    await demo.waitForFunction(() => window.FarmaciaStatisticsDashboard?.getState()?.source_mode === 'raw');
     await check('demo: filtros EA nuevos, sin gravedad, EA no registrado', async () => {
         assert.equal(await demo.locator('#qf-gravedad').count(), 0, 'sin #qf-gravedad');
         const order = await demo.locator('.stats-quick-filter-select').evaluateAll(nodes => nodes.map(node => node.id));
-        assert.deepEqual(order, ['qf-servicio', 'qf-patologia', 'qf-farmaco', 'qf-estado', 'qf-validacion', 'qf-ea', 'qf-adherencia', 'qf-principio', 'qf-ea_sospechoso', 'qf-ea_metodo', 'qf-movimiento', 'qf-concurrentes', 'qf-desde', 'qf-hasta', 'qf-dosis', 'qf-via', 'qf-pauta']);
-        assert.equal(await demo.locator('.stats-quick-filter-group').count(), 17);
+        assert.deepEqual(order, ['qf-servicio', 'qf-patologia', 'qf-farmaco', 'qf-estado', 'qf-validacion', 'qf-ea', 'qf-ea_historia', 'qf-ea_ultima', 'qf-adherencia', 'qf-principio', 'qf-ea_sospechoso', 'qf-ea_metodo', 'qf-movimiento', 'qf-concurrentes', 'qf-desde', 'qf-hasta', 'qf-dosis', 'qf-via', 'qf-pauta']);
+        assert.equal(await demo.locator('.stats-quick-filter-group').count(), 19);
         assert.equal((await demo.locator('label[for="qf-ea_sospechoso"]').textContent()).trim(), 'Sospechoso de EA');
         assert.equal((await demo.locator('label[for="qf-ea_metodo"]').textContent()).trim(), 'Método de causalidad');
         assert.equal(await demo.locator('#qf-ea_sospechoso').getAttribute('data-quick-filter'), 'ea_sospechoso');
@@ -127,9 +129,9 @@ try {
 
     // ─── Modo raw: libro mixto importado en Inicio → ventana de Estadísticas ───
     const parent = await context.newPage();
-    await parent.goto(BASE + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
+    await parent.goto(BASE + 'farmacia_index.html', { waitUntil: 'load' });
     await parent.waitForFunction(() => window.FarmaciaDataImports);
-    await parent.locator('#inputExcelFarmacia').setInputFiles({
+    await identificarFH(parent, {
         name: 'ea-mixto-sintetico.xlsx',
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         buffer: Buffer.from(mixed.workbookBuffer())
@@ -148,8 +150,8 @@ try {
     }, RAW_COUNT);
 
     await check('raw: opciones de filtros EA desde el modelo nuevo', async () => {
-        assert.deepEqual(await optionValues(child, 'qf-ea'), ['', 'episodes', 'not_recorded']);
-        assert.deepEqual(await optionLabels(child, 'qf-ea'), ['Todos', 'Con episodios registrados', 'No registrado']);
+        assert.deepEqual(await optionValues(child, 'qf-ea'), ['', 'declared_present', 'episodes', 'not_recorded']);
+        assert.deepEqual(await optionLabels(child, 'qf-ea'), ['Todos', 'Presencia declarada en el historial', 'Con episodios registrados', 'No registrado']);
         assert.deepEqual(await optionValues(child, 'qf-ea_sospechoso'), ['', 'OTRO SINTETICO', 'SINTETICO']);
         assert.deepEqual(await optionValues(child, 'qf-ea_metodo'), ['', 'naranjo']);
     });
@@ -172,9 +174,9 @@ try {
         assert.match(risks, /OTRO SINTETICO\s*1/);
         assert.doesNotMatch(risks, /Gravedad|present \/ absent|activ/i);
         assert.deepEqual(await eaCells(child), {
-            'CIP-LEGACY-003': 'No registrado',
-            'CIP-MIX-001': '2 episodios · 2 sin cierre',
-            'CIP-MIX-002': '1 episodio · 1 sin cierre'
+            'CIP-LEGACY-003': 'No registrado · Última declaración explícita · Presencia · 2026-07-15 · 03_DIGESTIVO · src-demo-followup-001',
+            'CIP-MIX-001': '2 episodios · 2 sin cierre · Última declaración explícita · EA identificados o revisados · 2026-10-10 · 01_DERMA · ACT-B',
+            'CIP-MIX-002': '1 episodio · 1 sin cierre · Última declaración explícita · EA identificados o revisados · 2026-10-15 · 01_DERMA · ACT-Z'
         });
     });
 

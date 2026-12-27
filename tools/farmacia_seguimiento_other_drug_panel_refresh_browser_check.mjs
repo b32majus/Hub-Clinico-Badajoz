@@ -4,6 +4,7 @@
 // de un «otro fármaco» activo que es la línea seleccionada, sin reseleccionar la línea.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -82,7 +83,7 @@ page.on('pageerror', (error) => consoleErrors.push(String(error)));
 
 try {
     await test('preparación: primer fármaco (A1) y un otro fármaco Concomitante seleccionado como línea 2', async () => {
-        await page.goto(base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
+        await abrirFH(page, base + 'farmacia_seguimiento.html?cip=' + CIP, { waitUntil: 'load' });
         await page.waitForFunction((value) => (document.getElementById('fhSegCip') || {}).value === value, CIP, { timeout: 10000 });
         await page.waitForFunction(() => window.FarmaciaCatalog && window.FarmaciaCatalog.loaded, null, { timeout: 20000 });
         await page.fill('#fhSegDrugSearch', 'secukinumab');

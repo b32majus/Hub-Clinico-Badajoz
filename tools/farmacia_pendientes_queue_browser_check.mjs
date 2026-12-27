@@ -23,6 +23,7 @@
 //      broad-predicate regression fail this scenario.
 // Ejecutar: node tools/farmacia_pendientes_queue_browser_check.mjs
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -186,7 +187,7 @@ async function queueCards(page) {
 {
   const { context, page, consoleErrors, pageErrors } = await newPage();
   try {
-    await page.goto(base + 'farmacia_actividad_servicio.html', { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, base + 'farmacia_actividad_servicio.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(
       () => document.querySelectorAll('#actividadCards [data-summary]').length === 4, null, { timeout: 15000 });
     await page.waitForFunction(
@@ -225,7 +226,7 @@ async function queueCards(page) {
 {
   const { context, page, consoleErrors, pageErrors } = await newPage();
   try {
-    await page.goto(base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.FarmaciaDemo, null, { timeout: 15000 });
     const link = page.locator('nx-shell a[href="farmacia_actividad_servicio.html"]');
     assert.equal((await link.innerText()).trim(), 'Pendientes', 'sidebar entry renamed to Pendientes');
@@ -251,7 +252,7 @@ async function queueCards(page) {
   const { context, page, consoleErrors, pageErrors } = await newPage();
   try {
     const fixture = readFileSync(path.join(ROOT, 'tools/fixtures/enfermeria_v6_sintetico_v1.xlsx'));
-    await page.goto(base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.FarmaciaDataImports, null, { timeout: 15000 });
     await page.locator('#inputExcelEnfermeria').setInputFiles({
       name: 'enfermeria_v6_sintetico_v1.xlsx',
@@ -322,7 +323,7 @@ async function queueCards(page) {
 {
   const { context, page, consoleErrors, pageErrors } = await newPage();
   try {
-    await page.goto(base + 'farmacia_actividad_servicio.html', { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, base + 'farmacia_actividad_servicio.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(
       () => document.querySelectorAll('#actividadCards [data-summary]').length === 4, null, { timeout: 15000 });
     await page.waitForFunction(

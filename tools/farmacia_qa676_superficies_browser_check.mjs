@@ -28,6 +28,7 @@
 // Ejecutar: bin/run_checks.sh -w <worktree> -t qa farmacia_qa676_superficies_browser_check.mjs
 //           (o: npx --yes --package=playwright node tools/farmacia_qa676_superficies_browser_check.mjs)
 
+import { abrirFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -258,7 +259,7 @@ async function readInjectedCards(page) {
   const paso = '1';
   const { context, page, consoleErrors, pageErrors } = await newPage();
   try {
-    await page.goto(base + 'farmacia_actividad_servicio.html', { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, base + 'farmacia_actividad_servicio.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.FarmaciaDataImports, null, { timeout: 15000 });
     // Inyección por el seam publicado, patrón de la plantilla de cola.
     await page.evaluate((fixtures) => {
@@ -338,7 +339,7 @@ async function readInjectedCards(page) {
   try {
     await context.route('**/farmacia_prebiologico.js*', (route) => route.abort());
     await patchImportsBeforeLoad(context);
-    await page.goto(base + 'farmacia_actividad_servicio.html', { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, base + 'farmacia_actividad_servicio.html', { waitUntil: 'domcontentloaded' });
     await waitForInjectedCards(page);
     const allQueueCards = await readInjectedCards(page);
     const cards = allQueueCards.filter((card) => !!FIXTURE_BY_CIP[card.cip]);
@@ -408,7 +409,7 @@ function validacionSemantic(dataEstadoText) {
       page.on('pageerror', (error) => localPageErrors.push(String((error && error.message) || error)));
       try {
         const url = `${base}farmacia_validacion.html?cip=${encodeURIComponent(fixture.cip)}&servicio=${encodeURIComponent(fixture.servicio)}&entrada=validacion`;
-        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        await abrirFH(page, url, { waitUntil: 'domcontentloaded' });
         // Señal de paciente cargado: #fhDermaFarmaco solo se hidrata dentro
         // de la rama context.patient con el fármaco inyectado.
         let loaded = true;
@@ -495,7 +496,7 @@ function validacionSemantic(dataEstadoText) {
   const { context, page, consoleErrors, pageErrors } = await newPage();
   try {
     const fixtureXlsx = readFileSync(path.join(ROOT, 'tools/fixtures/enfermeria_v6_sintetico_v1.xlsx'));
-    await page.goto(base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.FarmaciaDataImports, null, { timeout: 15000 });
     await page.locator('#inputExcelEnfermeria').setInputFiles({
       name: 'enfermeria_v6_sintetico_v1.xlsx',
@@ -519,7 +520,7 @@ function validacionSemantic(dataEstadoText) {
       bloqueadas: Number(String(document.getElementById('inicioBloqueadasCount').textContent).trim())
     }));
     // Misma sesión (mismo contexto): el Excel cargado sigue activo en Pendientes.
-    await page.goto(base + 'farmacia_actividad_servicio.html', { waitUntil: 'domcontentloaded' });
+    await abrirFH(page, base + 'farmacia_actividad_servicio.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(
       () => document.querySelectorAll('#actividadCards [data-summary]').length === 4, null, { timeout: 15000 });
     await page.waitForFunction(
