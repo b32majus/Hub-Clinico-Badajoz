@@ -90,6 +90,9 @@ try {
     await test('Primera visita: el texto de un tratamiento manual no acredita validación', async () => {
         await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
         await page.fill('#fhPvCip', 'CIP-SINTETICO-PV');
+        await page.selectOption('#fhPvServicio', 'Dermatología');
+        await page.selectOption('#fhPvPatologia', 'Psoriasis');
+        await page.fill('#fhPvFecha', '2026-12-20');
         await page.fill('#fhPvFarmaco', 'PRODUCTO-SINTETICO-PV');
         await page.click('#fhPvExportTxt');
         const txt = await page.evaluate(() => navigator.clipboard.readText());
@@ -104,6 +107,7 @@ try {
         await page.click('#fhPvCipSearchBtn');
         const grid = page.locator('#fhPvTratamientoGrid');
         assert.match(await grid.innerText(), /\bValidado\b/);
+        await page.fill('#fhPvFecha', '2026-12-20');
         await page.fill('#fhPvFarmaco', 'ALTERNATIVA-SINTETICA');
         assert.doesNotMatch(await grid.innerText(), /\bvalidado\b/i);
         await page.click('#fhPvExportTxt');
@@ -131,20 +135,30 @@ try {
         await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
         await page.selectOption('#fhPvServicio', 'Dermatología');
         await page.selectOption('#fhPvPatologia', 'Psoriasis');
+        await page.fill('#fhPvCip', 'CIP-PV-DESTINO');
+        await page.fill('#fhPvFarmaco', 'PRODUCTO-SINTETICO');
+        await page.fill('#fhPvFecha', '2026-12-20');
         await page.selectOption('#fhPvProms', 'Sí');
+        const before = await page.evaluate(() => navigator.clipboard.readText());
+        const alert = page.waitForEvent('dialog');
+        await page.click('#fhPvExportTxt');
+        assert.match((await alert).message(), /PROM basales/);
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), before);
+        await page.press('#fhPvEvaPruritoRange', 'End');
         await page.click('#fhPvExportTxt');
         const txt = await page.evaluate(() => navigator.clipboard.readText());
-        assert.ok(txt.includes('EVA Dolor: sin registrar'), 'EVA Dolor: ' + (txt.match(/EVA Dolor:.*/) || ['falta'])[0]);
-        assert.ok(txt.includes('EVA Prurito: sin registrar'), 'EVA Prurito: ' + (txt.match(/EVA Prurito:.*/) || ['falta'])[0]);
+        assert.ok(txt.includes('EVA Dolor: sin registrar'));
         assert.ok(txt.includes('DLQI: sin respuestas registradas'));
-        assert.ok(!/DLQI total: 0\/30/.test(txt), 'DLQI total no debe ser 0/30 sin respuestas');
-        assert.ok(!/DLQI total: [^\n]*\/30/.test(txt), 'sin respuestas no hay total');
+        assert.doesNotMatch(txt, /DLQI total:/);
     });
 
     await test('Primera visita: EVA tocada a 0 sí sale como 0', async () => {
         await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
         await page.selectOption('#fhPvServicio', 'Dermatología');
         await page.selectOption('#fhPvPatologia', 'Psoriasis');
+        await page.fill('#fhPvCip', 'CIP-PV-DESTINO');
+        await page.fill('#fhPvFarmaco', 'PRODUCTO-SINTETICO');
+        await page.fill('#fhPvFecha', '2026-12-20');
         await page.selectOption('#fhPvProms', 'Sí');
         await page.press('#fhPvEvaDolorRange', 'End');
         await page.press('#fhPvEvaDolorRange', 'Home');
@@ -156,6 +170,11 @@ try {
 
     await test('Primera visita: la estratificación sale en el texto; sin elegir, «—» (#1160)', async () => {
         await abrirFH(page, base + 'farmacia_primera_visita.html', { waitUntil: 'load' });
+        await page.fill('#fhPvCip', 'CIP-PV-DESTINO');
+        await page.selectOption('#fhPvServicio', 'Dermatología');
+        await page.selectOption('#fhPvPatologia', 'Psoriasis');
+        await page.fill('#fhPvFarmaco', 'PRODUCTO-SINTETICO');
+        await page.fill('#fhPvFecha', '2026-12-20');
         const texto = async () => { await page.click('#fhPvExportTxt'); return page.evaluate(() => navigator.clipboard.readText()); };
         assert.match(await texto(), /^Estratificación: —$/m);
         await page.selectOption('#fhPvEstratificacion', 'Nivel 2');

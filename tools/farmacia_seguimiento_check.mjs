@@ -54,6 +54,14 @@ const behaviorSandbox = {
   setTimeout,
   clearTimeout
 };
+function addVisitChoices(sandbox) {
+  const commonFixture = { window: {}, document: sandbox.document, console, setTimeout, clearTimeout };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'scripts', 'farmacia_common.js'), 'utf8'), commonFixture);
+  for (const name of ['visibleVisitChoice','restoreVisitChoice','populateSelect','indicacionesVisita']) {
+    sandbox.window.FarmaciaDemo[name] = commonFixture.window.FarmaciaDemo[name];
+  }
+}
+addVisitChoices(behaviorSandbox);
 vm.createContext(behaviorSandbox);
 vm.runInContext(helperSrc, behaviorSandbox);
 vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), behaviorSandbox);
@@ -347,6 +355,7 @@ const eventF = {
 // Tramo 2a: el reemplazo con datos escritos pide confirmación (se acepta aquí).
 const eventConfirms = [];
 const eventSandbox = { window: { FarmaciaDemo: eventF, FarmaciaCatalog: eventCatalog, confirm: (message) => { eventConfirms.push(message); return true; }, alert() {} }, document: eventDocument, console, Event: function Event(type) { this.type = type; }, setTimeout, clearTimeout };
+addVisitChoices(eventSandbox);
 vm.createContext(eventSandbox);
 vm.runInContext(helperSrc, eventSandbox);
 vm.runInContext(drugAutocompleteSrc, eventSandbox);
