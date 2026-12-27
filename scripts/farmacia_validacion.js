@@ -487,7 +487,7 @@
         });
     }
 
-    function validationRelationBlockMessage() {
+    function validationRelationBlockMessage(structured) {
         var result = visibleElementValue("fhValEstado");
         var relation = getValidatedTreatmentRelation();
         if (result === "denied") {
@@ -496,6 +496,9 @@
                 ? "«Denegado» no es compatible con la relación seleccionada. Elige «No se valida tratamiento» antes de copiar."
                 : "Para registrar la denegación, elige «No se valida tratamiento» en «Relación con el tratamiento solicitado».";
         }
+        // La relación obligatoria de la fila estructurada no se exige para
+        // generar el texto o CSV de trabajo. Una denegación exige aclararla siempre.
+        if (!structured) return "";
         if (result === "validated") {
             if (relation === "same_as_requested" || relation === "modified_from_requested") return "";
             return "Elige la relación con el tratamiento solicitado («Igual al solicitado» o «Modificado respecto al solicitado») antes de copiar.";
@@ -534,9 +537,9 @@
         }
     }
 
-    function confirmPresentationProposalBeforeCopy() {
+    function confirmPresentationProposalBeforeCopy(structured) {
         lastValidationCopyCancelMessage = "";
-        var relationMessage = validationRelationBlockMessage();
+        var relationMessage = validationRelationBlockMessage(structured);
         if (relationMessage) {
             setValidationRelationError(relationMessage);
             var relationControl = byId("fhValidatedTreatmentRelation");
@@ -3663,7 +3666,7 @@
                     serologias_estado:data.prebiologico?.serologias, vacunas_estado:data.prebiologico?.vacunas,
                     observaciones_generales:buildExcelGeneralObservations({patient}, data.dermaClinicalSummary) };
             },
-            beforeCopy:confirmPresentationProposalBeforeCopy,
+            beforeCopy:() => confirmPresentationProposalBeforeCopy(true),
             copyCancelMessage:() => window.FarmaciaValidacion?.getValidationCopyCancelMessage?.(),
             build:buildValidationV2Projection, copy:copyValidationV2TsvExact });
         initAnaliticaChips();
