@@ -242,8 +242,55 @@ async function linea(scope) {
     await l(scope+' .drug-autocomplete__input').fill('leflunomida');
     await l(scope+' .drug-autocomplete__item:visible').filter({hasText:/leflunomida/i}).first().click();
 }
+async function probarAnalitica(n,hoja) {
+    assert.ok(await openAncestorCollapsibles(page,'#lab_Sangre_Fecha'));
+    await l('#lab_Sangre_Fecha').fill('2026-12-18');
+    await l('#lab_Sangre_Hora').fill('09:20');
+    await l('#pcrValue').fill('2.4');
+    await l('#pcrUnit').selectOption('mg/dL');
+    if(n===5 || n===6) {
+        await l('#lab_PCR_Estado').selectOption('<');
+        assert.equal(await l('#pcrValue').inputValue(),'');
+        await l('#lab_PCR_Limite').fill('5');
+    }
+    if(n===6) {
+        await l('#lab_VSG_Estado').selectOption('Pendiente');
+        for(const id of ['das28CrpResult','das28EsrResult']) assert.equal(await l('#'+id).inputValue(),'');
+        assert.equal(await l('#sdaiResult').inputValue(),'Incompleto');
+        assert.ok(await l('#cdaiResult').inputValue());
+    }
+    if(n===8) await l('#pcrUnit').selectOption('');
+    await l('#labHemograma > summary').click();
+    await l('#lab_Hemoglobina').fill('13.2');
+    await l('#lab_Leucocitos_Estado').selectOption('Pendiente');
+    await l('#lab_Hemograma_Anemia').check();
+    await l('#lab_Hemograma_Sin_hallazgos').check();
+    assert.ok(!await l('#lab_Hemograma_Anemia').isChecked());
+    const abierto=await l('#labRenal').evaluate(e=>e.open);
+    assert.equal(abierto,['LES','SJOGREN'].includes(hoja));
+    if(!abierto) await l('#labRenal > summary').click();
+    await l('#lab_Filtrado_Estado').selectOption('≥');
+    await l('#lab_Filtrado').fill('90');
+    await l('#lab_Orina_Fecha').fill('2026-12-19');
+    await l('#lab_Proteinuria_Metodo').selectOption('24 h');
+    await l('#lab_Proteinas_24h').fill('209');
+    await l('#lab_Proteinuria_Metodo').selectOption('Cociente');
+    assert.equal(await l('#lab_Proteinas_24h').inputValue(),'');
+    assert.equal(await l('#lab_Proteinas_24h').isVisible(),false);
+    await l('#lab_Cociente_PC').fill('31');
+    await l('#lab_Cociente_PC_Unidad').selectOption('mg/g');
+    await l('#lab_Sedimento_Hematuria').check();
+    await l('#lab_Sedimento_Sin_hallazgos').check();
+    assert.equal(await l('#lab_Sedimento_Hematuria').isChecked(),false);
+    await l('#lab_Sedimento_Hematuria').check();
+    assert.equal(await l('#lab_Sedimento_Sin_hallazgos').isChecked(),false);
+    if(hoja==='LES') assert.ok(!await l('#pcrLes').isVisible());
+}
 async function comprobarPerfil(revision) {
-    const libro = revision ? XLSX.read(fs.readFileSync(path.join(ROOT,'data','ReumaNEXus_REU07_REVISION.xlsx'))) : wb;
+    const manual=revision==='REU-08';
+    revision=Boolean(revision);
+    const ancho=manual?perfil.lab.cabeceras.length:revision?647:646;
+    const libro = revision ? XLSX.read(fs.readFileSync(path.join(ROOT,'data',manual?'ReumaNEXus_REU08_REVISION.xlsx':'ReumaNEXus_REU07_REVISION.xlsx'))) : wb;
     guardar(libro);
     await nuevaSesion();
     await pasarPuerta();
@@ -265,6 +312,8 @@ async function comprobarPerfil(revision) {
             }
             const estado = perfil.situaciones[(n-1)%3];
             if (revision) await l('#situacionDiagnostica').selectOption(estado);
+            if (manual) await probarAnalitica(n,hoja);
+            else assert.equal(await l('#labCaptura').count(),0);
             assert.equal(await l('#diagnosticoPrimario').inputValue(),primario);
             assert.ok((await l('#codigoCie10Diagnostico').textContent()).includes(cie));
             if (hoja==='LES') {
@@ -281,10 +330,11 @@ async function comprobarPerfil(revision) {
                     await page.waitForFunction(()=>navigator.clipboard.readText().then(s=>s.includes('SOLICITUD A FARMACIA')));
                     const fh=await page.evaluate(()=>navigator.clipboard.readText());
                     assert.ok(fh.includes(estado) && fh.includes('Secundario sintético'));
+                    if(manual) assert.ok(fh.includes('Hemoglobina 13,2') && fh.includes('31 mg/g'),fh);
                 }
             }
             if (hoja==='SJOGREN') await l('.fr-btn.badge-negative').click();
-            const {fila,nota} = await exportar(revision ? 647 : 646);
+            const {fila,nota} = await exportar(ancho);
             if (revision) {
                 assert.equal(fila[647],estado);
                 assert.ok(nota.includes(estado));
@@ -296,6 +346,29 @@ async function comprobarPerfil(revision) {
             if (hoja==='SJOGREN') assert.deepEqual([fila[10],fila[461]],['NEGATIVO','']);
 
             assert.equal(fila[1],cip);
+            if(manual) {
+                const v=k=>fila[perfil.lab.cabeceras.indexOf(k)+1];
+                assert.ok(nota.includes('Hemoglobina 13,2') && nota.includes('31 mg/g'),nota);
+                assert.equal(v('Leucocitos_Estado'),'Pendiente');
+                assert.equal(v('Sangre_Fecha'),'2026-12-18');
+                assert.equal(v('Orina_Fecha'),'2026-12-19');
+                assert.equal(v('Filtrado_Estado'),'≥');
+                assert.equal(v('Hemograma_Anemia'),'');
+                assert.equal(v('Sedimento_Hematuria'),'SI');
+                assert.equal(v('Proteinas_24h'),'');
+                assert.equal(v('Cociente_PC_Unidad'),'mg/g');
+                assert.equal(v('PCR_Unidad'),n===8?'':'mg/dL');
+                if(n===8) assert.match(nota,/unidad no consta/);
+                if(n===6) {
+                    assert.equal(v('VSG_Estado'),'Pendiente');
+                    for(const k of ['DAS28_CRP_Result','DAS28_ESR_Result','SDAI_Result','VSG']) assert.equal(v(k),'',k);
+                }
+                if(n===5 || n===6) {
+                    assert.equal(v('PCR'),'');
+                    assert.equal(v('PCR_Limite'),'5');
+                    assert.ok(nota.includes('PCR < 5 mg/dL'));
+                } else assert.equal(v('PCR').replace(',','.'),'2.4');
+            }
             assert.equal(fila[580],cie);
 
             assert.ok(await l('#postExportChecklist').innerText().then(s=>s.includes(hoja)));
@@ -326,6 +399,10 @@ async function comprobarPerfil(revision) {
     const panel = await l('#patientDiagnosisDetail').innerText();
     assert.ok(panel.includes('Secundario sintético'));
     assert.equal(panel.includes('En estudio'),revision);
+    if(manual) {
+        await l('#labPanel > summary').click();
+        assert.match(await l('#labPanel').innerText(),/Hemoglobina 13,2/);
+    }
     await l('#btnSeguimiento').click();
     await page.waitForFunction(()=>document.querySelector('#idPaciente')?.value==='SYN-666-004');
     assert.equal(await l('#diagnosticoPrimario').inputValue(),'les');
@@ -336,16 +413,35 @@ async function comprobarPerfil(revision) {
     assert.ok((await l('#anaContainer [data-previo]').innerText()).includes('1/160 · Moteado'));
     assert.ok(await l('.ana-btn.badge-unknown').evaluate(el=>el.classList.contains('active')));
     await l('#fechaVisita').fill('2026-12-27');
-    const {fila: nueva} = await exportar(revision ? 647 : 646);
+    if(manual) {
+        assert.ok(await openAncestorCollapsibles(page,'#lab_Sangre_Revisada_ID'));
+        await l('#labAnterior > summary').click();
+        assert.match(await l('#labAnterior').innerText(),/18\/12\/2026/);
+        assert.equal(await l('#pcrValue').inputValue(),'');
+        await l('#lab_Sangre_Revisada_ID').selectOption({index:1});
+        await l('#pcrValue').fill('12');
+        await l('#btnExportarTXT').click();
+        await page.getByText('sin mezclar ambas',{exact:false}).first().waitFor();
+        assert.equal(await l('#pcrValue').inputValue(),'12');
+        await l('#pcrValue').fill('');
+    }
+    const {fila: nueva} = await exportar(ancho);
+    if(manual) {
+        const v=k=>nueva[perfil.lab.cabeceras.indexOf(k)+1];
+        assert.ok(v('Sangre_Revisada_ID'));
+        assert.equal(v('Sangre_ID'),'');
+        assert.equal(v('Hemoglobina'),'');
+    }
     assert.deepEqual([nueva[269],nueva[385]],['ND','']);
     if (revision) assert.equal(nueva[647],'');
     await page.goto(base+'estadisticas.html');
     await page.waitForFunction(()=>document.querySelector('#kpiTotalPatients')?.textContent.trim()==='10');
-    console.log('PASS perfil completo', revision ? 'REU-07' : 'V2');
+    console.log('PASS perfil completo', manual?'REU-08':revision ? 'REU-07' : 'V2');
 }
 
 try {
     const viejo = XLSX.read(fs.readFileSync(workbookPath));
+    if(!process.argv.includes('--solo-analitica')) {
     viejo.Sheets.AR = XLSX.utils.aoa_to_sheet([perfil.cabeceras.slice(0,579)]);
     guardar(viejo);
     await pasarPuerta();
@@ -384,6 +480,8 @@ try {
     await pasarPuerta();
     if (!process.argv.includes('--solo-revision')) await comprobarPerfil(false);
     await comprobarPerfil(true);
+    }
+    if(process.argv.includes('--solo-analitica')) await comprobarPerfil('REU-08');
     await page.goto(base+'reuma_index.html');
     const carga = await page.evaluate(()=>HubTools.data.perfilLibro().carga);
     viejo.Sheets.AR = XLSX.utils.aoa_to_sheet([perfil.cabeceras.slice(0,579)]);

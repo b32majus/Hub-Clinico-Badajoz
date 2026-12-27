@@ -136,3 +136,63 @@ for(const hoja of perfil.hojas) {
 plantilla.Sheets.LES=original;
 assert.ok(inspeccionar(X,plantilla).error);
 console.log('PASS REU-07, cinco hojas, dos anchos, situación independiente y rechazo de mezcla');
+
+// REU-08. Contrato de la captura real y lectura longitudinal en el mismo módulo que la interfaz.
+import vm from 'node:vm';
+const entorno=vm.createContext({ HubTools:{reumaProfile:perfil,normalizer:{}} });
+for (const fichero of ['fieldNormalizer','reumaAnalitica']) {
+    vm.runInContext(fs.readFileSync(new URL('../modules/'+fichero+'.js', import.meta.url),'utf8'),entorno);
+}
+const {agrupar,diferencias,resumen}=entorno.HubTools.analiticaReuma;
+const {lab}=perfil;
+const nueva=X.read(fs.readFileSync(new URL('../data/ReumaNEXus_REU08_REVISION.xlsx',import.meta.url)));
+const perfil08=inspeccionar(X,nueva);
+assert.equal(perfil08.version,perfil.manual);
+assert.equal(lab.cabeceras.length,693);
+const datos08={Acto_ID:'actoA',Sangre_ID:'sA',Sangre_Fecha:'2026-09-10',Sangre_Hora:'09:45',
+    PCR_Estado:'Exacto',Filtrado_Estado:'≥',Filtrado:'90',Filtrado_Metodo:'CKD-EPI',
+    Hemograma_Anemia:'SI',Orina_ID:'oA',Orina_Fecha:'2026-09-12',Sedimento_Hematuria:'SI',
+    Proteinuria_Metodo:'24 h',Proteinas_24h_Estado:'Exacto',Proteinas_24h:'0'};
+const visita08={analiticaManual:datos08,pcr:'2.4',pcrUnit:'mg/dL'};
+for(const hoja of perfil.hojas) {
+    const ws=nueva.Sheets[hoja];
+    assert.deepEqual(X.utils.sheet_to_json(ws,{header:1})[0],lab.cabeceras);
+    for(const libro of [bien,perfil07]) assert.ok(perfil.proyectarLibro(libro,hoja,visita08,tsv).error);
+    const fila=perfil.proyectarLibro(perfil08,hoja,visita08,tsv).fila.split('\t');
+    assert.equal(fila.length,lab.cabeceras.length);
+    X.utils.sheet_add_aoa(ws,[fila],{origin:-1});
+}
+const leido08=guardarAbrir(nueva);
+for(const hoja of perfil.hojas) {
+    const r=X.utils.sheet_to_json(leido08.Sheets[hoja])[0];
+    for(const [k,v] of Object.entries(datos08)) assert.equal(r[k],v);
+}
+for (const cambio of [
+    {Orina_Fecha:'2026-02-31'}, {Sangre_Hora:'25:11'}, {Sangre_Revisada_ID:'sA'},
+    {Hemograma_Sin_hallazgos:'SI'}, {Sedimento_No_realizado:'SI'}, {Filtrado:'-1'},
+    {Proteinas_24h:''}, {Proteinuria_Metodo:'Cociente'}, {Filtrado_Estado:'Pendiente'},
+    {PCR_Estado:'<',PCR_Limite:'5'}, {Acto_ID:'=SUM(1)'}, {Otro:'sin destino'}
+]) assert.ok(lab.validar({...datos08,...cambio},visita08),JSON.stringify(cambio));
+nueva.Sheets.AR=plantilla.Sheets.AR;
+assert.ok(inspeccionar(X,nueva).error);
+const sangreA={Acto_ID:'actoA',Sangre_ID:'sA',Sangre_Fecha:'2026-09-10',PCR:'2,4',PCR_Unidad:'mg/dL',PCR_Estado:'Exacto'};
+const sangreB={...sangreA,Acto_ID:'actoB',Sangre_ID:'sB',Sangre_Fecha:'2026-12-20',PCR:'18',PCR_Unidad:'mg/L'};
+const serie=(...filas)=>agrupar(filas,'Sangre').muestras;
+const revisionA={Acto_ID:'actoC',Sangre_Revisada_ID:'sA'};
+assert.equal(serie(sangreB,sangreA,revisionA,sangreA).length,2);
+assert.match(diferencias(serie(sangreA,sangreB,revisionA))[0],/24 → 18 mg\/L \(-6\)/);
+assert.equal(agrupar([revisionA],'Sangre').sinVinculo,1);
+assert.ok(serie(sangreA,{...sangreA,PCR:18}).every(m=>m.conflicto));
+for(const distinto of [{PCR_Unidad:''},{PCR:'',PCR_Estado:'<',PCR_Limite:'5'},{Sangre_Fecha:''},{Sangre_Fecha:sangreA.Sangre_Fecha}])
+    assert.doesNotMatch(diferencias(serie(sangreA,{...sangreB,...distinto})).join(' '),/→/);
+assert.match(resumen({...sangreB,PCR:'',PCR_Estado:'<',PCR_Limite:'5'})[0],/PCR < 5 mg\/L/);
+assert.equal(serie(sangreA,{...sangreB,Sangre_Fecha:sangreA.Sangre_Fecha}).length,2);
+const hueco={Acto_ID:'actoD',Sangre_ID:'sD',Sangre_Fecha:'2026-11-02',VSG:'12'};
+assert.doesNotMatch(diferencias(serie(sangreA,sangreB,hueco)).join(' '),/→/);
+const orinaA={Acto_ID:'actoA',Orina_ID:'oA',Orina_Fecha:'2026-09-12',Cociente_PC:'20',Cociente_PC_Unidad:'mg/g'};
+const orinaB={...orinaA,Acto_ID:'actoB',Orina_ID:'oB',Orina_Fecha:'2026-12-02',Cociente_PC_Unidad:'mg/mmol'};
+assert.doesNotMatch(diferencias(agrupar([orinaA,orinaB],'Orina').muestras).join(' '),/→/);
+assert.match(agrupar([{PCR_LES:'7'}],'Sangre').historicos[0].items[0].literal,/7 mg\/L/);
+assert.equal(lab.fecha(45292),'2024-01-01');
+assert.equal(lab.hora(.5),'12:00');
+console.log('PASS REU-08 en las cinco hojas, muestras, límites, huecos, conflictos y conversiones');
