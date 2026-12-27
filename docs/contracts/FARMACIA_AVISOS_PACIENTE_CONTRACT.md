@@ -29,6 +29,10 @@ El flujo aprobado por Sil se apoya en las acciones de esta bandeja. El [contrato
 
 Los archivos de trabajo se conservan fuera del repositorio. Validación con datos sintéticos. Pendientes la asociación y ejecución en Excel del centro, la prueba compartida y la aceptación por los profesionales.
 
+### Cambio de libro de Farmacia · R25 local, 27 de diciembre de 2026
+
+Si el libro propuesto omite algún acto del activo, FH debe confirmar expresamente la sustitución. Cancelar conserva el libro previo. Un archivo mal formado sigue sujeto al rechazo del lector. La confirmación cambia la fuente visible y no modifica los archivos de Excel. Ante gestiones que reaparecen, contrastar el archivo de trabajo con quien guardó el cierre antes de volver a actuar. El [recorrido de mantenimiento](../manual-tecnico/11-flujos-funcionales.md) detalla la comparación por acto y sus límites dentro de la pestaña.
+
 ## Tipo de fila nuevo: `pharmacy_worklist_action`
 
 Cada acción del farmacéutico es **una fila nueva** del libro Bridge V2, sin columnas nuevas:

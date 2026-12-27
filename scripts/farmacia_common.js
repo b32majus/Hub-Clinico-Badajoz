@@ -3106,6 +3106,32 @@
             );
         }
 
+        // El lector ya reúne todas las filas de cada acto. La posición y el nombre del archivo pueden cambiar.
+        function actosAusentes(actual, candidato) {
+            if (!actual?.events?.length) return 0;
+            const clave = acto => JSON.stringify([acto.source_event_id, acto.event_id, acto.patient_id, acto.event_type]);
+            const presentes = new Set((candidato?.events || []).map(clave));
+            return actual.events.reduce((n, acto) => presentes.has(clave(acto)) ? n : n + 1, 0);
+        }
+
+        function confirmarSustitucion(candidato) {
+            const activo = restaurarLibroCompartido();
+            if (activo?.shared && !esCargaVigente(activo.importedAt)) {
+                throw new Error('El libro de esta pestaña ha cambiado. Recarga la página antes de elegir otro archivo.');
+            }
+            const faltan = actosAusentes(activo?.bridgeReadModel, candidato);
+            if (faltan) {
+                const aviso = faltan === 1 ? 'Falta 1 acto del libro activo.' : 'Faltan ' + faltan + ' actos del libro activo.';
+                const total = n => n === 1 ? '1 acto' : n + ' actos';
+                const mensaje = aviso + '\n\nLibro activo · ' + total(activo.eventCount) + '\nArchivo seleccionado · ' +
+                    total(candidato?.events?.length || 0) + '\n\n' +
+                    'Si cambias de libro, podrían reaparecer gestiones ya cerradas. No se modificará ningún archivo de Excel.\n\n' +
+                    '¿Quieres cambiar al archivo seleccionado? Pulsa Cancelar para conservar el libro activo.';
+                if (window.confirm(mensaje) !== true) return false;
+            }
+            return aceptarCambioLibro();
+        }
+
         function cerrarContextoLibro() {
             var runtime = window.FarmaciaPatientFlowRuntime;
             if (runtime && typeof runtime.clear === 'function') runtime.clear();
@@ -3132,7 +3158,7 @@
            and never reaches this path (persistImportedDataset skips that
            format by design). */
         function activatePersistedImportState(kind, candidate) {
-            if (kind === 'farmacia' && !aceptarCambioLibro()) throw new Error('Cambio cancelado. Se conserva el libro actual.');
+            if (kind === 'farmacia' && !confirmarSustitucion(null)) throw new Error('Cambio cancelado. Se conserva el libro actual.');
             candidate.storage = 'session_storage';
             if (!persistImportedDataset(kind, candidate)) {
                 throw new Error('El navegador no pudo conservar el Excel cargado en el almacenamiento de sesión, necesario para mantener los datos al navegar entre pantallas. La importación se rechazó: no se ha activado ningún Excel nuevo.');
@@ -3342,8 +3368,10 @@
                     importedAt: importedAt
                 });
                 if (bridgeReadModel) {
-                    if (!aceptarCambioLibro()) {
-                        throw new Error('Cambio de libro cancelado. Se conserva la sesión.');
+                    if (!confirmarSustitucion(bridgeReadModel)) {
+                        const cancelacion = new Error('Cambio cancelado. Se conserva el libro activo.');
+                        cancelacion.code = 'FH_CAMBIO_CANCELADO';
+                        throw cancelacion;
                     }
                     var dataPort = null;
                     if (window.FarmaciaRawExcelDataSource && typeof window.FarmaciaRawExcelDataSource.create === 'function'
@@ -3485,7 +3513,9 @@
                         .catch(function (err) {
                             var statusEl = document.getElementById(item.kind === 'enfermeria' ? 'estadoCargaEnfermeria' : 'estadoCargaFarmacia');
                             var errorMessage = err.message || err;
-                            if (statusEl && previousState) {
+                            if (statusEl && err.code === 'FH_CAMBIO_CANCELADO') {
+                                statusEl.textContent = 'Cambio cancelado. ' + formatImportStatus(item.kind);
+                            } else if (statusEl && previousState) {
                                 var separator = /[.!?]$/.test(String(errorMessage)) ? ' ' : '. ';
                                 statusEl.textContent = 'Nuevo archivo rechazado: ' + errorMessage + separator + 'Sigue activo el Excel anterior: ' + (previousState.fileName || 'archivo previamente cargado') + '.';
                             } else if (statusEl) {

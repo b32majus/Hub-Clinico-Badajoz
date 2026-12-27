@@ -20,6 +20,12 @@ Guía para mantener el candidato local R22, documentado a partir de R17 el 27 de
 
 La [barra común](../../modules/nexus/piezas/nx-shell.js) maneja `DATOS_TURNO`. Al añadir una clave de sesión, revisa su propietario y su retirada al terminar. En una misma pestaña, abre ambos módulos con datos ficticios, termina el turno y vuelve con Atrás. El siguiente profesional no debe recuperar la ficha anterior. Prueba otra pestaña por separado. Consulta los límites de recuperación en el [capítulo 06](06-borrador-y-datos-navegador.md).
 
+**Sustituir el libro de FH · R25.** La entrada y el panel de Inicio comparten `importFile` y `parseWorkbook` en [farmacia_common.js](../../scripts/farmacia_common.js). El lector valida el candidato y agrupa las filas. Antes de guardar, cambiar la fuente de datos o cerrar el contexto, `confirmarSustitucion` compara con el modelo activo de la pestaña. `actosAusentes` busca cada acto por la combinación de `source_event_id`, `event_id`, `patient_id` y `event_type`. El orden, el nombre del archivo, la posición y el número total de filas no identifican un acto.
+
+Si faltan actos, se muestran los recuentos sin identificadores. Cancelar mantiene la copia activa y la ficha. Aceptar permite continuar con el control previo de cambios sin guardar, que también puede cancelar la sustitución. Si la página ya no representa la copia compartida, recargar antes de reintentar. No se guarda un histórico adicional. El control no detecta cambios internos bajo la misma identidad, la vigencia de la primera copia, otras sesiones ni filas que todavía no se hayan incorporado al Excel.
+
+**Reproducción.** Con los libros sintéticos de R23, el cierre de 29 filas tiene 28 actos. Proponer la versión de 25 filas y 25 actos debe avisar de tres ausentes. Cancelar, recargar y comprobar cero respuestas por gestionar. Aceptar la copia anterior hace reaparecer tres gestiones. Recuperar la de cierre sin gestionarlas de nuevo. Probar también igual cantidad con actos diferentes y carga de un libro inválido.
+
 **Pruebas** · [Equivalencia de las portadas](../../tools/nexus_home_root_equivalence_check.mjs) · [Sesión](../../tools/nexus_sesion_r14_browser_check.mjs) · [Libro compartido](../../tools/farmacia_libro_compartido_browser_check.mjs).
 
 ## 2. Reuma · buscar, editar y recuperar una visita
