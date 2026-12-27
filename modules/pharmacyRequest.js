@@ -230,10 +230,10 @@
             if (brote) text += '- Brote actual: ' + brote + '\n';
             // Manifestaciones activas
             var manifestaciones = [];
-            var organos = ['Cutáneo', 'Articular', 'Renal', 'Neurológico', 'Hematológico', 'Seroso', 'Cardiopulmonar', 'Vascular', 'Ocular'];
-            var organosIds = ['lesCutaneo', 'lesArticular', 'lesRenal', 'lesNeurologico', 'lesHematologico', 'lesSeroso', 'lesCardiopulmonar', 'lesVascular', 'lesOcular'];
+            var organos = ['Cutáneo', 'Articular', 'Renal', 'Neurológico', 'Hematológico', 'Seroso', 'Cardiopulmonar', 'Vascular', 'Ocular', 'Otros'];
+            var organosIds = ['lesCutaneo', 'lesArticular', 'lesRenal', 'lesNeurologico', 'lesHematologico', 'lesSeroso', 'lesCardiopulmonar', 'lesVascular', 'lesOcular', 'lesOtros'];
             for (var i = 0; i < organos.length; i++) {
-                var val = getField(datos, [organosIds[i]], 'NO');
+                var val = getField(datos, [organosIds[i]], 'ND');
                 if (val.toUpperCase() === 'SI') manifestaciones.push(organos[i]);
             }
             if (manifestaciones.length > 0) text += '- Manifestaciones activas: ' + manifestaciones.join(', ') + '\n';
@@ -266,12 +266,12 @@
             var organosSj = ['Ocular', 'Oral', 'Glandular', 'Articular', 'Cutáneo', 'Pulmonar', 'Renal', 'Neurológico', 'Hematológico'];
             var organosSjIds = ['sjogrenOcular', 'sjogrenOral', 'sjogrenGlandular', 'sjogrenArticular', 'sjogrenCutaneo', 'sjogrenPulmonar', 'sjogrenRenal', 'sjogrenNeurologico', 'sjogrenHematologico'];
             for (var s = 0; s < organosSj.length; s++) {
-                var val = getField(datos, [organosSjIds[s]], 'NO');
+                var val = getField(datos, [organosSjIds[s]], 'ND');
                 if (val.toUpperCase() === 'SI') manifSjogren.push(organosSj[s]);
             }
             if (manifSjogren.length > 0) text += '- Manifestaciones activas: ' + manifSjogren.join(', ') + '\n';
             // Riesgo linfoma
-            var linfoma = getField(datos, ['sjogrenLinfomaRiesgo'], 'NO');
+            var linfoma = getField(datos, ['sjogrenLinfomaRiesgo'], 'ND');
             if (linfoma.toUpperCase() === 'SI') text += '- Riesgo linfoma: SÍ\n';
             // Pruebas relevantes
             var ana = getField(datos, ['anaSjogren', 'ana'], '');

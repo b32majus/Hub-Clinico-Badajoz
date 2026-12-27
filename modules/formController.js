@@ -783,6 +783,11 @@ const SLEDAI_2K_ITEM_IDS = [
     'sledaiFever', 'sledaiThrombocytopenia', 'sledaiLeukopenia'
 ];
 
+function estadoManifestacion(id) {
+    const valor = document.getElementById(id)?.value;
+    return valor === 'SI' || valor === 'NO' ? valor : 'ND';
+}
+
 const SLICC_DOMAIN_IDS = [
     'sliccOcular', 'sliccNeuropsychiatric', 'sliccRenal', 'sliccPulmonary',
     'sliccCardiovascular', 'sliccPeripheralVascular', 'sliccGastrointestinal',
@@ -1934,16 +1939,16 @@ function recopilarDatosFormulario() {
     const actividadGlobalMedico = document.getElementById('actividadGlobalMedico')?.value || '';
     const actividadGlobalPaciente = document.getElementById('actividadGlobalPaciente')?.value || '';
     // Manifestaciones LES
-    const lesCutaneo = document.getElementById('lesCutaneo')?.checked ? 'SI' : 'NO';
-    const lesArticular = document.getElementById('lesArticular')?.checked ? 'SI' : 'NO';
-    const lesRenal = document.getElementById('lesRenal')?.checked ? 'SI' : 'NO';
-    const lesNeurologico = document.getElementById('lesNeurologico')?.checked ? 'SI' : 'NO';
-    const lesHematologico = document.getElementById('lesHematologico')?.checked ? 'SI' : 'NO';
-    const lesSeroso = document.getElementById('lesSeroso')?.checked ? 'SI' : 'NO';
-    const lesCardiopulmonar = document.getElementById('lesCardiopulmonar')?.checked ? 'SI' : 'NO';
-    const lesVascular = document.getElementById('lesVascular')?.checked ? 'SI' : 'NO';
-    const lesOcular = document.getElementById('lesOcular')?.checked ? 'SI' : 'NO';
-    const lesOtros = document.getElementById('lesOtros')?.checked ? 'SI' : 'NO';
+    const lesCutaneo = estadoManifestacion('lesCutaneo');
+    const lesArticular = estadoManifestacion('lesArticular');
+    const lesRenal = estadoManifestacion('lesRenal');
+    const lesNeurologico = estadoManifestacion('lesNeurologico');
+    const lesHematologico = estadoManifestacion('lesHematologico');
+    const lesSeroso = estadoManifestacion('lesSeroso');
+    const lesCardiopulmonar = estadoManifestacion('lesCardiopulmonar');
+    const lesVascular = estadoManifestacion('lesVascular');
+    const lesOcular = estadoManifestacion('lesOcular');
+    const lesOtros = estadoManifestacion('lesOtros');
     const lesManifestacionesDescripcion = document.getElementById('lesManifestacionesDescripcion')?.value || '';
     // Inmunología LES
     const anaLes = document.getElementById('anaLes')?.value || '';
@@ -1978,16 +1983,16 @@ function recopilarDatosFormulario() {
     const evaDolorSjogren = document.getElementById('evaDolorSjogren')?.value || '';
     const evaGlobalSjogren = document.getElementById('evaGlobalSjogren')?.value || '';
     // Manifestaciones Sjögren
-    const sjogrenOcular = document.getElementById('sjogrenOcular')?.checked ? 'SI' : 'NO';
-    const sjogrenOral = document.getElementById('sjogrenOral')?.checked ? 'SI' : 'NO';
-    const sjogrenGlandular = document.getElementById('sjogrenGlandular')?.checked ? 'SI' : 'NO';
-    const sjogrenArticular = document.getElementById('sjogrenArticular')?.checked ? 'SI' : 'NO';
-    const sjogrenCutaneo = document.getElementById('sjogrenCutaneo')?.checked ? 'SI' : 'NO';
-    const sjogrenPulmonar = document.getElementById('sjogrenPulmonar')?.checked ? 'SI' : 'NO';
-    const sjogrenRenal = document.getElementById('sjogrenRenal')?.checked ? 'SI' : 'NO';
-    const sjogrenNeurologico = document.getElementById('sjogrenNeurologico')?.checked ? 'SI' : 'NO';
-    const sjogrenHematologico = document.getElementById('sjogrenHematologico')?.checked ? 'SI' : 'NO';
-    const sjogrenLinfomaRiesgo = document.getElementById('sjogrenLinfomaRiesgo')?.checked ? 'SI' : 'NO';
+    const sjogrenOcular = estadoManifestacion('sjogrenOcular');
+    const sjogrenOral = estadoManifestacion('sjogrenOral');
+    const sjogrenGlandular = estadoManifestacion('sjogrenGlandular');
+    const sjogrenArticular = estadoManifestacion('sjogrenArticular');
+    const sjogrenCutaneo = estadoManifestacion('sjogrenCutaneo');
+    const sjogrenPulmonar = estadoManifestacion('sjogrenPulmonar');
+    const sjogrenRenal = estadoManifestacion('sjogrenRenal');
+    const sjogrenNeurologico = estadoManifestacion('sjogrenNeurologico');
+    const sjogrenHematologico = estadoManifestacion('sjogrenHematologico');
+    const sjogrenLinfomaRiesgo = estadoManifestacion('sjogrenLinfomaRiesgo');
     const sjogrenManifestacionesDescripcion = document.getElementById('sjogrenManifestacionesDescripcion')?.value || '';
     // Pruebas / Inmunología Sjögren
     const anaSjogren = document.getElementById('anaSjogren')?.value || '';
@@ -2510,16 +2515,16 @@ function recopilarDatosFormularioSeguimiento() {
     const tipoBrote = getValue('tipoBrote');
     const actividadGlobalMedico = getValue('actividadGlobalMedico');
     const actividadGlobalPaciente = getValue('actividadGlobalPaciente');
-    const lesCutaneo = isChecked('lesCutaneo') ? 'SI' : 'NO';
-    const lesArticular = isChecked('lesArticular') ? 'SI' : 'NO';
-    const lesRenal = isChecked('lesRenal') ? 'SI' : 'NO';
-    const lesNeurologico = isChecked('lesNeurologico') ? 'SI' : 'NO';
-    const lesHematologico = isChecked('lesHematologico') ? 'SI' : 'NO';
-    const lesSeroso = isChecked('lesSeroso') ? 'SI' : 'NO';
-    const lesCardiopulmonar = isChecked('lesCardiopulmonar') ? 'SI' : 'NO';
-    const lesVascular = isChecked('lesVascular') ? 'SI' : 'NO';
-    const lesOcular = isChecked('lesOcular') ? 'SI' : 'NO';
-    const lesOtros = isChecked('lesOtros') ? 'SI' : 'NO';
+    const lesCutaneo = estadoManifestacion('lesCutaneo');
+    const lesArticular = estadoManifestacion('lesArticular');
+    const lesRenal = estadoManifestacion('lesRenal');
+    const lesNeurologico = estadoManifestacion('lesNeurologico');
+    const lesHematologico = estadoManifestacion('lesHematologico');
+    const lesSeroso = estadoManifestacion('lesSeroso');
+    const lesCardiopulmonar = estadoManifestacion('lesCardiopulmonar');
+    const lesVascular = estadoManifestacion('lesVascular');
+    const lesOcular = estadoManifestacion('lesOcular');
+    const lesOtros = estadoManifestacion('lesOtros');
     const lesManifestacionesDescripcion = getValue('lesManifestacionesDescripcion');
     const anaLes = getValue('anaLes');
     const antiDnaLes = getValue('antiDnaLes');
@@ -2551,16 +2556,16 @@ function recopilarDatosFormularioSeguimiento() {
     const evaFatigaSjogren = getValue('evaFatigaSjogren');
     const evaDolorSjogren = getValue('evaDolorSjogren');
     const evaGlobalSjogren = getValue('evaGlobalSjogren');
-    const sjogrenOcular = isChecked('sjogrenOcular') ? 'SI' : 'NO';
-    const sjogrenOral = isChecked('sjogrenOral') ? 'SI' : 'NO';
-    const sjogrenGlandular = isChecked('sjogrenGlandular') ? 'SI' : 'NO';
-    const sjogrenArticular = isChecked('sjogrenArticular') ? 'SI' : 'NO';
-    const sjogrenCutaneo = isChecked('sjogrenCutaneo') ? 'SI' : 'NO';
-    const sjogrenPulmonar = isChecked('sjogrenPulmonar') ? 'SI' : 'NO';
-    const sjogrenRenal = isChecked('sjogrenRenal') ? 'SI' : 'NO';
-    const sjogrenNeurologico = isChecked('sjogrenNeurologico') ? 'SI' : 'NO';
-    const sjogrenHematologico = isChecked('sjogrenHematologico') ? 'SI' : 'NO';
-    const sjogrenLinfomaRiesgo = isChecked('sjogrenLinfomaRiesgo') ? 'SI' : 'NO';
+    const sjogrenOcular = estadoManifestacion('sjogrenOcular');
+    const sjogrenOral = estadoManifestacion('sjogrenOral');
+    const sjogrenGlandular = estadoManifestacion('sjogrenGlandular');
+    const sjogrenArticular = estadoManifestacion('sjogrenArticular');
+    const sjogrenCutaneo = estadoManifestacion('sjogrenCutaneo');
+    const sjogrenPulmonar = estadoManifestacion('sjogrenPulmonar');
+    const sjogrenRenal = estadoManifestacion('sjogrenRenal');
+    const sjogrenNeurologico = estadoManifestacion('sjogrenNeurologico');
+    const sjogrenHematologico = estadoManifestacion('sjogrenHematologico');
+    const sjogrenLinfomaRiesgo = estadoManifestacion('sjogrenLinfomaRiesgo');
     const sjogrenManifestacionesDescripcion = getValue('sjogrenManifestacionesDescripcion');
     const anaSjogren = getValue('anaSjogren');
     const frSjogren = getValue('frSjogren');

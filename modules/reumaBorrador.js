@@ -383,6 +383,13 @@
                 continue;
             }
             if (el.id === 'diagnosticoPrimario') continue;
+            // Del formato anterior solo una marca afirmativa era inequívoca.
+            if (el.hasAttribute('data-manifestacion') && casillas[el.id] === true &&
+                !Object.prototype.hasOwnProperty.call(campos, el.id)) {
+                el.value = 'SI';
+                emitir(el, 'change');
+                continue;
+            }
             if (!Object.prototype.hasOwnProperty.call(campos, el.id)) continue;
             var valor = campos[el.id] == null ? '' : String(campos[el.id]);
             if (String(el.value == null ? '' : el.value) === valor) continue;
