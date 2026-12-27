@@ -682,7 +682,7 @@
         if (ids.length) {
             var values = {};
             ids.forEach(function (id) { values[id] = fv(id); });
-            var helper = window.FarmaciaDrugAutocomplete;
+            var helper = window.FarmaciaTratamiento;
             var accepted = helper && typeof helper.confirmPresentationProposal === 'function'
                 ? helper.confirmPresentationProposal({
                     pendingIds: ids,

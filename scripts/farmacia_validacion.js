@@ -572,7 +572,7 @@
             });
         });
         if (!pendingIds.length) return true;
-        var helper = window.FarmaciaDrugAutocomplete;
+        var helper = window.FarmaciaTratamiento;
         var accepted = helper && typeof helper.confirmPresentationProposal === 'function'
             ? helper.confirmPresentationProposal({
                 pendingIds: pendingIds,
