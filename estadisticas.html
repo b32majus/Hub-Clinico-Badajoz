@@ -10,17 +10,17 @@
     <link rel="preload" href="vendor/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="vendor/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <style>@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo; @import url("vendor/fontawesome/css/all.min.css?v=6.0.0-beta3") layer(nx.vendor);</style>
-    <link rel="stylesheet" href="css/nexus_tokens.css?v=20261125-ayuda">
-    <link rel="stylesheet" href="css/nexus_base.css?v=20261122-t7f">
-    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261206-bp">
-    <link rel="stylesheet" href="css/nexus_paletas.css?v=20261125-pal">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js">
-    <link rel="modulepreload" href="modules/nexus/menus.js">
-    <link rel="modulepreload" href="modules/nexus/version.js">
-    <link rel="modulepreload" href="modules/nexus/avisos.js">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js">
-    <link rel="stylesheet" href="style.css?v=20261206-bp">
-    <link rel="stylesheet" href="style_estadisticas.css?v=20261124-h03">
+    <link rel="stylesheet" href="css/nexus_tokens.css?v=20261227-0d7647a9e790">
+    <link rel="stylesheet" href="css/nexus_base.css?v=20261227-0d7647a9e790">
+    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261227-0d7647a9e790">
+    <link rel="stylesheet" href="css/nexus_paletas.css?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/menus.js?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/version.js?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/avisos.js?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=20261227-0d7647a9e790">
+    <link rel="stylesheet" href="style.css?v=20261227-0d7647a9e790">
+    <link rel="stylesheet" href="style_estadisticas.css?v=20261227-0d7647a9e790">
 </head>
 
 <body class="nx-pagina">
@@ -42,8 +42,8 @@
                 </div>
             </div>
 </nx-shell>
-<script type="module" async src="modules/nexus/piezas/nx-shell.js"></script>
-<script type="module" src="modules/nexus/piezas/nx-pestanas.js"></script>
+<script type="module" async src="modules/nexus/piezas/nx-shell.js?v=20261227-0d7647a9e790"></script>
+<script type="module" src="modules/nexus/piezas/nx-pestanas.js?v=20261227-0d7647a9e790"></script>
 
         <main class="nx-marco__contenido dashboard-poblacional">
             <header class="nx-cabecera">
@@ -193,7 +193,7 @@
                                     <label for="filterActivityIndex" class="nx-campo__etiqueta">Índice a evaluar:</label>
                                     <select id="filterActivityIndex" class="select-field select-modern">
                                         <option value="BASDAI">BASDAI</option>
-                                        <option value="ASDAS">ASDAS</option>
+                                        <option value="ASDAS">ASDAS-CRP</option>
                                         <option value="HAQ">HAQ-DI</option>
                                         <option value="DAS28_CRP">DAS28-CRP</option>
                                         <option value="DAS28_ESR">DAS28-ESR</option>
@@ -213,13 +213,14 @@
                                 </div>
                                 <div class="nx-campo filter-group">
                                     <label for="filterActivityState" class="nx-campo__etiqueta">Estado de Actividad:</label>
-                                    <select id="filterActivityState" class="select-field select-modern">
+                                    <select id="filterActivityState" aria-describedby="filterActivityNotice" class="select-field select-modern">
                                         <option value="Todos">Todos los estados</option>
-                                        <option value="Remision">Remisión</option>
+                                        <option value="Remisión">Remisión</option>
                                         <option value="Baja Actividad">Baja Actividad</option>
                                         <option value="Moderada Actividad">Actividad Moderada</option>
                                         <option value="Alta Actividad">Alta Actividad</option>
                                     </select>
+                                    <small id="filterActivityNotice" aria-live="polite"></small>
                                 </div>
                             </div>
                             <div class="filter-group-category">
@@ -329,7 +330,12 @@
                 </div>
             </section>
 
-            <!-- Panel de KPIs Mejorado -->
+            <div id="kpiScaleField" hidden>
+                <label for="kpiScale" class="nx-campo__etiqueta">Escala del resumen y del gráfico de actividad</label>
+                <select id="kpiScale" class="select-field" aria-describedby="kpiActivityCoverage"></select>
+            </div>
+            <p class="nx-cifra__etiqueta" id="kpiActivityCoverage" aria-live="polite"></p>
+            <p class="nx-cifra__etiqueta" id="kpiScaleNotice" aria-live="polite"></p>
             <section class="nx-cifras" id="kpisPanel" role="region" aria-label="Resumen de la cohorte">
                 <div class="nx-cifra">
                     <p class="nx-cifra__etiqueta">Total Pacientes</p>
@@ -337,19 +343,19 @@
                 </div>
                 <div class="nx-cifra">
                     <p class="nx-cifra__etiqueta" id="kpiRemissionLabel">En Remisión</p>
-                    <p class="nx-cifra__valor" id="kpiRemissionPercent">0%</p>
+                    <p class="nx-cifra__valor" id="kpiRemissionPercent">—</p>
                 </div>
                 <div class="nx-cifra">
                     <p class="nx-cifra__etiqueta" id="kpiHighActivityLabel">Alta Actividad</p>
-                    <p class="nx-cifra__valor" id="kpiHighActivityPercent">0%</p>
+                    <p class="nx-cifra__valor" id="kpiHighActivityPercent">—</p>
                 </div>
                 <div class="nx-cifra">
                     <p class="nx-cifra__etiqueta">Tto. Biológico</p>
                     <p class="nx-cifra__valor" id="kpiBiologicPercent">0%</p>
                 </div>
                 <div class="nx-cifra">
-                    <p class="nx-cifra__etiqueta" id="kpiActivityLabel">BASDAI Medio</p>
-                    <p class="nx-cifra__valor" id="kpiAvgActivity">0.0</p>
+                    <p class="nx-cifra__etiqueta" id="kpiActivityLabel">Actividad media</p>
+                    <p class="nx-cifra__valor" id="kpiAvgActivity">—</p>
                 </div>
                 <div class="nx-cifra" id="kpiAsdasCard" style="display: none;">
                     <p class="nx-cifra__etiqueta">ASDAS Medio</p>
@@ -362,7 +368,7 @@
             <!-- Panel de Visualizaciones -->
             <section class="dashboard-visuals-panel" id="chartsPanel">
                 <div class="nx-tarjeta chart-card">
-                    <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo">Estado de Actividad de la Cohorte</h2></header>
+                    <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo" id="activityChartTitle">Actividad</h2></header>
                     <div class="nx-tarjeta__cuerpo">
                     <div class="chart-container">
                         <canvas id="activityDonutChart"></canvas>
@@ -441,28 +447,28 @@
     </div>
 
     <!-- Librerías aquí y no en <head>: allí bloqueaban el pintado (Sil 21-11). -->
-    <script src="modules/paletaGraficos.js?v=20261125-pal" defer></script>
-    <script src="modules/cargadorExcel.js?v=20261125-xl" defer></script>
+    <script src="modules/paletaGraficos.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="modules/cargadorExcel.js?v=20261227-0d7647a9e790" defer></script>
     <script src="vendor/chartjs/chart.umd.min.js?v=4.4.0" defer></script>
     <script src="vendor/chartjs/chartjs-plugin-annotation.min.js?v=3.0.1" defer></script>
-    <script src="modules/hubTools.js?v=20261125-xl" defer></script>
-    <script src="modules/utils.js?v=20261226-rec" defer></script>
-    <script src="modules/customSelect.js?v=20261125-xl" defer></script>
-    <script src="modules/fieldNormalizer.js?v=20261226-rec" defer></script>
-    <script src="modules/mockPatients.js?v=20260306l" defer></script>
-    <script src="modules/scoreCalculators.js?v=20261226-rec" defer></script>
-    <script src="modules/homunculus.js?v=20260306l" defer></script>
-    <script src="scripts/farmacia_codigos_patologia.js?v=20261205-cie10" defer></script>
-    <script src="modules/exportManager.js?v=20261226-rec" defer></script>
-    <script src="modules/formController.js?v=20261226-rec" defer></script>
-    <script src="modules/profesionalesPrueba.js?v=20261209-pro" defer></script>
-    <script src="modules/dataManager.js?v=20261226-rec" defer></script>
+    <script src="modules/hubTools.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="modules/utils.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="modules/customSelect.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="modules/fieldNormalizer.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="modules/mockPatients.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="modules/scoreCalculators.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="modules/homunculus.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="scripts/farmacia_codigos_patologia.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="modules/exportManager.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="modules/formController.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="modules/profesionalesPrueba.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="modules/dataManager.js?v=20261227-0d7647a9e790" defer></script>
 
     <!-- Scripts globales y coordinadores -->
-    <script src="modules/buscadorPacientes.js?v=20261206-bp" defer></script>
-    <script src="script.js?v=20261206-bp" defer></script>
-    <script src="scripts/reuma_population_read_port.js?v=20261112d" defer></script>
-    <script src="scripts/script_estadisticas.js?v=20261226-rec" defer></script>
+    <script src="modules/buscadorPacientes.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="script.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="scripts/reuma_population_read_port.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="scripts/script_estadisticas.js?v=20261227-0d7647a9e790" defer></script>
 </body>
 
 </html>

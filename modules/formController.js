@@ -1812,7 +1812,7 @@ function recopilarDatosFormulario() {
         antecedentesFamiliares: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('antecedentesFamiliares') : '',
         toxicos: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('toxicos') : '',
         entesitis: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('entesitis') : '',
-        lei: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('lei') : '',
+        lei: document.getElementById('diagnosticoPrimario')?.value === 'aps' && window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('lei') : '',
         sledai: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('sledai') : '',
         extraArticularAR: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('extraArticularAR') : ''
     };
@@ -1887,6 +1887,7 @@ function recopilarDatosFormulario() {
     const haqActividades = document.querySelector('.haq-score[data-category="8"]')?.value || '';
     const haqTotal = document.getElementById('haqTotal')?.textContent || '';
 
+    const aplicaLei = document.getElementById('diagnosticoPrimario')?.value === 'aps';
     const leiBySite = {};
     document.querySelectorAll('.lei-point').forEach(cb => {
         const key = cb.dataset.site || cb.value || '';
@@ -1894,13 +1895,14 @@ function recopilarDatosFormulario() {
             leiBySite[key] = cb.checked ? 'SI' : 'NO';
         }
     });
-    const leiEpicondiloLatDer = normalizarEstado(leiBySite['epicondilo-lat-der'], 'NO');
-    const leiEpicondiloLatIzq = normalizarEstado(leiBySite['epicondilo-lat-izq'], 'NO');
-    const leiEpicondiloMedDer = normalizarEstado(leiBySite['condilo-med-der'], 'NO');
-    const leiEpicondiloMedIzq = normalizarEstado(leiBySite['condilo-med-izq'], 'NO');
-    const leiAquilesDer = normalizarEstado(leiBySite['aquiles-der'], 'NO');
-    const leiAquilesIzq = normalizarEstado(leiBySite['aquiles-izq'], 'NO');
-    const leiScore = document.getElementById('leiTotal')?.textContent || '';
+    const leiEpicondiloLatDer = aplicaLei ? normalizarEstado(leiBySite['epicondilo-lat-der'], 'NO') : '';
+    const leiEpicondiloLatIzq = aplicaLei ? normalizarEstado(leiBySite['epicondilo-lat-izq'], 'NO') : '';
+    const leiEpicondiloMedDer = aplicaLei ? normalizarEstado(leiBySite['condilo-med-der'], 'NO') : '';
+    const leiEpicondiloMedIzq = aplicaLei ? normalizarEstado(leiBySite['condilo-med-izq'], 'NO') : '';
+    const leiAquilesDer = aplicaLei ? normalizarEstado(leiBySite['aquiles-der'], 'NO') : '';
+    const leiAquilesIzq = aplicaLei ? normalizarEstado(leiBySite['aquiles-izq'], 'NO') : '';
+    const leiLeido = aplicaLei ? document.getElementById('leiTotal')?.textContent || '' : '';
+    const leiScore = /^[0-6]$/.test(leiLeido) ? leiLeido : '';
 
     const mdaNAT = document.getElementById('mdaNAT')?.textContent || '';
     const mdaNAD = document.getElementById('mdaNAD')?.textContent || '';
@@ -1908,7 +1910,7 @@ function recopilarDatosFormulario() {
     const mdaDolor = document.getElementById('mdaEvaDolor')?.textContent || '';
     const mdaGlobal = document.getElementById('mdaEvaGlobal')?.textContent || '';
     const mdaHAQ = document.getElementById('mdaHAQ')?.textContent || '';
-    const mdaEntesitis = document.getElementById('mdaLEI')?.textContent || '';
+    const mdaEntesitis = aplicaLei ? document.getElementById('mdaLEI')?.textContent || '' : '';
     const mdaCumple = esMdaAlcanzado(document.getElementById('mdaResultadoFinal')?.textContent);
     const mdaVeredicto = derivarMdaVeredicto(document.getElementById('mdaResultadoFinal')?.textContent);
     const mdaCriteriosCumplidos = String(document.getElementById('mdaCumplidos')?.textContent || '').trim();
@@ -2408,18 +2410,20 @@ function recopilarDatosFormularioSeguimiento() {
     const haqActividades = document.querySelector('.haq-score[data-category="8"]')?.value || '';
     const haqTotal = document.getElementById('haqTotal')?.textContent || '';
 
+    const aplicaLei = document.getElementById('diagnosticoPrimario')?.value === 'aps';
     const leiBySite = {};
     document.querySelectorAll('[data-nx-bloque="lei"] .lei-point').forEach(cb => {
         const key = cb.dataset.site || cb.value || '';
         if (key) leiBySite[key] = cb.checked ? 'SI' : 'NO';
     });
-    const leiEpicondiloLatDer = normalizarEstado(leiBySite['epicondilo-lat-der'], 'NO');
-    const leiEpicondiloLatIzq = normalizarEstado(leiBySite['epicondilo-lat-izq'], 'NO');
-    const leiEpicondiloMedDer = normalizarEstado(leiBySite['condilo-med-der'], 'NO');
-    const leiEpicondiloMedIzq = normalizarEstado(leiBySite['condilo-med-izq'], 'NO');
-    const leiAquilesDer = normalizarEstado(leiBySite['aquiles-der'], 'NO');
-    const leiAquilesIzq = normalizarEstado(leiBySite['aquiles-izq'], 'NO');
-    const leiScore = document.getElementById('leiTotal')?.textContent || '';
+    const leiEpicondiloLatDer = aplicaLei ? normalizarEstado(leiBySite['epicondilo-lat-der'], 'NO') : '';
+    const leiEpicondiloLatIzq = aplicaLei ? normalizarEstado(leiBySite['epicondilo-lat-izq'], 'NO') : '';
+    const leiEpicondiloMedDer = aplicaLei ? normalizarEstado(leiBySite['condilo-med-der'], 'NO') : '';
+    const leiEpicondiloMedIzq = aplicaLei ? normalizarEstado(leiBySite['condilo-med-izq'], 'NO') : '';
+    const leiAquilesDer = aplicaLei ? normalizarEstado(leiBySite['aquiles-der'], 'NO') : '';
+    const leiAquilesIzq = aplicaLei ? normalizarEstado(leiBySite['aquiles-izq'], 'NO') : '';
+    const leiLeido = aplicaLei ? document.getElementById('leiTotal')?.textContent || '' : '';
+    const leiScore = /^[0-6]$/.test(leiLeido) ? leiLeido : '';
 
     const mdaNAT = document.getElementById('mdaNAT')?.textContent || '';
     const mdaNAD = document.getElementById('mdaNAD')?.textContent || '';
@@ -2427,7 +2431,7 @@ function recopilarDatosFormularioSeguimiento() {
     const mdaDolor = document.getElementById('mdaEvaDolor')?.textContent || '';
     const mdaGlobal = document.getElementById('mdaEvaGlobal')?.textContent || '';
     const mdaHAQ = document.getElementById('mdaHAQ')?.textContent || '';
-    const mdaEntesitis = document.getElementById('mdaLEI')?.textContent || '';
+    const mdaEntesitis = aplicaLei ? document.getElementById('mdaLEI')?.textContent || '' : '';
     const mdaCumple = esMdaAlcanzado(document.getElementById('mdaResultadoFinal')?.textContent);
     const mdaVeredicto = derivarMdaVeredicto(document.getElementById('mdaResultadoFinal')?.textContent);
     const mdaCriteriosCumplidos = String(document.getElementById('mdaCumplidos')?.textContent || '').trim();
@@ -2599,7 +2603,7 @@ function recopilarDatosFormularioSeguimiento() {
         antecedentesFamiliares: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('antecedentesFamiliares') : '',
         toxicos: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('toxicos') : '',
         entesitis: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('entesitis') : '',
-        lei: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('lei') : '',
+        lei: document.getElementById('diagnosticoPrimario')?.value === 'aps' && window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('lei') : '',
         sledai: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('sledai') : '',
         extraArticularAR: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('extraArticularAR') : ''
     };
@@ -3086,13 +3090,16 @@ function initScoreWiring() {
     // --- 5. AUTO-CÁLCULO LEI ---
     var leiCheckboxes = document.querySelectorAll('.lei-point');
 
+    function leerLeiExplorado() {
+        var count = document.querySelectorAll('.lei-point:checked').length;
+        if (count > 0) return count;
+        return leiCheckboxes.length && window.NexusBloqueNinguna?.estado('lei') === 'SI' ? 0 : '';
+    }
+
     function recalcularLEI() {
-        var count = 0;
-        leiCheckboxes.forEach(function (cb) {
-            if (cb.checked) count++;
-        });
+        var count = leerLeiExplorado();
         var leiTotalEl = document.getElementById('leiTotal');
-        if (leiTotalEl) leiTotalEl.textContent = count;
+        if (leiTotalEl) leiTotalEl.textContent = count === '' ? '—' : String(count);
         // Cascada: LEI afecta MDA
         recalcularMDA();
         recalcularDAPSA();
@@ -3102,6 +3109,8 @@ function initScoreWiring() {
     leiCheckboxes.forEach(function (cb) {
         cb.addEventListener('change', recalcularLEI);
     });
+    var leiSection = document.getElementById('leiSection');
+    if (leiSection && leiSection.addEventListener) leiSection.addEventListener('nx-bloque-ninguna', recalcularLEI);
     if (leiCheckboxes.length > 0) debugLog('  ✓ LEI wiring');
 
     // --- 6. EVA inputs → cascada a MDA y RAPID3 ---
@@ -3131,9 +3140,7 @@ function initScoreWiring() {
         if (typeof HubTools.scores.calcularMDA !== 'function') return;
 
         var haqVal = parseStrictNumber(document.getElementById('haqTotal')?.textContent);
-        var leiCheckboxesNow = document.querySelectorAll('.lei-point:checked');
-        var hasLeiInputs = document.querySelectorAll('.lei-point').length > 0;
-        var leiVal = hasLeiInputs ? leiCheckboxesNow.length : '';
+        var leiVal = leerLeiExplorado();
 
         var datos = {
             nat: getFormValue('asdasNAT'),

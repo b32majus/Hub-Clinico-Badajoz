@@ -5,7 +5,7 @@
 
 @layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo;
 /* Importar estilos base consolidados de primera visita */
-@import url('style_primera_visita.css?v=20261206-via');
+@import url('style_primera_visita.css?v=20261227-0d7647a9e790');
 
 @layer modulo {
 /* ========================================
@@ -20,51 +20,7 @@
     color: var(--nx-color-modulo-texto);
 }
 
-/* Apartados dentro de Pruebas Complementarias */
-.pruebas-apartado {
-    background-color: var(--nx-color-fondo);
-    padding: 16px 20px;
-    margin-bottom: 15px;
-    border-radius: 10px;
-}
-
-.pruebas-apartado h5 {
-    color: var(--nx-color-texto);
-    font-size: 1em;
-    margin-top: 0;
-    margin-bottom: 10px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 600;
-}
-
-.pruebas-apartado h5 i {
-    color: var(--nx-color-modulo-texto);
-}
-
-/* Apartados de Índices */
-.indices-apartado {
-    background-color: var(--nx-color-fondo);
-    padding: 16px 20px;
-    margin-bottom: 15px;
-    border-radius: 10px;
-}
-
-.indices-apartado h5 {
-    color: var(--nx-color-texto);
-    font-size: 1em;
-    margin-top: 0;
-    margin-bottom: 10px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 600;
-}
-
-.indices-apartado h5 i {
-    color: var(--nx-color-modulo-texto);
-}
+/* Pruebas e índices heredan la hoja importada de Primera visita. */
 
 /* Nota informativa */
 .info-note {

@@ -12,7 +12,7 @@
  * de reumaCurrentPatient) y al cerrar la pestaña (sessionStorage). Un borrador de
  * otro paciente no se aplica (Seguimiento).
  *
- * Namespace (congelado): window.NexusBorradorReuma = { guardar, restaurar, borrar, clave }
+ * Namespace (congelado): window.NexusBorradorReuma = { guardar, restaurar, borrar, clave, editado }
  * Claves: HubClinico_BorradorPrimeraVisita | HubClinico_BorradorSeguimiento
  */
 (function () {
@@ -21,6 +21,11 @@
     var CLAVE_PRIMERA = 'HubClinico_BorradorPrimeraVisita';
     var CLAVE_SEGUIMIENTO = 'HubClinico_BorradorSeguimiento';
     var RETARDO = 300;
+    var turno = '';
+    try { turno = window.sessionStorage.getItem('nexus.reuma.turno') || ''; } catch { /* sin sesión */ }
+    function mismoTurno() {
+        return turno && turno === window.sessionStorage.getItem('nexus.reuma.turno');
+    }
     var GRUPOS_BIOMARCADOR = ['fr-btn', 'apcc-btn', 'ana-btn', 'hla-btn'];
     // Cada contenedor *Extras con su botón «+» (tipo de línea de tratamiento).
     var TIPO_LINEA = {
@@ -45,6 +50,8 @@
     var eventoActual = null;
     var temporizador = null;
     var sucio = false;
+    // Guardar un borrador de pestaña no confirma la exportación de la visita.
+    var editado = false;
 
     function esSeguimiento() {
         try {
@@ -209,9 +216,21 @@
 
     function escribir(datos) {
         try {
+            if (!mismoTurno()) return;
+            datos.turno = turno;
             window.sessionStorage.setItem(clave(), JSON.stringify(datos));
+            document.getElementById('nxAvisoBorrador')?.remove();
+            sucio = false;
         } catch (e) {
-            // sessionStorage puede fallar (modo privado, cuota): no se guarda.
+            // Evitar que tras un fallo de cuota reaparezca una edición anterior.
+            try { window.sessionStorage.removeItem(clave()); } catch { /* acceso bloqueado */ }
+            if (!document.getElementById('nxAvisoBorrador')) {
+                var aviso = document.createElement('p');
+                aviso.id = 'nxAvisoBorrador';
+                aviso.setAttribute('role','alert');
+                aviso.textContent = 'No se pudo guardar el borrador. Exporta antes de salir o recargar.';
+                zona().prepend(aviso);
+            }
         }
     }
 
@@ -231,10 +250,12 @@
     }
 
     function guardar() {
+        if (window.NexusIdentidadReuma?.pendiente()) return;
         if (!document.body) return;
         var datos = {
             v: 1,
             cip: valorCip(),
+            manual: !window.HubTools?.currentPatient?.get(),
             campos: {},
             casillas: {},
             chips: leerChips(),
@@ -262,6 +283,7 @@
             temporizador = null;
         }
         sucio = false;
+        editado = false;
         suspendido = true;
         suspenderHasta = eventoActual;
         try {
@@ -274,7 +296,7 @@
             var bruto = window.sessionStorage.getItem(clave());
             if (!bruto) return null;
             var datos = JSON.parse(bruto);
-            if (!datos || typeof datos !== 'object' || datos.v !== 1) return null;
+            if (!datos || typeof datos !== 'object' || datos.v !== 1 || !mismoTurno() || datos.turno !== turno) return null;
             return datos;
         } catch (e) {
             return null;
@@ -424,6 +446,7 @@
     }
 
     function terminar() {
+        window.NexusIdentidadReuma?.fijar();
         restaurando = false;
         sucio = false;
         suspendido = false;
@@ -437,7 +460,21 @@
             return;
         }
         // Seguimiento: un borrador de otro paciente no se aplica ni se conserva.
-        if (esSeguimiento() && String(datos.cip == null ? '' : datos.cip) !== valorCip()) {
+        // Una navegación nueva sin paciente no es una recarga de la ficha abierta.
+        const recarga = !!window.HubTools?.currentPatient?.isReload();
+        const identificado = !!String(datos.cip || '').trim();
+        const activo = window.HubTools?.currentPatient?.get();
+        if ((!identificado && (!recarga || !window.confirm('Se recargó una ficha sin CIP. ¿Recuperar los datos de esta misma visita? Cancelar los descarta.'))) ||
+            (activo && activo.id !== String(datos.cip || '').trim() && esSeguimiento()) ||
+            (!recarga && !esSeguimiento() && identificado && !window.confirm('Hay una primera visita sin terminar para el CIP ' + datos.cip + '. ¿Continuar con esa ficha? Cancelar la descarta.'))) {
+            borrar();
+            terminar();
+            return;
+        }
+        const manual = esSeguimiento() && !valorCip() && !window.HubTools?.currentPatient?.get()
+            && window.HubTools?.currentPatient?.isReload() && datos.manual === true;
+        if ((datos.campos?.idPaciente != null && datos.campos.idPaciente !== datos.cip) ||
+            (esSeguimiento() && !manual && String(datos.cip == null ? '' : datos.cip) !== valorCip())) {
             borrar();
             terminar();
             return;
@@ -466,6 +503,11 @@
         restaurarNinguna(datos.ninguna);
         guardar();
         terminar();
+        const aviso = document.createElement('p');
+        aviso.id = 'avisoRecuperacionVisita';
+        aviso.setAttribute('role', 'status');
+        aviso.textContent = 'Ficha recuperada en esta pestaña. Revisa el CIP antes de continuar. Para descartarla, pulsa «Nuevo paciente».';
+        document.getElementById('idPaciente')?.parentElement?.appendChild(aviso);
     }
 
     function programar() {
@@ -483,6 +525,8 @@
             suspendido = false;
             suspenderHasta = null;
         }
+        if (ev.isTrusted && ev.type !== 'click' && zona().contains(ev.target) &&
+                !fueraDelFormulario(ev.target) && esControl(ev.target)) editado = true;
         sucio = true;
         programar();
     }
@@ -495,13 +539,18 @@
         document.addEventListener(tiposVigilados[t], alInteractuar);
     }
 
-    document.addEventListener('pagehide', function () {
+    function guardarPendiente() {
         if (restaurando || suspendido || !sucio) return;
         if (temporizador) {
             window.clearTimeout(temporizador);
             temporizador = null;
         }
         guardar();
+        sucio = false;
+    }
+    window.addEventListener('pagehide', guardarPendiente);
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) guardarPendiente();
     });
 
     document.addEventListener('nx-formulario-listo', function () {
@@ -510,6 +559,7 @@
     });
 
     window.NexusBorradorReuma = Object.freeze({
+        editado: function () { return editado; },
         guardar: guardar,
         restaurar: restaurar,
         borrar: borrar,

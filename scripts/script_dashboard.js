@@ -543,16 +543,30 @@ function populatePatientHeader(summary, latest, firstVisit) {
     updateStatusBadge(clinicalStatus);
 }
 
+// Conservar las centésimas si redondear a una décima puede cambiar de franja.
+function formatVisitScore(value, precise) {
+    const n = Number(value);
+    return precise && n !== Number(n.toFixed(1)) ? String(n) : n.toFixed(1);
+}
+
+function indexStatus(metric, value) {
+    const rule = HubTools.dashboard.activityCutoffs[metric].bands;
+    const level = rule.level(value);
+    if (level === null) return { status: 'unknown', text: 'Sin datos', class: '' };
+    return {
+        status: ['remission', 'low', 'moderate', 'high'][level],
+        text: rule.labels[level],
+        class: ['', 'nx-etiqueta--ok', 'nx-etiqueta--aviso', 'nx-etiqueta--error'][level]
+    };
+}
+
 function calculateClinicalStatus(visit) {
     if (!visit) return { status: 'unknown', text: 'Sin datos', class: '' };
 
     if (isARPathology()) {
         const das28 = getARPrimaryMetric(visit);
         if (das28 !== null && !isNaN(das28)) {
-            if (das28 < 2.6) return { status: 'remission', text: 'Remisi\u00f3n', class: '' };
-            if (das28 < 3.2) return { status: 'low', text: 'Baja Actividad', class: 'nx-etiqueta--ok' };
-            if (das28 <= 5.1) return { status: 'moderate', text: 'Actividad Moderada', class: 'nx-etiqueta--aviso' };
-            return { status: 'high', text: 'Alta Actividad', class: 'nx-etiqueta--error' };
+            return indexStatus('das28', das28);
         }
 
         const cdai = getVisitMetric(visit, 'cdai');
@@ -577,16 +591,7 @@ function calculateClinicalStatus(visit) {
     const asdas = getVisitMetric(visit, 'asdas');
 
     if (asdas !== null && !isNaN(asdas)) {
-        if (asdas < 1.3) return { status: 'remission', text: 'Enfermedad Inactiva', class: '' };
-        if (asdas < 2.1) return { status: 'low', text: 'Baja Actividad', class: 'nx-etiqueta--ok' };
-        if (asdas <= 3.5) return { status: 'moderate', text: 'Alta Actividad', class: 'nx-etiqueta--aviso' };
-        return { status: 'high', text: 'Muy Alta Actividad', class: 'nx-etiqueta--error' };
-    }
-
-    if (basdai !== null && !isNaN(basdai)) {
-        if (basdai < 4) return { status: 'remission', text: 'Remisión', class: '' };
-        if (basdai < 6) return { status: 'moderate', text: 'Actividad Moderada', class: 'nx-etiqueta--aviso' };
-        return { status: 'high', text: 'Alta Actividad', class: 'nx-etiqueta--error' };
+        return indexStatus('asdas', asdas);
     }
 
     // ── APs: DAPSA > RAPID3 > HAQ ──
@@ -604,12 +609,8 @@ function calculateClinicalStatus(visit) {
             if (rapid3 <= 12) return { status: 'moderate', text: 'Actividad Moderada', class: 'nx-etiqueta--aviso' };
             return { status: 'high', text: 'Alta Actividad', class: 'nx-etiqueta--error' };
         }
-        const haq = getVisitMetric(visit, 'haq');
-        if (haq !== null && !isNaN(haq)) {
-            if (haq <= 0.5) return { status: 'remission', text: 'Remisión', class: '' };
-            if (haq <= 1.5) return { status: 'low', text: 'Actividad Leve', class: 'nx-etiqueta--ok' };
-            if (haq <= 2) return { status: 'moderate', text: 'Actividad Moderada', class: 'nx-etiqueta--aviso' };
-            return { status: 'high', text: 'Alta Actividad', class: 'nx-etiqueta--error' };
+        if (getVisitMetric(visit, 'haq') !== null) {
+            return { status: 'unknown', text: 'Actividad no evaluable con HAQ-DI', class: '' };
         }
     }
 
@@ -634,6 +635,9 @@ function calculateClinicalStatus(visit) {
         }
     }
 
+    if (basdai !== null) {
+        return { status: 'unknown', text: 'BASDAI sin clasificación', class: '' };
+    }
     return { status: 'unknown', text: 'Sin datos', class: '' };
 }
 
@@ -695,10 +699,14 @@ function populatePatientKPIs(latest, summary, allVisits) {
     }
     const primaryLabelEl = document.getElementById('kpiPrimaryMetricLabel');
     const secondaryLabelEl = document.getElementById('kpiSecondaryMetricLabel');
-    if (primaryLabelEl) primaryLabelEl.textContent = getMetricLabel(primaryMetricKey);
+    if (primaryLabelEl) {
+        primaryLabelEl.textContent = isAR && primaryMetric !== null
+            ? getMetricLabel(getVisitMetric(latest, 'das28Crp') !== null ? 'das28Crp' : 'das28Esr')
+            : getMetricLabel(primaryMetricKey);
+    }
     if (secondaryLabelEl) secondaryLabelEl.textContent = getMetricLabel(secondaryMetricKey);
 
-    const primaryMetricValue = primaryMetric !== null ? Number(primaryMetric).toFixed(1) : '---';
+    const primaryMetricValue = primaryMetric !== null ? formatVisitScore(primaryMetric, primaryMetricKey === 'das28') : '---';
     const primaryStatus = getKPIStatus(primaryMetricKey, primaryMetric);
     document.getElementById('kpiBASDAIValue').textContent = primaryMetricValue;
     document.getElementById('kpiBASDAIStatus').textContent = primaryStatus.text;
@@ -706,7 +714,7 @@ function populatePatientKPIs(latest, summary, allVisits) {
     if (kpiBASDAIThreshold) kpiBASDAIThreshold.textContent = primaryStatus.threshold || '';
     updateKPICardClass('kpiBASDAI', primaryStatus.class);
 
-    const secondaryMetricValue = secondaryMetric !== null ? Number(secondaryMetric).toFixed(1) : '---';
+    const secondaryMetricValue = secondaryMetric !== null ? formatVisitScore(secondaryMetric, secondaryMetricKey === 'asdas') : '---';
     const secondaryStatus = getKPIStatus(secondaryMetricKey, secondaryMetric);
     document.getElementById('kpiASDASValue').textContent = secondaryMetricValue;
     document.getElementById('kpiASDASStatus').textContent = secondaryStatus.text;
@@ -774,22 +782,21 @@ function getKPIStatus(metric, value) {
 
     switch (metric) {
         case 'basdai':
-            if (numValue < 4) return { text: 'Remisi\u00f3n', class: 'kpi-card--success', threshold: '\u003c4 remisi\u00f3n | \u22654 activo | \u22656 muy activo' };
-            if (numValue < 6) return { text: 'Moderado', class: 'kpi-card--warning', threshold: '\u003c4 remisi\u00f3n | \u22654 activo | \u22656 muy activo' };
-            return { text: 'Alto', class: 'kpi-card--danger', threshold: '\u003c4 remisi\u00f3n | \u22654 activo | \u22656 muy activo' };
+            return { text: 'Sin clasificación', class: '', threshold: '' };
+        case 'haq':
+            return { text: 'Función física', class: '', threshold: '' };
 
         case 'asdas':
-            if (numValue < 1.3) return { text: 'Inactivo', class: 'kpi-card--success', threshold: '\u003c1.3 inactiva | 1.3\u20132.1 baja | 2.1\u20133.5 alta | \u003e3.5 muy alta' };
-            if (numValue < 2.1) return { text: 'Bajo', class: 'kpi-card--info', threshold: '\u003c1.3 inactiva | 1.3\u20132.1 baja | 2.1\u20133.5 alta | \u003e3.5 muy alta' };
-            if (numValue <= 3.5) return { text: 'Alto', class: 'kpi-card--warning', threshold: '\u003c1.3 inactiva | 1.3\u20132.1 baja | 2.1\u20133.5 alta | \u003e3.5 muy alta' };
-            return { text: 'Muy alto', class: 'kpi-card--danger', threshold: '\u003c1.3 inactiva | 1.3\u20132.1 baja | 2.1\u20133.5 alta | \u003e3.5 muy alta' };
-
-        case 'das28':
-            if (numValue < 2.6) return { text: 'Remisi\u00f3n', class: 'kpi-card--success', threshold: '\u003c2.6 remisi\u00f3n | 2.6\u20133.2 baja | 3.2\u20135.1 moderada | \u003e5.1 alta' };
-            if (numValue < 3.2) return { text: 'Baja', class: 'kpi-card--info', threshold: '\u003c2.6 remisi\u00f3n | 2.6\u20133.2 baja | 3.2\u20135.1 moderada | \u003e5.1 alta' };
-            if (numValue <= 5.1) return { text: 'Moderada', class: 'kpi-card--warning', threshold: '\u003c2.6 remisi\u00f3n | 2.6\u20133.2 baja | 3.2\u20135.1 moderada | \u003e5.1 alta' };
-            return { text: 'Alta', class: 'kpi-card--danger', threshold: '\u003c2.6 remisi\u00f3n | 2.6\u20133.2 baja | 3.2\u20135.1 moderada | \u003e5.1 alta' };
-
+        case 'das28': {
+            const rule = HubTools.dashboard.activityCutoffs[metric].bands;
+            const level = rule.level(numValue);
+            if (level === null) return { text: 'Sin datos', class: '', threshold: '' };
+            return {
+                text: rule.labels[level],
+                class: 'kpi-card--' + ['success', 'info', 'warning', 'danger'][level],
+                threshold: rule.legend
+            };
+        }
         case 'cdai':
             if (numValue <= 2.8) return { text: 'Remisi\u00f3n', class: 'kpi-card--success', threshold: '\u22642.8 remisi\u00f3n | \u226410 baja | \u226422 moderada | \u003e22 alta' };
             if (numValue <= 10) return { text: 'Baja', class: 'kpi-card--info', threshold: '\u22642.8 remisi\u00f3n | \u226410 baja | \u226422 moderada | \u003e22 alta' };
@@ -975,8 +982,8 @@ function renderVisitsTable() {
     tbody.innerHTML = pageData.map(visit => `
         <tr>
             <td>${formatDate(visit.fecha)}</td>
-            <td>${visit.basdai !== null ? Number(visit.basdai).toFixed(1) : '---'}</td>
-            <td>${visit.asdas !== null ? Number(visit.asdas).toFixed(1) : '---'}</td>
+            <td>${visit.basdai !== null ? formatVisitScore(visit.basdai, isARPathology()) : '---'}</td>
+            <td>${visit.asdas !== null ? formatVisitScore(visit.asdas, window.currentPathology?.toLowerCase() === 'espa') : '---'}</td>
             <td>${visit.evaDolor !== null ? Number(visit.evaDolor).toFixed(0) : '---'}</td>
             <td>${visit.pcr !== null ? Number(visit.pcr).toFixed(1) : (visit.pcrSinUnidad !== null ? `${visit.pcrSinUnidad} (unidad no consta)` : '---')}</td>
             <td>${escapeHtml(visit.tratamiento)}</td>
@@ -1253,7 +1260,7 @@ function filterMetricSelectorsByPathology(pathology) {
         espa: ['basdai', 'asdas', 'basfi', 'haq', 'pcr', 'vsg'],
         aps: ['dapsa', 'pasi', 'bsa', 'haq', 'lei', 'rapid3', 'pcr', 'vsg'],
         les: ['sledai2k', 'slicc', 'prednisona', 'pcr', 'vsg'],
-        sjogren: ['esspri', 'essdai', 'evaSequedadOral', 'evaSequedadOcular', 'evaFatiga', 'evaDolor']
+        sjogren: ['esspri', 'essdai', 'evaSequedadOral', 'evaSequedadOcular', 'evaFatiga', 'evaDolor', 'evaGlobal']
     };
 
     const allowed = metricsByPathology[normalized] || [];
@@ -1494,15 +1501,26 @@ function initActivityChart() {
 
     if (!canvas || !selector) return;
 
+    if (selector.dataset.chartBound !== 'yes') {
+        selector.dataset.chartBound = 'yes';
+        selector.addEventListener('change', updateActivityChart);
+        compareCheckbox.addEventListener('change', () => {
+            compareSelector.classList.toggle('hidden', !compareCheckbox.checked);
+            updateActivityChart();
+        });
+        compareSelector.addEventListener('change', updateActivityChart);
+    }
+
     const primaryMetric = selector.value || 'basdai';
     const secondaryMetric = compareCheckbox.checked ? compareSelector.value : null;
 
     const chartData = prepareChartData(primaryMetric, secondaryMetric);
 
-    if (chartData.datasets[0].data.length < 2) {
+    if (chartData.datasets[0].data.filter(value => value !== null).length < 2) {
         emptyChartMessage.classList.remove('hidden');
         canvas.classList.add('hidden');
         if (window.activityChartInstance) window.activityChartInstance.destroy();
+        window.activityChartInstance = null;
         return;
     }
 
@@ -1567,13 +1585,13 @@ function initActivityChart() {
                 },
                 y: {
                     beginAtZero: true,
-                    title: { display: true, text: primaryMetric.toUpperCase() },
+                    title: { display: true, text: getMetricLabel(primaryMetric) },
                     grid: { color: nxColor('borde') }
                 },
                 ...(secondaryMetric ? { y1: {
                     position: 'right',
                     beginAtZero: true,
-                    title: { display: true, text: secondaryMetric.toUpperCase() },
+                    title: { display: true, text: getMetricLabel(secondaryMetric) },
                     grid: { display: false }
                 } } : {})
             },
@@ -1584,12 +1602,7 @@ function initActivityChart() {
         }
     });
 
-    selector.addEventListener('change', updateActivityChart);
-    compareCheckbox.addEventListener('change', () => {
-        compareSelector.classList.toggle('hidden', !compareCheckbox.checked);
-        updateActivityChart();
-    });
-    compareSelector.addEventListener('change', updateActivityChart);
+
 }
 
 function updateActivityChart() {
@@ -1602,10 +1615,11 @@ function updateActivityChart() {
 
     const chartData = prepareChartData(primaryMetric, secondaryMetric);
 
-    if (chartData.datasets[0].data.length < 2) {
+    if (chartData.datasets[0].data.filter(value => value !== null).length < 2) {
         document.getElementById('emptyActivityChart').classList.remove('hidden');
         document.getElementById('activityChart').classList.add('hidden');
         if (window.activityChartInstance) window.activityChartInstance.destroy();
+        window.activityChartInstance = null;
         return;
     }
 
@@ -1614,12 +1628,12 @@ function updateActivityChart() {
 
     if (window.activityChartInstance) {
         window.activityChartInstance.data = chartData;
-        window.activityChartInstance.options.scales.y.title.text = primaryMetric.toUpperCase();
+        window.activityChartInstance.options.scales.y.title.text = getMetricLabel(primaryMetric);
         if (secondaryMetric) {
             window.activityChartInstance.options.scales.y1 = {
                 position: 'right',
                 beginAtZero: true,
-                title: { display: true, text: secondaryMetric.toUpperCase() },
+                title: { display: true, text: getMetricLabel(secondaryMetric) },
                 grid: { display: false }
             };
         } else if (window.activityChartInstance.options.scales.y1) {
@@ -1646,15 +1660,43 @@ function initPROChart() {
 
     if (!canvas || !selector) return;
 
+    if (selector.dataset.chartBound !== 'yes') {
+        selector.dataset.chartBound = 'yes';
+        selector.addEventListener('change', updatePROChart);
+        compareCheckbox.addEventListener('change', () => {
+            compareSelector.classList.toggle('hidden', !compareCheckbox.checked);
+            updatePROChart();
+        });
+        compareSelector.addEventListener('change', updatePROChart);
+    }
+
+    if (isSjogrenPathology()) {
+        const conflicts = ['evaFatiga', 'evaDolor', 'evaGlobal'].filter(metric =>
+            window.patientHistory.allVisits.some(visit => {
+                const generic = parseStrictNumber(visit['EVA_' + metric.slice(3)] ?? visit[metric]);
+                return generic !== null && generic !== getVisitMetric(visit, metric);
+            }));
+        let note = document.getElementById('sjogrenSourceNote');
+        if (!note) {
+            note = document.createElement('p');
+            note.id = 'sjogrenSourceNote';
+            selector.parentElement.after(note);
+        }
+        note.textContent = conflicts.length
+            ? 'Solo se muestran valores específicos de Sjögren. Hay datos genéricos distintos o sin equivalente en ' + conflicts.map(getMetricLabel).join(', ') + '.'
+            : '';
+        note.hidden = !conflicts.length;
+    }
     const primaryMetric = selector.value || 'evaDolor';
     const secondaryMetric = compareCheckbox.checked ? compareSelector.value : null;
 
     const chartData = prepareChartData(primaryMetric, secondaryMetric);
 
-    if (chartData.datasets[0].data.length < 2) {
+    if (chartData.datasets[0].data.filter(value => value !== null).length < 2) {
         emptyChartMessage.classList.remove('hidden');
         canvas.classList.add('hidden');
         if (window.proChartInstance) window.proChartInstance.destroy();
+        window.proChartInstance = null;
         return;
     }
 
@@ -1718,14 +1760,14 @@ function initPROChart() {
                 y: {
                     beginAtZero: true,
                     max: 10,
-                    title: { display: true, text: primaryMetric === 'evaDolor' ? 'EVA Dolor' : 'EVA Global' },
+                    title: { display: true, text: getMetricLabel(primaryMetric) },
                     grid: { color: nxColor('borde') }
                 },
                 ...(secondaryMetric ? { y1: {
                     position: 'right',
                     beginAtZero: true,
                     max: 10,
-                    title: { display: true, text: secondaryMetric === 'evaDolor' ? 'EVA Dolor' : 'EVA Global' },
+                    title: { display: true, text: getMetricLabel(secondaryMetric) },
                     grid: { display: false }
                 } } : {})
             },
@@ -1736,12 +1778,7 @@ function initPROChart() {
         }
     });
 
-    selector.addEventListener('change', updatePROChart);
-    compareCheckbox.addEventListener('change', () => {
-        compareSelector.classList.toggle('hidden', !compareCheckbox.checked);
-        updatePROChart();
-    });
-    compareSelector.addEventListener('change', updatePROChart);
+
 }
 
 function updatePROChart() {
@@ -1756,10 +1793,11 @@ function updatePROChart() {
 
     const chartData = prepareChartData(primaryMetric, secondaryMetric);
 
-    if (chartData.datasets[0].data.length < 2) {
+    if (chartData.datasets[0].data.filter(value => value !== null).length < 2) {
         emptyChartMessage.classList.remove('hidden');
         canvas.classList.add('hidden');
         if (window.proChartInstance) window.proChartInstance.destroy();
+        window.proChartInstance = null;
         return;
     }
 
@@ -1768,13 +1806,13 @@ function updatePROChart() {
 
     if (window.proChartInstance) {
         window.proChartInstance.data = chartData;
-        window.proChartInstance.options.scales.y.title.text = primaryMetric === 'evaDolor' ? 'EVA Dolor' : 'EVA Global';
+        window.proChartInstance.options.scales.y.title.text = getMetricLabel(primaryMetric);
         if (secondaryMetric) {
             window.proChartInstance.options.scales.y1 = {
                 position: 'right',
                 beginAtZero: true,
                 max: 10,
-                title: { display: true, text: secondaryMetric === 'evaDolor' ? 'EVA Dolor' : 'EVA Global' },
+                title: { display: true, text: getMetricLabel(secondaryMetric) },
                 grid: { display: false }
             };
         } else if (window.proChartInstance.options.scales.y1) {
@@ -1799,10 +1837,13 @@ function getPcrSinUnidad(visit) {
 }
 
 function getVisitMetric(visit, metric) {
+    if (isSjogrenPathology() && ['evaFatiga', 'evaDolor', 'evaGlobal'].includes(metric)) {
+        return HubTools.normalizer.evaSjogren(visit, metric);
+    }
     if (metric === 'pcr') return HubTools.normalizer.pcrEnMgL(visit);
     const fieldMap = {
         'basdai': ['basdaiResult', 'BASDAI', 'basdai'],
-        'asdas': ['asdasCrpResult', 'ASDAS', 'asdas'],
+        'asdas': ['asdasCrpResult', 'ASDAS_CRP_Result', 'ASDAS_CRP', 'ASDAS', 'asdas'],
         'basfi': ['basfiResult', 'BASFI', 'basfi'],
         'haq': ['haqResult', 'HAQ_Total', 'HAQ', 'haq'],
         'lei': ['leiResult', 'LEI_Score', 'LEI', 'lei'],
@@ -1853,25 +1894,19 @@ function prepareChartData(primaryMetric, secondaryMetric = null) {
 
     visits.forEach(visit => {
         const primaryValue = getVisitMetric(visit, primaryMetric);
-        if (primaryValue !== null && primaryValue !== undefined && primaryValue !== '') {
+        const compare = secondaryMetric && secondaryMetric !== primaryMetric;
+        const secondaryValue = compare ? getVisitMetric(visit, secondaryMetric) : null;
+        if (primaryValue != null || secondaryValue != null) {
             // Usar formato ISO para que Chart.js pueda parsear correctamente con escala de tiempo
             const visitDate = getVisitDate(visit);
             const dateObj = parseVisitDate(visitDate);
             // Si la fecha es vlida, usar formato ISO; si no, usar la fecha original
             const isoDate = !isNaN(dateObj.getTime()) ? dateObj.getFullYear() + '-' + String(dateObj.getMonth() + 1).padStart(2, '0') + '-' + String(dateObj.getDate()).padStart(2, '0') : String(visitDate);
             labels.push(isoDate);
-            primaryValues.push(Number(primaryValue));
-
-            if (secondaryMetric && secondaryMetric !== primaryMetric) {
-                const secondaryValue = getVisitMetric(visit, secondaryMetric);
-                secondaryValues.push(secondaryValue !== null && secondaryValue !== undefined && secondaryValue !== '' ? Number(secondaryValue) : null);
-            }
+            primaryValues.push(primaryValue ?? null);
+            if (compare) secondaryValues.push(secondaryValue ?? null);
         }
     });
-
-    while (secondaryMetric && secondaryValues.length < labels.length) {
-        secondaryValues.push(null);
-    }
 
     const datasets = [
         {
@@ -1963,8 +1998,18 @@ function getCutoffAnnotations(primaryMetric, secondaryMetric, pathology) {
     };
 
     const processMetricCutoffs = (metricKey, scaleID) => {
-        const cutoffKeyMap = { das28Crp: 'das28', das28Esr: 'das28', cdai: 'cdai', sdai: 'sdai', rapid3: 'rapid3', basdai: 'basdai', asdas: 'asdas', haq: 'haq', sledai2k: 'sledai2k', esspri: 'esspri', essdai: 'essdai' };
+        if (metricKey === 'basdai' || metricKey === 'haq') return;
+        const cutoffKeyMap = { das28Crp: 'das28', das28Esr: 'das28', cdai: 'cdai', sdai: 'sdai', rapid3: 'rapid3', asdas: 'asdas', sledai2k: 'sledai2k', esspri: 'esspri', essdai: 'essdai' };
         const metricCutoffs = cutoffs[cutoffKeyMap[metricKey] || metricKey];
+        if (metricCutoffs?.bands) {
+            const rule = metricCutoffs.bands;
+            const colors = [COLORS.lowActivity, COLORS.moderate, COLORS.highActivity];
+            rule.boundaries.forEach((value, i) => {
+                const label = (i === 2 ? '> ' : '≥ ') + String(value).replace('.', ',') + ' ' + rule.notes[i + 1];
+                addCutoffLine(metricKey, scaleID, colors[i], value, label);
+            });
+            return;
+        }
         if (metricCutoffs) {
             if (metricCutoffs.remission !== undefined) addCutoffLine(metricKey, scaleID, COLORS.remission, metricCutoffs.remission, 'Remisi\u00f3n');
             if (metricCutoffs.lowActivity !== undefined) addCutoffLine(metricKey, scaleID, COLORS.lowActivity, metricCutoffs.lowActivity, 'Baja Actividad');

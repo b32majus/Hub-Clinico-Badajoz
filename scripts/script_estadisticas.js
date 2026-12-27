@@ -69,79 +69,31 @@ function normalizeRecord(record, extra) {
     return { ...(record || {}), ...(extra || {}) };
 }
 
-function parseStrictNumber(value) {
-    if (value === undefined || value === null || value === '') return null;
-    const raw = typeof value === 'string' ? value.trim().replace(',', '.') : value;
-    const parsed = Number(raw);
-    return Number.isFinite(parsed) ? parsed : null;
-}
+// Orden de presentación de la columna individual. El resumen mantiene todas las escalas.
+const COHORT_TABLE_SCORES = {
+    ESPA: [['basdaiResult', 'BASDAI']],
+    LES: [['sledai2kResult', 'SLEDAI-2K'], ['sliccSdi', 'SLICC/ACR SDI']],
+    SJOGREN: [['essdaiResult', 'ESSDAI'], ['esspriResult', 'ESSPRI']],
+    APS: [['dapsaResult', 'DAPSA'], ['rapid3Result', 'RAPID3'], ['haqResult', 'HAQ', 2]],
+    AR: [['das28CrpResult', 'DAS28-CRP', 2], ['das28EsrResult', 'DAS28-ESR', 2],
+        ['cdaiResult', 'CDAI'], ['sdaiResult', 'SDAI'], ['rapid3Result', 'RAPID3']]
+};
 
 function getDisplayMetricForPatient(patient, pathology) {
-    if (pathology === 'ESPA') {
-        const basdai = parseStrictNumber(patient.BASDAI_Result);
-        return {
-            label: 'BASDAI',
-            value: basdai !== null ? basdai.toFixed(1) : 'N/A'
-        };
+    // Si hay filtro de estado, mostrar el índice filtrado, aunque coexista otro.
+    const active = document.getElementById('filterActivityState')?.value;
+    const index = document.getElementById('filterActivityIndex')?.value;
+    const focused = active && active !== 'Todos' && {
+        ASDAS: ['asdasCrpResult', 'ASDAS-CRP', 2],
+        DAS28_CRP: ['das28CrpResult', 'DAS28-CRP', 2],
+        DAS28_ESR: ['das28EsrResult', 'DAS28-ESR', 2]
+    }[index];
+    const candidates = focused ? [focused] : COHORT_TABLE_SCORES[pathology] || [];
+    for (const [field, label, decimals = 1] of candidates) {
+        const value = HubTools.normalizer.cohortScore(patient, field);
+        if (value !== null) return { label, value: value.toFixed(decimals) };
     }
-
-    if (pathology === 'LES') {
-        const sledai = parseStrictNumber(patient.SLEDAI_2K_Result || patient.SLEDAI_2K || patient.sledai2kResult || patient.SLEDAI);
-        if (sledai !== null) {
-            return { label: 'SLEDAI-2K', value: sledai.toFixed(1) };
-        }
-        const slicc = parseStrictNumber(patient.SLICC_ACR_SDI || patient.SLICC_SDI || patient.sliccSdi);
-        if (slicc !== null) {
-            return { label: 'SLICC/ACR SDI', value: slicc.toFixed(1) };
-        }
-        return { label: 'SLEDAI-2K', value: 'N/A' };
-    }
-
-    if (pathology === 'SJOGREN') {
-        const essdai = parseStrictNumber(patient.ESSDAI_Result || patient.ESSDAI || patient.essdaiResult);
-        if (essdai !== null) {
-            return { label: 'ESSDAI', value: essdai.toFixed(1) };
-        }
-        const esspri = parseStrictNumber(patient.ESSPRI_Result || patient.ESSPRI || patient.esspriResult);
-        if (esspri !== null) {
-            return { label: 'ESSPRI', value: esspri.toFixed(1) };
-        }
-        return { label: 'ESSDAI', value: 'N/A' };
-    }
-
-    if (pathology === 'APS') {
-        const dapsa = parseStrictNumber(patient.DAPSA_Result || patient.dapsaResult || patient.DAPSA);
-        if (dapsa !== null) {
-            return { label: 'DAPSA', value: dapsa.toFixed(1) };
-        }
-        const rapid3 = parseStrictNumber(patient.RAPID3_Score || patient.RAPID3_Total || patient.rapid3Result);
-        if (rapid3 !== null) {
-            return { label: 'RAPID3', value: rapid3.toFixed(1) };
-        }
-        const haq = parseStrictNumber(patient.HAQ_Total || patient.haqResult);
-        if (haq !== null) {
-            return { label: 'HAQ', value: haq.toFixed(2) };
-        }
-        return { label: 'DAPSA', value: 'N/A' };
-    }
-
-    if (pathology === 'AR') {
-        // Nombres exactos del contrato AR (template_ar_excel.md)
-        const metricCandidates = [
-            ['DAS28-CRP', parseStrictNumber(patient.DAS28_CRP_Result), 1],
-            ['DAS28-ESR', parseStrictNumber(patient.DAS28_ESR_Result), 1],
-            ['CDAI', parseStrictNumber(HubTools.normalizer.indiceSinCategoria(patient.CDAI_Result)), 1],
-            ['SDAI', parseStrictNumber(HubTools.normalizer.indiceSinCategoria(patient.SDAI_Result)), 1]
-        ];
-
-        for (const [label, value, decimals] of metricCandidates) {
-            if (value !== null) {
-                return { label, value: value.toFixed(decimals) };
-            }
-        }
-    }
-
-    return { label: 'BASDAI', value: 'N/A' };
+    return { label: candidates[0]?.[1] || '', value: 'N/A' };
 }
 
 function getCohortPatientView(patient) {
@@ -510,7 +462,28 @@ function poblarFiltroFarmacos() {
 }
 
 // === GESTIÓN DE FILTROS ACTIVOS ===
+function syncActivityState() {
+    const index = document.getElementById('filterActivityIndex');
+    const state = document.getElementById('filterActivityState');
+    if (!index || !state) return;
+    // Cada escala tiene su vocabulario. No arrastrar un estado de otra escala.
+    const family = index.value === 'ASDAS' ? 'asdas' : index.value.startsWith('DAS28') ? 'das28' : '';
+    if ((state.dataset.family || '') !== family) {
+        state.dataset.family = family;
+        const rule = HubTools.dashboard.activityCutoffs[family]?.bands;
+        const names = rule?.labels || ['Remisión', 'Baja Actividad', 'Moderada Actividad', 'Alta Actividad'];
+        state.replaceChildren(new Option('Todos los estados', 'Todos'), ...names.map(name =>
+            new Option(name === 'Moderada Actividad' ? 'Actividad Moderada' : name, name)));
+        state.value = 'Todos';
+    }
+    const reason = HubTools.data?.cohortClassificationNotice?.(index.value) || '';
+    if (reason && state.value !== 'Todos') state.value = 'Todos';
+    if (state.disabled !== !!reason) state.disabled = !!reason;
+    document.getElementById('filterActivityNotice').textContent = reason;
+}
+
 function getActiveFilters() {
+    syncActivityState();
     const filters = {
         dateFrom: document.getElementById('filterDateFrom')?.value,
         dateTo: document.getElementById('filterDateTo')?.value,
@@ -721,6 +694,17 @@ function renderPopulationFailSafe(status) {
     const pageNumbers = document.getElementById('pageNumbers');
     if (pageNumbers) pageNumbers.innerHTML = '';
 
+    const coverage = document.getElementById('kpiActivityCoverage');
+    if (coverage) coverage.textContent = '';
+    document.getElementById('kpiScaleNotice').textContent = '';
+    document.getElementById('kpiRemissionLabel').textContent = 'En Remisión';
+    document.getElementById('kpiHighActivityLabel').textContent = 'Alta Actividad';
+    const scale = document.getElementById('kpiScale');
+    scale.onchange = null;
+    scale.textContent = '';
+    document.getElementById('kpiScaleField').hidden = true;
+    document.getElementById('kpiActivityLabel').textContent = 'Actividad media';
+    document.getElementById('activityChartTitle').textContent = 'Actividad';
     ['kpiTotalPatients', 'kpiRemissionPercent', 'kpiHighActivityPercent', 'kpiBiologicPercent', 'kpiAvgActivity', 'kpiAvgAsdas']
         .forEach(id => {
             const element = document.getElementById(id);
@@ -761,8 +745,8 @@ async function updateDashboard() {
     filteredCohort = [...currentCohort];
     currentPage = 1;
 
-    updateKPIs(data.kpis);
-    renderCharts(data.chartData);
+    const activity = updateKPIs(data.kpis);
+    renderCharts(data.chartData, activity);
     renderTablePage();
 
     console.log('✅ Dashboard actualizado:', currentCohort.length, 'pacientes');
@@ -771,36 +755,58 @@ async function updateDashboard() {
 // === ACTUALIZAR KPIs ===
 function updateKPIs(kpis) {
     if (!kpis) return;
-
-    console.log('📊 Actualizando KPIs:', kpis);
-
+    const percent = (value, fallback = 'Sin datos') => Number.isFinite(value) ? value.toFixed(1) + '%' : fallback;
     document.getElementById('kpiTotalPatients').textContent = kpis.totalPatients || 0;
-    document.getElementById('kpiRemissionPercent').textContent = (kpis.remissionPercent || 0).toFixed(1) + '%';
-    document.getElementById('kpiHighActivityPercent').textContent = (kpis.highActivityPercent || 0).toFixed(1) + '%';
-    document.getElementById('kpiBiologicPercent').textContent = (kpis.biologicPercent || 0).toFixed(1) + '%';
+    document.getElementById('kpiBiologicPercent').textContent = percent(kpis.biologicPercent);
 
-    // Mostrar métrica de actividad con etiqueta correcta (BASDAI o HAQ)
-    const avgActivityEl = document.getElementById('kpiAvgActivity') || document.getElementById('kpiAvgBasdai');
-    if (avgActivityEl) {
-        const avgValue = kpis.avgActivity || kpis.avgBasdai || 0;
-        avgActivityEl.textContent = parseFloat(avgValue).toFixed(1);
+    const selector = document.getElementById('kpiScale');
+    const scales = kpis.scales || [];
+    const selected = scales.find(scale => scale.activityLabel === selector.value) || scales[0] || kpis;
+    selector.textContent = '';
+    for (const scale of scales) {
+        const name = scale.activityLabel;
+        const option = document.createElement('option');
+        option.value = name;
+        option.textContent = (name === 'ASDAS' ? 'ASDAS-CRP' : name.replaceAll('_', '-')) + ' · n = ' + scale.activityCount;
+        selector.appendChild(option);
+    }
+    selector.value = selected.activityLabel || '';
+    document.getElementById('kpiScaleField').hidden = scales.length < 2;
+
+    function display(scale) {
+        const n = scale.activityCount;
+        const key = scale.activityLabel || '';
+        const name = key === 'ASDAS' ? 'ASDAS-CRP' : key.replaceAll('_', '-');
+        const unavailable = n ? 'No evaluable' : 'Sin datos';
+        const reason = HubTools.data?.cohortClassificationNotice?.(key) || '';
+        document.getElementById('kpiRemissionLabel').textContent = key === 'ASDAS' ? HubTools.dashboard.activityCutoffs.asdas.bands.labels[0] : 'En Remisión';
+        document.getElementById('kpiHighActivityLabel').textContent = key === 'ASDAS' ? HubTools.dashboard.activityCutoffs.asdas.bands.labels[3] : 'Alta Actividad';
+        document.getElementById('kpiScaleNotice').textContent = reason;
+        document.getElementById('kpiRemissionPercent').textContent = percent(scale.remissionPercent, unavailable);
+        document.getElementById('kpiHighActivityPercent').textContent = percent(scale.highActivityPercent, unavailable);
+        document.getElementById('kpiActivityCoverage').textContent = Number.isInteger(n)
+            ? (reason || key === 'SLICC_SDI' ? name + ' registrado en ' : 'Actividad evaluable en ') + n + ' de ' + kpis.totalPatients + (kpis.totalPatients === 1 ? ' paciente' : ' pacientes')
+            : '';
+        const avg = 'avgActivity' in scale ? scale.avgActivity : scale.avgBasdai;
+        document.getElementById('kpiAvgActivity').textContent = Number.isFinite(avg) ? avg.toFixed(1) : 'Sin datos';
+        document.getElementById('kpiActivityLabel').textContent = name ? 'Media de ' + name : 'Actividad media';
+        document.getElementById('activityChartTitle').textContent = 'Actividad' + (name ? ' · ' + name : '')
+            + (n ? ' · n = ' + n : '') + (scale.activity?.labels?.length ? '' : ' · ' + unavailable);
+        updateMetricsDisplay(kpis.metrics || {}, key, kpis.metricCounts || {}, scales);
     }
 
-    // Actualizar etiqueta del KPI según patología (id en HTML es kpiActivityLabel)
-    const activityLabel = kpis.activityLabel || 'BASDAI';
-    const avgActivityLabelEl = document.getElementById('kpiActivityLabel');
-    if (avgActivityLabelEl) {
-        avgActivityLabelEl.textContent = `${activityLabel} Medio`;
-    }
-
-    // Mostrar métricas adicionales si existen
-    if (kpis.metrics) {
-        updateMetricsDisplay(kpis.metrics, kpis.activityLabel);
-    }
+    display(selected);
+    selector.onchange = () => {
+        const scale = scales.find(item => item.activityLabel === selector.value);
+        if (!scale) return;
+        display(scale);
+        renderActivityDonutChart('activityDonutChart', scale.activity);
+    };
+    return selected.activity;
 }
 
 // Función auxiliar para mostrar métricas adicionales por patología
-function updateMetricsDisplay(metrics, pathologyType) {
+function updateMetricsDisplay(metrics, pathologyType, counts, scales) {
     const metricsContainer = document.getElementById('additionalMetrics');
     if (!metricsContainer) return;
 
@@ -808,7 +814,7 @@ function updateMetricsDisplay(metrics, pathologyType) {
 
     // Definir qué métricas mostrar según patología
     let metricsToShow = [];
-    if (pathologyType === 'BASDAI') {
+    if (pathologyType === 'BASDAI' || pathologyType === 'ASDAS') {
         // ESPA: BASDAI, ASDAS, EVA Dolor, EVA Global, PCR, VSG
         metricsToShow = [
             { key: 'BASDAI', label: 'BASDAI', unit: '' },
@@ -840,7 +846,7 @@ function updateMetricsDisplay(metrics, pathologyType) {
             { key: 'PCR', label: 'PCR (mg/L)', unit: '' },
             { key: 'VSG', label: 'VSG', unit: ' mm/h' }
         ];
-    } else if (pathologyType && (pathologyType.includes('SLEDAI') || pathologyType === 'LES')) {
+    } else if (pathologyType && (pathologyType.includes('SLEDAI') || pathologyType === 'SLICC_SDI' || pathologyType === 'LES')) {
         // LES
         metricsToShow = [
             { key: 'SLEDAI_2K', label: 'SLEDAI-2K', unit: '' },
@@ -860,6 +866,7 @@ function updateMetricsDisplay(metrics, pathologyType) {
             { key: 'EVA_SEQUEDAD_OCULAR', label: 'EVA Seq. Ocular', unit: '' },
             { key: 'EVA_FATIGA_SJOGREN', label: 'EVA Fatiga', unit: '' },
             { key: 'EVA_DOLOR_SJOGREN', label: 'EVA Dolor', unit: '' },
+            { key: 'EVA_GLOBAL_SJOGREN', label: 'EVA Global', unit: '' },
             { key: 'PCR', label: 'PCR (mg/L)', unit: '' },
             { key: 'VSG', label: 'VSG', unit: ' mm/h' }
         ];
@@ -886,22 +893,30 @@ function updateMetricsDisplay(metrics, pathologyType) {
         ];
     }
 
+    // Las escalas de resumen tienen su propio denominador por patología.
+    const byScale = new Map(scales.map(scale => [scale.activityLabel, scale]));
     metricsToShow.forEach(metric => {
-        const value = metrics[metric.key];
-        if (value !== null && value !== undefined) {
+        const summary = byScale.get(metric.key);
+        const value = summary ? summary.avgActivity : metrics[metric.key];
+        const count = summary ? summary.activityCount : counts[metric.key];
+        if (Number.isFinite(value)) {
             const metricEl = document.createElement('div');
             metricEl.className = 'metric-item';
-            metricEl.innerHTML = `
-                <span class="metric-label">${metric.label}:</span>
-                <span class="metric-value">${parseFloat(value).toFixed(1)}${metric.unit}</span>
-            `;
+            const label = document.createElement('span');
+            label.className = 'metric-label';
+            label.textContent = metric.label;
+            const result = document.createElement('span');
+            result.className = 'metric-value';
+            result.textContent = value.toFixed(1) + metric.unit + (count ? ' · n = ' + count : '');
+            metricEl.appendChild(label);
+            metricEl.appendChild(result);
             metricsContainer.appendChild(metricEl);
         }
     });
 }
 
 // === RENDERIZAR GRÁFICOS ===
-function renderCharts(chartData) {
+function renderCharts(chartData, activity) {
     console.log('📊 renderCharts llamado con:', chartData);
 
     if (!chartData) {
@@ -912,7 +927,7 @@ function renderCharts(chartData) {
     console.log('📊 Activity data:', chartData.activity);
     console.log('📊 Treatment data:', chartData.treatment);
 
-    renderActivityDonutChart('activityDonutChart', chartData.activity);
+    renderActivityDonutChart('activityDonutChart', activity || chartData.activity);
     renderTreatmentBarChart('treatmentDistChart', chartData.treatment);
     renderComorbidityBarChart('comorbidityChart', chartData.comorbidity);
     renderCorrelationScatterChart('correlationScatterChart', chartData.correlation);
@@ -928,13 +943,14 @@ function renderActivityDonutChart(canvasId, data) {
 
     // Usar colores semánticos
     const colors = [COLORS.remission, COLORS.lowActivity, COLORS.moderate, COLORS.highActivity];
+    if (data?.activityLabel === 'ESSDAI') colors.shift();
 
     chartInstances[canvasId] = new Chart(ctx, {
         type: 'doughnut',
         data: {
-            labels: data?.labels || ['Remisión', 'Baja', 'Moderada', 'Alta'],
+            labels: data?.labels || [],
             datasets: [{
-                data: data?.datasets?.[0]?.data || [35, 25, 20, 20],
+                data: data?.datasets?.[0]?.data || [],
                 backgroundColor: colors,
                 borderColor: nxColor('superficie'),
                 borderWidth: 3,

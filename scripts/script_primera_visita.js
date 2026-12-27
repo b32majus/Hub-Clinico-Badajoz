@@ -244,6 +244,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnNuevoPaciente = document.getElementById('btnNuevoPaciente');
     if (btnNuevoPaciente) {
         btnNuevoPaciente.addEventListener('click', () => {
+            if (!window.NexusConfirmarDescarte()) return;
+            window.resetFormDirty?.();
+            window.HubTools?.currentPatient?.clear();
             // Borrador (#1076): empezar de cero no debe recuperar lo anterior.
             if (window.NexusBorradorReuma && typeof window.NexusBorradorReuma.borrar === 'function') {
                 window.NexusBorradorReuma.borrar();

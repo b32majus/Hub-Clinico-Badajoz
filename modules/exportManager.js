@@ -1205,13 +1205,15 @@ function generarFilaCSV_Base(datos, tipoVisita, pathology) {
     setLegacyColumn(row, 177, datos.haqActividades || '');
     setLegacyColumn(row, 178, datos.haqTotal || '');
 
-    setLegacyColumn(row, 179, lei.leiEpicondiloLatIzq);
-    setLegacyColumn(row, 180, lei.leiEpicondiloLatDer);
-    setLegacyColumn(row, 181, lei.leiEpicondiloMedIzq);
-    setLegacyColumn(row, 182, lei.leiEpicondiloMedDer);
-    setLegacyColumn(row, 183, lei.leiAquilesIzq);
-    setLegacyColumn(row, 184, lei.leiAquilesDer);
-    setLegacyColumn(row, 185, datos.leiScore || '');
+    if (patologia === 'aps') {
+        setLegacyColumn(row, 179, lei.leiEpicondiloLatIzq);
+        setLegacyColumn(row, 180, lei.leiEpicondiloLatDer);
+        setLegacyColumn(row, 181, lei.leiEpicondiloMedIzq);
+        setLegacyColumn(row, 182, lei.leiEpicondiloMedDer);
+        setLegacyColumn(row, 183, lei.leiAquilesIzq);
+        setLegacyColumn(row, 184, lei.leiAquilesDer);
+        setLegacyColumn(row, 185, datos.leiScore || '');
+    }
 
     // El MDA solo aplica a APs: en las demás, 186-193 vacías.
     const mda = (v) => (patologia === 'aps' ? (v ?? '') : '');
@@ -1828,22 +1830,20 @@ function notaIndiceConCategoria(value) {
     return categoria ? `${numero} (${categoria})` : numero;
 }
 
+function notaCategoriaActividad(value, key) {
+    const raw = notaCrudo(value).trim();
+    if (!raw) return '';
+    const rule = HubTools.dashboard.activityCutoffs[key].bands;
+    const level = rule.level(Number(raw.replace(',', '.')));
+    return level === null ? '' : rule.notes[level];
+}
+
 function notaCategoriaDas28(value) {
-    const numero = Number(notaCrudo(value).replace(',', '.'));
-    if (!Number.isFinite(numero)) return '';
-    if (numero < 2.6) return 'remisión';
-    if (numero <= 3.2) return 'baja';
-    if (numero <= 5.1) return 'moderada';
-    return 'alta';
+    return notaCategoriaActividad(value, 'das28');
 }
 
 function notaCategoriaAsdas(value) {
-    const numero = Number(notaCrudo(value).replace(',', '.'));
-    if (!Number.isFinite(numero)) return '';
-    if (numero < 1.3) return 'inactiva';
-    if (numero < 2.1) return 'baja';
-    if (numero <= 3.5) return 'alta';
-    return 'muy alta';
+    return notaCategoriaActividad(value, 'asdas');
 }
 
 function notaTextoAcr(value) {
@@ -3023,11 +3023,11 @@ function exportCohortToCSV(cohortData) {
 
             patient.Fecha_Visita,
 
-            patient.BASDAI || '',
+            HubTools.normalizer.cohortScore(patient, 'basdaiResult') ?? '',
 
-            patient.ASDAS || '',
+            HubTools.normalizer.cohortScore(patient, 'asdasCrpResult') ?? '',
 
-            patient.HAQ || '',
+            HubTools.normalizer.cohortScore(patient, 'haqResult') ?? '',
 
             `"${patient.Tratamiento_Actual || ''}"`
 
