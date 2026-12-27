@@ -19,7 +19,7 @@
 // guardar), pide confirmación, cierra el trabajo de Nexus en esta pestaña (ADR-009 R5).
 // No borra el Excel en disco, preferencias visuales ni claves de otras aplicaciones.
 
-import { MENUS } from '../menus.js?v=5e4103467591';
+import { MENUS } from '../menus.js?v=5e410346_7591';
 import { VERSION_SITIO } from '../version.js?v=6cead872620f';
 import { confirmar, avisar } from '../avisos.js?v=6e8839986b88';
 
