@@ -416,6 +416,8 @@
         renderPendingReviewUi();
     }
 
+    var saveFirstVisitSelection = function () {};
+
     function applyPendingReviewConfirm() {
         if (!pendingTreatmentReview) return;
         Object.keys(pendingTreatmentReview.fields).forEach(function (id) {
@@ -434,6 +436,7 @@
         renderPendingReviewUi();
         setTreatmentBaseline();
         renderValidationAndTreatmentUi();
+        saveFirstVisitSelection();
     }
 
     function applyPendingReviewDiscard() {
@@ -443,6 +446,7 @@
         renderPendingReviewUi();
         setTreatmentBaseline();
         renderValidationAndTreatmentUi();
+        saveFirstVisitSelection();
     }
 
     function undoPendingReviewIfReturned(identity) {
@@ -2064,6 +2068,7 @@
             setTreatmentBaseline();
         }
         renderValidationAndTreatmentUi();
+        saveFirstVisitSelection();
     }
 
     function pvCatalogSurface() {
@@ -2742,6 +2747,11 @@
                 syncFirstVisitVisualState();
             }
             runtime.bindPageDraft('primera_visita', draftScope, firstVisitDraftHooks);
+            // Elegir una presentación o resolver una revisión cambia varios campos
+            // sin emitir input. Guardar la decisión completa, no el texto de búsqueda.
+            saveFirstVisitSelection = function () {
+                runtime.savePageDraft('primera_visita', draftScope, firstVisitDraftHooks);
+            };
             syncPatientActions();
         }
     });
