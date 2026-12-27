@@ -1,0 +1,275 @@
+/* DermaNEXus. The sidebar, home and visit frames use the common sheets. */
+[hidden],.hidden{display:none!important}
+:root{--accent:var(--nx-color-modulo-texto);--tint:var(--nx-color-modulo-suave);--line:var(--nx-color-borde);--muted:var(--nx-color-texto-suave)}
+button,[role=button],summary{cursor:pointer}
+.nx-shell__enlace[aria-disabled=true],.dashboard-content button:disabled{opacity:.59;cursor:not-allowed;box-shadow:none;transform:none}
+.db-status-indicator{cursor:default}
+.nx-shell__extra .nx-buscador{min-width:0}
+.nx-shell__extra .nx-buscador .nx-campo{min-width:0}
+.nx-shell__extra .nx-buscador button{flex:none}
+.input-wrapper{position:relative}
+#homeSearch{padding-right:44px}
+.dv-icon{border:0;background:transparent;color:var(--accent);position:absolute;inset:0 0 0 auto;width:42px}
+.dv-cip,.dv-pharmacy,.dv-actions{display:flex;align-items:center;gap:10px}
+.dv-cip input{min-width:0;flex:1}
+.dv-cip button{flex:none}
+.dv-pharmacy{align-self:end;flex-wrap:wrap}
+.dv-pharmacy small,.dv-actions small,#draftStatus{color:var(--muted);font-size:.82rem}
+.dv-actions{justify-content:space-between;flex-wrap:wrap;margin:16px 0}
+.dv-actions>strong{font-size:1.15rem}
+.dv-data{font-size:.81rem;color:var(--muted);margin:0 0 16px}
+#patientNav small{display:none}
+#patientNav:disabled{display:none}
+#cipStatus{margin:12px 0 0;line-height:1.5}
+#cipStatus[data-state=error]{color:var(--nx-color-error)}
+#patientCip[aria-invalid=true]{border-color:var(--nx-color-error)}
+.dv-empty{padding:24px;text-align:center;color:var(--muted);font-size:.93rem}
+.dv-empty p{margin:6px auto}
+#visitForm[inert]{opacity:.48;pointer-events:none}
+#visitView .patient-fields>*{min-width:0}
+#clinicalSections{display:grid;min-width:0;gap:16px}
+#clinicalSections button,#clinicalSections :is(input,textarea,select){font-family:inherit}
+#clinicalSections :is(label,.field-block){display:flex;flex-direction:column;gap:7px;min-width:0;color:var(--nx-color-texto);font-size:.875rem;font-weight:600}
+#clinicalSections :is(input,select,textarea){background:white;border:1px solid var(--line);border-radius:8px;min-width:0;width:100%;padding:10px 12px;color:var(--nx-color-texto);font-size:.93rem;min-height:42px}
+#clinicalSections textarea{resize:vertical;min-height:76px}
+#clinicalSections input[readonly]{background:var(--nx-color-superficie-suave)}
+.help,.note{font-size:.83rem;color:var(--muted);line-height:1.5;margin:8px 0}
+.section{background:white;border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden}
+.section>summary{list-style:none;padding:17px 22px;display:flex;align-items:center;justify-content:space-between;font-size:1.07rem;font-weight:700;color:var(--nx-color-texto)}
+.section>summary i{font-size:.88rem;color:var(--accent)}
+.section[open]>summary i{transform:rotate(180deg)}
+.section>summary::-webkit-details-marker{display:none}
+.section>summary:hover{background:var(--nx-color-superficie-suave)}
+.section-body{padding:18px 22px 22px;border-top:1px solid var(--line);min-width:0}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.fields .wide{grid-column:span 3}
+.field-block{min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 3px}
+.chip{background:#f4f8f8;border:1px solid #d6e2e4;border-radius:12px;padding:10px 13px;color:#4b656d;font-size:12px;font-weight:650;min-height:40px;text-align:left;transition:.1s}
+.chip[aria-pressed=true]{background:#e0f4ed;border-color:#54a98c;color:#176d57;box-shadow:inset 0 0 0 1px #86c7b0}
+
+.chip[data-status=absent]{text-decoration:line-through;color:#8a999e;opacity:.7}
+.review-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.review-button{border:1px dashed #acc6c8;background:#f8fbfa;border-radius:9px;padding:8px 11px;color:#476b6f;font-size:12px;font-weight:650}
+.tag{font-size:11px;padding:5px 9px;background:#edf5f4;border-radius:12px;color:#43766f}
+.derived{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f6f8f8;border:1px solid #e0e8e9;border-radius:10px;padding:13px;margin:10px 0}
+.derived strong{font-size:13px}.derived span{font-size:12px;color:#8a6b35}
+.scale-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.therapy-group{background:#f9fbfb;border:1px solid #e4eeef;border-radius:12px;padding:15px;margin-bottom:14px}
+.therapy-group h3{font-size:13px;margin:0 0 12px;color:#2b6262}
+.therapy-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:9px}
+.more-row{border:1px solid #c4d9d5;background:#fff;color:#28765f;border-radius:9px;padding:8px 12px;font-size:12px;font-weight:750}
+.questionnaire-list{display:grid;gap:13px}
+.warning-inline{font-size:12px;background:#fff8e9;border:1px solid #f2dfb7;padding:12px 15px;color:#7c622d;border-radius:10px;margin-bottom:16px}
+
+.patient-header-card{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:25px}
+.patient-header-card h2{font-size:24px;margin:5px 0 8px;color:var(--derma-deep)}
+.patient-header-card p{font-size:12px;color:#6c7f8b}
+.patient-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+.dashboard-panel{background:#fff;border:1px solid #d9e5e9;border-radius:16px;padding:22px;min-width:0}
+.dashboard-panel h3{color:var(--derma-deep);font-size:16px;margin:0 0 12px}
+.dashboard-panel p{color:#687e88;font-size:12px;line-height:1.7}
+.dashboard-panel .summary-counts{margin-top:12px;color:#35736c;font-weight:650}
+.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:11px 0}
+.metric-grid>div{font-size:11px;color:#587582;background:#f5f8fa;padding:13px;border-radius:10px}
+.metric-grid strong{display:block;font-size:12px;margin-top:8px;color:#8b6f37}
+.quick-view-overlay{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px}
+.quick-view-backdrop{position:absolute;inset:0;border:0;border-radius:0;background:rgba(13,33,45,.63);cursor:default}
+.quick-view-panel{position:relative;width:min(900px,100%);max-height:min(90vh,900px);overflow:auto;background:#f7fafc;border:1px solid #d5e4e6;border-radius:22px;padding:26px;box-shadow:0 30px 90px rgba(0,0,0,.25)}
+.quick-view-panel:focus{outline:0}
+.results-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}
+.results-header h2{font-size:24px;color:var(--derma-deep);margin:3px 0 0}
+.quick-view-close-btn{font-size:26px;border:0;background:#edf3f5;color:#4b6972;border-radius:11px;width:39px;height:39px}
+.quick-view-summary-card,.quick-view-panel-card,.quick-view-empty-card{background:#fff;border:1px solid #e1e9ed;border-radius:15px;padding:22px;margin-bottom:15px;box-shadow:0 3px 12px rgba(15,23,42,.04)}
+.quick-view-summary-card{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.quick-view-summary-card h3{font-size:20px;color:var(--derma-deep);margin:6px 0 8px}
+.quick-view-summary-card p,.quick-view-panel-card p,.quick-view-empty-card p{font-size:12px;color:#617783;margin:5px 0;line-height:1.6}
+.quick-view-two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.quick-view-panel-card h3{font-size:15px;color:var(--derma-deep);margin:0 0 13px}
+.quick-view-actions{display:flex;flex-wrap:wrap;gap:10px}
+.quick-view-empty-card{padding:28px}
+.quick-view-open{overflow:hidden}
+
+/* Anamnesis condicional: no asumir consumo actual ni ausencia por un chip apagado. */
+.habit-detail-group{display:grid;gap:12px;margin:14px 0}
+.habit-detail{display:grid;gap:11px;background:#f7fbfa;border:1px solid #c9e3dd;border-radius:12px;padding:16px}
+.habit-detail h4{font-size:13px;color:#175e55;margin:0}
+.habit-detail .help{margin:0}
+.habit-detail label{max-width:320px}
+.dlqi-candidate__list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.dlqi-candidate__item{border:1px solid #e2eaf0;border-radius:12px;background:#fafcfe;padding:14px;display:grid;gap:11px}
+.dlqi-candidate__question{font-size:13px;font-weight:650;line-height:1.5;color:#254454}
+.dlqi-candidate__item label{font-size:12px}
+@media(max-width:860px){.dlqi-candidate__list{grid-template-columns:1fr}}
+.therapy-line{display:grid;grid-template-columns:1.2fr repeat(3,minmax(0,1fr));gap:10px;border-bottom:1px solid #e4eaed;padding:10px 0;margin-bottom:9px}
+.therapy-line label{font-size:11px}
+.therapy-line label input{margin-top:3px}
+@media(max-width:1150px){.therapy-line{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.therapy-line{grid-template-columns:1fr}}
+
+
+.followup-intro{font-size:12px;color:#647c83;line-height:1.6;margin:0 0 16px}
+.followup-source-note{margin:18px 0 0;background:#f3f8fa;border:1px solid #d8e6eb;border-left:4px solid #74a5b4;border-radius:12px;padding:15px 17px;color:#2c5a69}
+.followup-source-note strong{font-size:12px}
+.followup-source-note p{font-size:12px;line-height:1.6;margin-top:7px}
+.followup-source-note .followup-preview{background:#fff;border-radius:8px;padding:10px 12px;margin-top:12px;overflow-wrap:anywhere}
+.followup-family-row{margin:12px 0 16px}
+.followup-family-chip{border-radius:12px;min-height:44px;padding:12px 16px}
+.followup-no-selection{background:#f6f9fa;border:1px dashed #c7dce1;padding:18px;border-radius:12px;font-size:12px;color:#607b84}
+.followup-therapy-selected{background:#f8fbfa;border:1px solid #d9e9e5;border-radius:14px;padding:17px;margin:15px 0}
+.followup-therapy-selected h3{color:#245e55;font-size:14px;margin:0 0 12px}
+.followup-therapy-line{background:#fff;border:1px solid #dae9e8;border-radius:12px;padding:15px;margin:10px 0}
+.followup-therapy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.followup-therapy-grid label{min-width:0}
+.followup-therapy-line .followup-choice-group{margin-top:13px;border-top:1px solid #e5eeed;padding-top:12px}
+.followup-therapy-line .followup-choice-group .help{margin-top:4px}
+.followup-therapy-selected .more-row{margin:9px 0 3px}
+.followup-other-field{margin-top:12px}
+.followup-choice-group{min-width:0}
+.followup-choice-label{font-size:12px;color:#2d5e61}
+.followup-choice-group .help{margin:6px 0 0}
+.followup-choice-group .chips{margin-top:11px}
+.followup-choice{font-size:12px;cursor:pointer}
+.followup-choice:focus-visible,.followup-family-chip:focus-visible{outline:2px solid #008777;outline-offset:3px}
+.followup-symptoms-fields{margin-top:18px}
+.followup-intensity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:15px}
+.followup-intensity-grid .followup-choice-group{border:1px solid #e0ebec;background:#f9fcfb;border-radius:12px;padding:14px}
+.followup-activity-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:620px;margin:4px 0 15px}
+.followup-score{margin:14px 0;flex-wrap:wrap}
+.followup-score #pasiStatus{font-variant-numeric:tabular-nums;text-align:right;max-width:100%;overflow-wrap:anywhere}
+.followup-score #pasiStatus[data-state="complete"]{font-weight:750;color:#166c57}
+.followup-score #pasiStatus[data-state="invalid"]{font-weight:700;color:#ae513e}
+.followup-pasi-regions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:16px 0}
+.followup-pasi-region{background:#f8fbfc;border:1px solid #dbe9ed;border-radius:13px;padding:15px;min-width:0}
+.followup-pasi-region h4{font-size:14px;color:#245e61;margin:0 0 13px;padding-bottom:10px;border-bottom:1px solid #e2ebec}
+.followup-pasi-region-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.followup-pasi-region-grid label{font-size:12px}
+.followup-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.followup-review-panel{border:1px solid #dfeae9;background:#f8fbfa;border-radius:12px;padding:16px;min-width:0}
+.followup-decision-panel{margin:14px 0}
+.followup-conditional-field,.followup-conditional-fields{display:grid;gap:13px;margin-top:16px}
+.followup-conditional-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.followup-conditional-field textarea,.followup-conditional-fields textarea{min-height:83px}
+.followup-instrument-blocked{border:1px dashed #b6cbd1;background:#f2f7f9;color:#41636e;border-radius:12px;padding:18px;line-height:1.55}
+.followup-instrument-blocked strong{font-size:14px}
+.followup-instrument-blocked p{font-size:12px;margin:9px 0 13px}
+.followup-plan-date{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:10px 0 18px}
+.followup-plan-date textarea{min-height:45px}
+@media(max-width:860px){
+ .followup-therapy-grid,.followup-pasi-regions,.followup-review-grid{grid-template-columns:1fr}
+}
+@media(max-width:620px){
+ .followup-activity-top,.followup-pasi-region-grid,.followup-intensity-grid,.followup-plan-date,.followup-conditional-fields{grid-template-columns:1fr}
+ .followup-pasi-region,.followup-therapy-selected,.followup-review-panel{padding:13px}
+ .followup-family-row .chip{flex:1 1 40%;min-width:0}
+ .followup-choice-group .chip{flex:1 1 auto}
+}
+
+
+#clinicalSections .chip{font-size:.87rem;background:var(--nx-color-superficie-suave);color:var(--nx-color-texto);border:1px solid var(--line);border-radius:9px;font-weight:550;overflow-wrap:anywhere}
+#clinicalSections .chip:hover{border-color:var(--accent)}
+#clinicalSections .chip[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#clinicalSections :is(.review-button,.more-row){font-size:.85rem;color:var(--accent);background:#fff;border-color:var(--line)}
+#clinicalSections :is(.therapy-group,.followup-pasi-region,.followup-therapy-selected,.followup-review-panel){background:var(--nx-color-superficie-suave);border-color:var(--line)}
+#clinicalSections :is(.followup-intro,.warning-inline,.followup-source-note p,.derived span,.followup-no-selection){font-size:.86rem;line-height:1.55}
+#clinicalSections :is(.therapy-group h3,.followup-pasi-region h4,.followup-choice-label){color:var(--nx-color-texto);font-size:.95rem}
+#clinicalSections .fields .wide{grid-column:1/-1}
+#clinicalSections .followup-source-note{border-left-color:var(--nx-color-modulo)}
+#clinicalSections .tag{color:var(--accent);background:var(--tint)}
+#quickViewOverlay .action-btn,#patientDashboardView .action-btn{font-size:.87rem;padding:10px 14px;min-height:40px;height:auto;width:auto;border-radius:9px;background:var(--accent);color:white}
+#quickViewOverlay .action-secondary{background:var(--tint);color:var(--accent)}
+.quick-view-overlay{z-index:1100}
+.quick-view-panel{max-width:100%;overflow:auto}
+.quick-view-panel .eyebrow,#patientDashboardView .eyebrow{font-size:.75rem;color:var(--accent);letter-spacing:.08em;font-weight:700}
+.quick-view-panel h3{margin:0 0 8px}
+#patientDashboardView .main-header{margin-bottom:20px}
+#patientDashboardView .draft-pill{color:var(--accent);font-size:.8rem}
+#fhReview{width:min(640px,94vw);max-height:88dvh;border:0;border-radius:18px;padding:26px;color:var(--nx-color-texto);font:inherit}
+#fhReview::backdrop{background:rgba(15,23,42,.49)}
+#fhReview header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#fhReview h2{margin:0;font-size:1.36rem}
+#fhReview h3{font-size:1rem;margin-top:22px}
+#fhReview .dv-note{background:var(--tint);padding:14px;border-radius:9px;font-size:.88rem;line-height:1.5}
+#fhPatient{font-size:.9rem;color:var(--muted)}
+#fhReview dl{display:grid;grid-template-columns:42% 1fr;font-size:.89rem;line-height:1.5}
+#fhReview :is(dd,dt){border-top:1px solid var(--line);margin:0;padding:7px 8px 7px 0;overflow-wrap:anywhere}
+#fhReview dt{font-weight:600}
+@media(max-width:1050px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:740px){
+ .nx-marco__contenido #visitView{padding:15px 10px}
+ #visitView :is(.patient-fields,.diagnostic-fields),.fields,.quick-view-two-col,.patient-grid,.home-grid{grid-template-columns:minmax(0,1fr)}
+ #visitView .patient-info-section,.section-body{padding:14px}
+ .nx-cabecera,.quick-view-summary-card,.patient-header-card{flex-wrap:wrap}
+ .metric-grid{grid-template-columns:1fr 1fr}
+ .dv-cip button{padding-inline:9px}
+ .dv-pharmacy{flex-wrap:wrap}
+ .dv-actions{gap:8px}
+ .quick-view-panel{padding:14px}
+ .quick-view-overlay{padding:10px}
+ .quick-view-actions{flex-wrap:wrap}
+}
+
+/* D02 · Turno, historia, nota/fila, grupos de chips y buscador local DEMO */
+.d02-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 16px;background:var(--nx-color-superficie);border:1px solid var(--nx-color-borde);border-radius:12px}
+.d02-bar__turno{margin:0;font-size:.86rem;color:var(--nx-color-texto);min-width:0;overflow-wrap:anywhere}
+.d02-bar__label{display:inline-block;margin-right:4px;padding:2px 8px;border-radius:999px;background:var(--nx-color-modulo-suave);color:var(--nx-color-modulo-texto);font-weight:700;font-size:.74rem;letter-spacing:.02em}
+.d02-bar__acciones{display:flex;gap:8px;flex-wrap:wrap}
+.d02-bar__acciones .nx-boton{min-height:42px;display:inline-flex;align-items:center;gap:7px}
+.d02-bar__aviso{flex:1 1 100%;margin:0;font-size:.82rem;color:var(--nx-color-error)}
+.d02-bar__aviso:empty{display:none}
+.d02-access{width:min(620px,94vw);border:0;border-radius:16px;padding:24px;color:var(--nx-color-texto);font:inherit}
+.d02-access::backdrop{background:rgba(15,23,42,.55)}
+.d02-access h2{margin:0 0 8px;font-size:1.3rem}
+.d02-access p{font-size:.9rem;line-height:1.5;color:var(--nx-color-texto-suave)}
+.d02-access__campo{display:grid;gap:6px;margin:14px 0}
+.d02-access__campo label{font-size:.87rem;font-weight:650;color:var(--nx-color-texto)}
+.d02-access__aviso{min-height:1.3em;color:var(--nx-color-error);font-size:.86rem;margin:8px 0}
+.d02-access__acciones{display:flex;justify-content:flex-end;margin-top:8px}
+.d02-cip-decision{margin:12px 0;padding:14px;border:1px solid var(--nx-color-borde);border-radius:10px;background:var(--nx-color-superficie-suave)}
+.d02-cip-decision p{margin:0 0 10px;font-size:.88rem;line-height:1.5}
+.d02-cip-decision__acciones{display:flex;gap:8px;flex-wrap:wrap}
+.d02-cip-decision__acciones .nx-boton{min-height:40px}
+.d02-history,.d02-export{background:var(--nx-color-superficie);border:1px solid var(--nx-color-borde);border-radius:12px;padding:18px 20px;margin:0 0 16px}
+.d02-history__titulo,.d02-export__titulo{margin:0 0 10px;font-size:1.02rem;color:var(--nx-color-texto)}
+.d02-history__fuente,.d02-history__separacion,.d02-history__nota,.d02-history__aviso,.d02-history__vacio,.d02-history__estado{font-size:.85rem;line-height:1.5;color:var(--nx-color-texto-suave);margin:8px 0}
+.d02-history__aviso{color:var(--nx-color-error)}
+.d02-history__antecedentes{margin:8px 0 10px;padding-left:20px;font-size:.86rem;line-height:1.55}
+.d02-history__subtitulo{margin:18px 0 8px;font-size:.94rem;color:var(--nx-color-texto)}
+.d02-history__prefill{display:grid;gap:10px;margin:8px 0}
+.d02-history__check{display:flex;align-items:flex-start;gap:8px;font-size:.87rem;line-height:1.45;font-weight:500;color:var(--nx-color-texto)}
+.d02-history__check input{margin-top:4px;flex:none;width:18px;height:18px}
+.d02-history__aplicar{justify-self:start;min-height:40px}
+.d02-export__nota{font-size:.85rem;line-height:1.5;color:var(--nx-color-texto-suave);margin:0 0 12px}
+.d02-export__acciones{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.d02-export__acciones .nx-boton{min-height:40px;display:inline-flex;align-items:center;gap:6px}
+.d02-export__estado{font-size:.85rem;line-height:1.45;color:var(--nx-color-texto);margin:6px 0 10px;min-height:1.1em}
+.d02-export__estado:empty{display:none}
+.d02-export__label{display:block;font-size:.84rem;font-weight:650;color:var(--nx-color-texto);margin:10px 0 5px}
+.d02-note{margin:8px 0 12px;padding:14px;background:var(--nx-color-superficie-suave);border:1px solid var(--nx-color-borde);border-radius:9px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.79rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-height:330px;overflow:auto}
+.d02-row-out,.d02-row-in{width:100%;box-sizing:border-box;border:1px solid var(--nx-color-borde);border-radius:8px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem;line-height:1.45;color:var(--nx-color-texto);background:#fff;min-height:74px;resize:vertical}
+.d02-restore{margin-top:14px;padding-top:10px;border-top:1px solid var(--nx-color-borde);display:grid;gap:8px}
+.d02-restore .nx-boton{justify-self:start;min-height:40px}
+.chip-group{border:1px solid var(--nx-color-borde);border-radius:10px;padding:12px 14px;margin:0 0 12px;background:var(--nx-color-superficie)}
+.chip-group__head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.chip-group__head strong{font-size:.88rem;color:var(--nx-color-texto)}
+.chip-group .chips{margin:8px 0 0}
+.d02-chip-none{border-style:dashed}
+.d02-chip-none[aria-pressed=true]{background:var(--nx-color-modulo-suave);border-color:var(--nx-color-modulo-texto);color:var(--nx-color-modulo-texto);text-decoration:none}
+.d02-suggestions{list-style:none;margin:6px 0 0;padding:0;grid-column:1/-1;display:grid;gap:6px;max-height:230px;overflow:auto;border:1px solid var(--nx-color-borde);border-radius:9px;background:var(--nx-color-superficie);padding:6px}
+.d02-suggestions[hidden]{display:none}
+.d02-suggestion{display:grid;gap:2px;width:100%;text-align:left;border:1px solid var(--nx-color-borde);border-radius:8px;background:#fff;padding:8px 10px;cursor:pointer;color:var(--nx-color-texto)}
+.d02-suggestion:hover,.d02-suggestion:focus-visible{border-color:var(--nx-color-modulo-texto);outline:2px solid var(--nx-color-modulo-suave);outline-offset:1px}
+.d02-suggestion__name{font-size:.85rem;font-weight:650}
+.d02-suggestion__detail{font-size:.78rem;color:var(--nx-color-texto-suave);line-height:1.4}
+.therapy-induction{grid-column:1/-1;max-width:360px}
+.therapy-other{display:block;margin-top:12px}
+@media(max-width:740px){
+ .d02-bar{padding:10px 12px;align-items:stretch}
+ .d02-bar__acciones{width:100%}
+ .d02-bar__acciones .nx-boton{flex:1 1 44%;justify-content:center}
+ .d02-history,.d02-export{padding:14px}
+ .d02-export__acciones .nx-boton{flex:1 1 100%;justify-content:center}
+ .d02-cip-decision__acciones .nx-boton{flex:1 1 100%}
+ .d02-access{padding:18px}
+ .d02-suggestion{padding:10px}
+}

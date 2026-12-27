@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<base href="../../">
+<title>DermaNEXus · Dermatología · Demo</title>
+<link rel="icon" href="favicon.svg">
+<link rel="preload" href="vendor/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo; @import url("vendor/fontawesome/css/all.min.css") layer(nx.vendor);</style>
+<link rel="stylesheet" href="css/nexus_tokens.css">
+<link rel="stylesheet" href="css/nexus_base.css">
+<link rel="stylesheet" href="css/nexus_piezas.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style_primera_visita.css" id="firstSheet" media="not all">
+<link rel="stylesheet" href="style_seguimiento.css" id="followSheet" media="not all">
+<link rel="stylesheet" href="modules/derma/pso_prototype.css">
+<script type="importmap">{"scopes":{"./modules/nexus/piezas/":{"./modules/nexus/menus.js":"./modules/derma/menu.js"}}}</script>
+</head>
+<body class="nx-pagina">
+<div class="nx-marco">
+<nx-shell modulo="derma" raiz="modules/derma/" pagina="inicio">
+  <p class="nx-profesional"><i class="fas fa-user-circle" aria-hidden="true"></i> <span>Profesional de prueba</span></p>
+  <div class="nx-buscador" role="search">
+    <div class="nx-campo"><label class="nx-campo__etiqueta" for="patientSearch">Buscar paciente</label>
+      <input id="patientSearch" class="nx-campo__control" type="search" autocomplete="off" placeholder="Buscar por CIP..."></div>
+    <button class="nx-boton nx-boton--secundario nx-boton--icono" id="sidebarSearchButton" aria-label="Buscar paciente" type="button"><i class="fas fa-search"></i></button>
+  </div>
+  <div class="db-status-indicator db-status-indicator--empty" role="status">
+    <i class="fas fa-database db-status-indicator__icon"></i><div class="db-status-indicator__text">
+      <span class="db-status-indicator__label">Datos sintéticos</span><span class="db-status-indicator__time">Demostración local</span>
+    </div>
+  </div>
+</nx-shell>
+<main class="nx-marco__contenido">
+<div id="d02Bar" class="d02-bar" role="region" aria-label="Turno de demostración" hidden>
+  <p class="d02-bar__turno"><span class="d02-bar__label">Turno DEMO</span> <strong id="d02TurnPro"></strong> <span aria-hidden="true">·</span> <span id="d02TurnBook"></span></p>
+  <div class="d02-bar__acciones">
+    <button type="button" id="d02New" class="nx-boton nx-boton--secundario"><i class="fas fa-user-plus" aria-hidden="true"></i> Nuevo paciente</button>
+  </div>
+  <p id="d02StorageStatus" class="d02-bar__aviso" role="status" aria-live="polite"></p>
+</div>
+<section id="homeView" class="dashboard-content">
+                <header class="home-hero">
+                    <div class="home-hero__content">
+                        <p class="home-hero__eyebrow">Centro de control clínico</p>
+                        <p class="home-hero__hospital">Hospital Universitario de Badajoz · Demostración</p>
+                        <h1 class="main-title">HUB Clínico de <span class="highlight">Dermatología</span></h1>
+                    </div>
+                </header>
+
+                <div class="home-info-banner" role="note">
+                    <i class="fas fa-circle-info home-info-banner__icon" aria-hidden="true"></i>
+                    <p class="home-info-banner__text">Solo datos ficticios. Busca <strong>DEMO-PSO-001</strong> o <strong>DEMO-PSO-002</strong> y abre una visita. El borrador vive en esta pestaña y nunca es historia clínica.</p>
+                </div>
+
+                <div class="home-grid">
+                    <article class="home-card home-card--workspace">
+                        <div class="home-card__header">
+                            <div>
+                                <p class="home-card__eyebrow">Espacio de trabajo</p>
+                                <h3 class="home-card__title"><i class="fas fa-database"></i> Carga y búsqueda clínica</h3>
+                            </div>
+                        </div>
+
+                        <div class="csv-section">
+
+                            <button id="csvBtn" disabled title="Pendiente de integrar el libro de Dermatología" class="csv-button" type="button">
+                                <i class="fas fa-database" aria-hidden="true"></i>
+                                Cargar Base de Datos (.xlsx)
+                            </button>
+                            <small class="nx-campo__ayuda">Excel pendiente de integración. Usa los dos pacientes de prueba.</small>
+                            <div id="csvError" class="csv-error" role="alert"></div>
+                        </div>
+
+                        <div class="inputs-section">
+                            <div class="input-group">
+                                <label class="input-label" for="homeSearch">CIP</label>
+                                <div class="input-wrapper">
+                                    <input type="text" id="homeSearch" class="horizontal-input" placeholder="Ej. DEMO-PSO-001" autocomplete="off">
+                                    <button class="dv-icon" type="button" aria-label="Buscar por CIP" id="homeSearchButton"><i class="fas fa-search"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="home-card home-card--actions">
+                        <div class="home-card__header">
+                            <div>
+                                <p class="home-card__eyebrow">Acceso rápido</p>
+                                <h3 class="home-card__title"><i class="fas fa-compass"></i> Rutas principales</h3>
+                            </div>
+                        </div>
+
+                        <div class="action-buttons">
+                            <button class="action-btn turquoise-btn" id="btnNuevaVisita"><i class="fas fa-plus" aria-hidden="true"></i><span>Nueva Visita</span></button>
+                            <button class="action-btn green-btn" id="btnSeguimientoHome"><i class="fas fa-clipboard-list" aria-hidden="true"></i><span>Visita de Seguimiento</span></button>
+                            <button class="action-btn purple-btn" id="btnDashboardServicio" disabled title="Estadísticas pendientes"><i class="fas fa-chart-pie" aria-hidden="true"></i><span>Cuadro de Mando Servicio</span></button>
+                        </div>
+                    </article>
+                </div>
+
+            </section>
+            <section id="visitView" class="form-container hidden">
+<header class="nx-cabecera">
+  <div><p class="nx-cabecera__ruta">Dermatología · Consulta · Demostración local</p>
+  <h1 class="nx-cabecera__titulo"><span id="visitTitle">Primera visita</span> · <span class="highlight" id="dvDisease">Dermatología</span></h1>
+  <p class="nx-cabecera__texto" id="visitSubtitle"></p></div>
+  <button type="button" id="patientNav" class="nx-boton nx-boton--secundario" data-view="patient" disabled><i class="fas fa-user-circle"></i>Paciente <small>Selecciona primero un CIP</small></button>
+</header>
+<section class="patient-info-section">
+  <h2 class="seccion-titulo">Datos del paciente</h2>
+  <div class="patient-fields">
+    <div class="nx-campo"><label for="patientCip" class="nx-campo__etiqueta">CIP:</label>
+    <div class="dv-cip"><input class="nx-campo__control" type="search" id="patientCip" autocomplete="off" placeholder="DEMO-PSO-001">
+    <button type="button" id="lookupCip" class="nx-boton nx-boton--principal" title="Buscar / crear CIP de prueba" aria-label="Buscar / crear CIP"><i class="fas fa-search"></i> Buscar</button></div></div>
+    <div class="nx-campo"><label class="nx-campo__etiqueta" for="patientName">Nombre y apellidos:</label><input id="patientName" disabled maxlength="100" class="nx-campo__control" placeholder="Solo datos ficticios" autocomplete="off"></div>
+    <div class="nx-campo"><label class="nx-campo__etiqueta" for="visitDate">Fecha de la visita:</label><input class="nx-campo__control" type="date" disabled id="visitDate" data-field="fecha_visita"></div>
+    <div class="nx-campo"><label class="nx-campo__etiqueta" for="patientSex">Sexo:</label><select class="nx-campo__control" id="patientSex" disabled><option value="">Seleccionar</option><option>Hombre</option><option>Mujer</option><option>Otro</option></select></div>
+    <div class="nx-campo"><label class="nx-campo__etiqueta" for="birthDate">Fecha de nacimiento:</label><input class="nx-campo__control" type="date" id="birthDate" disabled></div>
+    <div class="nx-campo dv-follow" hidden><label class="nx-campo__etiqueta" for="txStart">Fecha de inicio de tratamiento:</label><input id="txStart" class="nx-campo__control" disabled placeholder="Sin dato explícito en la última visita"></div>
+    <div class="nx-campo dv-follow" hidden><label class="nx-campo__etiqueta" for="txCurrent">Tratamiento actual:</label><input id="txCurrent" disabled class="nx-campo__control" placeholder="Sin dato explícito en la última visita"></div>
+  </div>
+  <p id="cipStatus" class="nx-campo__ayuda" aria-live="polite" role="status">Usa DEMO-PSO-001 o DEMO-PSO-002 y pulsa Buscar. Solo datos ficticios.</p>
+  <div id="d02CipDecision" class="d02-cip-decision" role="group" aria-label="Cambio de CIP pendiente" hidden>
+    <p id="d02CipDecisionText"></p>
+    <div class="d02-cip-decision__acciones">
+      <button type="button" id="d02CipCancel" class="nx-boton nx-boton--secundario">Cancelar cambio</button>
+      <button type="button" id="d02CipRectify" class="nx-boton nx-boton--secundario">Rectificar CIP de la misma persona</button>
+      <button type="button" id="d02CipDiscard" class="nx-boton nx-boton--peligro">Descartar e iniciar otra persona</button>
+    </div>
+  </div>
+  <div class="diagnostic-section">
+    <h3 class="diagnostic-title"><i id="dxIcon" class="fas fa-stethoscope"></i> <span id="dxTitle">Sospecha diagnóstica</span></h3>
+    <div class="diagnostic-fields">
+      <div class="nx-campo"><label class="nx-campo__etiqueta" for="pathology">Diagnóstico primario:</label>
+      <select class="nx-campo__control" id="pathology" disabled>
+        <option value="">Seleccionar patología...</option><option value="pso">Psoriasis</option>
+        <option disabled>Hidradenitis supurativa · Próximamente</option>
+      </select></div>
+      <div class="dv-pharmacy"><button id="reviewFH" type="button" class="nx-boton nx-boton--secundario" disabled><i class="fas fa-file-medical"></i> Solicitud a Farmacia</button><small>Revisión sin envío</small></div>
+    </div>
+  </div>
+</section>
+<div id="emptyState" class="dv-empty"><strong id="emptyStateTitle"></strong><p id="emptyStateHint"></p></div>
+<form id="visitForm" class="hidden" novalidate aria-label="Consulta de Psoriasis" onsubmit="return false">
+  <div class="dv-actions"><strong id="visitSummaryHeading"></strong><span id="draftStatus"></span>
+    <button type="button" id="newDemoVisit" class="nx-boton nx-boton--secundario"><i class="fas fa-rotate-left"></i> Descartar y abrir otra visita</button></div>
+  <section id="d02HistoryPanel" class="d02-history hidden" aria-labelledby="d02HistoryTitle">
+    <h2 id="d02HistoryTitle" class="d02-history__titulo">Historia PsO sintética previa</h2>
+    <div id="d02HistoryContent"></div>
+  </section>
+  <section id="d02Export" class="d02-export" aria-labelledby="d02ExportTitle">
+    <h2 id="d02ExportTitle" class="d02-export__titulo">Nota y fila de prueba</h2>
+    <p class="d02-export__nota">Convertir o copiar la nota y la fila no guarda en historia clínica ni envía nada a Farmacia. La fila es un ensayo sintético JSON de un solo campo, sin Excel.</p>
+    <div class="d02-export__acciones">
+      <button type="button" id="d02Txt" class="nx-boton nx-boton--secundario"><i class="fas fa-file-lines" aria-hidden="true"></i> Convertir TXT</button>
+      <button type="button" id="d02TxtConfirm" class="nx-boton nx-boton--secundario" hidden>Confirmar copia manual del TXT</button>
+      <button type="button" id="d02Row" class="nx-boton nx-boton--principal" disabled><i class="fas fa-copy" aria-hidden="true"></i> Copiar fila</button>
+      <button type="button" id="d02RowConfirm" class="nx-boton nx-boton--secundario" hidden>Confirmar copia manual de la fila</button>
+    </div>
+    <p id="d02ExportStatus" class="d02-export__estado" role="status" aria-live="polite"></p>
+    <pre id="d02Note" class="d02-note" tabindex="0" aria-label="Nota TXT generada" hidden></pre>
+    <label class="d02-export__label" for="d02RowOut">Fila JSON generada (ensayo sintético)</label>
+    <textarea id="d02RowOut" class="d02-row-out" readonly rows="3" spellcheck="false" aria-label="Fila JSON generada" hidden></textarea>
+    <div class="d02-restore">
+      <label class="d02-export__label" for="d02Input">Pegar y releer fila JSON</label>
+      <textarea id="d02Input" class="d02-row-in" rows="3" spellcheck="false" autocomplete="off" placeholder="Pega aquí la fila JSON del ensayo sintético"></textarea>
+      <button type="button" id="d02Restore" class="nx-boton nx-boton--secundario">Releer fila</button>
+      <p id="d02RestoreStatus" class="d02-export__estado" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <details class="dv-data"><summary>Información de la visita de prueba</summary>
+    <p id="visitSummaryHint"></p><span id="fieldCoverage"></span><p id="draftScope"></p><p id="draftVisitStatus"></p>
+    <div id="followupContext" class="hidden"><p id="followupContextStatus"></p></div>
+  </details>
+  <div id="clinicalSections" class="sections"></div>
+  <div class="dv-actions"><button type="button" class="nx-boton nx-boton--secundario" id="bottomFH"><i class="fas fa-file-medical"></i> Revisar solicitud a Farmacia</button><small>Borrador temporal de esta pestaña; copiar no equivale a guardar.</small></div>
+</form>
+</section>
+<section id="patientDashboardView" class="hidden" aria-label="Resumen del paciente">
+      <div class="main-header"><div><p class="eyebrow">REVISIÓN INDIVIDUAL · SINTÉTICA</p><h1>Cuadro de Mando de Paciente</h1><p>No hay visitas anteriores ni historia clínica conectada.</p></div><span class="draft-pill">SIN HISTORIA PERSISTIDA</span></div>
+      <div class="patient-header-card card">
+        <div><span class="eyebrow">Paciente ficticio</span><h2 id="dashboardPatientId">Sin paciente seleccionado</h2><p>Diagnóstico: no consta en historia · Última visita registrada: no consta</p></div>
+        <button type="button" id="dashboardSeguimiento" class="action-btn action-secondary">Registrar Seguimiento</button>
+      </div>
+      <div class="patient-grid">
+        <div class="dashboard-panel"><h3>Resumen clínico</h3><p>Sin datos clínicos validados ni lectura de historia conectada.</p><p id="dashboardDraftCounts" class="summary-counts"></p></div>
+        <div class="dashboard-panel"><h3>Índices de Psoriasis</h3><div class="metric-grid"><div>PASI <strong>Sin evaluación</strong></div><div>BSA <strong>Sin evaluación</strong></div><div>PGA <strong>Sin evaluación</strong></div><div>DLQI <strong>Sin evaluación</strong></div></div><p class="help">No se calculan ni interpretan puntuaciones no homologadas.</p></div>
+        <div class="dashboard-panel"><h3>Tratamientos e historia</h3><p>Sin tratamiento activo validado o historia farmacológica disponible. Los borradores de visitas no equivalen a una orden clínica.</p></div>
+        <div class="dashboard-panel"><h3>Evolución e historial de visitas</h3><p>No disponible: la demo no guarda actos clínicos ni establece cronología.</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="quick-view-overlay hidden" id="quickViewOverlay" role="presentation">
+  <button type="button" class="quick-view-backdrop" id="quickViewBackdrop" aria-label="Cerrar vista rápida"></button>
+  <section class="quick-view-panel" role="dialog" aria-modal="true" aria-labelledby="quickViewTitle" tabindex="-1">
+    <header class="results-header"><div><p class="eyebrow">DERMATOLOGÍA · VISTA RÁPIDA</p><h2 id="quickViewTitle">Vista rápida</h2></div><button id="closeQuickView" class="quick-view-close-btn" type="button" aria-label="Cerrar vista rápida">×</button></header>
+    <div id="quickViewContent" aria-live="polite"></div>
+  </section>
+</div>
+<dialog id="fhReview" aria-labelledby="fhTitle"><header><h2 id="fhTitle">Solicitud a Farmacia</h2><button class="nx-boton nx-boton--secundario" id="fhClose" type="button" aria-label="Cerrar revisión">×</button></header>
+<p id="fhPatient"></p><p class="dv-note">Vista previa de los requisitos de D19. No se genera ni se envía una solicitud. Los tratamientos de la visita no se trasladan como solicitados.</p>
+<div id="fhRows"></div><button id="fhDone" type="button" class="nx-boton nx-boton--principal">Volver a la visita</button></dialog>
+<dialog id="d02Access" class="d02-access" aria-labelledby="d02AccessTitle" aria-describedby="d02AccessHelp">
+  <h2 id="d02AccessTitle">Acceso a la demostración de Dermatología</h2>
+  <p id="d02AccessHelp">Elige un profesional de prueba y el libro sintético incorporado de Dermatología. No se abre ningún fichero y no se usan datos reales.</p>
+  <div class="d02-access__campo">
+    <label for="d02Pro">Profesional de prueba</label>
+    <select id="d02Pro" class="nx-campo__control" autocomplete="off">
+      <option value="">Seleccionar profesional de prueba...</option>
+    </select>
+  </div>
+  <div class="d02-access__campo">
+    <label for="d02Book">Libro sintético incorporado Derma</label>
+    <select id="d02Book" class="nx-campo__control" autocomplete="off">
+      <option value="">Seleccionar libro sintético...</option>
+    </select>
+  </div>
+  <p id="d02AccessNotice" class="d02-access__aviso" role="alert"></p>
+  <div class="d02-access__acciones">
+    <button type="button" id="d02Start" class="nx-boton nx-boton--principal" disabled>Entrar</button>
+  </div>
+</dialog>
+<script type="module" src="modules/derma/pso_prototype.js"></script>
+</body>
+</html>

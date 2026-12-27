@@ -832,3 +832,7 @@ A 2026-08-07, los issues #184, #186, #188, #190, #192, #269, #271, #273 y #277 c
 Comprobación aritmética de las filas de tabla: 64 + 17 + 21 + 1 + 1 + 4 + 5 + 1 + 0 + 0 = 114, coherente con el total registrado.
 
 Los totales incluyen referencias históricas no mergeadas. Ninguna cifra equivale a aptitud para piloto o producción.
+
+### DermaNEXus · #1172 · 27-12-2026
+
+[Demo sintética de psoriasis](../../previews/derma/index.html) en revisión, aislada de la portada. El prototipo consume los cuestionarios de R26. Se conservan el borrador por turno, la nota y la fila de prueba, sin persistencia clínica. [Control de las dos visitas](../../tools/derma_pso_browser_check.mjs). No hay importación del libro, emisión de la solicitud a Farmacia ni habilitación para piloto.

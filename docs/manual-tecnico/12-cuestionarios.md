@@ -27,3 +27,9 @@ Referencias de contraste del DLQI adulto. [Instrucciones de Cardiff](https://www
 2. Probar sin respuestas, parcial, cero, máximo, cambio de rama, cambio de paciente y restauración en las pantallas consumidoras. Revisar texto, fila, relectura, ficha e informes.
 3. Ejecutar los controles en `tools/` de farmacia_proms_servicio, farmacia_dlqi_unique_ids, farmacia_first_visit_excel_truth, farmacia_integridad_r13, farmacia_quickview_raw_proms, farmacia_dlqi_revision_linea y reuma_cero_real. Regenerar dependencias y verificar el mapa.
 4. Comprobar la integración privada de PsO en el expediente de R26. Antes de incorporar los cambios al desarrollo independiente, contrastar las huellas de origen y volver a probar con el adaptador y procesador vigentes. La demo separada de Derma y su worktree permanecen independientes.
+
+## Candidata Dermatología · #1172
+
+La entrada aislada `previews/derma/index.html` resuelve los recursos desde la raíz y limita su mapa de importación al menú del prototipo. Ambas visitas de PsO consumen `modules/derma/pso_dlqi.js` como adaptador de `modules/cuestionarios.js`. Las respuestas, el cero explícito y la ausencia se comprueban con `node tools/derma_pso_browser_check.mjs` en el entorno de navegador de CI.
+
+Elige un profesional y el libro sintéticos, inicia una visita, busca `DEMO-PSO-001`, selecciona Psoriasis e indica fecha. Comprueba el borrador tras recargar, las ramas de la pregunta 7 y la retirada del total si falta una respuesta. Terminar el turno limpia el caso. La revisión de solicitud a Farmacia no realiza un envío. La demo no sustituye al cuestionario autorizado para uso clínico.
