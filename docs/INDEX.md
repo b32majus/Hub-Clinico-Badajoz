@@ -1,5 +1,11 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## R27 · Continuidad de Farmacia · 27 de diciembre de 2026
+
+El punto de partida es [R26.1 integrada](https://github.com/b32majus/Hub-Clinico-Badajoz/commit/bcccb395c42ec11c2185a0f843536ff96aaf72f0) en `promueve/nexus-v4` mediante [#1167](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1167). Los estados de preparación anteriores se conservan como historial.
+
+[Alcance y estado de la entrega #1178](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1178) · [Recorrido y pruebas](manual-tecnico/11-flujos-funcionales.md#r27) · [Transferencias](manual-tecnico/05-fronteras-exportacion.md#r27) · [Recuperación](manual-tecnico/06-borrador-y-datos-navegador.md#r27). Comprobar el último commit de la PR, sus controles y la compilación de Pages para identificar la versión publicada.
+
 ## R26.1 · Serie para revisión del 27 de diciembre de 2026
 
 La referencia de partida es `promueve/nexus-v4` en `f5d9862` tras #1162. Esta serie se entrega para revisión. El estado vigente de integración, CI y Pages se comprueba en GitHub. Las anotaciones «Solo VPS» siguientes describen el momento de cada revisión anterior.

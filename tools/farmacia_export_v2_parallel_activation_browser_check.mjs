@@ -78,7 +78,8 @@ page.on('pageerror', error => pageErrors.push(error.message));
 
 // Se conserva la prueba del prefijo de integración. Solo 168 llega al portapapeles.
 try {
-  page.on('dialog',d=>d.accept());
+  const prompts=[];
+  page.on('dialog',d=>{prompts.push(d.message());return d.accept();});
   for(const [name, api, method, button] of [
     ['validacion','FarmaciaValidacion','buildValidationV2ProjectionFromCurrentContext','fhValExcelExportBtn'],
     ['primera_visita','FarmaciaPrimeraVisita','buildFirstVisitV2ProjectionFromCurrentContext','fhPvExcelExportBtn']
@@ -132,7 +133,9 @@ try {
   assert.equal(await copy(),first,'Mismo acto al reintentar');
   await page.fill('#fhManualFarmaco','OTRA-DECISIÓN');
   await page.click('#fhValExcelExportBtn');
-  assert.match(await page.textContent('#fhContinuidadEstado'),/Ya hay una copia/);
+  assert.match(prompts.at(-1),/Recuperar copia original/);
+  await page.waitForFunction(()=>document.querySelector('#fhContinuidadEstado').textContent.includes('Copia original recuperada'));
+  assert.match(await page.textContent('#fhContinuidadEstado'),/No confirma el guardado/);
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),first);
   assert.deepEqual(consoleErrors,[]);
   assert.deepEqual(pageErrors,[]);

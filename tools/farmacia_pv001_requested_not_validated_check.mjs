@@ -81,7 +81,20 @@ function makeNode(tag = 'div') {
     insertAdjacentElement() {},
     removeChild(child) { const i = this.children.indexOf(child); if (i !== -1) this.children.splice(i, 1); return child; },
     get firstChild() { return this.children[0] || null; },
-    get parentNode() { return { removeChild() {} }; },
+    get parentNode() {
+      return {
+        removeChild() {},
+        insertBefore(child, reference) {
+          if (reference != null && reference !== node) throw new Error('Ancla inesperada');
+          function register(el) {
+            if (el.id) elementStore.set(el.id, el);
+            (el.children || []).forEach(register);
+          }
+          register(child);
+          return child;
+        }
+      };
+    },
     setAttribute(name, value) { this[`attr_${name}`] = String(value); },
     addEventListener() {},
     classList: {

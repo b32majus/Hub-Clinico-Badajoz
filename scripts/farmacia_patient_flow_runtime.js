@@ -325,6 +325,7 @@
         var activeLines = lines.filter(function (line) { return line.active_at_event === true; });
         var currentLine = activeLines.length === 1 ? activeLines[0] : null;
         var treatment = validatedTreatment(validation);
+        var validations = Array.isArray(explicit.validations) ? explicit.validations : [];
         var adherence = latestRecord(explicit.adherence);
         var adverse = latestRecord(explicit.safety && explicit.safety.adverse_events);
         var proms = structuredProms(explicit.proms);
@@ -401,6 +402,7 @@
             ultimaSolicitud: request.request_date || '',
             solicitud: clone(request),
             validacion: clone(validation),
+            validaciones: clone(validations),
             farmaco_solicitado: request.requested_drug_name || '',
             principio_activo_solicitado: request.requested_active_ingredient || '',
             dosis_solicitada: request.requested_dose_text || '',
@@ -412,6 +414,9 @@
             observaciones_solicitud: request.request_source_observations || '',
             tratamientoValidado: treatment,
             firstVisitData: clone(firstVisitRow),
+            primeraLineaRegistrada: firstVisitRow.line_id ? lineFromSnapshot({
+                line_id: firstVisitRow.line_id, treatment_id: firstVisitRow.treatment_id, snapshot: firstVisitRow
+            }) : null,
             followupData: clone(followupRow),
             biologicos: lines,
             lineasActivas: activeLines,
@@ -611,7 +616,7 @@
             for (var index = storage.length - 1; index >= 0; index -= 1) {
                 var key = storage.key(index);
                 // El libro compartido (#1139) lleva todos los CIP y no es residuo de un paciente: se queda.
-                if (!key || key === sessionKey || key === 'HubClinico_LibroFarmacia') continue;
+                if (!key || key === sessionKey || key === 'HubClinico_LibroFarmacia' || key === 'fh-continuidad-demo-pendiente') continue;
                 var value = storage.getItem(key);
                 if ((value && value.indexOf(identifierValue) !== -1)
                     || key === 'farmaciaDemo.farmaciaImport' || key === 'farmaciaDemo.enfermeriaImport') {
@@ -642,6 +647,7 @@
             return {
                 latest_request: latest.latest_request || null,
                 latest_validation: latest.latest_validation || null,
+                validations: latest.validations || [],
                 visits_and_lines: visits,
                 proms: dataPort.getProms(patientId) || [],
                 adherence: dataPort.getAdherence(patientId) || [],
@@ -659,6 +665,7 @@
         function applySelection(patientId, identifier, discardPendingChanges) {
             var previous = currentEnvelope();
             var previousCip = previous && previous.identifier.identifier_value || '';
+            clearManualDrafts();
             if (previous) {
                 purgeResidue(previous.identifier.identifier_value);
                 session.clear();
@@ -785,21 +792,153 @@
             return Array.prototype.filter.call(container.querySelectorAll('input[id], select[id], textarea[id]'), isDraftEligibleControl);
         }
 
-        function savePageDraft(pageKey, scope) {
-            var envelope = currentEnvelope();
-            if (!envelope) return null;
+        var MANUAL_DRAFT_PREFIX = 'HubClinico_Prebiologic_fhManualDraft.';
+        var manualDraftWarned = {};
+
+        function bookModel() {
+            try {
+                var imports = root.FarmaciaDataImports;
+                return imports && typeof imports.getBridgeReadModel === 'function' ? imports.getBridgeReadModel() : null;
+            } catch (error) { return null; }
+        }
+
+        function currentBookId() {
+            var model = bookModel();
+            var load = model && model.metadata && model.metadata.imported_at ? String(model.metadata.imported_at) : '';
+            if (!load) return '';
+            try {
+                var imports = root.FarmaciaDataImports;
+                if (imports && typeof imports.esCargaVigente === 'function' && !imports.esCargaVigente(load)) return '';
+            } catch (error) { return ''; }
+            return load;
+        }
+
+        function currentTurnId() {
+            if (!storage) return '';
+            var name = '';
+            try { name = storage.getItem('promueve.fh.profesional.sesion') || ''; } catch (error) { name = ''; }
+            return String(name || '').trim();
+        }
+
+        function bookContainsCip(cip) {
+            var target = String(cip || '').trim().toUpperCase();
+            var model = bookModel();
+            if (!target || !model || !model.patients || typeof model.patients !== 'object') return false;
+            return Object.keys(model.patients).some(function (key) {
+                var patient = model.patients[key];
+                var ids = patient && Array.isArray(patient.identifiers) ? patient.identifiers : [];
+                return ids.some(function (identifier) {
+                    return String(identifier && identifier.identifier_value || '').trim().toUpperCase() === target;
+                });
+            });
+        }
+
+        function manualDraftKey(pageKey) { return MANUAL_DRAFT_PREFIX + encodeURIComponent(pageKey); }
+        function clearManualDraft(pageKey) { if (!storage) return; try { storage.removeItem(manualDraftKey(pageKey)); } catch (error) {} }
+        function clearManualDrafts() { ['validacion', 'primera_visita', 'seguimiento'].forEach(clearManualDraft); }
+        function warnManualDraft(pageKey) {
+            if (manualDraftWarned[pageKey]) return;
+            manualDraftWarned[pageKey] = true;
+            try {
+                if (typeof root.alert === 'function') root.alert('No se pudo guardar el borrador provisional en esta pestaña. Exporta antes de salir o recargar.');
+            } catch (error) {}
+        }
+        function readManualDraft(pageKey) {
+            if (!storage) return null;
+            try {
+                var raw = storage.getItem(manualDraftKey(pageKey));
+                if (!raw) return null;
+                var parsed = JSON.parse(raw);
+                return parsed && typeof parsed === 'object' ? parsed : null;
+            } catch (error) { return null; }
+        }
+        function manualControls(scope, editableOnly) {
             var controls = {};
             draftControls(scope).forEach(function (control) {
+                if (editableOnly && (control.readOnly || control.disabled)) return;
                 var type = String(control.type || control.tagName || '').toLowerCase();
                 var value = { type: type, value: control.value };
                 if (type === 'checkbox' || type === 'radio') value.checked = control.checked === true;
                 controls[control.id] = value;
             });
+            return controls;
+        }
+        function manualDraftCip(pageKey, controls) {
+            var ids = pageKey === 'primera_visita' ? ['fhPvCip']
+                : pageKey === 'validacion' ? ['fhManualCip', 'fhDermaCip', 'fhDigCip'] : [];
+            for (var i = 0; i < ids.length; i++) {
+                var field = controls && controls[ids[i]];
+                if (field && present(field.value)) return String(field.value).trim();
+            }
+            return '';
+        }
+        function manualBookAvailable(pageKey) {
+            if (pageKey !== 'validacion' && pageKey !== 'primera_visita') return false;
+            var model = bookModel();
+            return !!(model && model.metadata && model.metadata.continuity_demo === true);
+        }
+        function saveManualPageDraft(pageKey, scope, hooks) {
+            if (!manualBookAvailable(pageKey)) return null;
+            var bookId = currentBookId();
+            var turnId = currentTurnId();
+            if (!bookId || !turnId) return null;
+            var controls = manualControls(scope, true);
+            var cip = manualDraftCip(pageKey, controls);
+            var previous = readManualDraft(pageKey);
+            if (previous && (previous.book !== bookId || previous.turn !== turnId)) {
+                clearManualDraft(pageKey);
+                previous = null;
+            }
+            if (previous && previous.cip && cip !== previous.cip) {
+                clearManualDraft(pageKey);
+                return null;
+            }
+            var draft = {
+                version: 1,
+                manual: true,
+                pageKey: pageKey,
+                cip: cip,
+                book: bookId,
+                turn: turnId,
+                controls: controls
+            };
+            if (hooks && typeof hooks.save === 'function') hooks.save(draft);
+            var serialized = JSON.stringify(draft);
+            try {
+                storage.setItem(manualDraftKey(pageKey), serialized);
+                if (storage.getItem(manualDraftKey(pageKey)) !== serialized) throw new Error('DRAFT_WRITE_FAILED');
+            } catch (error) {
+                warnManualDraft(pageKey);
+                return null;
+            }
+            return clone(draft);
+        }
+        function getManualPageDraft(pageKey) {
+            if (currentEnvelope() || !manualBookAvailable(pageKey)) return null;
+            var bookId = currentBookId();
+            var turnId = currentTurnId();
+            if (!bookId || !turnId) { clearManualDraft(pageKey); return null; }
+            var draft = readManualDraft(pageKey);
+            if (!draft || draft.pageKey !== pageKey || draft.book !== bookId || draft.turn !== turnId) {
+                if (draft) clearManualDraft(pageKey);
+                return null;
+            }
+            if (draft.cip && bookContainsCip(draft.cip)) { clearManualDraft(pageKey); return null; }
+            return clone(draft);
+        }
+
+        function savePageDraft(pageKey, scope, hooks) {
+            var envelope = currentEnvelope();
+            if (!envelope) return saveManualPageDraft(pageKey, scope, hooks);
+            clearManualDraft(pageKey);
+            var controls = manualControls(scope, false);
             var draft = {
                 pageKey: pageKey,
                 cip: envelope.identifier.identifier_value,
                 patient_id: envelope.patient_id,
                 generation: envelope.generation,
+                book: currentBookId(),
+                turn: currentTurnId(),
                 controls: controls
             };
             // No sobrescribir el borrador de la sesión durante una búsqueda
@@ -812,40 +951,71 @@
                 if (pageKey === 'validacion' && !value) return false;
                 return value !== String(draft.cip).trim().toUpperCase();
             })) return null;
+            if (hooks && typeof hooks.save === 'function') hooks.save(draft);
             activeEnvelope = session.saveDraft(pageKey, draft, true);
             return clone(draft);
         }
 
         function getPageDraft(pageKey) {
             var envelope = currentEnvelope();
-            if (!envelope) return null;
+            if (!envelope) return getManualPageDraft(pageKey);
             var draft = session.getDraft(pageKey);
             if (!draft || draft.pageKey !== pageKey
                 || draft.cip !== envelope.identifier.identifier_value
                 || draft.patient_id !== envelope.patient_id
                 || draft.generation !== envelope.generation) return null;
+            if (draft.book !== undefined && draft.book !== currentBookId()) return null;
+            if (draft.turn !== undefined && draft.turn !== currentTurnId()) return null;
             return clone(draft);
         }
 
-        function restorePageDraft(pageKey, scope) {
-            var draft = getPageDraft(pageKey);
-            if (!draft) return false;
+        function applyDraftControls(scope, draft, hooks) {
             draftControls(scope).forEach(function (control) {
                 var saved = draft.controls[control.id];
                 if (!saved || control.readOnly) return;
+                if (hooks && typeof hooks.skipControl === 'function' && hooks.skipControl(control, saved, draft)) return;
                 if (saved.type === 'checkbox' || saved.type === 'radio') control.checked = saved.checked === true;
                 else control.value = saved.value;
             });
+        }
+
+        function restorePageDraft(pageKey, scope, hooks) {
+            var envelope = currentEnvelope();
+            var draft;
+            if (!envelope) {
+                draft = getManualPageDraft(pageKey);
+                if (!draft) return false;
+                var currentControls = manualControls(scope, true);
+                var currentCip = manualDraftCip(pageKey, currentControls);
+                if (draft.cip && currentCip && draft.cip.toUpperCase() !== currentCip.toUpperCase()) {
+                    clearManualDraft(pageKey);
+                    return false;
+                }
+                var recover = true;
+                if (typeof root.confirm === 'function') {
+                    recover = root.confirm('Hay un borrador provisional de esta ficha guardado en esta pestaña. Acepta para recuperarlo o Cancela para descartarlo.') === true;
+                }
+                if (!recover) { clearManualDraft(pageKey); return false; }
+                if (hooks && typeof hooks.beforeRestore === 'function') hooks.beforeRestore(draft, scope);
+                applyDraftControls(scope, draft, hooks);
+                if (hooks && typeof hooks.afterRestore === 'function') hooks.afterRestore(draft, scope);
+                return true;
+            }
+            draft = getPageDraft(pageKey);
+            if (!draft) return false;
+            if (hooks && typeof hooks.beforeRestore === 'function') hooks.beforeRestore(draft, scope);
+            applyDraftControls(scope, draft, hooks);
+            if (hooks && typeof hooks.afterRestore === 'function') hooks.afterRestore(draft, scope);
             return true;
         }
 
-        function bindPageDraft(pageKey, scope) {
+        function bindPageDraft(pageKey, scope, hooks) {
             var container = draftScope(scope);
             if (!container || typeof container.addEventListener !== 'function') return false;
             var save = function (event) {
                 var control = event && event.target;
                 if (!control || !control.id || draftControls(container).indexOf(control) === -1) return;
-                savePageDraft(pageKey, container);
+                savePageDraft(pageKey, container, hooks);
             };
             container.addEventListener('input', save);
             container.addEventListener('change', save);
@@ -917,6 +1087,13 @@
             });
         }
 
+        if (root.document && typeof root.document.addEventListener === 'function') {
+            root.document.addEventListener('farmacia:data-imported', function (event) {
+                // Al recargar se vuelve a anunciar el mismo libro de la sesión.
+                if (event.detail?.kind === 'farmacia' && !event.detail.restored) clearManualDrafts();
+            });
+        }
+
         return Object.freeze({
             setDataPort: function (port) { dataPort = port; return dataPort; },
             getDataPort: function () { return dataPort; },
@@ -932,10 +1109,11 @@
             getPageDraft: getPageDraft,
             restorePageDraft: restorePageDraft,
             bindPageDraft: bindPageDraft,
+            clearManualDraft: clearManualDraft,
             markCurrentClean: markCurrentClean,
             makeContextUrl: contextUrl,
             decorateLinks: decorateLinks,
-            clear: function () { session.clear(); if (pointer()) pointer().clear(); activeEnvelope = null; bootstrapped = true; resolutionStatus = 'restarted'; removeTechnicalContext(true); return { status: 'empty' }; }
+            clear: function () { clearManualDrafts(); session.clear(); if (pointer()) pointer().clear(); activeEnvelope = null; bootstrapped = true; resolutionStatus = 'restarted'; removeTechnicalContext(true); return { status: 'empty' }; }
         });
     }
 
@@ -948,6 +1126,7 @@
     root.FarmaciaPatientFlowRuntime = Object.freeze({
         NAV_MARKER: NAV_MARKER,
         presentacionProm: presentacionProm,
+        validatedTreatment: validatedTreatment,
         create: create,
         setDataPort: function (port) { return current().setDataPort(port); },
         getDataPort: function () { return current().getDataPort(); },
@@ -959,10 +1138,11 @@
         getCurrentEnvelope: function () { return current().getCurrentEnvelope(); },
         getResolutionStatus: function () { return current().getResolutionStatus(); },
         enrichCurrentPatient: function (patient) { return current().enrichCurrentPatient(patient); },
-        savePageDraft: function (pageKey, scope) { return current().savePageDraft(pageKey, scope); },
+        savePageDraft: function (pageKey, scope, hooks) { return current().savePageDraft(pageKey, scope, hooks); },
         getPageDraft: function (pageKey) { return current().getPageDraft(pageKey); },
-        restorePageDraft: function (pageKey, scope) { return current().restorePageDraft(pageKey, scope); },
-        bindPageDraft: function (pageKey, scope) { return current().bindPageDraft(pageKey, scope); },
+        restorePageDraft: function (pageKey, scope, hooks) { return current().restorePageDraft(pageKey, scope, hooks); },
+        bindPageDraft: function (pageKey, scope, hooks) { return current().bindPageDraft(pageKey, scope, hooks); },
+        clearManualDraft: function (pageKey) { return current().clearManualDraft(pageKey); },
         markCurrentClean: function () { return current().markCurrentClean(); },
         makeContextUrl: function (base, context) { return current().makeContextUrl(base, context); },
         decorateLinks: function (scope) { return current().decorateLinks(scope); },

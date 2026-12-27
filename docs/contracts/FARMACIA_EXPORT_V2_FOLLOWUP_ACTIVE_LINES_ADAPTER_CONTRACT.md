@@ -135,3 +135,9 @@ Solo C1 puede entrar en el evento o las filas de WO4.
 ## Verificación
 
 `tools/farmacia_export_v2_followup_active_lines_adapter_check.mjs` cubre API, versión, pureza, input cerrado, errores tipados, IDs y fechas explícitas, orden preservado, reglas de principal, ausencia, campos C2–C5 ausentes, validación contra core y reversibilidad TSV. `tools/farmacia_export_v2_followup_browser_check.mjs` cubre con Chromium y servidor efímero los guard del bridge (CIP, líneas visibles, contexto stale, cero líneas), la fecha técnica frente a la DOM autocompletada, la no creación de líneas por catálogo y la regresión v1 (JARA, CSV y Excel FH de 61 columnas).
+
+<a id="r27"></a>
+
+## R27 · Integración en la demo de 168 columnas
+
+La pantalla comprueba la cronología y la transferencia pendiente. La identidad y el texto tabulado de un reintento deben coincidir con la primera copia. Estos controles se sitúan fuera del adaptador. Se mantienen los campos del contrato. Véase [circuito de las tres pantallas](../manual-tecnico/11-flujos-funcionales.md#r27).

@@ -455,6 +455,7 @@ sandbox.window.FarmaciaCatalog = { search: function () { return []; }, selectDru
 vm.runInContext(fs.readFileSync(catalogPath, 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(commonPath, 'utf8'), sandbox);
 if (fs.existsSync(modelPath)) vm.runInContext(fs.readFileSync(modelPath, 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts', 'farmacia_tratamiento_common.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(validacionPath, 'utf8'), sandbox);
 for (var di = 0; di < DOMContentLoadedCallbacks.length; di++) { await DOMContentLoadedCallbacks[di](); }
 

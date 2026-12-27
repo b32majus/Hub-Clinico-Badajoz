@@ -80,7 +80,8 @@ let page;
 const consoleErrors = [];
 async function nuevaFicha(){
     page = await context.newPage();
-    page.on('dialog', (dialog) => dialog.accept());
+    // Cada modificación de esta prueba sustituye expresamente una copia aún sin pegar.
+    page.on('dialog', dialog => /Recuperar copia original/.test(dialog.message()) ? dialog.dismiss() : dialog.accept());
 
     page.on('console', (message) => { if (message.type() === 'error' && message.text().indexOf('Failed to load resource') === -1) consoleErrors.push(message.text()); });
     page.on('pageerror', (error) => consoleErrors.push(String(error)));
@@ -91,6 +92,7 @@ const cards = () => page.locator('#fhSegLineCards .seg-line-card');
 const otherCards = () => page.locator('#segOtrosFarmacosList .other-drug-card');
 let pautaValue = '';
 
+let previousAct;
 async function copyAndRead() {
     await page.evaluate(() => navigator.clipboard.writeText(''));
     await page.locator('#fhSegExportBridgeRawBtn').click({ timeout: 5000 });
@@ -103,6 +105,9 @@ async function copyAndRead() {
         const decode = (cell) => { if (cell === '') return null; if (cell === 'TRUE') return true; if (cell === 'FALSE') return false; try { return JSON.parse(cell); } catch { return cell; } };
         return Object.fromEntries(header.map((name, index) => [name, decode(cells[index])]));
     });
+    assert.ok(rows[0].source_event_id);
+    assert.notEqual(rows[0].source_event_id, previousAct, 'Una versión modificada requiere identidad propia');
+    previousAct = rows[0].source_event_id;
     return { rows, lines: rows.filter((row) => row.row_role === 'followup_line') };
 }
 const lineRow = (copied, id) => copied.lines.find((row) => row.line_id === id);

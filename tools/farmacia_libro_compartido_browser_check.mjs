@@ -259,6 +259,28 @@ try {
                 assert.equal(avisos.length, 0, 'sin alerta al conservar todos los actos');
             }
             assert.deepEqual(await resumen(), referencia);
+            const originalR27 = await guardado();
+            // Mismos identificadores, mismo número de filas y cambio en una sola observación.
+            const distinto = XLSX.read(readFileSync(LIBRO), { type: 'buffer' });
+            const hoja = distinto.Sheets['01_DERMA'];
+            const filas = XLSX.utils.sheet_to_json(hoja, { header:1, defval:'' });
+            const index = filas.findIndex(row => row[9] === '"followup_line"');
+            const col = filas[0].indexOf('line_observations');
+            assert.ok(index > 0 && col > 0);
+            hoja[XLSX.utils.encode_cell({r:index, c:col})] = {t:'s',v:JSON.stringify('Observación sintética revisada')};
+            const otra = { ...sinPrimera, buffer:Buffer.from(XLSX.write(distinto, {type:'array', bookType:'xlsx'})) };
+            assert.match(await probar(otra, false), /[Cc]ambio cancelado/);
+            assert.equal(avisos.length, 1);
+            assert.doesNotMatch(avisos[0], /DEMO-CIP|FH-SYN|Observación sintética revisada/);
+            assert.equal(await guardado(), originalR27);
+            await page.reload();
+            await esperarImportsListos();
+            assert.equal(await guardado(), originalR27);
+            assert.match(await probar(otra, true), /Excel Farmacia cargado/);
+            assert.equal(avisos.length, 1);
+            assert.match(await guardado(), /Observación sintética revisada/);
+            assert.match(await probar(LIBRO, true), /Excel Farmacia cargado/);
+            assert.equal(avisos.length, 1);
         } finally {
             page.off('dialog', responder);
             page.on('dialog', aceptarDialogo);

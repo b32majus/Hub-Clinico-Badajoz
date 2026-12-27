@@ -76,7 +76,12 @@ await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 const page = await context.newPage();
 let dialogMode = 'accept';
 const dialogs = [];
-page.on('dialog', (dialog) => { dialogs.push(dialog.message()); return dialogMode === 'accept' ? dialog.accept() : dialog.dismiss(); });
+page.on('dialog', (dialog) => {
+    // Cada escenario inicia una ficha vacía. Descartar el borrador del caso anterior.
+    if (/Hay un borrador provisional/.test(dialog.message())) return dialog.dismiss();
+    dialogs.push(dialog.message());
+    return dialogMode === 'accept' ? dialog.accept() : dialog.dismiss();
+});
 page.setDefaultTimeout(8000);
 const consoleErrors = [];
 page.on('console', (message) => { if (message.type() === 'error' && message.text().indexOf('Failed to load resource') === -1) consoleErrors.push(message.text()); });

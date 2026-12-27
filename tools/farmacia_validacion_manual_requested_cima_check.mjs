@@ -276,6 +276,7 @@ try {
   /* Política común (2b, DECISIONES 08-11): elegir otro fármaco con pauta, dosis o vía escritas pide confirmar y, al aceptar, borra lo escrito.
      `expectReplacement` fija si debe aparecer el aviso; sin él, se adapta a lo que ocurra. */
   const chooseFirst = async ({ cip, childSelector, label, query = SEARCH_QUERY, expectReplacement }) => {
+    const prevProduct = await readRequested();
     await page.locator('#fhManualCip').fill(cip);
     await requestedFields.principioActivo.fill('');
     await requestedFields.dosis.fill('');
@@ -313,7 +314,7 @@ try {
     assert.deepEqual(delayed, immediate, `${label}: values stable after 500 ms`);
     assertAssociatedFields(delayed, expected, `${label}: after 500 ms`);
     assert.equal(immediate.pauta, expectedPauta, `${label}: pauta ${replaced ? 'cleared by the confirmed replacement' : 'preserved'}`);
-    assert.equal(immediate.induccion, 'si', `${label}: induccion preserved`);
+    assert.equal(immediate.induccion, prevProduct.farmaco && prevProduct.farmaco !== expectedName ? '' : prevProduct.induccion, `${label}: induction belongs to a single product`);
     if (cip) {
       const sectionImmediate = requestedSection(summaryImmediate);
       const sectionDelayed = requestedSection(summaryDelayed);
@@ -394,7 +395,7 @@ try {
   assert.deepEqual(emptySecondDelayed, emptySecondImmediate, 'empty CIP second distinct product remains stable after 500 ms');
   assert.equal(dialogs.length, dialogsBeforeEmptySecond, 'empty CIP second product shows no confirmation: nothing was written since the last replacement');
   assert.equal(emptySecondImmediate.pauta, '', 'empty CIP second product keeps pauta empty (cleared by the confirmed replacement above)');
-  assert.equal(emptySecondImmediate.induccion, 'si', 'empty CIP second product preserves induction');
+  assert.equal(emptySecondImmediate.induccion, '', 'R27: un cambio de medicamento no arrastra la inducción');
   assert.deepEqual(await snapshotRegistry(), registryBeforeEmpty, 'empty CIP second product still creates no snapshot');
   const transientProfessionalEdit = { dosis: '888 mg edición profesional', via: 'Oral' };
   await requestedFields.dosis.fill(transientProfessionalEdit.dosis);
@@ -421,7 +422,7 @@ try {
   assert.equal(emptyEditedThirdImmediate.dosis, emptyEditedThirdExpected.dosis, 'confirmed replacement drops the professionally edited dose for the catalog proposal');
   assert.equal(emptyEditedThirdImmediate.via, emptyEditedThirdExpected.via, 'confirmed replacement drops the professionally edited route for the catalog proposal');
   assert.equal(emptyEditedThirdImmediate.pauta, '', 'empty CIP later selection keeps pauta empty');
-  assert.equal(emptyEditedThirdImmediate.induccion, 'si', 'empty CIP later selection preserves induction after professional edit');
+  assert.equal(emptyEditedThirdImmediate.induccion, '', 'R27: un cambio de medicamento no arrastra la inducción');
   assert.deepEqual(emptyEditedThirdDelayed, emptyEditedThirdImmediate, 'empty CIP professional edits remain stable after 500 ms');
   assert.deepEqual(await snapshotRegistry(), registryBeforeEmpty, 'empty CIP professional-edit selection creates no snapshot');
   const transitionSeed = await chooseFirst({
@@ -447,7 +448,7 @@ try {
   assertAssociatedFields(transitionImmediate, transitionExpected, 'new synthetic CIP uses transient proposals for distinct selection');
   assert.deepEqual(transitionDelayed, transitionImmediate, 'new synthetic CIP distinct selection remains stable after 500 ms');
   assert.equal(transitionImmediate.pauta, transitionPautaBefore, 'new synthetic CIP transition keeps the current pauta (nothing written since the last replacement)');
-  assert.equal(transitionImmediate.induccion, 'si', 'new synthetic CIP transition preserves induction');
+  assert.equal(transitionImmediate.induccion, '', 'R27: un cambio de medicamento no arrastra la inducción');
   const transitionRegistry = await snapshotRegistry();
   const transitionSnapshots = Object.values(transitionRegistry.snapshots).filter((snapshot) => snapshot.context?.slot === 'validacion.solicitado' && snapshot.context?.cip === transitionSyntheticCip);
   assert.equal(transitionSnapshots.length, 1, 'new synthetic CIP transition persists exactly one contextual snapshot');
@@ -501,7 +502,8 @@ try {
   const readClinical = async () => Object.fromEntries(await Promise.all(
     Object.entries(clinicalControls).map(async ([key, locator]) => [key, await locator.inputValue()])
   ));
-  const clinicalBaseline = await readClinical();
+  // El cambio anterior dejó la inducción sin contestar. Cada nueva captura la registra de forma expresa.
+  const clinicalBaseline = { ...await readClinical(), induccion: 'si' };
   const assertClinicalUnchanged = async (label) => assert.deepEqual(await readClinical(), clinicalBaseline, `${label}: pauta, induction, validation status, and other clinical fields stay unchanged`);
 
   await requestedFields.principioActivo.fill('');
@@ -615,7 +617,7 @@ try {
   assert.deepEqual(secondDelayed, secondImmediate, 'second product stable after 500 ms');
   assertAssociatedFields(secondDelayed, secondExpected, 'second product after rerender and 500 ms');
   assert.equal(secondImmediate.pauta, secondPautaBefore, 'second product keeps the current pauta (nothing written since the last replacement)');
-  assert.equal(secondImmediate.induccion, 'si', 'second product preserves induccion');
+  assert.equal(secondImmediate.induccion, '', 'R27: un cambio de medicamento no arrastra la inducción');
   const secondSectionImmediate = requestedSection(secondSummaryImmediate);
   const secondSectionDelayed = requestedSection(secondSummaryDelayed);
   assertRequestedSummary(secondSectionImmediate, secondExpected, 'second product summary immediately after rerender click');
@@ -661,6 +663,13 @@ try {
   assert.equal(await validatedFields.induccion.inputValue(), 'no', 'validated catalog selection preserves professional induction');
 
   await page.locator('#fhValEstado').selectOption('validated');
+  const clipboardBeforeReview = await page.evaluate(() => navigator.clipboard.readText());
+  dialogAction = 'dismiss';
+  await page.click('#fhValExportTxt');
+  dialogAction = 'accept';
+  assert.match(dialogs.at(-1).message, /presentación seleccionada/i);
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), clipboardBeforeReview,
+    'Cancelar la revisión de la presentación debe conservar el portapapeles');
   const validatedBeforeExplicitCopy = await readValidated();
   const relationBeforeExplicitCopy = await page.locator('#fhValidatedTreatmentRelation').inputValue();
   const validationObservationBeforeCopy = await page.locator('#fhValidadoJustificacion').inputValue();

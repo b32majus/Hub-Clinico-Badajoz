@@ -79,3 +79,9 @@ node tools/farmacia_validacion_ui_cleanup_check.mjs
 node tools/farmacia_validacion_derma_pathologies_check.mjs
 node tools/farmacia_validacion_enfermeria_import_check.mjs
 ```
+
+<a id="r27"></a>
+
+## R27 · Integración en la demo de 168 columnas
+
+La pantalla gestiona la revisión de la presentación y la relación terapéutica antes de entregar una decisión al adaptador. No deducir una relación al seleccionar un resultado. Estos controles se sitúan fuera del adaptador. Se mantienen los campos del contrato. Véase [circuito de las tres pantallas](../manual-tecnico/11-flujos-funcionales.md#r27).

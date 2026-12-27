@@ -92,3 +92,9 @@ No se infieren dosis, presentación, vía, pauta, inducción, duración, fecha, 
 ## Verificación
 
 El checker contractual cubre API, versión, pureza, input cerrado, errores tipados, fechas e IDs explícitos, PROMs, `1..N` líneas, estado activo, campos prohibidos, validación contra core y reversibilidad TSV. El checker Chromium usa servidor efímero e interacción soportada para cubrir los 14 criterios de navegador de la WO, incluida la regresión v1 de 61 columnas.
+
+<a id="r27"></a>
+
+## R27 · Integración en la demo de 168 columnas
+
+La pantalla decide la procedencia. La capa de continuidad conserva el identificador de la validación aplicada como observación adicional. El acto de Primera visita no equivale a una nueva validación. Estos controles se sitúan fuera del adaptador. Se mantienen los campos del contrato. Véase [circuito de las tres pantallas](../manual-tecnico/11-flujos-funcionales.md#r27).

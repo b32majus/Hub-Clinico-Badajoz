@@ -525,6 +525,56 @@
         };
     }
 
+    /* Confirmación explícita común antes de copiar (JARA/Excel) cuando los
+       valores visibles de dosis/vía proceden de la propuesta de una
+       presentación concreta de CIMA. No modifica campos ni portapapeles. */
+    function confirmPresentationProposal(options) {
+        var state = options || {};
+        var ids = Array.isArray(state.pendingIds) ? state.pendingIds : [];
+        if (!ids.length) return true;
+        var labels = state.labels || {};
+        var values = state.values || {};
+        var parts = [];
+        ids.forEach(function (id) {
+            var raw = values[id];
+            if (raw === null || raw === undefined) return;
+            var text = String(raw).trim();
+            if (!text) return;
+            parts.push((labels[id] || id) + ': ' + text);
+        });
+        if (!parts.length) return true;
+        var prefix = state.prefix || 'La presentación seleccionada propone estos valores';
+        var message = prefix + ': ' + parts.join(' \u00B7 ') + '. \u00BFConfirmas los valores visibles antes de copiar?';
+        var confirmFn = typeof state.confirm === 'function'
+            ? state.confirm
+            : (typeof window !== 'undefined' && typeof window.confirm === 'function'
+                ? function (text) { return window.confirm(text); }
+                : null);
+        return !!confirmFn && confirmFn(message) === true;
+    }
+
+    // Identidad visible del producto: solo normaliza el nombre mostrado. No
+    // infiere nada desde dosis, vía, pauta, CIP ni fecha.
+    function normalizeProductName(value) {
+        return stringValue(value)
+            .toLocaleLowerCase("es")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/\s+/g, " ");
+    }
+
+    // A igual nombre, dos códigos de presentación distintos requieren revisión.
+    function productIdentityKey(name, metadata) {
+        if (!stringValue(name)) return '';
+        var source = metadata || {};
+        var code = firstNonEmpty(
+            source.codigo_nacional, source.codigo_nacional_snapshot, source.nationalCode, source.validated_national_code,
+            source.selected_drug_id, source.selectedDrugId, source.drug_id, source.validated_selected_drug_id,
+            source.nregistro, source.nregistro_snapshot, source.registrationNumber, source.validated_registration_number
+        );
+        return normalizeProductName(name) + '|' + normalizeProductName(code);
+    }
+
     return {
         EMPTY_TREATMENT: clone(EMPTY_TREATMENT),
         normalizeTreatmentInput: normalizeTreatmentInput,
@@ -543,6 +593,9 @@
         mapViaToSelect: mapViaToSelect,
         applyPautaNormalization: applyPautaNormalization,
         buildTreatmentCsvFields: buildTreatmentCsvFields,
-        buildTreatmentSummary: buildTreatmentSummary
+        buildTreatmentSummary: buildTreatmentSummary,
+        normalizeProductName: normalizeProductName,
+        confirmPresentationProposal: confirmPresentationProposal,
+        productIdentityKey: productIdentityKey
     };
 });

@@ -95,7 +95,11 @@
             },
             getLatestRequestValidation: function (patientId) {
                 var view = quickView(patientId);
-                return view ? { latest_request: view.latest_request, latest_validation: view.latest_validation } : null;
+                return view ? {
+                    latest_request: view.latest_request,
+                    latest_validation: view.latest_validation,
+                    validations: view.validations
+                } : null;
             },
             getVisitsAndLines: function (patientId) {
                 var view = quickView(patientId);

@@ -81,7 +81,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | scripts/farmacia_bridge_v2_reader.js | farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_codigos_patologia.js | dashboard_paciente.html, estadisticas.html, farmacia_dashboard_paciente.html, farmacia_primera_visita.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | scripts/farmacia_common.js | farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
-| scripts/farmacia_continuidad.js | farmacia_primera_visita.html, farmacia_validacion.html |
+| scripts/farmacia_continuidad.js | farmacia_primera_visita.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_cosentyx_informe_fixture.js | farmacia_estadisticas.html |
 | scripts/farmacia_cosentyx_informe_model.js | farmacia_estadisticas.html |
 | scripts/farmacia_current_patient_session.js | farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
@@ -115,7 +115,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | scripts/farmacia_seguimiento_ea_causality_state.js | farmacia_seguimiento.html |
 | scripts/farmacia_selector_profesional.js | farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_statistics_cohort.js | farmacia_estadisticas.html, farmacia_index.html |
-| scripts/farmacia_tratamiento_common.js | farmacia_dashboard_paciente.html, farmacia_primera_visita.html, farmacia_seguimiento.html |
+| scripts/farmacia_tratamiento_common.js | farmacia_dashboard_paciente.html, farmacia_primera_visita.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_validacion.js | farmacia_validacion.html |
 | scripts/farmacia_validacion_model.js | farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/fh_eorden_parser.js | scripts/fh_intake_pipeline.js |

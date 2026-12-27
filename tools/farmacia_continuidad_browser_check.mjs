@@ -12,6 +12,8 @@ import { abrirPruebaFarmacia } from './lib/farmacia_browser.mjs';
 const require = createRequire(import.meta.url);
 const { ROOT, browser, server, base, page:original, context, consoleErrors } = await abrirPruebaFarmacia();
 let page=original;
+const dialogs=[];
+page.on('dialog',d=>dialogs.push(d.message()));
 async function freshTab(count) {
     await page.close();
     page=await context.newPage();
@@ -58,8 +60,21 @@ try {
     await page.selectOption('#fhPatologiaManual','Psoriasis');
     await page.fill('#fhManualCip',cip);
     await page.fill('#fhManualFarmaco','PRUEBA-A');
+    await page.selectOption('#fhValEstado','denied');
+    await page.fill('#fhValMotivo','MOTIVO DEMO');
+    const beforeDenied=await page.evaluate(()=>navigator.clipboard.readText());
+    await page.click('[data-fh-continuidad]');
+    assert.match(await page.textContent('#fhContinuidadEstado'),/No se valida tratamiento/);
+    assert.ok(await page.locator('#fhValidatedTreatmentRelation').evaluate(e=>e===document.activeElement));
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),beforeDenied);
+    await page.fill('#fhValMotivo','');
     await page.selectOption('#fhValEstado','pending');
     await page.fill('#fhValObservaciones','Prueba de conservación · 0');
+    await page.reload({waitUntil:'load'});
+    await page.waitForFunction(()=>document.querySelector('#fhValObservaciones')?.value==='Prueba de conservación · 0');
+    assert.equal(await page.inputValue('#fhManualCip'),cip);
+    assert.equal(await page.inputValue('#fhPatologiaManual'),'Psoriasis');
+    assert.ok(await page.isVisible('#fhValEstado'));
     await copy(23);
     const validation=await page.evaluate(()=>window.FarmaciaDataImports.getBridgeReadModel().events.find(e=>e.rows[0].canonical_row.identifier_value==='DEMO-CIP-PRUEBA-101').rows[0].canonical_row);
     assert.equal(validation.validation_result,'pending');
@@ -82,6 +97,7 @@ try {
     await page.press('#fhPvEvaPruritoRange','Home');
     await page.locator('input[name="dlqi_q1"]').nth(1).check();
     await page.click('#fhPvExportTxt');
+    assert.ok(dialogs.some(x=>/independiente/i.test(x)&&/pendiente/i.test(x)),JSON.stringify(dialogs));
     await page.waitForFunction(async()=> (await navigator.clipboard.readText()).includes('DLQI incompleto (1/10'));
     assert.doesNotMatch(await page.evaluate(()=>navigator.clipboard.readText()), /DLQI total:|DLQI interpretación:/);
     await copy(24);
@@ -93,6 +109,12 @@ try {
     await page.press('#fhSegFecha','Tab');
     console.log(await page.textContent('#fhSegExportBridgeRawStatus'));
     assert.ok(await page.isEnabled('#fhSegExportBridgeRawBtn'),await page.textContent('#fhSegExportBridgeRawStatus'));
+    await page.fill('#fhSegFecha','2026-12-25');
+    await page.press('#fhSegFecha','Tab');
+    await page.click('#fhSegExportTxt');
+    assert.ok(dialogs.some(x=>/anterior a la primera visita/i.test(x)),JSON.stringify(dialogs));
+    await page.fill('#fhSegFecha','2026-12-27');
+    await page.press('#fhSegFecha','Tab');
     await copy(25,true);
     const history=await page.evaluate(pid=>{
         const m=window.FarmaciaDataImports.getBridgeReadModel();
@@ -142,6 +164,7 @@ try {
         await abrirFH(page, base+'farmacia_primera_visita.html');
         await page.fill('#fhPvCip',value);
         await page.press('#fhPvCip','Enter');
+        await page.waitForFunction(c=>window.FarmaciaPatientFlowRuntime.getCurrentEnvelope()?.identifier?.identifier_value===c,value);
         await page.selectOption('#fhPvServicio',area);
         await page.selectOption('#fhPvPatologia',condition);
         await page.fill('#fhPvFecha','2026-12-26');
@@ -198,6 +221,81 @@ try {
     assert.ok(await page.isEnabled('#fhSegExportBridgeRawBtn'),await page.textContent('#fhSegExportBridgeRawStatus'));
     await copy(count++,true);
     console.log('PASS paciente previo');
+    // Dos solicitudes compatibles exigen una elección. La posterior de otro
+    // servicio no determina el tratamiento de la visita de Dermatología.
+    const shared = 'DEMO-CIP-PRUEBA-MULTI';
+    await freshTab(count);
+    for (const [service, pathology, drug, sheet] of [
+        ['derma', 'Psoriasis', 'PRUEBA-A', '01_DERMA'],
+        ['derma', 'Psoriasis', 'PRUEBA-B', '01_DERMA'],
+        ['reuma', 'AR', 'PRUEBA-C', '02_REUMA']
+    ]) {
+        await abrirFH(page, base+'farmacia_validacion.html');
+        await page.selectOption('#fhOrigenEntrada','manual_farmacia');
+        await page.selectOption('#fhServicioManual',service);
+        await page.selectOption('#fhPatologiaManual',pathology);
+        await page.fill('#fhManualCip', shared);
+        await page.fill('#fhManualFecha','2026-12-20');
+        await page.fill('#fhManualFarmaco', drug);
+        await page.fill('#fhManualDosis','DOSIS-'+drug);
+        await page.click('#btnValidateRequestedSame');
+        await page.selectOption('#fhValEstado','validated');
+        await copy(count++,false,sheet);
+    }
+    await abrirFH(page,base+'farmacia_primera_visita.html');
+    await page.fill('#fhPvCip',shared);
+    await page.press('#fhPvCip','Enter');
+    await page.waitForSelector('#fhPvValidacionOrigen');
+    await page.selectOption('#fhPvServicio','Dermatología');
+    await page.selectOption('#fhPvPatologia','Psoriasis');
+    assert.equal(await page.inputValue('#fhPvFarmaco'),'');
+    const options = page.locator('#fhPvValidacionOrigen option');
+    assert.ok(await options.filter({hasText:'PRUEBA-C'}).isDisabled());
+    await page.selectOption('#fhPvValidacionOrigen',await options.filter({hasText:'PRUEBA-A'}).getAttribute('value'));
+    assert.equal(await page.inputValue('#fhPvDosis'),'DOSIS-PRUEBA-A');
+    await page.fill('#fhPvFecha','2026-12-26');
+    await page.selectOption('#fhPvEstratificacion','Nivel 2');
+    await page.selectOption('#fhPvInduccionRealizada','No');
+    await copy(count++);
+    await reopen(shared);
+    assert.equal(await page.inputValue('#fhPvFarmaco'),'PRUEBA-A');
+    assert.equal(await page.inputValue('#fhPvDosis'),'DOSIS-PRUEBA-A');
+    assert.match(await page.textContent('#fhPvValidacionEstado'),/PRUEBA-A/);
+    await page.fill('#fhPvFarmaco','OTRO-MANUAL');
+    await page.press('#fhPvFarmaco','Tab');
+    assert.equal(await page.inputValue('#fhPvDosis'),'');
+    console.log('PASS selección de origen, relectura y cambio manual');
+
+    // Recargar antes del evento change interrumpe una búsqueda. Las dos
+    // pantallas deben mantener la edición separada del tratamiento original.
+    await freshTab(count);
+    await reopen(shared);
+    assert.equal(await page.inputValue('#fhPvDosis'),'DOSIS-PRUEBA-A');
+    await page.fill('#fhPvFarmaco','OTRO-ANTES-DE-F5');
+    assert.doesNotMatch(await page.innerText('#fhPvTratamientoGrid'),/\bvalidado\b/i);
+    await page.reload({waitUntil:'load'});
+    await page.waitForFunction(()=>document.querySelector('#fhPvFarmaco').value==='OTRO-ANTES-DE-F5');
+    assert.equal(await page.inputValue('#fhPvDosis'),'');
+    assert.ok(await page.isVisible('#fhPvRevisionPendiente'));
+
+    await freshTab(count);
+    await abrirFH(page, base+'farmacia_validacion.html');
+    await page.selectOption('#fhOrigenEntrada','manual_farmacia');
+    await page.selectOption('#fhServicioManual','derma');
+    await page.selectOption('#fhPatologiaManual','Psoriasis');
+    await page.fill('#fhManualCip','DEMO-CIP-PRUEBA-INTERRUPCION');
+    await page.fill('#fhManualFecha','2026-12-20');
+    await page.fill('#fhManualFarmaco','PRUEBA-ORIGEN');
+    await page.fill('#fhManualDosis','DOSIS-ORIGEN');
+    await page.click('#btnValidateRequestedSame');
+    assert.equal(await page.inputValue('#fhValidadoDosis'),'DOSIS-ORIGEN');
+    await page.fill('#fhValidadoFarmaco','OTRO-ANTES-DE-F5');
+    await page.reload({waitUntil:'load'});
+    await page.waitForFunction(()=>document.querySelector('#fhValidadoFarmaco').value==='OTRO-ANTES-DE-F5');
+    assert.equal(await page.inputValue('#fhManualDosis'),'DOSIS-ORIGEN');
+    assert.equal(await page.inputValue('#fhValidadoDosis'),'');
+    assert.notEqual(await page.inputValue('#fhValidatedTreatmentRelation'),'same_as_requested');
+    console.log('PASS interrupción durante el cambio de medicamento en ambas pantallas');
     assert.deepEqual(consoleErrors,[]);
 } catch(e) {console.error(e.message,e.stack?.split('\n').slice(-3),consoleErrors.slice(0,3));process.exitCode=1;}
 finally {await browser.close();server.close();}

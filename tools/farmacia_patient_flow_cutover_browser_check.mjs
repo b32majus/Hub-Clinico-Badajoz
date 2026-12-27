@@ -394,13 +394,19 @@ try {
      debilitar ninguna aserción posterior. */
   await page.waitForFunction((cip) => document.getElementById('fhPvCip')?.value === cip, CIP_A);
   assert.equal(await page.locator('#fhPvCip').inputValue(), CIP_A);
-  assert.equal(await page.locator('#fhPvFarmaco').inputValue(), 'Validado RAW A');
+  // La fecha y la inducción realizada pertenecen a la visita ya registrada.
+  // El fármaco de otra validación del paciente no debe reemplazar la línea.
+  assert.equal(await page.locator('#fhPvFarmaco').inputValue(), 'Activo RAW A');
   const firstVisitTreatment = await page.locator('#fhPvTratamientoGrid').innerText();
-  assert.match(firstVisitTreatment, /Inducción solicitada\s*Sí/i);
-  assert.match(firstVisitTreatment, /Inducción validada\s*No/i);
+  assert.match(firstVisitTreatment, /Tratamiento principal\s*Activo RAW A/i);
+  assert.doesNotMatch(firstVisitTreatment, /Validado RAW A|Solicitado RAW A/i);
+  assert.match(firstVisitTreatment, /Inducción solicitada\s*No registrado/i);
+  assert.match(firstVisitTreatment, /Inducción validada\s*No registrado/i);
   assert.equal(await page.locator('#fhPvInduccionRealizada').inputValue(), 'No');
   await page.locator('#fhPvFarmaco').fill('Edición profesional primera visita');
   assert.equal(await page.locator('#fhPvFarmaco').inputValue(), 'Edición profesional primera visita');
+  // Finalizar la edición de A antes de comparar el borrador durante la búsqueda de B.
+  await page.press('#fhPvFarmaco', 'Tab');
   // Durante la búsqueda no se puede editar ni entregar la captura de A.
   const beforeEdit = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)).drafts.primera_visita, SESSION_KEY);
   assert.equal(beforeEdit.controls.fhPvCip.value, CIP_A);
