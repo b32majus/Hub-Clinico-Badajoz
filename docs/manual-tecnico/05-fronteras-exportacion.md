@@ -126,3 +126,16 @@ npx --yes --package=playwright node tools/reuma_export_boundary_browser_check.mj
   del formulario, el problema está antes.
 
 Siguiente: `06-borrador-y-datos-navegador.md`.
+
+<a id="r27"></a>
+
+## R27 · Proteger la copia de las tres pantallas
+
+En el circuito de 168 columnas se registra una sola transferencia pendiente por pestaña. [Continuidad](../../scripts/farmacia_continuidad.js) comparte el control con [Seguimiento](../../scripts/farmacia_seguimiento.js). Antes de copiar se reserva la identidad y el contenido. Si el portapapeles falla, no se puede anunciar una copia correcta. En un seguimiento con eventos adversos, la copia completa permanece solo en memoria de la pantalla. Al salir queda una señal de transferencia, sin el contenido del episodio. Comprobar el Excel antes de descartar esa señal. Tras una copia correcta, **pegar una sola vez, guardar el Excel y volver a cargarlo**. El navegador no observa el archivo en disco.
+
+- Reintentar sin cambios debe devolver el mismo texto tabulado completo, incluidos identificadores y fecha de registro. Si se ha modificado la ficha, se puede recuperar la copia original o descartar expresamente la transferencia sin pegar. Descartar reinicia la identidad. No corrige filas ya guardadas. Si hay dudas, volver a Inicio y revisar el archivo.
+- Para cambiar de paciente o pantalla con una copia sin confirmar, cancelar o descartarla expresamente. Un identificador por sí solo no confirma la recepción. La verificación usa `compararActoConLibro` y el contenido de todas las filas. El control de sustitución del libro se hace por separado antes de cambiar la copia activa.
+- [Importación](../../scripts/farmacia_common.js) asocia a cada modelo la instantánea del [lector](../../scripts/farmacia_bridge_v2_reader.js). Invertir dos filas sin cambios en sus celdas no debe producir aviso. Una variación en una sola observación sí debe hacerlo. El orden de las columnas y los valores son relevantes, incluidos los episodios, cuestionarios y referencias. El aviso no determina qué versión es correcta.
+- Dos seguimientos del mismo paciente, día, hoja y conjunto de líneas conservan sus identificadores. `POSSIBLE_DUPLICATE_FOLLOWUP` pide revisarlos. Nunca se combinan de oficio.
+
+Reproducir con [libro compartido](../../tools/farmacia_libro_compartido_browser_check.mjs), [destino y reintento](../../tools/farmacia_seguimiento_destino_browser_check.mjs) y [recorrido completo](../../tools/farmacia_continuidad_browser_check.mjs). Mantener los adaptadores históricos y el formato de la plantilla.

@@ -1,5 +1,19 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+## R27 · Continuidad FH · 27 de diciembre de 2026
+
+[Issue #1178 y PR asociada](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1178). Base de las órdenes, `promueve/nexus-v4` en `bcccb395` tras integrar R26.1. Rama `fix/fh-r27-continuidad-20261227`. Este registro describe el contenido del candidato. La integración se comprueba en GitHub y la publicación en Pages cotejando su SHA.
+
+| WO | Cambio | Cómo contrastarlo |
+|---|---|---|
+| A · 01–02 | Origen de la validación y revisión al cambiar de medicamento | Dos solicitudes del mismo paciente, cambio de servicio y de presentación, edición y cancelación |
+| B · 03–06 | Integridad del libro y de la copia en curso | Reintento, seis cruces de pantalla, reimportación con una nota distinta, filas reordenadas |
+| C · 07–08 | Recuperación de datos manuales y seguimiento | Recarga, paso por Inicio, fecha explícita, patología, nueva ficha |
+| D · 09–11 | Vía independiente, fechas y denegación | Cancelar y aceptar con datos sintéticos, corregir relación pendiente |
+| E | Mantenimiento | [Circuito y límites](../manual-tecnico/11-flujos-funcionales.md#r27), capítulos 05, 06, 09 y 10 y decisiones |
+
+Mantener la plantilla de 168 columnas y una primera visita por paciente. Quedan fuera la migración por episodio, la acreditación de formación, la rectificación de filas clínicas ya pegadas y la sincronización entre equipos. Verificar las pruebas con datos sintéticos. Antes de un piloto faltan pruebas con el Excel y el navegador de destino y validación del equipo de FH. Para revertir, conservar las ramas y preparar una reversión del cambio integrado, con revisión de los libros ya generados.
+
 ## R26.1 · Serie para revisión del 27 de diciembre de 2026
 
 La referencia de partida es `promueve/nexus-v4` en `f5d9862` tras #1162. Esta serie se entrega para revisión. El estado vigente de integración, CI y Pages se comprueba en GitHub. Las anotaciones «Solo VPS» siguientes describen el momento de cada revisión anterior.

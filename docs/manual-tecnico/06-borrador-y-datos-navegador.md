@@ -128,3 +128,17 @@ npx --yes --package=playwright node tools/nexus_datos_navegador_browser_check.mj
   `sessionStorage` mientras la pestaña está abierta y una pestaña nueva no lo ve.
 
 Siguiente: `07-decisiones.md`.
+
+<a id="r27"></a>
+
+## R27 · Fichas y transferencias de Farmacia
+
+| Ámbito en la pestaña | Contenido y límite |
+|---|---|
+| `HubClinico_Prebiologic_fhManualDraft.` y nombre de pantalla | Datos de alta de Validación o Primera visita con la plantilla de continuidad, antes de disponer de paciente en el libro. El profesional decide si recuperarlos. La aplicación contrasta turno, carga de libro y CIP. No se crea una fila ni un paciente al restaurar. |
+| `promueve.fh.currentPatientSession.v1` | Ficha existente y sus borradores por pantalla, paciente y generación. En Seguimiento se conservan también la selección y edición de líneas y la marca de fecha introducida. Una sugerencia no es una fecha registrada. |
+| `fh-continuidad-demo-pendiente` | Una transferencia de la pestaña, separada del borrador de paciente. Protege la copia al cambiar de pantalla o de persona. Véanse la excepción de eventos adversos y el procedimiento de recuperación en el [capítulo 05](05-fronteras-exportacion.md#r27). |
+
+En [el runtime](../../scripts/farmacia_patient_flow_runtime.js), distinguir el evento de restauración del mismo libro de una importación nueva. La recarga no equivale a empezar otro turno. Para recuperar un selector dependiente, crear primero las opciones válidas para su servicio. La [pantalla de Seguimiento](../../scripts/farmacia_seguimiento.js) recompone la línea antes de recalcular si se puede copiar.
+
+Probar antes y después de indicar el CIP, con datos parciales, con una fecha introducida y con otra solo sugerida. Repetir tras cerrar el turno. Una nueva ficha no debe recuperar los datos de la anterior. La pestaña no es una copia de seguridad. La recuperación no cubre el cierre definitivo de la sesión, la pérdida del almacenamiento ni la edición simultánea desde otros equipos.
