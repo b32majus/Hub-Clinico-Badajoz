@@ -14,6 +14,12 @@
 
 Mantener la plantilla de 168 columnas y una primera visita por paciente. Quedan fuera la migración por episodio, la acreditación de formación, la rectificación de filas clínicas ya pegadas y la sincronización entre equipos. Verificar las pruebas con datos sintéticos. Antes de un piloto faltan pruebas con el Excel y el navegador de destino y validación del equipo de FH. Para revertir, conservar las ramas y preparar una reversión del cambio integrado, con revisión de los libros ya generados.
 
+## Reuma. Tratamientos y conservación de datos
+
+[Issue #1193](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1193) · 27 de diciembre de 2026 · Solo documentación. Los [ocho objetivos y la propuesta de persistencia](../CONTRATO_DATOS_REUMA_V2.md#72-objetivos-del-historial-de-tratamientos) distinguen la maqueta R07 validada del contrato R09 pendiente de integrar y comprobar en Excel. La visita conserva una fila y un pegado. El siguiente paso de diseño será revisar las cinco patologías con un diccionario común. Sigue abierta la decisión sobre las cabeceras por patología.
+
+Se mantiene el formato V2. Sin cambios en la aplicación, las plantillas ni la publicación. Para revisar, comprobar que el índice lleva al contrato y que su sección 7.3 distingue los datos originales de las vistas reconstruidas.
+
 ## R26.1 · Serie para revisión del 27 de diciembre de 2026
 
 La referencia de partida es `promueve/nexus-v4` en `f5d9862` tras #1162. Esta serie se entrega para revisión. El estado vigente de integración, CI y Pages se comprueba en GitHub. Las anotaciones «Solo VPS» siguientes describen el momento de cada revisión anterior.

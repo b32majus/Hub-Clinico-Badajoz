@@ -328,6 +328,7 @@ Decisiones principales:
 Fuentes principales:
 
 - [`docs/ARQUITECTURA_FUNCIONAL_HUB_REUMA_V2_1.md`](/docs/ARQUITECTURA_FUNCIONAL_HUB_REUMA_V2_1.md)
+- [Objetivos del historial de tratamientos y propuesta de lectura por visita](CONTRATO_DATOS_REUMA_V2.md#72-objetivos-del-historial-de-tratamientos) · R07 y R09, diseño pendiente de integración. [Estado documental](ops/WORK_ORDER_STATUS.md#reuma-tratamientos-y-conservación-de-datos).
 - [`docs/CONTRATO_DATOS_REUMA_V2.md`](/docs/CONTRATO_DATOS_REUMA_V2.md)
 - [`docs/PLAN_IMPLEMENTACION_REUMA_V2.md`](/docs/PLAN_IMPLEMENTACION_REUMA_V2.md)
 - [`docs/RESUMEN_RELEASE_REUMA_V2.md`](/docs/RESUMEN_RELEASE_REUMA_V2.md)

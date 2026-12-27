@@ -171,6 +171,51 @@ Si en el futuro se decide persistir eventos explícitos, se crearán las columna
 
 ---
 
+### 7.2. Objetivos del historial de tratamientos
+
+[Seguimiento documental #1193](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1193) · 27 de diciembre de 2026. R07 identifica la maqueta de tratamientos y R09 su propuesta de almacenamiento y lectura. Son referencias de diseño. El formato vigente sigue siendo V2. La maqueta R07 y la tarea REU-07 de cabecera son trabajos distintos.
+
+> **Que un dato pueda calcularse, deducirse o reconstruirse nunca será motivo suficiente para eliminar el dato original registrado.**
+
+| Objetivo | Estado o criterio de aceptación |
+|---|---|
+| Reparar el modelo de tratamientos | Diseño R07 validado. Pendiente de integración en primera visita y seguimiento. |
+| Diseñar su almacenamiento y recuperación | Contrato R09 avanzado. **Requiere adaptar la persistencia y la lectura de los datos.** Falta validar la propuesta de la sección 7.3 en el recorrido completo. |
+| Evaluar la separación por patologías | Decisión abierta sobre las cabeceras de Excel. Revisar cada patología por separado con variables comunes y propias. |
+| Diccionario centralizado | Definir una vez significado, tipo, unidad, origen, posición por versión, aplicabilidad, estados de respuesta y consumidores de cada variable. |
+| Exportador común | Aprovechar y evolucionar el [generador existente](../modules/exportManager.js). Una pulsación, una fila y un único pegado en la primera celda libre de la columna A de la hoja de la patología. |
+| Lector optimizado | Evaluar lectura en segundo plano e índice por paciente. Medir apertura, recuperación de sesión, consulta, filtros y copia con los mismos datos y controles antes de aceptar el cambio. |
+| Pruebas automáticas de conservación | Imprescindibles para formularios, relectura, historial, filtros, indicadores y exportaciones en las diez rutas. Comprobar tanto la igualdad con el origen como el resultado esperado. |
+| Preservación del dato original | Principio irrenunciable. Mantener el valor, la procedencia y la precisión disponibles, incluidos resultados originales, cada respuesta y cada articulación con su lateralidad en columnas independientes. |
+
+Tras resolver tratamientos, revisar AR, APs, EspA, LES y Sjögren en primera visita y seguimiento. Configurar visibilidad, reglas e índices por patología sobre el diccionario común. Compartir un campo exige que coincidan concepto, unidad, periodo, escala, origen y significado de la ausencia. Ocultar un campo no autoriza a borrar datos anteriores. Comparar después los costes y riesgos de mantener el mismo orden o especializar las cabeceras. No se aprueban aquí cinco lectores, cinco exportadores ni una migración.
+
+### 7.3. Propuesta de persistencia y lectura por visita
+
+**Diseño pendiente de validación.** En esta línea de trabajo se prioriza ampliar la propia fila de la visita frente a la hoja de eventos mencionada en la sección 7.1. El profesional registra cada hecho una vez. No tendrá que copiar otra fila, exportar un fichero adicional ni editar JSON.
+
+| Bloque de R07 | Primera visita | Seguimiento |
+|---|---|---|
+| Situación de partida | Medicación con la que llega al servicio. Si falta el inicio, registrar la primera constatación y conservar el inicio desconocido. | Recuperar el último estado documentado y la fecha de confirmación de cada periodo. Una revisión parcial debe seguir visible. |
+| Revisión y decisiones | Mantener, ajustar, pausar, retirar o sustituir cada medicamento. | Recoger lo ocurrido entre visitas y la decisión de hoy. Conservar respuesta, adherencia, efectos y motivos con su alcance original. |
+| Nuevos tratamientos | Distinguir propuesta, inicio efectivo y vínculo de sustitución. | Registrar altas, reinicios y cursos intermedios. Hasta tres activos simultáneos en cada grupo de sistémicos, FAME y biológicos, sin limitar a tres los periodos históricos. |
+
+**Dónde guardar cada hecho**
+
+- Mantener las columnas y valores explícitos de V2. Las 27 posiciones contienen 45 campos de llegada, 48 de plan y 48 de cambio. Para un dato con correspondencia exacta, el evento referencia el grupo de celdas de esa visita. Si no tiene correspondencia, conservarlo íntegro en el detalle estructurado de esa fila. Impedir una segunda escritura del mismo hecho y rechazar campos desconocidos antes de copiar.
+- Conservar los nueve campos generales de las posiciones 198–205 y 212. El texto de `Tratamiento_Actual` y la fecha global son observaciones de visita. No rellenarlos a partir de los eventos ni distribuir un motivo global entre fármacos. Un valor repetido en dos observaciones independientes conserva ambos orígenes.
+- Añadir al final, en una plantilla versionada de prueba, identificador estable de visita, detalle estructurado y control de integridad. El detalle identifica la visita anterior, el orden, la revisión, el alcance revisado y los acontecimientos nuevos. Cada acontecimiento referencia un periodo del paciente y distingue registro, fecha efectiva cuando conste, acción y vínculos explícitos. Preservar el nombre y la presentación elegidos, incluido el código nacional si consta. Un reinicio abre otro periodo aunque coincida el código. Un ajuste conserva la pauta anterior.
+- Calcular el cierre, los periodos vigentes, las pausas, los planes y las vistas de análisis al leer. Evitar copiar en cada fila el historial acumulado. Las vistas se pueden regenerar. Conservar aparte cualquier resumen que el profesional haya consignado expresamente.
+
+**Cómo recuperar y comprobar**
+
+1. Identificar con exactitud versión y cabeceras antes de escribir o leer. Los libros V2 conservan su propio lector y los valores originales. Si falta información para enlazar un periodo, mostrar el origen pendiente de conciliación. No convertir planes en inicios, ausencias en retiradas ni diferencias de texto en hechos confirmados.
+2. Identificar al paciente y comprobar la secuencia entre hojas, también si cambia el diagnóstico. Ordenar por fecha y orden de visita, validar referencias, integridad y revisiones. Si faltan partes, hay conflictos, duplicados o capacidad insuficiente, conservar el original y bloquear la reutilización afectada. Un clic de copia no confirma que la fila se haya guardado.
+3. Distinguir la situación efectiva en una fecha de lo conocido en esa fecha. Si el primer día sin B es el 31 de agosto y D empieza el 3 de septiembre, el 1 de septiembre ninguno de los dos figura activo según la información posterior. Si ambos hechos se registran el 10 de septiembre, la consulta de lo conocido el día 1 no puede adelantarlos.
+4. Probar revisiones parciales, pausas, reinicios, combinaciones entre grupos, dos visitas en un día, correcciones, cambio de diagnóstico y coexistencia con V2. Verificar el pegado real en Excel de escritorio, guardado, recarga y siguiente visita. Contrastar el historial y cada filtro con casos esperados, incluidos CSV, informe y solicitud a Farmacia. La solicitud y la validación son actos diferentes.
+
+El número final de columnas, la política de correcciones y el rendimiento en los puestos de destino siguen abiertos. Este documento no modifica los libros ni autoriza la puesta en uso.
+
 ## AUDIT-FIX-2 ejecutado — DAPSA incorporado al contrato APs
 
 - Motivo: APs requería DAPSA como métrica principal persistida y auditable.
