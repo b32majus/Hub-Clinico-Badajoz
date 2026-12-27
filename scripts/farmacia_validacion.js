@@ -438,20 +438,12 @@
     function prepareCatalogProductChange(group, drug, newName) {
         var state = groupState(group.key);
         var newIdentity = productIdentityKey(newName, drug);
-        if (state.pending && newIdentity === state.pending.fromIdentity) {
-            var restoredName = state.pending.fromName;
-            undoGroupReviewIfReturned(group, newIdentity);
-            var farmaco = byId(group.farmaco);
-            if (farmaco) farmaco.value = restoredName;
-            return { cancelled: true };
-        }
         var identityChanged = !!state.identity && newIdentity !== state.identity;
         if (identityChanged) beginGroupReview(group);
-        return { cancelled: false, identityChanged: identityChanged, identity: newIdentity, name: newName };
+        return { identityChanged: identityChanged, identity: newIdentity, name: newName };
     }
 
     function finishCatalogProductChange(group, result) {
-        if (!result || result.cancelled) return;
         var state = groupState(group.key);
         if (result.identityChanged || !state.identity) {
             state.identity = result.identity;
@@ -2196,14 +2188,6 @@
         var group = treatmentGroup(ids.farmaco === "fhManualFarmaco" ? "manual" : "derma");
         if (!group) return;
         var newName = drug.display_name || drug.nombre_comercial || drug.principio_activo || "";
-        var state = groupState(group.key);
-        var newIdentity = productIdentityKey(newName, drug);
-        if (state.pending && newIdentity === state.pending.fromIdentity) {
-            var restoredName = state.pending.fromName;
-            undoGroupReviewIfReturned(group, newIdentity);
-            if (byId(group.farmaco)) byId(group.farmaco).value = restoredName;
-            return;
-        }
         var context = { slot: "validacion.solicitado", cip: byId(ids.cip) ? byId(ids.cip).value : selectedCip() };
         var contextValid = typeof C.snapshotContextKey !== "function" || Boolean(C.snapshotContextKey(context));
         var contextualPrevious = contextValid && typeof C.getSnapshot === "function" ? C.getSnapshot(context) : null;
@@ -2214,7 +2198,6 @@
             return;
         }
         var change = prepareCatalogProductChange(group, drug, newName);
-        if (change.cancelled) return;
         var current = {
             farmaco_nombre: byId(ids.farmaco).value,
             principio_activo: ids.principioActivo && byId(ids.principioActivo) ? byId(ids.principioActivo).value : "",
@@ -2405,15 +2388,7 @@
         var viaEl = byId("fhValidadoVia");
         if (!drug || !farmacoEl || (C.isConcreteCatalogSelection && !C.isConcreteCatalogSelection(drug))) return;
         var group = treatmentGroup("validado");
-        var state = groupState("validado");
         var newName = drug.display_name || drug.nombre_comercial || drug.principio_activo || "";
-        var newIdentity = productIdentityKey(newName, drug);
-        if (state.pending && newIdentity === state.pending.fromIdentity) {
-            var restoredName = state.pending.fromName;
-            undoGroupReviewIfReturned(group, newIdentity);
-            farmacoEl.value = restoredName;
-            return;
-        }
         var context = catalogContext("validacion.validado");
         var contextValid = typeof C.snapshotContextKey !== "function" || Boolean(C.snapshotContextKey(context));
         var contextualPrevious = contextValid && typeof C.getSnapshot === "function" ? C.getSnapshot(context) : null;
@@ -2425,7 +2400,6 @@
             return;
         }
         var change = prepareCatalogProductChange(group, drug, newName);
-        if (change.cancelled) return;
         var current = {
             farmaco_nombre: farmacoEl.value,
             principio_activo: princEl ? princEl.value : "",
@@ -2491,15 +2465,7 @@
         var cipEl = byId("fhManualCip");
         if (!drug || !farmacoEl || (C.isConcreteCatalogSelection && !C.isConcreteCatalogSelection(drug))) return;
         var group = treatmentGroup("manual");
-        var state = groupState("manual");
         var newName = drug.display_name || drug.nombre_comercial || drug.principio_activo || "";
-        var newIdentity = productIdentityKey(newName, drug);
-        if (state.pending && newIdentity === state.pending.fromIdentity) {
-            var restoredName = state.pending.fromName;
-            undoGroupReviewIfReturned(group, newIdentity);
-            farmacoEl.value = restoredName;
-            return;
-        }
         var context = { slot: "validacion.solicitado", cip: cipEl ? cipEl.value.trim() : "" };
         var contextValid = Boolean(context.cip) && (typeof C.snapshotContextKey !== "function" || Boolean(C.snapshotContextKey(context)));
         var contextualPrevious = contextValid && typeof C.getSnapshot === "function" ? C.getSnapshot(context) : null;
@@ -2511,7 +2477,6 @@
             return;
         }
         var change = prepareCatalogProductChange(group, drug, newName);
-        if (change.cancelled) return;
         var current = {
             farmaco_nombre: farmacoEl.value,
             principio_activo: princEl ? princEl.value : "",

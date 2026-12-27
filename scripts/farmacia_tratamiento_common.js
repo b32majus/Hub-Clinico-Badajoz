@@ -537,6 +537,7 @@
 
     // A igual nombre, dos códigos de presentación distintos requieren revisión.
     function productIdentityKey(name, metadata) {
+        if (!stringValue(name)) return '';
         var source = metadata || {};
         var code = firstNonEmpty(
             source.codigo_nacional, source.codigo_nacional_snapshot, source.nationalCode, source.validated_national_code,

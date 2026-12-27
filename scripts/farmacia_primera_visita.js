@@ -1902,13 +1902,6 @@
         var newName = firstNonEmpty(drug.display_name, drug.nombre_comercial, drug.principio_activo);
         var newIdentity = productIdentityKey(newName, drug);
         var farmacoInput = document.getElementById('fhPvFarmaco');
-        if (pendingTreatmentReview && newIdentity === pendingTreatmentReview.fromIdentity) {
-            var restoredName = pendingTreatmentReview.fromName;
-            undoPendingReviewIfReturned(newIdentity);
-            if (farmacoInput) farmacoInput.value = restoredName;
-            applyTratamientoValidado(getCurrentContext());
-            return;
-        }
         var current = normalizePrimaryTreatment({
             paciente_cip: fv('fhPvCip'),
             farmaco_nombre: fv('fhPvFarmaco'),
