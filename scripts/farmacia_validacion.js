@@ -142,6 +142,8 @@
         return byId(id) ? String(byId(id).value || '').trim() : '';
     }
 
+    var saveValidationSelection = function () {};
+
     function ensureGroupReviewUi(group) {
         var root = byId(group.rootId);
         if (!root) return null;
@@ -158,11 +160,11 @@
             var confirm = createEl('button', 'nx-boton nx-boton--secundario', 'Confirmar valores para el tratamiento actual');
             confirm.type = 'button';
             confirm.id = prefix + 'ConfirmarValoresAnteriores';
-            confirm.addEventListener('click', function () { confirmGroupReview(group.key); });
+            confirm.addEventListener('click', function () { confirmGroupReview(group.key); saveValidationSelection(); });
             var discard = createEl('button', 'nx-boton nx-boton--secundario', 'Dejar vacíos los valores heredados');
             discard.type = 'button';
             discard.id = prefix + 'DescartarValoresAnteriores';
-            discard.addEventListener('click', function () { discardGroupReview(group.key); });
+            discard.addEventListener('click', function () { discardGroupReview(group.key); saveValidationSelection(); });
             actions.appendChild(confirm);
             actions.appendChild(discard);
             block.appendChild(actions);
@@ -3620,31 +3622,13 @@
                     var controls = restoringDraft && restoringDraft.controls || {};
                     var savedOrigin = controls.fhOrigenEntrada && controls.fhOrigenEntrada.value;
                     var savedService = controls.fhServicioManual && controls.fhServicioManual.value;
-                    var savedPathology = controls.fhPatologiaManual && controls.fhPatologiaManual.value;
-                    if ((savedOrigin === "manual_farmacia" || savedService) && byId("fhServicioManual") && byId("fhPatologiaManual")) {
-                        byId("fhServicioManual").value = savedService || "";
+                    // En una solicitud ya cargada se respeta el origen de la ficha.
+                    // Activar el modo manual aquí bloquearía los campos de Derma
+                    // antes de que el runtime pudiera recuperar la edición de FH.
+                    if (restoringDraft.manual && savedOrigin === 'manual_farmacia') {
+                        byId('fhServicioManual').value = savedService || '';
                         onServicioManualChange();
-                        if (savedPathology) {
-                            var patSelect = byId("fhPatologiaManual");
-                            var matched = false;
-                            for (var i = 0; i < patSelect.options.length; i += 1) {
-                                if (patSelect.options[i].value === savedPathology || patSelect.options[i].textContent === savedPathology) {
-                                    patSelect.value = patSelect.options[i].value || savedPathology;
-                                    matched = true;
-                                    break;
-                                }
-                            }
-                            if (!matched) {
-                                var extraOption = document.createElement("option");
-                                extraOption.value = savedPathology;
-                                extraOption.textContent = savedPathology;
-                                extraOption.selected = true;
-                                patSelect.appendChild(extraOption);
-                            }
-                        }
-                        onPatologiaManualChange();
                     }
-                    mostrarFormulario(savedOrigin || currentOrigenEntradaValue() || "manual_farmacia");
                 },
                 afterRestore: function (restoredDraft) {
                     var restoredCip = visibleCipForExport();
@@ -3662,6 +3646,10 @@
                 syncValidationVisualState();
             }
             runtime.bindPageDraft('validacion', draftScope, validationDraftHooks);
+            saveValidationSelection = function () {
+                runtime.savePageDraft('validacion', draftScope, validationDraftHooks);
+            };
+            if (validateRequestedSame) validateRequestedSame.addEventListener('click', saveValidationSelection);
         }
     });
 })();
