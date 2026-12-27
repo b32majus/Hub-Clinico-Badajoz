@@ -52,6 +52,19 @@
         return firstPresent(values[0].label, values[0].code);
     }
 
+    function uniquePathology(projection) {
+        var list = projection.pathologies;
+        if (!contextValue(projection.services) || !Array.isArray(list) || !list.length) return '';
+        var table = root.FarmaciaCodigosPatologia?.TABLA || [];
+        var matches = list.map(function (item) {
+            var label = firstPresent(item.label, item.code);
+            return table.find(function (row) { return row.etiquetas.includes(label); });
+        });
+        var row = matches[0];
+        if (!row || !row.ses || !matches.every(function (match) { return match === row; })) return contextValue(list);
+        return contextValue(list) || firstPresent(list[0].label, list[0].code);
+    }
+
     function rowFromEvent(event) {
         return event && Array.isArray(event.rows) && event.rows[0] ? event.rows[0].canonical_row || {} : {};
     }
@@ -109,11 +122,27 @@
         return JSON.stringify(value);
     }
 
-    function structuredProms(records) {
+    // El acto contextualiza la medición. Nunca sustituye a su fecha ni completa una escala.
+    function presentacionProm(item, fechaActo) {
+        const partes = [];
+        if (present(item.date)) partes.push('Medición: ' + item.date);
+        if (present(fechaActo)) partes.push('Visita: ' + fechaActo);
+        const parcial = item.complete === false;
+        return {
+            fecha_acto: fechaActo || '',
+            contexto: partes.join(' · ') || 'Fecha no registrada',
+            parcial: parcial,
+            texto: parcial ? 'Incompleto, ' + item.answeredCount + ' de 10' +
+                (item.instrument === 'RAPID3' && item.answeredCount === 10 ? ' · faltan componentes' : '') : ''
+        };
+    }
+
+    function structuredProms(records, metadata) {
         var result = [];
         var seen = {};
         (records || []).forEach(function (record) {
             jsonItems(record && record.values && record.values.proms_json).forEach(function (item) {
+                if (!metadata && item && item.complete === false) return;
                 if (!item || typeof item !== 'object') return;
                 var instrument = firstPresent(item.instrument, item.type);
                 if (!present(instrument)) return;
@@ -121,6 +150,7 @@
                 if (seen[key]) return;
                 seen[key] = true;
                 var prom = { tipo_prom: instrument };
+                if (metadata) Object.assign(prom, presentacionProm(item, metadata[record.source_event_id]?.visit_date));
                 if (own(item, 'value')) prom.valor = clone(item.value);
                 if (present(item.date)) prom.fecha = item.date;
                 result.push(prom);
@@ -233,7 +263,7 @@
             if (!event || !present(event.source_event_id)) return;
             var row = rowFromEvent(event);
             result[event.source_event_id] = {
-                visit_date: own(row, 'visit_date') && present(row.visit_date) ? clone(row.visit_date) : '',
+                visit_date: firstPresent(row.first_visit_date, row.visit_date),
                 occurred_at: firstPresent(event.occurred_at, row.occurred_at),
                 recorded_at: firstPresent(event.recorded_at, row.recorded_at)
             };
@@ -312,6 +342,7 @@
                     identifierValue: identifier.identifier_value,
                     events: explicit.events || [],
                     eaEnvelope: explicit.ea_episodes,
+                    declaredPatientRef: projection.declared_patient_ref,
                     lines: (explicit.visits_and_lines || {}).lines || []
                 });
             } catch (problem) {
@@ -322,10 +353,21 @@
         // #1119: el nombre guardado en el libro vuelve al paciente; manda el
         // último `patient_name` no vacío de los eventos, en su orden.
         var declaredName = '';
+        var ages = new Set(), sexes = new Set();
+        function uniqueValue(values) { return values.size === 1 ? values.values().next().value : ''; }
         (explicit.events || []).forEach(function (event) {
             var eventRows = event && Array.isArray(event.rows) ? event.rows : [];
             eventRows.forEach(function (row) {
-                var value = row && row.canonical_row ? row.canonical_row.patient_name : null;
+                var data = row && row.canonical_row;
+                if (data && data.patient_id === projection.patient_id && Array.isArray(data.clinical_observations_json)) {
+                    data.clinical_observations_json.forEach(function (item) {
+                        if (item?.source !== 'fh_context' || item.value == null) return;
+                        var text = String(item.value).trim();
+                        if (item.code === 'fecha_nacimiento_o_edad' && /^\d{1,3}$/.test(text)) ages.add(text);
+                        if (item.code === 'sexo' && typeof item.value === 'string' && text) sexes.add(text);
+                    });
+                }
+                var value = data ? data.patient_name : null;
                 if (typeof value !== 'string') return;
                 var name = value.trim();
                 if (name) declaredName = name;
@@ -338,11 +380,11 @@
             nombre: declaredName,
             nombreReal: declaredName,
             cip: identifier.identifier_value,
-            edad: '',
-            sexo: '',
+            edad: uniqueValue(ages),
+            sexo: uniqueValue(sexes),
             servicio: contextValue(projection.services),
             servicioSlug: contextValue(projection.services),
-            patologia: contextValue(projection.pathologies),
+            patologia: uniquePathology(projection),
             importSource: 'Excel Farmacia raw',
             estado: status,
             estadoLabel: status === 'followup' ? 'En seguimiento'
@@ -383,6 +425,7 @@
                 : (adverse.adverse_event_status === 'absent' ? 'Ausencia registrada' : 'No registrado'),
             adverse_event_status: adverse.adverse_event_status || '',
             proms: proms,
+            proms_consulta: structuredProms(explicit.proms, explicit.event_metadata || {}),
             analiticaEstruct: prebiologicContext(explicit.validation_context),
             analitica: '',
             visitas_fh: [visits.latest_first_visit, visits.latest_followup].filter(Boolean).map(function (event) {
@@ -754,6 +797,16 @@
                 generation: envelope.generation,
                 controls: controls
             };
+            // No sobrescribir el borrador de la sesión durante una búsqueda
+            // ni al editar una visita manual de otro paciente.
+            var identityFields = pageKey === 'primera_visita' ? ['fhPvCip']
+                : pageKey === 'validacion' ? ['fhManualCip', 'fhDermaCip', 'fhDigCip'] : [];
+            if (identityFields.some(function (id) {
+                if (!controls[id]) return false;
+                var value = String(controls[id].value || '').trim().toUpperCase();
+                if (pageKey === 'validacion' && !value) return false;
+                return value !== String(draft.cip).trim().toUpperCase();
+            })) return null;
             activeEnvelope = session.saveDraft(pageKey, draft, true);
             return clone(draft);
         }
@@ -889,6 +942,7 @@
 
     root.FarmaciaPatientFlowRuntime = Object.freeze({
         NAV_MARKER: NAV_MARKER,
+        presentacionProm: presentacionProm,
         create: create,
         setDataPort: function (port) { return current().setDataPort(port); },
         getDataPort: function () { return current().getDataPort(); },

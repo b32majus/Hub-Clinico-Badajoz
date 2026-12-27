@@ -113,7 +113,7 @@
     function eventMap(events) {
         var result = {};
         (events || []).forEach(function (event, index) {
-            result[event.source_event_id] = { date: eventDate(event), position: index };
+            result[event.source_event_id] = { date: eventDate(event), position: index, sheet: event.source_sheet || '', type: event.event_type || '' };
         });
         return result;
     }
@@ -247,6 +247,7 @@
         (records || []).forEach(function (record) {
             var values = record && record.values || {};
             jsonItems(values.proms_json).forEach(function (item) {
+                if (item && item.complete === false) return;
                 if (!item || typeof item !== 'object') return;
                 var key = String(record.source_event_id || '') + '\u0000' + canonicalJson(item);
                 if (seen[key]) return;
@@ -397,11 +398,16 @@
             else noId.push(item);
         });
         var current = Object.keys(byId).sort(compareText).map(function (key) { return byId[key]; });
-        var latestNoId = noId.length ? noId[noId.length - 1] : null;
+        // Cada declaración explícita se conserva aunque otra visita no valore EA.
+        var declarations = normalized.filter(item => item.status !== 'not_recorded').map(function (item) {
+            var origin = dates[item.source_event_id] || {};
+            return Object.assign({}, item, { source_sheet: origin.sheet || '', event_type: origin.type || '' });
+        });
+        var latestNoId = noId.filter(item => item.status !== 'not_recorded').pop();
         if (latestNoId && latestNoId.status !== 'not_recorded') current.push(latestNoId);
         var overall = current.some(function (item) { return item.status === 'present'; }) ? 'present'
             : (current.some(function (item) { return item.status === 'absent'; }) ? 'absent' : 'not_recorded');
-        return { records: current, overall_status: overall };
+        return { records: current, overall_status: overall, declarations: declarations };
     }
 
     function normalizeCausality(records, dates) {
@@ -743,6 +749,12 @@
         var latestRequest = normalizeRequest(requestValidation.latest_request);
         var latestValidation = normalizeValidation(requestValidation.latest_validation);
         var eaEpisodes = patientEaEpisodes(dataPort, patientId);
+        var assessments = [];
+        if (eaEpisodes.status === 'ok' && typeof dataPort.getEaAssessments === 'function') {
+            assessments = dataPort.getEaAssessments(patientId).filter(item => dates[item.source_event_id]).map(item =>
+                Object.assign({}, item, { source_sheet: dates[item.source_event_id].sheet, source_format: '168' }));
+        }
+        var declarations = safetyResult.declarations.concat(assessments).sort((a, b) => compareText(a.event_date, b.event_date));
         var eaSuspectLabelMap = eaEpisodes.status === 'ok' ? eaSuspectLabels(eaEpisodes.model, lines) : {};
         return {
             stats_schema_version: VERSION,
@@ -776,11 +788,14 @@
             adherence: adherence,
             adherence_summary: adherenceSummary(adherence),
             adverse_events: safetyResult.records,
+            ea_declarations: declarations,
             adverse_event_overall_status: safetyResult.overall_status,
             causality_assessments: causality,
             therapeutic_movements: normalizeMovements(sourceEvents),
             provenance: events.map(function (event) {
+                var assessment = assessments.find(item => item.source_event_id === event.source_event_id);
                 return {
+                    ...(assessment ? { ea_assessment: assessment } : {}),
                     source_event_id: event.source_event_id,
                     event_id: event.event_id,
                     event_type: event.event_type,
@@ -882,6 +897,14 @@
             labels[ref] = eaLineLabel(lines, ref);
         });
         return labels;
+    }
+
+    // Última declaración explícita. La presencia histórica y los episodios se consultan aparte.
+    function eaDeclaration(record) {
+        if (!record || record.source_mode !== 'raw') return '';
+        var history = record.ea_declarations || [];
+        var last = history[history.length - 1];
+        return last ? 'declared_' + last.status : '';
     }
 
     function eaCategory(record) {
@@ -1229,7 +1252,11 @@
                 latest_adherence_instrument: adherence.instrument || '',
                 latest_adherence_result: present(adherence.result) ? adherence.result : 'not_recorded',
                 adverse_event_overall_status: patient.adverse_event_overall_status || 'not_recorded',
-                adverse_events_json: canonicalJson(patient.adverse_events || []),
+                adverse_events_json: canonicalJson(patient.ea_declarations?.length
+                    ? (patient.adverse_events || []).map(item => Object.assign({}, item, {
+                        declaration_history: patient.ea_declarations.filter(entry => !entry.act_id && entry.adverse_event_id === item.adverse_event_id)
+                    }))
+                    : patient.adverse_events || []),
                 causality_assessments_json: canonicalJson(patient.causality_assessments || []),
                 therapeutic_movements_json: canonicalJson(patient.therapeutic_movements || []),
                 provenance_json: canonicalJson(patient.provenance || [])
@@ -1261,6 +1288,7 @@
         serializeCsv: serializeCsv,
         eaSuspectLabels: eaSuspectLabels,
         eaCategory: eaCategory,
+        eaDeclaration: eaDeclaration,
         eaFilterOptions: eaFilterOptions,
         eaMatches: eaMatches,
         eaSummary: eaSummary,

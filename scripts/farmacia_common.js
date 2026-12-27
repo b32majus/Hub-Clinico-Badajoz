@@ -1,6 +1,55 @@
 'use strict';
 
 (function () {
+    // Las hojas históricas del libro no habilitan un circuito asistencial.
+    window.FarmaciaServicioPendiente = function (service) {
+        return !!service && !['Dermatología', 'Reumatología', 'Digestivo'].includes(service);
+    };
+    window.FarmaciaAvisoServicio = function (control) {
+        if (!control || !control.insertAdjacentElement) return false;
+        var pending = window.FarmaciaServicioPendiente(control.value);
+        var id = control.id + 'AvisoRegistro';
+        var notice = document.getElementById(id);
+        if (!notice) {
+            notice = document.createElement('p');
+            notice.id = id;
+            notice.className = 'nx-campo__ayuda';
+            notice.setAttribute('role','status');
+            control.closest('.nx-campo').appendChild(notice);
+        }
+        notice.textContent = pending ? 'Servicio previsto. Todavía no dispone de formulario propio ni de registro en Excel.' : '';
+        notice.hidden = !pending;
+        return pending;
+    };
+
+    // Solo el botón registra hoy. La fecha procede del calendario local.
+    function enableLocalDates() {
+        ['fhManualFecha', 'fhDermaFecha', 'fhDigFecha', 'fhPvFecha', 'fhSegFecha'].forEach(function (id) {
+            var input = document.getElementById(id);
+            if (!input || !input.insertAdjacentElement || document.getElementById(id + 'Hoy')) return;
+            var button = document.createElement('button');
+            button.id = id + 'Hoy';
+            button.type = 'button';
+            button.className = 'nx-boton nx-boton--secundario';
+            button.textContent = 'Hoy';
+            button.addEventListener('click', function () {
+                if (input.disabled || input.readOnly) return;
+                var d = new Date();
+                input.value = [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            input.insertAdjacentElement('afterend', button);
+            function sync() { button.hidden = input.disabled || input.readOnly; }
+            sync();
+            new MutationObserver(sync).observe(input, {attributes:true, attributeFilter:['readonly','disabled']});
+        });
+    }
+    if (typeof document !== 'undefined' && document.addEventListener) {
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enableLocalDates);
+        else enableLocalDates();
+    }
+
     /* #714 tramo 1: puntero del paciente actual de Farmacia en
        sessionStorage (como Reuma). Ninguna dirección ni enlace lleva cip,
        id, patient_id, identifier_system, generation, fh_session ni
@@ -1531,10 +1580,24 @@
            las dos fuentes activas. Se recalcula en cada lectura a partir de
            los candidatos importados actuales: order-independent y sin estado
            visual stale. */
+        // El libro de 168 no expone filas planas. Conciliar por solicitud, nunca por CIP.
+        var pharmacyActs = importedPatients.filter(isPharmacyAct);
+        var book = window.FarmaciaDataImports?.getBridgeReadModel?.();
+        if (book?.metadata?.continuity_demo) {
+            pharmacyActs = [];
+            var results = new Map([['pending', 'pendiente'], ['validated', 'validado'], ['denied', 'denegado']]);
+            book.events.forEach(function (event) {
+                if (event.event_type !== 'pharmacy_validation') return;
+                var row = event.rows[0].canonical_row;
+                if (row.event_status !== 'recorded' || !row.request_id || !results.has(row.validation_result)) return;
+                pharmacyActs.push({ importSource: 'Farmacia', solicitud_id: row.request_id,
+                    tipo_acto_fh: 'validacion_inicial', resultado_validacion: results.get(row.validation_result) });
+            });
+        }
         var reconciliationBySid = {};
         reconcileEnfermeriaSolicitudes(
             importedPatients.filter(isEnfermeriaImportCandidate),
-            importedPatients.filter(isPharmacyAct)
+            pharmacyActs
         ).forEach(function (item) {
             if (item && item.solicitud_id) {
                 reconciliationBySid[item.solicitud_id.toUpperCase()] = item;
@@ -2820,6 +2883,7 @@
                     identities: declaredBookIdentities(bridgeReadModel)
                 });
             } catch (error) {
+                removeLibroCompartido();
                 return false;
             }
             try {
@@ -2860,7 +2924,7 @@
                     modelo = null;
                 }
             }
-            if (!modelo) {
+            if (!modelo || modelo.metadata.header_column_count !== 168) {
                 removeLibroCompartido();
                 return null;
             }
@@ -2890,12 +2954,25 @@
             return state;
         }
 
+        function aceptarCambioLibro() {
+            var runtime = window.FarmaciaPatientFlowRuntime;
+            var current = runtime && runtime.getCurrentEnvelope && runtime.getCurrentEnvelope();
+            return !current || !current.dirty || window.confirm(
+                'Hay cambios de este paciente sin guardar. ¿Descartarlos y cerrar su ficha? Si cancelas se conserva el libro actual.'
+            );
+        }
+
+        function cerrarContextoLibro() {
+            var runtime = window.FarmaciaPatientFlowRuntime;
+            if (runtime && typeof runtime.clear === 'function') runtime.clear();
+            if (runtime && typeof runtime.setDataPort === 'function') runtime.setDataPort(null);
+        }
+
         function quitarLibroFarmacia() {
+            if (!aceptarCambioLibro()) return;
             removeLibroCompartido();
             importStates.farmacia = null;
-            if (window.FarmaciaPatientFlowRuntime && typeof window.FarmaciaPatientFlowRuntime.setDataPort === 'function') {
-                window.FarmaciaPatientFlowRuntime.setDataPort(null);
-            }
+            cerrarContextoLibro();
             updateAllImportUi();
             emitImportEvent('farmacia', { cleared: true });
         }
@@ -2911,6 +2988,7 @@
            and never reaches this path (persistImportedDataset skips that
            format by design). */
         function activatePersistedImportState(kind, candidate) {
+            if (kind === 'farmacia' && !aceptarCambioLibro()) throw new Error('Cambio cancelado. Se conserva el libro actual.');
             candidate.storage = 'session_storage';
             if (!persistImportedDataset(kind, candidate)) {
                 throw new Error('El navegador no pudo conservar el Excel cargado en el almacenamiento de sesión, necesario para mantener los datos al navegar entre pantallas. La importación se rechazó: no se ha activado ningún Excel nuevo.');
@@ -2918,7 +2996,10 @@
             importStates[kind] = candidate;
             SESSION_STORAGE_FALLBACK[kind] = candidate;
             // #1139: un Excel de Farmacia de otro formato sustituye al libro compartido.
-            if (kind === 'farmacia') removeLibroCompartido();
+            if (kind === 'farmacia') {
+                removeLibroCompartido();
+                cerrarContextoLibro();
+            }
             return candidate;
         }
 
@@ -2978,6 +3059,13 @@
                 }
             }
             if (kind === 'farmacia') {
+                var incidencias = document.getElementById('fhPromsIncidencias');
+                if (incidencias) {
+                    var avisos = (state?.bridgeReadModel?.warnings || []).filter(function (a) { return a.code === 'INVALID_PROM'; });
+                    incidencias.hidden = avisos.length === 0;
+                    incidencias.textContent = avisos.length ? 'Cuestionarios excluidos de los resultados. Revisa el Excel original y vuelve a cargarlo. ' +
+                        avisos.map(function (a) { return a.source_sheet + ', fila ' + a.physical_row_number + ' · ' + a.instrument + ' · ' + a.reason; }).join(' / ') : '';
+                }
                 var clearButton = document.getElementById('btnQuitarLibroFarmacia');
                 if (clearButton) {
                     var hayLibro = hasImportData('farmacia');
@@ -3103,13 +3191,17 @@
                     importedAt: importedAt
                 });
                 if (bridgeReadModel) {
-                    var libroCompartido = guardarLibroCompartido(workbook, fileName || '', importedAt, bridgeReadModel);
+                    if (!aceptarCambioLibro()) {
+                        throw new Error('Cambio de libro cancelado. Se conserva la sesión.');
+                    }
                     var dataPort = null;
                     if (window.FarmaciaRawExcelDataSource && typeof window.FarmaciaRawExcelDataSource.create === 'function'
                         && window.FarmaciaPatientFlowRuntime && typeof window.FarmaciaPatientFlowRuntime.setDataPort === 'function') {
                         dataPort = window.FarmaciaRawExcelDataSource.create(bridgeReadModel);
-                        window.FarmaciaPatientFlowRuntime.setDataPort(dataPort);
                     }
+                    var libroCompartido = guardarLibroCompartido(workbook, fileName || '', importedAt, bridgeReadModel);
+                    cerrarContextoLibro();
+                    if (dataPort) window.FarmaciaPatientFlowRuntime.setDataPort(dataPort);
                     var bridgeState = {
                         kind: 'farmacia',
                         format: 'farmacia_bridge_v2_raw',
@@ -3198,6 +3290,12 @@
                     reader.onload = function (event) {
                         try {
                             var workbook = XLSX.read(new Uint8Array(event.target.result), { type: 'array' });
+                            if (kind === 'farmacia') {
+                                const check = window.FarmaciaBridgeV2Reader.inspectWorkbook(workbook);
+                                if (check.kind !== 'bridge_v2' || check.headerColumnCount !== 168) {
+                                    throw new Error('Usa la plantilla de Farmacia de 168 columnas disponible en Inicio. No se convierte el archivo.');
+                                }
+                            }
                             resolve(parseWorkbook(kind, workbook, file.name));
                         } catch (err) {
                             reject(err);
@@ -3274,6 +3372,17 @@
             return null;
         }
 
+        // Una pantalla restaurada por el navegador puede conservar el modelo anterior en memoria.
+        function esCargaVigente(importedAt) {
+            var state = importStates.farmacia;
+            if (!state || !importedAt || state.importedAt !== importedAt || !state.bridgeReadModel) return false;
+            if (!state.shared) return true;
+            try {
+                var copy = JSON.parse(window.sessionStorage.getItem(LIBRO_COMPARTIDO_KEY) || 'null');
+                return !!copy && copy.imported_at === importedAt;
+            } catch (error) { return false; }
+        }
+
         function getBridgeReadModel() {
             restaurarLibroCompartido();
             var state = importStates.farmacia;
@@ -3319,6 +3428,7 @@
             },
             getImportedPatients: getImportedPatients,
             getBridgeReadModel: getBridgeReadModel,
+            esCargaVigente: esCargaVigente,
             getSharedBookIdentities: getSharedBookIdentities,
             hasImportData: hasImportData,
             restaurarLibroCompartido: restaurarLibroCompartido,
@@ -3721,7 +3831,7 @@
         if (window.FARMACIA_MODO && window.FARMACIA_MODO.pacientesDemo === false) {
             return Promise.reject(new Error('DEMO_DATASET_UNAVAILABLE'));
         }
-        return fetch(LONGITUDINAL_DEMO_DATASET_URL).then(function (response) {
+        return fetch(LONGITUDINAL_DEMO_DATASET_URL, { cache: 'no-cache' }).then(function (response) {
             if (!response.ok) throw new Error('DEMO_DATASET_UNAVAILABLE');
             return response.json();
         });

@@ -91,7 +91,7 @@
         var datos = opciones || {};
         contadorAccion += 1;
         var sourceEventId = 'WL-' + Date.now().toString(36).toUpperCase() + '-' + contadorAccion;
-        return root.FarmaciaAvisosPaciente.filaAccion({
+        var result = root.FarmaciaAvisosPaciente.filaAccion({
             accion: accion,
             sourceEventId: sourceEventId,
             eventId: sourceEventId + '-EV',
@@ -103,6 +103,9 @@
             renovacion: item,
             citaPerdida: datos.citaPerdida === undefined ? item.cita_perdida : datos.citaPerdida
         });
+        // Una acción de bandeja no declara eventos adversos. Reservar las 14 celdas vacías.
+        if (result.tsv.split('\t').length !== 154) throw new Error('Formato de acción incompatible');
+        return { ...result, tsv: result.tsv + '\t'.repeat(14) };
     }
 
     async function copiarTexto(texto) {

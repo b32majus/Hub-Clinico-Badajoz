@@ -10,18 +10,19 @@
     <link rel="preload" href="vendor/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="vendor/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <style>@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo; @import url("vendor/fontawesome/css/all.min.css?v=6.0.0-beta3") layer(nx.vendor);</style>
-    <link rel="stylesheet" href="css/nexus_tokens.css?v=20261125-ayuda">
-    <link rel="stylesheet" href="css/nexus_base.css?v=20261122-t7f">
-    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261206-bp">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js">
-    <link rel="modulepreload" href="modules/nexus/menus.js">
-    <link rel="modulepreload" href="modules/nexus/version.js">
-    <link rel="modulepreload" href="modules/nexus/avisos.js">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js">
-    <link rel="stylesheet" href="style.css?v=20261206-bp">
-    <link rel="stylesheet" href="farmacia_style.css?v=20261212-renov">
+    <link rel="stylesheet" href="css/nexus_tokens.css?v=20261227-0d7647a9e790">
+    <link rel="stylesheet" href="css/nexus_base.css?v=20261227-0d7647a9e790">
+    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/menus.js?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/version.js?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/avisos.js?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=20261227-0d7647a9e790">
+    <link rel="stylesheet" href="style.css?v=20261227-0d7647a9e790">
+    <link rel="stylesheet" href="farmacia_style.css?v=20261227-0d7647a9e790">
     <style>
     @layer modulo {
+        [data-seg-cip-hidden="1"] { display: none !important; }
     /* T01 #795 (C-088 VIS-01): tratamiento de insignias del segmento EA según
        el máster G0 v0.4 aprobado (píldora encajonada). Solo alcanza a la
        insignia de recuento EA y a la insignia de la sección EA. */
@@ -139,6 +140,7 @@
     }
     }
     </style>
+    <script defer src="modules/confirmarDescarte.js?v=20261227-0d7647a9e790"></script>
 </head>
         <body class="nx-pagina">
             <div class="nx-marco">
@@ -161,7 +163,7 @@
 <div class="catalog-sidebar-block catalog-sidebar-block--compact">
         <div class="catalog-sidebar-header">
             <i class="fas fa-pills"></i> Catálogo farmacológico
-            <i class="fas fa-info-circle catalog-sidebar-info" title="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado." aria-label="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado."></i>
+            <i class="fas fa-info-circle catalog-sidebar-info" role="img" title="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado." aria-label="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado."></i>
         </div>
         <div class="catalog-sidebar-status" id="catalogSidebarStatus" data-catalog-status>CIMA en directo</div>
         <p class="catalog-sidebar-note" id="catalogSidebarNote">Esperando detalles…</p>
@@ -169,7 +171,7 @@
         <input type="file" id="sidebarFileCatalog" class="hidden" accept=".xlsx,.xls">
     </div>
 </nx-shell>
-<script type="module" async src="modules/nexus/piezas/nx-shell.js"></script>
+<script type="module" async src="modules/nexus/piezas/nx-shell.js?v=20261227-0d7647a9e790"></script>
                 <main class="nx-marco__contenido farmacia-paciente farmacia-paciente--seguimiento">
         <nx-aviso tipo="aviso" role="note" data-solo-demo titulo="Demo Farmacia v0.2 — Datos sintéticos.">Prototipo funcional sin datos reales, sin integración JARA/SES/Farmatool y sin seguridad productiva.</nx-aviso>
 <header class="nx-cabecera">
@@ -195,10 +197,11 @@
         </div>
     </div>
 </section><section class="nx-tarjeta" id="modTratamientoPrincipal"><h2 class="nx-tarjeta__titulo">Tratamiento actual</h2>
-    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegCip">CIP</label><div class="cip-search-wrap"><input type="text" id="fhSegCip" class="nx-campo__control" placeholder="Buscar paciente por CIP..." autocomplete="off"><i class="fas fa-search cip-search-icon" aria-hidden="true"></i><button type="button" class="cip-search-action" id="fhSegCipSearchBtn" aria-label="Buscar CIP"><i class="fas fa-search"></i></button></div></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegServicio">Origen</label><select class="nx-campo__control" id="fhSegServicio"><option value="">Seleccionar...</option><option>Dermatología</option><option>Reumatología</option><option>Digestivo</option><option>Alergología</option><option>Oncología</option><option>Medicina Interna</option><option>Otro</option></select><input type="text" class="nx-campo__control hidden" id="fhSegServicioOtro" placeholder="Especificar otro servicio"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegPatologia">Indicación</label><select class="nx-campo__control" id="fhSegPatologia"><option value="">Seleccionar...</option></select><input type="text" class="nx-campo__control hidden" id="fhSegPatologiaOtro" placeholder="Especificar otra patología"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegCie10">CIE-10</label><input type="text" class="nx-campo__control" id="fhSegCie10" readonly placeholder="Se rellena con la patología"><p class="nx-campo__ayuda" id="fhSegCodigosPatologia"></p></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegSes">Programa SES</label><input type="text" class="nx-campo__control" id="fhSegSes" readonly placeholder="Se rellena con la patología"></div></div>
+    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegCip">CIP</label><div class="cip-search-wrap"><input type="text" id="fhSegCip" data-fh-transient class="nx-campo__control" placeholder="Buscar paciente por CIP..." autocomplete="off"><i class="fas fa-search cip-search-icon" aria-hidden="true"></i><button type="button" class="cip-search-action" id="fhSegCipSearchBtn" aria-label="Buscar CIP"><i class="fas fa-search"></i></button></div></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegServicio">Origen</label><select class="nx-campo__control" id="fhSegServicio"><option value="">Seleccionar...</option><option>Dermatología</option><option>Reumatología</option><option>Digestivo</option><option>Alergología</option><option>Oncología</option><option>Medicina Interna</option><option>Otro</option></select><input type="text" class="nx-campo__control hidden" id="fhSegServicioOtro" placeholder="Especificar otro servicio"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegPatologia">Indicación</label><select class="nx-campo__control" id="fhSegPatologia"><option value="">Seleccionar...</option></select><input type="text" class="nx-campo__control hidden" id="fhSegPatologiaOtro" placeholder="Especificar otra patología"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegCie10">CIE-10</label><input type="text" class="nx-campo__control" id="fhSegCie10" readonly placeholder="Se rellena con la patología"><p class="nx-campo__ayuda" id="fhSegCodigosPatologia"></p></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegSes">Programa SES</label><input type="text" class="nx-campo__control" id="fhSegSes" readonly placeholder="Se rellena con la patología"></div></div>
+    <p id="fhSegCambioCip" role="alert" hidden>Confirma el nuevo CIP con Buscar o recupera el anterior para continuar.</p>
     <div id="fhSegRenovaciones" class="seg-renovaciones"></div>
-    <div class="seg-line-selection" aria-labelledby="fhSegLineCardsTitle"><h3 id="fhSegLineCardsTitle">Líneas de tratamiento del paciente</h3><div class="seg-line-cards" id="fhSegLineCards"></div><div class="seg-line-selection__editors"><div class="nx-campo seg-line-selection__selector"><label class="nx-campo__etiqueta" for="fhSegLineaPrincipal">Línea que estás editando</label><select class="nx-campo__control" id="fhSegLineaPrincipal"><option value="">Seleccionar línea...</option></select></div><div class="nx-campo seg-line-selection__dispensed"><label class="nx-campo__etiqueta" for="fhSegDispensado">Dispensado en esta visita</label><select class="nx-campo__control" id="fhSegDispensado" disabled><option value="" disabled selected>No aplicable sin línea</option><option value="no">No</option><option value="si">Sí</option></select></div></div><p class="seg-line-selection__help" id="fhSegLineEditorHelp">Seleccione una línea activa para registrar datos específicos de tratamiento.</p></div>
-    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegTipoRelacionTerapia">Tipo de movimiento terapéutico</label><select class="nx-campo__control" id="fhSegTipoRelacionTerapia"><option value="sin_cambios">Sin cambios</option><option value="optimizacion">Optimización</option><option value="suspension">Suspensión</option></select></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegEstadoLinea">Estado de la línea</label><input class="nx-campo__control" id="fhSegEstadoLinea" readonly></div></div>
+    <div class="seg-line-selection" aria-labelledby="fhSegLineCardsTitle"><h3 id="fhSegLineCardsTitle">Líneas de tratamiento del paciente</h3><div class="seg-line-cards" id="fhSegLineCards"></div><div class="seg-line-selection__editors"><div class="nx-campo seg-line-selection__selector"><label class="nx-campo__etiqueta" for="fhSegLineaPrincipal">Línea que estás editando</label><select class="nx-campo__control" id="fhSegLineaPrincipal"><option value="">Seleccionar línea...</option></select></div><div class="nx-campo seg-line-selection__dispensed"><label class="nx-campo__etiqueta" for="fhSegDispensado">Dispensado en esta visita</label><select class="nx-campo__control" id="fhSegDispensado" disabled><option value="">No consta</option><option value="no">No</option><option value="si">Sí</option></select></div></div><p class="seg-line-selection__help" id="fhSegLineEditorHelp">Seleccione una línea activa para registrar datos específicos de tratamiento.</p></div>
+    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegTipoRelacionTerapia">Tipo de movimiento terapéutico</label><select class="nx-campo__control" id="fhSegTipoRelacionTerapia"><option value="">No consta</option><option value="sin_cambios">Sin cambios</option><option value="optimizacion">Optimización</option><option value="suspension">Suspensión</option></select></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegEstadoLinea">Estado de la línea</label><input class="nx-campo__control" id="fhSegEstadoLinea" readonly></div></div>
     <div class="resumen-datos" id="fhSegTratamientoGrid"></div>
     <div id="fhSegAutocompleteBlock" class="hidden"><div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegDrugSearch">Buscar fármaco por marca, principio activo o código</label><div class="autocomplete-wrapper"><input type="text" id="fhSegDrugSearch" class="nx-campo__control" placeholder="Ej. Cosentyx, secukinumab, Humira..." autocomplete="off"><div id="fhSegAutocompleteDropdown" class="autocomplete-dropdown hidden"></div></div></div></div></div>
     <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegFarmaco">Fármaco / Marca</label><input class="nx-campo__control" id="fhSegFarmaco" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegPrincipioActivo">Principio activo</label><input class="nx-campo__control" id="fhSegPrincipioActivo" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegPresentacion">Presentación</label><input class="nx-campo__control" id="fhSegPresentacion" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegDosisActual">Dosis</label><input class="nx-campo__control" id="fhSegDosisActual" readonly><span class="nx-etiqueta hidden" id="fhSegOptimizadoBadge" hidden>Optimizado en la visita anterior</span></div></div>
@@ -225,10 +228,10 @@
 </section>
 <!-- modPrebiologico eliminado en WO7E.1: no aportaba información prebiológica real en seguimiento -->
 <section class="nx-tarjeta"><h2 class="nx-tarjeta__titulo">Evolución farmacoterapéutica</h2>
-    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegFecha">Fecha seguimiento</label><input type="date" class="nx-campo__control" id="fhSegFecha"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegCambiaNivel">¿Cambia nivel de estratificación?</label><select class="nx-campo__control" id="fhSegCambiaNivel"><option>No</option><option>Sí</option></select></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegNuevoNivel">Nuevo nivel si cambia</label><select class="nx-campo__control" id="fhSegNuevoNivel"><option></option><option>Nivel 1</option><option>Nivel 2</option><option>Nivel 3</option></select></div></div>
+    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegFecha">Fecha seguimiento</label><input type="date" class="nx-campo__control" id="fhSegFecha"></div><div class="nx-campo"><p id="fhSegNivelesPrevios" class="nx-campo__ayuda" hidden></p><label class="nx-campo__etiqueta" for="fhSegCambiaNivel">¿Cambia nivel de estratificación?</label><select class="nx-campo__control" id="fhSegCambiaNivel"><option value="">No consta</option><option>No</option><option>Sí</option></select></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegNuevoNivel">Nuevo nivel si cambia</label><select class="nx-campo__control" id="fhSegNuevoNivel"><option></option><option>Nivel 1</option><option>Nivel 2</option><option>Nivel 3</option></select></div></div>
     <div class="nx-acciones"><a class="nx-boton nx-boton--secundario" href="https://ramonmorillo.github.io/hub-estratificacionCMO/" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt" aria-hidden="true"></i> Acceso a Estratificación SEFH</a></div>
-    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegOptimiza">¿Requiere optimización?</label><select class="nx-campo__control" id="fhSegOptimiza"><option>No</option><option>Sí</option></select></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegNuevaDosis">Nueva dosis</label><input class="nx-campo__control" id="fhSegNuevaDosis"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegNuevaPauta">Nueva pauta / intervalo</label><select class="nx-campo__control" id="fhSegNuevaPauta"><option value="">Seleccionar...</option></select><input type="text" class="nx-campo__control hidden" id="fhSegNuevaPautaOtro" placeholder="Especificar otra pauta"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegMotivoOpt">Motivo optimización</label><select class="nx-campo__control" id="fhSegMotivoOpt"><option>No aplica</option><option>Respuesta clínica adecuada</option><option>Respuesta insuficiente</option><option>Ajuste por peso</option><option>Efecto adverso</option><option>Adherencia</option><option>Criterio farmacoterapéutico</option><option>Otro</option></select></div></div>
-    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegSuspension">¿Suspensión?</label><select class="nx-campo__control" id="fhSegSuspension"><option>No</option><option>Sí</option></select></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegMotivoSusp">Motivo suspensión</label><select class="nx-campo__control" id="fhSegMotivoSusp"><option>No aplica</option><option>Efecto adverso</option><option>Falta de eficacia</option><option>Decisión clínica</option><option>Preferencia paciente</option><option>Problema de adherencia</option><option>Otro</option></select></div></div>
+    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegOptimiza">¿Requiere optimización?</label><select class="nx-campo__control" id="fhSegOptimiza"><option value="">No consta</option><option>No</option><option>Sí</option></select></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegNuevaDosis">Nueva dosis</label><input class="nx-campo__control" id="fhSegNuevaDosis"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegNuevaPauta">Nueva pauta / intervalo</label><select class="nx-campo__control" id="fhSegNuevaPauta"><option value="">Seleccionar...</option></select><input type="text" class="nx-campo__control hidden" id="fhSegNuevaPautaOtro" placeholder="Especificar otra pauta"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegMotivoOpt">Motivo optimización</label><select class="nx-campo__control" id="fhSegMotivoOpt"><option value="">No consta</option><option>No aplica</option><option>Respuesta clínica adecuada</option><option>Respuesta insuficiente</option><option>Ajuste por peso</option><option>Efecto adverso</option><option>Adherencia</option><option>Criterio farmacoterapéutico</option><option>Otro</option></select></div></div>
+    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegSuspension">¿Suspensión?</label><select class="nx-campo__control" id="fhSegSuspension"><option value="">No consta</option><option>No</option><option>Sí</option></select></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegMotivoSusp">Motivo suspensión</label><select class="nx-campo__control" id="fhSegMotivoSusp"><option value="">No consta</option><option>No aplica</option><option>Efecto adverso</option><option>Falta de eficacia</option><option>Decisión clínica</option><option>Preferencia paciente</option><option>Problema de adherencia</option><option>Otro</option></select></div></div>
     <div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegObservacionesLinea">Observaciones de esta línea</label><textarea class="nx-campo__control" id="fhSegObservacionesLinea" rows="3"></textarea></div></div>
     <div><div id="fhSegCambioFarmacoNotice" class="notice-box notice-box--info"><i class="fas fa-info-circle" aria-hidden="true"></i><span>El cambio de fármaco requiere nueva solicitud y validación farmacoterapéutica desde el servicio clínico de origen.</span></div></div>
 </section>
@@ -438,55 +441,60 @@
 <section class="nx-tarjeta" id="modExportacion">
     <h2 class="nx-tarjeta__titulo">Exportación</h2>
     <div id="fhSegEaExportGuardNotice" class="notice-box notice-box--warning hidden" role="alert"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i><span></span></div>
+    <p id="fhSegConflicto" role="alert" hidden></p>
     <div class="nx-acciones"><button type="button" class="nx-boton nx-boton--secundario" id="fhSegExportTxt"><i class="fas fa-file-alt"></i> Copiar texto JARA</button><button type="button" class="nx-boton nx-boton--secundario" id="fhSegExportBridgeRawBtn"><i class="fas fa-table" aria-hidden="true"></i> Copiar filas Excel FH</button></div>
     <p data-solo-demo class="search-card__hint">Copia las filas de esta visita (el acto y cada línea revisada) para pegarlas en el libro Excel FH. No guarda ni envía nada. Uso exclusivo con datos sintéticos.</p>
+    <button id="fhSegCloseCopied" type="button" class="nx-boton nx-boton--secundario hidden" hidden>Cerrar seguimiento y volver a Inicio</button>
     <p id="fhSegExportBridgeRawStatus" class="search-card__hint" role="status" aria-live="polite">Estado de la copia: sin preparar.</p>
 </section>
                 </main>
             </div>
-            <script type="module" src="scripts/farmacia_pautas_catalog.js?v=20261125-xl"></script>
-            <script type="module" src="scripts/farmacia_current_patient_session.js?v=20261125-cip"></script>
-            <script type="module" src="scripts/farmacia_patient_flow_runtime.js?v=20261212-renov3"></script>
-            <script src="modules/cargadorExcel.js?v=20261125-xl" defer></script>
-            <script src="modules/profesionalesPrueba.js?v=20261209-pro" defer></script>
-            <script defer src="scripts/farmacia_modo.js"></script>
-            <script src="scripts/farmacia_selector_profesional.js?v=20261209-pro" defer></script>
-            <script src="modules/catalogoFarmacos.js?v=20261205-uno" defer></script>
-            <script src="modules/buscadorPacientes.js?v=20261206-bp" defer></script>
-            <script type="module" src="scripts/farmacia_common.js?v=20261211-libro"></script>
+            <script type="module" src="scripts/farmacia_pautas_catalog.js?v=20261227-0d7647a9e790"></script>
+            <script type="module" src="scripts/farmacia_current_patient_session.js?v=20261227-0d7647a9e790"></script>
+            <script type="module" src="scripts/farmacia_patient_flow_runtime.js?v=20261227-0d7647a9e790"></script>
+            <script src="modules/cargadorExcel.js?v=20261227-0d7647a9e790" defer></script>
+            <script src="modules/profesionalesPrueba.js?v=20261227-0d7647a9e790" defer></script>
+            <script defer src="scripts/farmacia_modo.js?v=20261227-0d7647a9e790"></script>
+            <script src="scripts/farmacia_selector_profesional.js?v=20261227-0d7647a9e790" defer></script>
+            <script src="modules/catalogoFarmacos.js?v=20261227-0d7647a9e790" defer></script>
+            <script src="modules/buscadorPacientes.js?v=20261227-0d7647a9e790" defer></script>
+            <script type="module" src="scripts/farmacia_common.js?v=20261227-0d7647a9e790"></script>
 
-            <script type="module" src="scripts/farmacia_patient_read_contract_v2.js?v=20260806-patient-read-facade-r1"></script>
-            <script type="module" src="scripts/farmacia_patient_read_facade_v2.js?v=20260806-patient-read-facade-r1"></script>
-            <script type="module" src="scripts/farmacia_validacion_model.js?v=20260612-data-import-a"></script>
-            <script type="module" src="scripts/farmacia_tratamiento_common.js?v=20260614-wo7c2"></script>
-            <script type="module" src="scripts/farmacia_codigos_patologia.js?v=20261205-cie10"></script>
-            <script type="module" src="scripts/farmacia_excel_row_export.js?v=20261205-ses"></script>
-            <script type="module" src="modules/farmacia_export_boundary.js?v=20261206-nombre"></script>
-    <script type="module" src="scripts/farmacia_export_v2_core.js?v=20261206-nombre"></script>
-    <script type="module" src="scripts/farmacia_export_v2_followup_active_lines_adapter.js?v=20261206-nombre"></script>
-    <script type="module" src="scripts/farmacia_export_v2_context.js?v=1.0.0-draft.1"></script>
-    <script type="module" src="modules/hubTools.js?v=20261125-xl"></script>
-    <script src="modules/scoreCalculators.js?v=20261226-rec" defer></script>
-    <script defer src="modules/farmacia_proms_servicio.js?v=20261205-proms"></script>
-    <script type="module" src="modules/farmacia_act_contract.js?v=20261125-xl"></script>
-    <script type="module" src="modules/farmacia_act_payloads.js?v=20261125-xl"></script>
-    <script type="module" src="modules/farmacia_ea_invariants.js?v=20261125-xl"></script>
-    <script type="module" src="scripts/farmacia_bridge_ea_typed_codec.js?v=20261125-xl"></script>
-    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_core.js?v=20261206-nombre"></script>
-    <script type="module" src="scripts/farmacia_bridge_v2_reader.js?v=20261211-libro"></script>
-    <script type="module" src="scripts/farmacia_bridge_v2_patient_selectors.js?v=20260805-bridge-selectors-qv-r1"></script>
-    <script type="module" src="scripts/farmacia_application_data_port.js?v=20260806-patient-flow-r1"></script>
-    <script type="module" src="scripts/farmacia_raw_excel_data_source.js?v=20260806-patient-flow-r1"></script>
-    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_demo_context.js?v=1.0.0-draft.1"></script>
-    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_workbook_context.js?v=20261031-ea-v1-demo"></script>
-    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_followup_adapter.js?v=20261206-nombre"></script>
-    <script type="module" src="scripts/farmacia_seguimiento_ea_causality_state.js?v=20261024-fh-ea03-causality-state"></script>
-    <script type="module" src="modules/cimaSearch.js?v=20261207-lim"></script>
-    <script src="modules/buscadorFarmacos.js?v=20261206-via" defer></script>
-    <script type="module" src="scripts/farmacia_drug_autocomplete.js?v=20261207-bf"></script>
-    <script type="module" src="modules/farmacia_ea_causality_detail.js?v=20261108-ea-causality-detail"></script>
-    <script src="scripts/farmacia_avisos_paciente.js?v=20261212-renov" defer></script>
-    <script src="scripts/farmacia_aviso_renovacion.js?v=20261212-renov3" defer></script>
-    <script type="module" src="scripts/farmacia_seguimiento.js?v=20261212-renov3"></script>
+            <script type="module" src="scripts/farmacia_patient_read_contract_v2.js?v=20261227-0d7647a9e790"></script>
+            <script type="module" src="scripts/farmacia_patient_read_facade_v2.js?v=20261227-0d7647a9e790"></script>
+            <script type="module" src="scripts/farmacia_validacion_model.js?v=20261227-0d7647a9e790"></script>
+            <script type="module" src="scripts/farmacia_tratamiento_common.js?v=20261227-0d7647a9e790"></script>
+            <script type="module" src="scripts/farmacia_codigos_patologia.js?v=20261227-0d7647a9e790"></script>
+            <script type="module" src="scripts/farmacia_excel_row_export.js?v=20261227-0d7647a9e790"></script>
+            <script type="module" src="modules/farmacia_export_boundary.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_export_v2_core.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_export_v2_followup_active_lines_adapter.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_export_v2_context.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="modules/hubTools.js?v=20261227-0d7647a9e790"></script>
+    <script src="modules/scoreCalculators.js?v=20261227-0d7647a9e790" defer></script>
+    <script defer src="modules/farmacia_proms_servicio.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="modules/farmacia_act_contract.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="modules/farmacia_act_payloads.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="modules/farmacia_ea_invariants.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_bridge_ea_typed_codec.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_core.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="modules/farmacia_ea_patient_projection.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="modules/farmacia_ea_episode_state.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_reader.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_bridge_v2_reader.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_bridge_v2_patient_selectors.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_application_data_port.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_raw_excel_data_source.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_demo_context.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_workbook_context.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_bridge_raw_ea_v21_followup_adapter.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="scripts/farmacia_seguimiento_ea_causality_state.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="modules/cimaSearch.js?v=20261227-0d7647a9e790"></script>
+    <script src="modules/buscadorFarmacos.js?v=20261227-0d7647a9e790" defer></script>
+    <script type="module" src="scripts/farmacia_drug_autocomplete.js?v=20261227-0d7647a9e790"></script>
+    <script type="module" src="modules/farmacia_ea_causality_detail.js?v=20261227-0d7647a9e790"></script>
+    <script src="scripts/farmacia_avisos_paciente.js?v=20261227-0d7647a9e790" defer></script>
+    <script src="scripts/farmacia_aviso_renovacion.js?v=20261227-0d7647a9e790" defer></script>
+    <script type="module" src="scripts/farmacia_seguimiento.js?v=20261227-0d7647a9e790"></script>
         </body>
         </html>

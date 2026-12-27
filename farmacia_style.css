@@ -1849,6 +1849,7 @@
 }
 
 /* T5 — Threshold bar colours via CSS classes */
+.longitudinal-bar.threshold-neutral   { background-color: var(--nx-color-texto-suave); }
 .longitudinal-bar.threshold-low       { background-color: var(--nx-color-ok); }
 .longitudinal-bar.threshold-moderate  { background-color: var(--nx-color-aviso); }
 .longitudinal-bar.threshold-high      { background-color: var(--nx-color-error); }
@@ -5107,4 +5108,17 @@ main.farmacia-informes-mode .informes-section {
         display: block;
     }
 }
+}
+
+/* Primera visita. Fecha y Hoy comparten fila con espacio para el selector nativo. */
+.fh-pv-fecha {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nx-espacio-1);
+}
+.fh-pv-fecha #fhPvFecha {
+    flex: 1 1 10rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
 }

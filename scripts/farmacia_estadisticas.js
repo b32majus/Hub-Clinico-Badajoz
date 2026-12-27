@@ -45,6 +45,16 @@
         }));
     }
 
+    function serviceValues(services) {
+        // Los dos códigos de la muestra están presentes con y sin etiqueta.
+        var known = new Map([['DERMA_DEMO','Dermatología'], ['DIGESTIVO_DEMO','Digestivo']]);
+        return unique((services || []).map(function (item) {
+            var name = known.get(item.code);
+            if (name && (!item.label || item.label === name || item.label === name + ' (demo)')) return name;
+            return item.label || item.code;
+        }));
+    }
+
     function normalizeProfile(patient) {
         var lines = patient.lines || [];
         var activeLines = lines.filter(function (line) { return line.active_at_event === true; });
@@ -52,7 +62,7 @@
         var latestProms = patient.latest_proms || [];
         return {
             identifier: patient.primary_identifier_value || '',
-            services: contextValues(patient.services),
+            services: serviceValues(patient.services),
             pathologies: contextValues(patient.pathologies),
             drugNames: unique(lines.map(function (line) { return line.drug_name; })),
             activeIngredients: unique(lines.map(function (line) { return line.active_ingredient; })),
@@ -62,6 +72,8 @@
             validationResult: patient.latest_validation && patient.latest_validation.validation_result || 'not_recorded',
             adherenceResult: present(adherence.result) ? String(adherence.result) : 'not_recorded',
             adverseStatus: Cohort.eaCategory(patient),
+            declaration: Cohort.eaDeclaration(patient),
+            declaredHistory: (patient.ea_declarations || []).filter(entry => entry.status === 'present'),
             promInstruments: unique(latestProms.map(function (prom) { return prom.instrument; })),
             movementTypes: unique((patient.therapeutic_movements || []).map(function (movement) { return movement.type; }))
         };
@@ -173,6 +185,8 @@
 
     function adverseLabel(value) {
         var labels = {
+            declared_present: 'Presencia declarada en el historial',
+            declared_absent: 'Ausencia declarada en el historial',
             episodes: 'Con episodios registrados',
             no_episodes: 'Sin episodios registrados',
             not_recorded: 'No registrado',
@@ -227,6 +241,7 @@
             values.principio = values.principio.concat(item.profile.activeIngredients);
             values.estado.push(item.profile.careStatus);
             values.ea.push(item.profile.adverseStatus);
+            (item.record.ea_declarations || []).filter(entry => !entry.act_id).forEach(entry => values.ea.push('declared_' + entry.status));
             values.adherencia.push(item.profile.adherenceResult);
             values.movimiento = values.movimiento.concat(explicitMovementTypes(item.profile.movementTypes));
         });
@@ -313,7 +328,10 @@
         if (filters.dosis && !Cohort.lineFieldMatches(item.record, 'dose', filters.dosis)) return false;
         if (filters.via && !Cohort.lineFieldMatches(item.record, 'route', filters.via)) return false;
         if (filters.pauta && !Cohort.lineFieldMatches(item.record, 'schedule', filters.pauta)) return false;
-        if (filters.ea && profile.adverseStatus !== filters.ea) return false;
+        if (filters.ea && profile.adverseStatus !== filters.ea &&
+            !(item.record.ea_declarations || []).some(entry => !entry.act_id && 'declared_' + entry.status === filters.ea)) return false;
+        if (filters.ea_ultima && (profile.declaration || 'unknown') !== filters.ea_ultima) return false;
+        if (filters.ea_historia && !profile.declaredHistory.length) return false;
         if (filters.adherencia && profile.adherenceResult !== filters.adherencia) return false;
         if (Object.keys(eaFilters).length && !Cohort.eaMatches(item.record, eaFilters)) return false;
         return true;
@@ -342,13 +360,20 @@
         filteredPatients.forEach(function (item) {
             services = services.concat(item.profile.services.filter(function (value) { return value.toLowerCase() !== 'farmacia'; }));
             pathologies = pathologies.concat(item.profile.pathologies);
-            drugs = drugs.concat(item.profile.activeIngredients);
+            drugs = drugs.concat(item.profile.drugNames);
         });
         setText('summary-pacientes', String(filteredPatients.length));
         setText('summary-servicios', String(unique(services).length));
         setText('summary-patologias', String(unique(pathologies).length));
         setText('summary-farmacos', String(unique(drugs).length));
         setText('summary-ea', String(eaSummaryOf(filteredPatients).patientsWithEpisodes));
+        var history = filteredPatients.filter(item => item.profile.declaredHistory.length).length;
+        var lastYes = filteredPatients.filter(item => item.profile.declaration === 'declared_present').length;
+        var lastNo = filteredPatients.filter(item => item.profile.declaration === 'declared_absent').length;
+        var reviewed = filteredPatients.filter(item => item.profile.declaration === 'declared_reviewed').length;
+        setText('summary-ea-declarations', history || lastNo || reviewed ?
+            ' · Historial completo de los pacientes filtrados · ' + history + ' con presencia declarada · Última declaración explícita · ' +
+            lastYes + ' con presencia, ' + lastNo + ' con ausencia, ' + reviewed + ' con EA identificados o revisados y ' + (filteredPatients.length - lastYes - lastNo - reviewed) + ' sin dato' : '');
     }
 
     function renderKpis() {
@@ -392,10 +417,12 @@
             container.appendChild(el('span', 'stats-cohort-empty', 'Sin filtros activos'));
             return;
         }
-        var labels = { servicio: 'Servicio', patologia: 'Patología', farmaco: 'Fármaco', principio: 'Principio activo registrado', estado: 'Estado', ea: 'EA', adherencia: 'Adherencia', ea_sospechoso: 'Sospechoso de EA', ea_metodo: 'Método de causalidad', movimiento: 'Movimiento terapéutico registrado', validacion: 'Validación', concurrentes: 'Líneas activas', dosis: 'Dosis', via: 'Vía', pauta: 'Pauta', desde: 'Desde', hasta: 'Hasta' };
+        var labels = { servicio: 'Servicio', patologia: 'Patología', farmaco: 'Fármaco', principio: 'Principio activo registrado', estado: 'Estado', ea: 'EA', ea_historia: 'Antecedente de EA', ea_ultima: 'Última declaración de EA', adherencia: 'Adherencia', ea_sospechoso: 'Sospechoso de EA', ea_metodo: 'Método de causalidad', movimiento: 'Movimiento terapéutico registrado', validacion: 'Validación', concurrentes: 'Líneas activas', dosis: 'Dosis', via: 'Vía', pauta: 'Pauta', desde: 'Desde', hasta: 'Hasta' };
         keys.forEach(function (key) {
             var chip = el('span', 'stats-cohort-chip');
-            chip.appendChild(el('span', '', labels[key] + ': ' + (key === 'movimiento' ? movementLabel(currentFilters[key]) : currentFilters[key])));
+            var choice = ['ea', 'ea_ultima', 'ea_historia'].includes(key) && document.getElementById('qf-' + key)?.selectedOptions?.[0];
+            var displayed = choice ? choice.textContent : (key === 'movimiento' ? movementLabel(currentFilters[key]) : currentFilters[key]);
+            chip.appendChild(el('span', '', labels[key] + ': ' + displayed));
             var remove = el('button', 'stats-cohort-chip-remove', '×');
             remove.type = 'button';
             remove.setAttribute('aria-label', 'Quitar filtro ' + labels[key]);
@@ -549,6 +576,9 @@
                 + ' · Episodios: ' + summary.episodes + ' · Observaciones: ' + summary.observations);
             denominators.setAttribute('data-stats-ea-denominators', '');
             risks.appendChild(denominators);
+            var info = document.getElementById('summary-ea-declarations');
+            if (info && info.textContent) risks.appendChild(el('p', 'stats-ea-denominators',
+                '«No registrado» se refiere a episodios. Las declaraciones del libro se filtran aparte y no crean episodios.' + info.textContent));
             var risksGrid = el('div', 'stats-donut-grid');
             risksGrid.appendChild(donutGroup('EA por paciente', countPairs(summary.categories).map(function (item) {
                 return { label: adverseLabel(item.label), value: item.value };
@@ -614,6 +644,19 @@
                     + (eaEpisodes.length === 1 ? ' episodio' : ' episodios') + ' · ' + openEpisodes + ' sin cierre', 'stats-badge--alto'));
             } else {
                 row.appendChild(el('td')).appendChild(badge(adverseLabel(profile.adverseStatus), 'stats-badge--pendiente'));
+            }
+            if (profile.declaration) {
+                var history = patient.ea_declarations;
+                var last = history[history.length - 1];
+                var previous = profile.declaredHistory[profile.declaredHistory.length - 1];
+                function origin(entry) {
+                    return (entry.event_date || 'fecha desconocida') + ' · ' +
+                        (entry.source_sheet || entry.event_type || 'Libro') + ' · ' + (entry.act_id || entry.source_event_id);
+                }
+                var cell = row.lastElementChild;
+                if (previous && previous !== last) cell.appendChild(el('div', '', ' · Presencia previa · ' + origin(previous)));
+                cell.appendChild(el('div', '', ' · Última declaración explícita · ' +
+                    ({ present: 'Presencia', absent: 'Ausencia', reviewed: 'EA identificados o revisados' })[last.status] + ' · ' + origin(last)));
             }
             var validationClass = profile.validationResult === 'validated'
                 ? 'stats-badge--validado' : (profile.validationResult === 'denied' ? 'stats-badge--alto' : 'stats-badge--pendiente');

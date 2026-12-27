@@ -29,6 +29,10 @@
             var projection = clone(view);
             delete projection.workbook;
             delete projection.timeline;
+            if (readModel.metadata && readModel.metadata.continuity_demo && readModel.patient_refs &&
+                Object.prototype.hasOwnProperty.call(readModel.patient_refs, patientId)) {
+                projection.declared_patient_ref = readModel.patient_refs[patientId];
+            }
             return projection;
         }
 
@@ -65,11 +69,13 @@
                 return null;
             }
             var patientRef = refs[patientId];
-            var reader = dependency(root.FarmaciaBridgeRawEaV21Reader, 'ea reader');
+
             var typedRows = Array.isArray(readModel.typed_rows) ? readModel.typed_rows : [];
             var rows = typedRows.filter(function (row) {
                 return row && row.fh_patient_ref === patientRef;
             }).map(clone);
+            if (!rows.length) return null;
+            var reader = dependency(root.FarmaciaBridgeRawEaV21Reader, 'ea reader');
             return clone(reader.readPatient({ patientRef: patientRef, rows: rows }));
         }
 
@@ -125,6 +131,18 @@
         source.data_source_version = DATA_SOURCE_VERSION;
         source.getInternalProvenance = getInternalProvenance;
         source.getAdverseEventEpisodes = getAdverseEventEpisodes;
+        // Valoración del acto, independiente del estado de los episodios.
+        source.getEaAssessments = function (patientId) {
+            var refs = readModel.patient_refs;
+            if (!refs || !Object.prototype.hasOwnProperty.call(refs, patientId) || !refs[patientId]) return [];
+            return (readModel.typed_rows || []).filter(function (row) {
+                return row.fh_patient_ref === refs[patientId] && row.row_role === 'followup_act' &&
+                    (row.ea_present === 'si' || row.ea_present === 'no');
+            }).map(function (row) {
+                return { source_event_id: row.source_event_id, act_id: row.fh_act_id,
+                    event_date: row.visit_date || '', status: row.ea_present === 'no' ? 'absent' : 'reviewed' };
+            });
+        };
         source.findIdentifierCandidatesByValue = findIdentifierCandidatesByValue;
         return Object.freeze(source);
     }

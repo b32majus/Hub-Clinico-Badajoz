@@ -9,16 +9,16 @@
     <link rel="preload" href="vendor/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="vendor/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
     <style>@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo; @import url("vendor/fontawesome/css/all.min.css?v=6.0.0-beta3") layer(nx.vendor);</style>
-    <link rel="stylesheet" href="css/nexus_tokens.css?v=20261125-ayuda">
-    <link rel="stylesheet" href="css/nexus_base.css?v=20261122-t7f">
-    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261206-bp">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js">
-    <link rel="modulepreload" href="modules/nexus/menus.js">
-    <link rel="modulepreload" href="modules/nexus/version.js">
-    <link rel="modulepreload" href="modules/nexus/avisos.js">
-    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js">
-    <link rel="stylesheet" href="style.css?v=20261206-bp">
-    <link rel="stylesheet" href="farmacia_style.css?v=20261212-renov">
+    <link rel="stylesheet" href="css/nexus_tokens.css?v=20261227-0d7647a9e790">
+    <link rel="stylesheet" href="css/nexus_base.css?v=20261227-0d7647a9e790">
+    <link rel="stylesheet" href="css/nexus_piezas.css?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/menus.js?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/version.js?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/avisos.js?v=20261227-0d7647a9e790">
+    <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=20261227-0d7647a9e790">
+    <link rel="stylesheet" href="style.css?v=20261227-0d7647a9e790">
+    <link rel="stylesheet" href="farmacia_style.css?v=20261227-0d7647a9e790">
 </head>
         <body class="nx-pagina">
             <div class="nx-marco">
@@ -41,7 +41,7 @@
 <div class="catalog-sidebar-block catalog-sidebar-block--compact">
         <div class="catalog-sidebar-header">
             <i class="fas fa-pills"></i> Catálogo farmacológico
-            <i class="fas fa-info-circle catalog-sidebar-info" title="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado." aria-label="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado."></i>
+            <i class="fas fa-info-circle catalog-sidebar-info" role="img" title="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado." aria-label="Búsqueda en CIMA en directo; si no responde, se usa el catálogo guardado."></i>
         </div>
         <div class="catalog-sidebar-status" id="catalogSidebarStatus" data-catalog-status>CIMA en directo</div>
         <p class="catalog-sidebar-note" id="catalogSidebarNote">Esperando detalles…</p>
@@ -49,7 +49,7 @@
         <input type="file" id="sidebarFileCatalog" class="hidden" accept=".xlsx,.xls">
     </div>
 </nx-shell>
-<script type="module" async src="modules/nexus/piezas/nx-shell.js"></script>
+<script type="module" async src="modules/nexus/piezas/nx-shell.js?v=20261227-0d7647a9e790"></script>
                 <main class="nx-marco__contenido">
                     <nx-aviso tipo="aviso" role="note" data-solo-demo titulo="Demo de Farmacia con datos sintéticos.">Prototipo sin datos reales, sin conexión con JARA, SES ni Farmatool y sin la seguridad de un sistema en producción.</nx-aviso>
                     <header class="nx-cabecera">
@@ -83,14 +83,14 @@
                     </section>
                 </main>
             </div>
-            <script type="module" src="scripts/farmacia_pautas_catalog.js?v=20261125-xl"></script>
-            <script src="modules/cargadorExcel.js?v=20261125-xl" defer></script>
-            <script src="modules/profesionalesPrueba.js?v=20261209-pro" defer></script>
-            <script defer src="scripts/farmacia_modo.js"></script>
-            <script src="scripts/farmacia_selector_profesional.js?v=20261209-pro" defer></script>
-            <script src="modules/catalogoFarmacos.js?v=20261205-uno" defer></script>
-            <script src="modules/buscadorPacientes.js?v=20261206-bp" defer></script>
-            <script type="module" src="scripts/farmacia_common.js?v=20261211-libro"></script>
+            <script type="module" src="scripts/farmacia_pautas_catalog.js?v=20261227-0d7647a9e790"></script>
+            <script src="modules/cargadorExcel.js?v=20261227-0d7647a9e790" defer></script>
+            <script src="modules/profesionalesPrueba.js?v=20261227-0d7647a9e790" defer></script>
+            <script defer src="scripts/farmacia_modo.js?v=20261227-0d7647a9e790"></script>
+            <script src="scripts/farmacia_selector_profesional.js?v=20261227-0d7647a9e790" defer></script>
+            <script src="modules/catalogoFarmacos.js?v=20261227-0d7647a9e790" defer></script>
+            <script src="modules/buscadorPacientes.js?v=20261227-0d7647a9e790" defer></script>
+            <script type="module" src="scripts/farmacia_common.js?v=20261227-0d7647a9e790"></script>
 
         </body>
         </html>

@@ -82,7 +82,139 @@
         return { completo: true, total: Number(result.total), categoria: result.categoria };
     }
 
+    var DLQI_QUESTIONS = [
+        { id: 1, text: 'Durante los últimos 7 días, ¿ha tenido la piel irritada, con picor, dolor o escozor?' },
+        { id: 2, text: 'Durante los últimos 7 días, ¿se ha sentido incómodo/a o avergonzado/a por tener problemas en la piel?' },
+        { id: 3, text: 'Durante los últimos 7 días, ¿han interferido sus problemas de piel en las actividades de compras o de cuidado de su casa o jardín?', sinRelacion: true },
+        { id: 4, text: 'Durante los últimos 7 días, ¿han influido sus problemas de piel en la elección de la ropa que lleva?', sinRelacion: true },
+        { id: 5, text: 'Durante los últimos 7 días, ¿han afectado sus problemas de piel a sus actividades sociales o de ocio?', sinRelacion: true },
+        { id: 6, text: 'Durante los últimos 7 días, ¿le ha sido difícil practicar algún deporte a causa de sus problemas de piel?', sinRelacion: true },
+        { id: 7, text: 'Durante los últimos 7 días, ¿sus problemas de piel le han impedido totalmente trabajar o estudiar?', special: true },
+        { id: 8, text: 'Durante los últimos 7 días, ¿han interferido sus problemas de piel en su relación con su pareja, amigos o familiares?', sinRelacion: true },
+        { id: 9, text: 'Durante los últimos 7 días, ¿le ha resultado difícil ir a la cama o dormir a causa de sus problemas de piel?', sinRelacion: true },
+        { id: 10, text: 'Durante los últimos 7 días, ¿el tratamiento para su problemas de piel le ha causado problemas en su casa o le ha resultado molesto?', sinRelacion: true }
+    ];
+
+    var DLQI_STANDARD_OPTIONS = [
+        { label: 'Mucho', value: 3 },
+        { label: 'Bastante', value: 2 },
+        { label: 'Un poco', value: 1 },
+        { label: 'Nada', value: 0 }
+    ];
+
+    var DLQI_OPTIONS_WITH_NR = [
+        { label: 'Mucho', value: 3 },
+        { label: 'Bastante', value: 2 },
+        { label: 'Un poco', value: 1 },
+        { label: 'Nada', value: 0 },
+        { label: 'Sin relación', value: 0, idToken: 'NR' }
+    ];
+
+    var DLQI_Q7_FOLLOWUP = [
+        { label: 'Bastante', value: 2 },
+        { label: 'Un poco', value: 1 },
+        { label: 'Nada', value: 0 },
+        { label: 'Sin relación', value: 0, idToken: 'NR' }
+    ];
+
+    function getDLQIInterpretation(total) {
+        if (total <= 1) return 'Sin efecto sobre la calidad de vida';
+        if (total <= 5) return 'Efecto leve sobre la calidad de vida';
+        if (total <= 10) return 'Efecto moderado sobre la calidad de vida';
+        if (total <= 20) return 'Efecto muy importante sobre la calidad de vida';
+        return 'Efecto extremadamente importante sobre la calidad de vida';
+    }
+
+    function getDLQIAnswer(q) {
+        if (q.special) {
+            var aRadio = document.querySelector('input[name="dlqi_q7_a"]:checked');
+            if (aRadio) {
+                if (aRadio.getAttribute('data-dlqi-val') !== null) {
+                    return { score: aRadio.getAttribute('data-dlqi-val'), text: 'Sí' };
+                }
+                var bRadio = document.querySelector('input[name="dlqi_q7_b"]:checked');
+                if (bRadio) {
+                    var bLabel = (bRadio.parentElement.textContent || '').trim();
+                    return { score: bRadio.getAttribute('data-dlqi-val'), text: 'No — ' + bLabel };
+                }
+            }
+        } else {
+            var radio = document.querySelector('input[name="dlqi_q' + q.id + '"]:checked');
+            if (radio) {
+                var label = (radio.parentElement.textContent || '').trim();
+                return { score: radio.getAttribute('data-dlqi-val'), text: label };
+            }
+        }
+        return null;
+    }
+
+    // Sin la pregunta 7 completa no se calcula un total. Cero es una respuesta.
+    function resumirDLQI(leer) {
+        var answers = [];
+        var total = 0;
+        DLQI_QUESTIONS.forEach(function (q) {
+            var a = leer(q);
+            if (!a || a.score == null || a.score === '') return;
+            var score = Number(a.score);
+            answers.push({ item: q.id, score: score, response: a.text });
+            total += score;
+        });
+        var complete = answers.length === DLQI_QUESTIONS.length;
+        return { instrument: 'DLQI', value: complete ? total : null, complete: complete,
+            answeredCount: answers.length, answers: answers };
+    }
+
+    function leerDLQI() {
+        return resumirDLQI(getDLQIAnswer);
+    }
+
+    function opcionesDLQI(prefijo, alCambiar) {
+        function handleDLQIChange(e) {
+            if (e.target.name === 'dlqi_q7_a') {
+                var card = e.target.closest('.dlqi-card');
+                if (card) {
+                    var followUp = card.querySelector('.dlqi-card__followup');
+                    if (followUp) {
+                        followUp.classList.toggle('hidden', !e.target.hasAttribute('data-dlqi-q7-trigger'));
+                        if (followUp.classList.contains('hidden')) {
+                            var radios = followUp.querySelectorAll('input[type="radio"]');
+                            for (var i = 0; i < radios.length; i++) radios[i].checked = false;
+                        }
+                    }
+                }
+            }
+            alCambiar();
+        }
+
+        function createDLQIOption(qId, suffix, label, value, isQ7Trigger, idToken) {
+            var wrapper = document.createElement('label');
+            wrapper.className = 'dlqi-option';
+            var input = document.createElement('input');
+            input.type = 'radio';
+            input.name = 'dlqi_q' + qId + (suffix ? '_' + suffix : '');
+            input.id = prefijo + 'DlqiQ' + qId + (suffix ? suffix.toUpperCase() : '') + 'V' + (value === null ? 'trigger' : String(value) + (idToken || ''));
+            input.setAttribute('data-dlqi-q', String(qId));
+            if (typeof value === 'number') input.setAttribute('data-dlqi-val', String(value));
+            if (isQ7Trigger) input.setAttribute('data-dlqi-q7-trigger', '');
+            input.addEventListener('change', handleDLQIChange);
+            wrapper.appendChild(input);
+            wrapper.appendChild(document.createTextNode(' ' + label));
+            return wrapper;
+        }
+
+        return createDLQIOption;
+    }
+
     root.FarmaciaPromsServicio = {
+        dlqi: {
+            leer: leerDLQI, resumir: resumirDLQI, opciones: opcionesDLQI,
+            DLQI_QUESTIONS: DLQI_QUESTIONS,
+            DLQI_STANDARD_OPTIONS: DLQI_STANDARD_OPTIONS,
+            DLQI_OPTIONS_WITH_NR: DLQI_OPTIONS_WITH_NR,
+            DLQI_Q7_FOLLOWUP: DLQI_Q7_FOLLOWUP,
+            getDLQIAnswer: getDLQIAnswer,
+            getDLQIInterpretation: getDLQIInterpretation
+        },
         areaDeServicio: areaDeServicio,
         MDHAQ_ITEMS: MDHAQ_ITEMS,
         MDHAQ_LEYENDA: MDHAQ_LEYENDA,

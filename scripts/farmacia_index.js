@@ -136,8 +136,12 @@
         // IHS4: cortes publicados (Zouboulis 2017, doi:10.1111/bjd.15748), los mismos que las leyendas del panel (#1040).
         IHS4: function (v) { return v <= 3 ? 'Leve' : v <= 10 ? 'Moderado' : 'Grave'; },
         DLQI: function (v) { return v <= 1 ? 'Sin efecto' : v <= 5 ? 'Efecto pequeño' : v <= 10 ? 'Efecto moderado' : v <= 20 ? 'Efecto grave' : 'Efecto muy grave'; },
-        DAS28: function (v) { return v <= 2.6 ? 'Remisi\u00f3n' : v <= 3.2 ? 'Baja' : v <= 5.1 ? 'Moderada' : 'Alta'; },
-        HAQ: function (v) { return v <= 1 ? 'Leve' : v <= 2 ? 'Moderado' : 'Grave'; }
+        DAS28: function (v) {
+            var rule = window.HubTools.dashboard.activityCutoffs.das28.bands;
+            var level = rule.level(v);
+            return level === null ? '' : rule.labels[level];
+        },
+        HAQ: function () { return 'Función física'; }
     };
 
     function knownScoreInterpretation(name, val) {
@@ -280,8 +284,8 @@
                 && prom.fecha !== null && prom.fecha !== undefined && String(prom.fecha).trim() !== '';
             group.appendChild(createPromCard({
                 name: String(prom.tipo_prom),
-                value: value,
-                interpretation: hasDate ? String(prom.fecha) : ''
+                value: prom.texto || value,
+                interpretation: prom.contexto || (hasDate ? String(prom.fecha) : '')
             }));
         });
         wrapper.appendChild(group);
@@ -408,7 +412,7 @@
             grid.appendChild(F.createField('Líneas activas explícitas', patient.lineasActivas && patient.lineasActivas.length));
             grid.appendChild(F.createField('Última adherencia', patient.adherencia));
             grid.appendChild(createEaQuickViewField(patient));
-            grid.appendChild(createRawPromsGroup(patient.proms));
+            grid.appendChild(createRawPromsGroup(patient.proms_consulta || patient.proms));
             return;
         }
         grid.appendChild(F.createField('\u00daltima solicitud FH', patient.ultimaSolicitud));
@@ -600,7 +604,7 @@
             return;
         }
         if (result.status === 'pending_changes') {
-            var discard = window.confirm('Hay cambios no exportados del paciente actual.\n¿Desea descartarlos y cambiar de paciente?');
+            var discard = (window.NexusConfirmarDescarte ? window.NexusConfirmarDescarte() : window.confirm('Hay cambios no exportados del paciente actual.\n¿Desea descartarlos y cambiar de paciente?'));
             if (!discard) {
                 setSearchStatus('Cambio de paciente cancelado.');
                 return;
@@ -652,7 +656,7 @@
         try {
             result = await facade.selectPatientByValue(cip);
             if (result && result.state === 'ok' && result.pendingChanges === true) {
-                var discard = window.confirm('Hay cambios no exportados del paciente actual.\n¿Desea descartarlos y cambiar de paciente?');
+                var discard = (window.NexusConfirmarDescarte ? window.NexusConfirmarDescarte() : window.confirm('Hay cambios no exportados del paciente actual.\n¿Desea descartarlos y cambiar de paciente?'));
                 if (!discard) {
                     setSearchStatus('Cambio de paciente cancelado.');
                     return;

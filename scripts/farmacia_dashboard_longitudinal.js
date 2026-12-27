@@ -127,14 +127,15 @@
                 if (n <= 2.5) return { label: 'Estadio II \u2014 demo (categ\u00f3rico)', cssClass: 'hurley-ii' };
                 return { label: 'Estadio III \u2014 demo (categ\u00f3rico)', cssClass: 'hurley-iii' };
             case 'DAS28':
-                if (n < 2.6)  return { label: 'Remisi\u00f3n \u2014 demo (<2.6)', cssClass: 'threshold-low' };
-                if (n <= 3.2) return { label: 'Baja \u2014 demo (2.6-3.2)', cssClass: 'threshold-moderate' };
-                if (n <= 5.1) return { label: 'Moderada \u2014 demo (>3.2-5.1)', cssClass: 'threshold-high' };
-                return { label: 'Alta \u2014 demo (>5.1)', cssClass: 'threshold-high' };
+                var rule = window.HubTools.dashboard.activityCutoffs.das28.bands;
+                var level = rule.level(n);
+                if (level === null) return { label: 'Sin datos', cssClass: 'threshold-no-data' };
+                return {
+                    label: rule.labels[level] + ' (' + rule.ranges[level] + ')',
+                    cssClass: ['threshold-low', 'threshold-low', 'threshold-moderate', 'threshold-high'][level]
+                };
             case 'HAQ':
-                if (n <= 0.5) return { label: 'Bajo \u2014 demo (0-0.5)', cssClass: 'threshold-low' };
-                if (n <= 1.5) return { label: 'Moderado \u2014 demo (>0.5-1.5)', cssClass: 'threshold-moderate' };
-                return { label: 'Alto \u2014 demo (>1.5)', cssClass: 'threshold-high' };
+                return { label: 'Función física (0–3)', cssClass: 'threshold-neutral' };
             default:
                 if (n <= 25)  return { label: 'Bajo \u2014 demo', cssClass: 'threshold-low' };
                 if (n <= 50)  return { label: 'Medio \u2014 demo', cssClass: 'threshold-moderate' };
@@ -785,14 +786,14 @@
             return;
         }
 
-        proms.sort(function (a, b) { return String(a.fecha || '').localeCompare(String(b.fecha || '')); });
+        proms.sort(function (a, b) { return String(a.fecha_acto || a.fecha || '').localeCompare(String(b.fecha_acto || b.fecha || '')); });
 
         var maxVal = promMax(mappedType);
         if (maxVal <= 0) { maxVal = 100; }
 
         for (var i = 0; i < proms.length; i++) {
             var prom = proms[i];
-            var displayedValue = prom.valor !== undefined && prom.valor !== null && prom.valor !== '' ? prom.valor
+            var displayedValue = prom.parcial ? prom.texto : prom.valor !== undefined && prom.valor !== null && prom.valor !== '' ? prom.valor
                 : (patient.__farmaciaRawPatient ? 'No registrado' : '—');
             var row = divEl('longitudinal-bar-row');
 
@@ -800,7 +801,7 @@
             info.appendChild(span(prom.fecha || '—', 'longitudinal-bar-date'));
             info.appendChild(span(displayedValue + ' (' + mappedType + ')', 'longitudinal-bar-value'));
             info.appendChild(span(patient.__farmaciaRawPatient
-                ? (prom.fecha ? 'Fecha: ' + prom.fecha : 'Fecha no registrada')
+                ? prom.contexto || (prom.fecha ? 'Fecha: ' + prom.fecha : 'Fecha no registrada')
                 : 'Fuente: ' + (prom.fuente || '—'), 'longitudinal-bar-source'));
             row.appendChild(info);
 
@@ -931,8 +932,8 @@
             'EVA prurito: 0-3 bajo \u00b7 4-6 moderado \u00b7 7-10 alto',
             'IHS4: 0-3 leve \u00b7 4-10 moderado \u00b7 \u226511 severo',
             'Hurley: estadio I / II / III (categ\u00f3rico, no escala continua de severidad)',
-            'DAS28: <2.6 remisi\u00f3n \u00b7 2.6-3.2 baja \u00b7 >3.2-5.1 moderada \u00b7 >5.1 alta',
-            'HAQ: 0-0.5 bajo \u00b7 >0.5-1.5 moderado \u00b7 >1.5 alto'
+            'DAS28: ' + window.HubTools.dashboard.activityCutoffs.das28.bands.legend,
+            'HAQ: función física (0–3), sin clasificación de actividad'
         ];
 
         for (var i = 0; i < thresholds.length; i++) {

@@ -4,7 +4,70 @@
 
     var READER_VERSION = '1.0.0';
     var REQUIRED_SHEETS = ['01_DERMA', '03_DIGESTIVO'];
+    // Los libros antiguos conservan sus dos hojas. La plantilla de continuidad
+    // añade Reuma y un registro explícito de referencias de la muestra sintética.
+    var REF_SHEET = 'FH_DEMO_REFERENCIAS';
+    function inputSheets(book) {
+        var sheets = book.SheetNames.indexOf('02_REUMA') < 0 ? REQUIRED_SHEETS : ['01_DERMA', '02_REUMA', '03_DIGESTIVO'];
+        return book.SheetNames.includes('04_ONCO') ? sheets.concat('04_ONCO') : sheets;
+    }
+
+    function snapshotSheets(book) {
+        var names = inputSheets(book);
+        return book.SheetNames.indexOf(REF_SHEET) < 0 ? names : names.concat([REF_SHEET]);
+    }
+
+    function attachDemoReferences(model, book) {
+        if (book.SheetNames.indexOf(REF_SHEET) < 0) return model;
+        function invalid() {
+            throw new BridgeReaderError('BRIDGE_DEMO_IDENTITY_CONFLICT', 'Las referencias de demo no coinciden con los pacientes del libro.');
+        }
+        var sheet = book.Sheets[REF_SHEET];
+        if (!sheet || !sheet['!ref'] || model.metadata.header_column_count !== 168 || !book.SheetNames.includes('02_REUMA')) invalid();
+        var range = miniDecodeRange(sheet['!ref']);
+        if (range.e.c !== 3 || range.e.r > Object.keys(model.patients).length) invalid();
+        var refs = model.patient_refs;
+        var owners = new Map(Object.keys(refs).map(function (id) { return [refs[id], id]; }));
+        var seen = new Set();
+        for (var r = 0; r <= range.e.r; r++) {
+            var cells = ['A','B','C','D'].map(function (letter) {
+                var cell = sheet[letter + (r + 1)];
+                if (!cell || cell.f || typeof cell.v !== 'string' || !cell.v.trim() || cell.v !== cell.v.trim()) invalid();
+                return cell.v;
+            });
+            if (!r) {
+                if (cells.join('|') !== 'patient_id|identifier_system|identifier_value|fh_patient_ref') invalid();
+                continue;
+            }
+            var id = cells[0], ref = cells[3], patient = model.patients[id];
+            if (!patient || seen.has(id) || !/^FH-SYN-(DER|DIG)-\d{3}$/.test(id) ||
+                cells[1] !== 'urn:promueve:demo' || !/^demo-ref-[a-f0-9]{32}$/.test(ref) ||
+                patient.identifiers.length !== 1 || patient.identifiers[0].identifier_system !== cells[1] ||
+                patient.identifiers[0].identifier_value !== cells[2] ||
+                (owners.has(ref) && owners.get(ref) !== id) || (refs[id] && refs[id] !== ref)) invalid();
+            seen.add(id);
+            refs[id] = ref;
+            owners.set(ref, id);
+        }
+        if (model.events.some(function (event) {
+            var row = event.rows[0].canonical_row;
+            if (row.fh_act_id && (openingSheet(row) !== event.source_sheet || !row.pathology_label)) return true;
+            return event.rows.some(function (item) { return item.canonical_row.demo_flag !== true; });
+        })) invalid();
+        var identifiers = new Map();
+        Object.keys(model.patients).forEach(function (pid) {
+            var ids = model.patients[pid].identifiers;
+            if (!refs[pid] || ids.length !== 1 || ids[0].identifier_system !== 'urn:promueve:demo') invalid();
+            var value = ids[0].identifier_value.trim().toUpperCase();
+            if (!value || identifiers.has(value)) invalid();
+            identifiers.set(value, pid);
+        });
+        model.metadata.continuity_demo = true;
+        return model;
+    }
     var SOURCE_TABLES = {
+        '02_REUMA': 'tblBridgeReumaInput',
+        '04_ONCO': 'tblBridgeOncoInput',
         '01_DERMA': 'tblBridgeDermaInput',
         '03_DIGESTIVO': 'tblBridgeDigestivoInput'
     };
@@ -150,7 +213,7 @@
         var errors = [];
         var headers = Object.create(null);
         var headerColumnCount = null;
-        REQUIRED_SHEETS.forEach(function (sheetName) {
+        inputSheets(workbook).forEach(function (sheetName) {
             var sheet = workbook.Sheets[sheetName];
             if (!sheet) {
                 errors.push({ code: 'BRIDGE_REQUIRED_SHEET_MISSING', source_sheet: sheetName });
@@ -169,7 +232,7 @@
         if (v2PreviousHeader) previousHeaders.push({ previous: v2PreviousHeader, columns: core.ROW_COLUMNS });
         var mixedPreviousHeader = headerWithoutPatientName(typedColumns);
         if (mixedPreviousHeader) previousHeaders.push({ previous: mixedPreviousHeader, columns: typedColumns });
-        REQUIRED_SHEETS.forEach(function (sheetName) {
+        inputSheets(workbook).forEach(function (sheetName) {
             var sheet = workbook.Sheets[sheetName];
             if (!sheet || !headers[sheetName]) return;
             for (var candidateIndex = 0; candidateIndex < previousHeaders.length; candidateIndex++) {
@@ -181,7 +244,7 @@
             }
         });
         var mixedCount = mixedHeaderColumnCount(dependencies);
-        REQUIRED_SHEETS.forEach(function (sheetName) {
+        inputSheets(workbook).forEach(function (sheetName) {
             var header = headers[sheetName];
             if (!header) return;
             // The typed core is mandatory as soon as one required sheet
@@ -205,7 +268,7 @@
         });
         if (headerColumnCount === null) headerColumnCount = core.ROW_COLUMNS.length;
 
-        REQUIRED_SHEETS.forEach(function (sheetName) {
+        inputSheets(workbook).forEach(function (sheetName) {
             var sheet = workbook.Sheets[sheetName];
             if (!sheet) return;
             var header = headers[sheetName];
@@ -326,7 +389,26 @@
         }
     }
 
-    function parsePhysicalRows(sheet, sheetName, dependencies, headerColumnCount) {
+    // Extensión de transporte exclusiva de la plantilla sintética. El dominio V2 y
+    // el lector de episodios conservan sus propios contratos.
+    var OPEN_VERSION = '2.0.0-continuity-demo.1';
+    function openingSheet(row) {
+        return new Map([['Dermatología','01_DERMA'], ['Reumatología','02_REUMA'], ['Digestivo','03_DIGESTIVO'], ['Oncología','04_ONCO']]).get(row.service_label);
+    }
+    function serializeOpening(row, act, ref) {
+        var core = root.FarmaciaExportV2Core;
+        var validRole = (row.event_type === 'pharmacy_validation' && row.row_role === 'validation') ||
+            (row.event_type === 'pharmacy_first_visit' && row.row_role === 'first_visit_line');
+        if (!validRole || !openingSheet(row) || row.demo_flag !== true || row.row_count !== 1 || row.row_index !== 1 ||
+            row.identifier_system !== 'urn:promueve:demo' || !row.identifier_value || !row.patient_id ||
+            !row.pathology_label || !/^demo-act-[a-f0-9]{32}$/.test(act) || !/^demo-ref-[a-f0-9]{32}$/.test(ref) ||
+            !core.validateRow(row).valid) throw new Error('BRIDGE_DEMO_OPENING_INVALID');
+        var cells = core.serializeRowToTsv(row).split('\t');
+        cells[core.ROW_COLUMNS.indexOf('row_schema_version')] = JSON.stringify(OPEN_VERSION);
+        return cells.concat([JSON.stringify(act), JSON.stringify(ref)], Array(12).fill('')).join('\t');
+    }
+
+    function parsePhysicalRows(sheet, sheetName, dependencies, headerColumnCount, continuity) {
         var core = dependencies.core;
         var typedCore = dependencies.typedCore;
         var xlsx = dependencies.xlsx;
@@ -396,6 +478,22 @@
                     continue;
                 }
                 pushV2Row(parsed, errors, v2Tsv, sheetName, physicalRowNumber, core);
+                continue;
+            }
+            if (continuity && declared === OPEN_VERSION) {
+                try {
+                    var prefix = v2Tsv.split('\t');
+                    prefix[versionColumn] = JSON.stringify(core.ROW_SCHEMA_VERSION);
+                    var opening = core.parseTsvRow(prefix.join('\t'));
+                    var act = declaredRowVersion(cells, core.ROW_COLUMNS.length);
+                    var ref = declaredRowVersion(cells, core.ROW_COLUMNS.length + 1);
+                    if (sheetName !== openingSheet(opening) || serializeOpening(opening, act, ref) !== tsv) throw new Error();
+                    parsed.push({source_sheet: sheetName, source_table: SOURCE_TABLES[sheetName],
+                        physical_row_number: physicalRowNumber, row_version: 'v2', canonical_row: opening,
+                        openingRef: ref, openingActId: act});
+                } catch (error) {
+                    errors.push({code: 'BRIDGE_DEMO_OPENING_INVALID', source_sheet: sheetName, physical_row_number: physicalRowNumber});
+                }
                 continue;
             }
             if (typedCore && declared === typedCore.VERSION) {
@@ -586,6 +684,7 @@
         var identifierOwners = Object.create(null);
         var patientIdentifiers = Object.create(null);
         var patientRefsByPatient = Object.create(null);
+        var openingActs = new Set();
         var patientsByRef = Object.create(null);
 
         // Declared identity of a mixed row, never inferred from CIP or patient_id.
@@ -627,6 +726,29 @@
                     physical_row_number: entry.physical_row_number,
                     canonical_row: entry.canonical_row
                 };
+            });
+            // Trabajar sobre la proyección. El XLSX y su instantánea permanecen intactos.
+            traceRows.forEach(function (item) {
+                var raw = item.canonical_row.proms_json;
+                // La plantilla 168 contiene también celdas vacías de demostración
+                // con measurements vacío. Los casos técnicos históricos quedan intactos.
+                if (metadata.header_column_count !== 168 || raw == null) return;
+                if (Array.isArray(raw.measurements) && !raw.measurements.length && Object.keys(raw).length === 1) return;
+                var records = Array.isArray(raw) ? raw : [null];
+                var valid = records.filter(function (p) {
+                    var issue = core.promIssue(p);
+                    if (!issue && records.some(function (q) { return q && q !== p && q.instrument === p.instrument; })) issue = 'Instrumento repetido';
+                    if (!issue) return true;
+                    model.warnings.push({
+                        code: 'INVALID_PROM', source_sheet: item.source_sheet, physical_row_number: item.physical_row_number,
+                        instrument: p && ['EVA_DOLOR','EVA_PRURITO','EVA_GLOBAL','DLQI','RAPID3'].includes(p.instrument) ? p.instrument : 'PROM',
+                        reason: issue
+                    });
+                    return false;
+                });
+                if (valid.length !== records.length) {
+                    item.canonical_row = Object.assign({}, item.canonical_row, { proms_json: valid.length ? valid : null });
+                }
             });
             var eventRecord = {
                 source_event_id: sourceEventId,
@@ -693,10 +815,23 @@
             model.patients[patientId].source_event_ids.push(sourceEventId);
             model.indexes.by_patient_id[patientId].push(sourceEventId);
             if (!systemAbsent && !valueAbsent) addIdentifierIndex(model.indexes.by_identifier, system, value, patientId, sourceEventId);
+            var entry = groupEntries[0];
+            if (entry.openingRef) {
+                registerPatientRef(patientId, entry.openingRef);
+                if (openingActs.has(entry.openingActId)) errors.push({code:'BRIDGE_DUPLICATE_OPENING_ACT'});
+                openingActs.add(entry.openingActId);
+            }
             model.events.push(eventRecord);
             if (typed) {
                 registerPatientRef(patientId, first.fh_patient_ref);
-                groupRows.forEach(function (row) { model.typed_rows.push(cloneCellValue(row)); });
+                groupRows.forEach(function (row) {
+                    var copy = cloneCellValue(row);
+                    if (row.row_role === 'followup_act') {
+                        var act = traceRows.find(function (item) { return item.canonical_row.row_role === 'followup_act'; });
+                        if (act) copy.proms_json = cloneCellValue(act.canonical_row.proms_json);
+                    }
+                    model.typed_rows.push(copy);
+                });
             }
         });
         if (errors.length) throwErrors(errors);
@@ -733,8 +868,8 @@
         var entries = [];
         var errors = [];
         var sheetMetadata = [];
-        REQUIRED_SHEETS.forEach(function (sheetName) {
-            var result = parsePhysicalRows(workbook.Sheets[sheetName], sheetName, dependencies, inspection.headerColumnCount);
+        inputSheets(workbook).forEach(function (sheetName) {
+            var result = parsePhysicalRows(workbook.Sheets[sheetName], sheetName, dependencies, inspection.headerColumnCount, workbook.SheetNames.indexOf(REF_SHEET) >= 0);
             entries = entries.concat(result.rows);
             errors = errors.concat(result.errors);
             sheetMetadata.push({
@@ -745,7 +880,7 @@
         });
         if (errors.length) throwErrors(errors);
 
-        return buildReadModel(entries, {
+        return attachDemoReferences(buildReadModel(entries, {
             format: 'farmacia_bridge_v2_raw',
             reader_version: READER_VERSION,
             header_column_count: inspection.headerColumnCount,
@@ -755,7 +890,7 @@
             row_schema_version: dependencies.core.ROW_SCHEMA_VERSION,
             sheet_names: (workbook.SheetNames || []).slice(),
             sheets: sheetMetadata
-        }, dependencies.core, dependencies.typedCore);
+        }, dependencies.core, dependencies.typedCore), workbook);
     }
 
     /* #1139: copia de texto plano del libro para compartirlo entre las
@@ -819,7 +954,7 @@
             throw new BridgeReaderError('BRIDGE_INVALID_WORKBOOK', 'El workbook no tiene una estructura SheetJS válida.');
         }
         var sheets = {};
-        REQUIRED_SHEETS.forEach(function (sheetName) {
+        snapshotSheets(workbook).forEach(function (sheetName) {
             var sheet = workbook.Sheets[sheetName];
             if (!sheet) {
                 throw new BridgeReaderError('BRIDGE_REQUIRED_SHEET_MISSING', 'Falta la hoja ' + sheetName + '.', { source_sheet: sheetName });
@@ -863,7 +998,7 @@
         }
         var sheetNames = Array.isArray(snapshot.sheet_names) ? snapshot.sheet_names.slice() : REQUIRED_SHEETS.slice();
         var workbook = { SheetNames: sheetNames, Sheets: {} };
-        REQUIRED_SHEETS.forEach(function (sheetName) {
+        snapshotSheets(workbook).forEach(function (sheetName) {
             var rows = snapshot.sheets[sheetName];
             if (!Array.isArray(rows) || rows.length === 0) {
                 throw new BridgeReaderError('BRIDGE_INVALID_SNAPSHOT', 'La copia del libro no trae la hoja ' + sheetName + '.', { source_sheet: sheetName });
@@ -899,6 +1034,8 @@
         REQUIRED_SHEETS: Object.freeze(REQUIRED_SHEETS.slice()),
         BridgeReaderError: BridgeReaderError,
         inspectWorkbook: inspectWorkbook,
+        openingSheet: openingSheet,
+        serializeOpening: serializeOpening,
         readWorkbook: readWorkbook,
         snapshotWorkbook: snapshotWorkbook,
         readSnapshot: readSnapshot

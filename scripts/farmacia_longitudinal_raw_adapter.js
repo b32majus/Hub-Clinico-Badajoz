@@ -180,7 +180,7 @@
         return result;
     }
 
-    function promsFromRecords(records) {
+    function promsFromRecords(records, dates) {
         var result = [], seen = {};
         (records || []).forEach(function (record) {
             jsonItems(record && record.values && record.values.proms_json).forEach(function (item) {
@@ -197,6 +197,8 @@
                     fecha: present(item.date) ? clone(item.date) : '',
                     content: clone(item)
                 };
+                const presentacion = globalThis.FarmaciaPatientFlowRuntime?.presentacionProm;
+                if (presentacion) Object.assign(prom, presentacion(item, dates[record.source_event_id]));
                 if (own(item, 'value')) prom.valor = clone(item.value);
                 else if (own(item, 'valor')) prom.valor = clone(item.valor);
                 result.push(prom);
@@ -355,7 +357,7 @@
             movimientos_terapeuticos: movements,
             cambios_pauta: clone(movements),
             suspensiones: movements.filter(function (item) { return item.type === 'suspension'; }).map(clone),
-            proms: promsFromRecords(explicit.proms),
+            proms: promsFromRecords(explicit.proms, dates),
             adherencia: latestAdherence ? clone(latestAdherence.result) : null,
             adherencia_historial: adherence,
             adverse_event_status: safety.status,
