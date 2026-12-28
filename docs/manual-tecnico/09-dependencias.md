@@ -23,6 +23,9 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | enfermeria/educacion.js | enfermeria/educacion.html |
 | enfermeria/escalas-comun.js | enfermeria/comun.html |
 | enfermeria/escalas.js | enfermeria/preconsulta.html, enfermeria/seguimiento.html, enfermeria/vigilancia.html |
+| enfermeria/ficha.css | enfermeria/index.html |
+| enfermeria/ficha.js | enfermeria/index.html |
+| enfermeria/historias.js | enfermeria/ficha.js |
 | enfermeria/inicio.css | enfermeria/inicio.html |
 | enfermeria/inicio.html | enfermeria/contacto.js |
 | enfermeria/inicio.js | enfermeria/inicio.html |
@@ -69,10 +72,11 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | modules/hubTools.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/mockPatients.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/nexus/avisos.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, modules/nexus/piezas/nx-shell.js, primera_visita.html, reuma_index.html, seguimiento.html |
+| modules/nexus/fechas.js | enfermeria/ficha.js |
 | modules/nexus/menus.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, modules/nexus/piezas/nx-shell.js, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/nexus/piezas/nx-aviso.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, modules/nexus/avisos.js, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/nexus/piezas/nx-ayuda.js | primera_visita.html, seguimiento.html |
-| modules/nexus/piezas/nx-pestanas.js | estadisticas.html, farmacia_renovaciones.html |
+| modules/nexus/piezas/nx-pestanas.js | enfermeria/ficha.js, estadisticas.html, farmacia_renovaciones.html |
 | modules/nexus/piezas/nx-shell.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/nexus/version.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, modules/nexus/piezas/nx-shell.js, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/paletaGraficos.js | estadisticas.html, farmacia_estadisticas.html |

@@ -9,6 +9,35 @@ const layout=async(frame)=>frame.locator('.nx-marco').evaluate(e=>{
    top:Math.round(b.top),bottom:Math.round(a.bottom),viewport:innerWidth};
 });
 try {
+ // Simular una carga lenta real de CSS/JS del destino sin alterar los formularios.
+ let liberar;
+ const espera=new Promise(resolve=>{liberar=resolve});
+ await page.route('**/enfermeria/preconsulta.js*',async request=>{await espera;await request.continue()});
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto(base+'enfermeria/index.html',{waitUntil:'domcontentloaded'});
+ await page.locator('#form5').waitFor({state:'visible'});
+ const inicio=page.frameLocator('#form5');
+ await inicio.locator('[onclick="parent.cambiar(1)"]').first().click();
+ await page.locator('#form1').waitFor({state:'attached'});
+ assert(await page.locator('#form5').isVisible());
+ assert(!(await page.locator('#form1').isVisible()));
+ assert.equal(await page.locator('iframe:visible').count(),1);
+ await inicio.locator('[onclick="parent.cambiar(0)"]').first().click();
+ await page.locator('#form0').waitFor({state:'visible'});
+ liberar();
+ await page.frameLocator('#form0').locator('[onclick="parent.cambiar(1)"]').first().click();
+ await page.locator('#form1').waitFor({state:'visible'});
+ await page.frameLocator('#form1').locator('[data-do="fill"]').first().click();
+ const hora=page.frameLocator('#form1').locator('[data-key="hora"]');
+ await hora.fill('09:47');await hora.blur();
+ await page.frameLocator('#form1').locator('[onclick="parent.cambiar(0)"]').first().click();
+ await page.locator('#form0').waitFor({state:'visible'});
+ await page.frameLocator('#form0').locator('[onclick="parent.cambiar(1)"]').first().click();
+ await page.locator('#form1').waitFor({state:'visible'});
+ assert.equal(await hora.inputValue(),'09:47');
+ assert.equal(await page.locator('iframe:visible').count(),1);
+ assert.deepEqual(consoleErrors,[]);
+ console.log('OK carga lenta sin pantalla vacía, cambio de destino y reutilización del formulario');
  for(const width of [1440,900,390]){
   await page.setViewportSize({width,height:900});
   let reference;

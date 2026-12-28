@@ -1,0 +1,24 @@
+#panel:has(.longitud){width:min(920px,96vw);max-height:92dvh}
+#panel :focus-visible{outline:3px solid #984078;outline-offset:3px}
+.longitud{overflow-wrap:anywhere}
+.longitud .historias,.longitud .resumen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.longitud .historias button,.longitud section{display:grid;text-align:left;gap:6px;padding:16px;background:#f7f5fb;border-radius:12px}
+.longitud .historias button:hover,.longitud button.fuente:hover{background:#fce5f3}
+.longitud b{font-size:16px}
+.longitud small{display:block;color:#71336a;font-weight:650;font-size:13px}
+.longitud .historias span{font-weight:400;color:#423752}
+.longitud p{margin:6px 0 12px}
+.longitud section .fuente{justify-self:start;align-self:end;font-size:12px;padding:4px 8px}
+.longitud [role=tablist]{display:flex;flex-wrap:wrap;border-bottom:1px solid #ddd6e9;gap:4px;padding-bottom:8px;margin-bottom:12px}
+.longitud [role=tab][aria-selected=true]{background:#431985;color:white}
+.longitud article{margin:14px 0 14px 5px;padding:0 12px 12px 18px;border-left:2px solid #d6c6e8;position:relative}
+.longitud article:before{content:"";position:absolute;left:-6px;top:5px;width:10px;height:10px;border-radius:100%;background:#814495}
+.longitud .lectura{padding:10px 0;border-bottom:1px solid #e6dff0}
+.longitud select{max-width:100%;min-width:0}
+#enf{flex-wrap:wrap}
+@media(max-width:600px){
+ .longitud .historias,.longitud .resumen{grid-template-columns:1fr}
+ .longitud [role=tablist]{display:grid;grid-template-columns:1fr 1fr}
+ .longitud button{font-size:13px;padding:8px}
+ #panel h2{font-size:19px}
+}
