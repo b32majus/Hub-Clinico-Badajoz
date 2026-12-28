@@ -435,6 +435,7 @@ function populateDashboard() {
     // KPIs
     // ============================================
     populatePatientKPIs(latest, summary, allVisits);
+    HubTools.analiticaReuma?.historial(document.getElementById('labPanel'), allVisits);
 
     // ============================================
     // TARJETAS DE INFORMACIN

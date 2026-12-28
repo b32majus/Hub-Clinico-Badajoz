@@ -202,3 +202,22 @@ Regla por índice:
 | DAS28-CRP | mg/L | mg/L | ninguna |
 | ASDAS-CRP | mg/L | mg/L | ninguna |
 | CDAI | no usa PCR | no aplica | no aplica |
+
+## REU-08 · Analítica manual en revisión (#1200)
+
+[Plantilla opcional](../data/ReumaNEXus_REU08_REVISION.xlsx) · [diccionario ejecutable](../modules/reuma_visit_profile.js) · [captura y lectura](../modules/reumaAnalitica.js) · [pruebas](../tools/reuma_visit_profile_check.mjs).
+
+**Decisión para la revisión.** Una fila tabular y un pegado por acto en AR, APS, ESPA, LES y SJOGREN. La plantilla identifica el perfil `reuma-reu08.1`. Las cinco hojas deben coincidir en versión, tamaño, orden y nombres. Se rechazan ampliaciones parciales o mezcladas. El maestro V2 (646) y la revisión REU-07 (647) mantienen su circuito y sus archivos intactos. Situacion_Diagnostica sigue en 647. La extensión 648–693 sirve para contrastar la ida y vuelta antes de decidir el modelo definitivo R14. No hay JSON clínico dentro del libro.
+
+| Grupo | Escritura y lectura |
+|---|---|
+| Acto | Acto_ID se genera al abrir la captura y se conserva al restaurar el borrador. El identificador de paciente acota siempre la búsqueda. Dos visitas del mismo día son actos distintos. |
+| Muestras | Sangre y Orina tienen cada una ID, Fecha, Hora opcional y Revisada_ID. La fecha es de recogida. No se asigna la de la visita. Una referencia vincula un acto al resultado anterior sin reescribirlo. La clave lógica de resultado es muestra + analito. |
+| Medidas existentes | PCR, VSG, PCR_Unidad, Colesterol_Total y Trigliceridos se mantienen en 144, 145, 567, 593 y 594. Ante desigualdad, la cifra va en *_Limite y queda vacía la columna exacta. Las columnas específicas antiguas conservan su propio significado. |
+| Sangre | Hemoglobina (g/dL), leucocitos y plaquetas (/µL), creatinina (mg/dL), filtrado (mL/min/1,73 m²) y su método si consta. PCR en mg/L o mg/dL sin selección por defecto. VSG en mm/h y lípidos en mg/dL. |
+| Orina | Proteinas_24h en mg/24 h o Cociente_PC con unidad explícita (mg/g, mg/mmol o g/g). Pendiente y No realizado se registran en el método. Al cambiar de método se descarta la cifra incompatible. |
+| Estados | *_Estado distingue Exacto, <, ≤, >, ≥ y, cuando corresponde, Pendiente, No realizado y No consta. Vacío es ausencia de captura. Cero es un resultado. Hemograma y sedimento tienen una columna por hallazgo, SI o vacío. Sin hallazgos y No realizado son excluyentes. |
+| Evolución | La fecha y hora de muestra ordenan. Las referencias no añaden puntos. Ante un mismo ID con resultados discordantes se conservan las versiones y se muestra aviso. Se muestran originales, recuento y diferencias solo con fechas ordenables, unidades y métodos compatibles, sin huecos entre los dos puntos. La PCR se compara en mg/L. Las cifras sin fecha o sin unidad verificable y los límites quedan fuera de las diferencias. |
+| Históricos | Se conserva el literal antiguo. No se deriva una fecha, muestra, método ni un resultado de textos, de otro campo o del estado prebiológico. |
+
+**Límite de revisión.** Se admite una nueva muestra de cada tipo por acto o la referencia a una anterior de ese tipo. La interfaz avisa del límite y bloquea mezclar una referencia con una captura nueva del mismo tipo. Revisar la discrepancia en origen. Quedan fuera múltiples muestras del mismo tipo en un acto, conciliación de correcciones, intervalos del laboratorio, importación automática (#1048) y la migración de libros. Antes de pilotar falta validar el pegado con Excel de escritorio y el modelo definitivo.

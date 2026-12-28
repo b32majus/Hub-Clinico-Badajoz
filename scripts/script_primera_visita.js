@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         dataModule.initDatabaseFromStorage?.();
     HubTools.cabeceraReuma.iniciar();
+    HubTools.analiticaReuma?.iniciar();
         homunculusModule.initHomunculus?.();
         formModule.inicializarCollapsibles?.();
         formModule.initScoreWiring?.();
