@@ -2,6 +2,7 @@
 // tools/farmacia_seguimiento_check.mjs
 // Verifica Seguimiento, incluida la frontera de documentación de tratamientos relacionados ya existentes.
 
+import { loadVisitDependencies } from './lib/farmacia_visita_vm.mjs';
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -54,6 +55,7 @@ const behaviorSandbox = {
   setTimeout,
   clearTimeout
 };
+loadVisitDependencies(behaviorSandbox);
 vm.createContext(behaviorSandbox);
 vm.runInContext(helperSrc, behaviorSandbox);
 vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), behaviorSandbox);
@@ -347,6 +349,7 @@ const eventF = {
 // Tramo 2a: el reemplazo con datos escritos pide confirmación (se acepta aquí).
 const eventConfirms = [];
 const eventSandbox = { window: { FarmaciaDemo: eventF, FarmaciaCatalog: eventCatalog, confirm: (message) => { eventConfirms.push(message); return true; }, alert() {} }, document: eventDocument, console, Event: function Event(type) { this.type = type; }, setTimeout, clearTimeout };
+loadVisitDependencies(eventSandbox);
 vm.createContext(eventSandbox);
 vm.runInContext(helperSrc, eventSandbox);
 vm.runInContext(drugAutocompleteSrc, eventSandbox);

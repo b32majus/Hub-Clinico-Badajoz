@@ -1,6 +1,6 @@
 # Contrato del adaptador Export v2 — Primera Visita de Farmacia
 
-**Estado:** integrado en la rama recovery como infraestructura interna; sin cutover ni salida pública v2.
+**Estado:** adaptador interno de la copia de continuidad de la demo. Ver R27 y R29.
 **Adaptador:** `1.0.0-draft.1`  
 **Core requerido:** `FarmaciaExportV2Core` `2.0.0-draft.1`
 
@@ -8,7 +8,7 @@
 
 El adaptador transforma un input explícito de Primera Visita en un evento `pharmacy_first_visit`, una proyección de `1..N` filas `first_visit_line` y un TSV reversible delegado al core. Es síncrono, determinista y puro: no accede a DOM, storage, red, reloj ni aleatoriedad, y no genera IDs o timestamps.
 
-Este contrato **no activa** una salida pública v2, no cambia el exportador v1 de 61 columnas y no constituye un cutover ni una habilitación para piloto real.
+El adaptador no publica por sí mismo una salida v2. La demo integra la proyección en la transferencia de 168 columnas. Quedan fuera el exportador heredado y el piloto real.
 
 ## API pública exacta
 
@@ -38,7 +38,7 @@ Campos admitidos: `identifierValue`, `serviceCode`, `serviceLabel`, `pathologyCo
 
 Campos admitidos: `firstVisitDate`, `inductionPerformedStatus`, `stratificationLevel`, `baselinePromsCollectionStatus` y `pharmacyVisitNotes`.
 
-`firstVisitDate` es obligatorio y acepta únicamente una fecha real `YYYY-MM-DD`. Es la fecha canónica única de Primera Visita, inicio, primera dispensación y primera administración en el circuito actual. El adaptador no usa la fecha del sistema.
+`firstVisitDate` es obligatorio y acepta únicamente una fecha real `YYYY-MM-DD`. Es exclusivamente la fecha del acto farmacéutico. Ni el inicio de una línea ni la dispensación o administración se deducen de ella. La interfaz impide finalizar un acto futuro y exige desvincular y justificar el retrospectivo anterior a su origen. El adaptador no usa la fecha del sistema.
 
 Inducción y estado de recogida PROM normalizan `Sí/yes`, `No/no`, `not_recorded` y ausencia/`No informado`; el literal `No informado` está permitido únicamente en esos dos campos triestado y se construye como `null`. En cualquier otro campo string continúa siendo un placeholder rechazado. Ninguno de estos valores se deduce. La estratificación ausente permanece `null`.
 
@@ -46,7 +46,7 @@ Inducción y estado de recogida PROM normalizan `Sí/yes`, `No/no`, `not_recorde
 
 Es `null` o un array. Estado `yes` exige al menos un PROM; cualquier otro estado exige `null`. Instrumentos permitidos: `DLQI`, `EVA_DOLOR` y `EVA_PRURITO` (Dermatología); `RAPID3`, `EVA_DOLOR` y `EVA_GLOBAL` (Reumatología, #1108). Otros servicios no tienen PROMs. El núcleo del libro (`proms_json`) admite la misma lista.
 
-Cada PROM contiene exactamente `instrument`, `value`, `complete`, `answeredCount` y `answers`. Los números deben ser finitos. DLQI exige al menos una respuesta explícita `{ item, score, response }`: `answers=[]`/`answeredCount=0` no constituye una medición. Se conservan la parcialidad y un total cero cuando procede de una o más respuestas explícitas con puntuación cero. EVA usa `answers=null` y solo existe si hubo interacción explícita; por ello un `0` tocado es distinto de un slider visual no tocado. `EVA_GLOBAL` sigue las reglas de EVA. `RAPID3` solo existe completo: `answers` con exactamente 10 respuestas cerradas `{ item, score }` (items `a`–`j` del MDHAQ sin repetir, `score` entero 0–3), `answeredCount=10`, `complete=true` y `value` entre 0 y 30 (errores `INVALID_RAPID3_ANSWERS` / `INVALID_RAPID3_VALUE`); el valor lo calcula `calcularRAPID3` de `modules/scoreCalculators.js`. Se rechazan placeholders.
+Cada PROM contiene exactamente `instrument`, `value`, `complete`, `answeredCount` y `answers`. Los números deben ser finitos. DLQI exige al menos una respuesta explícita `{ item, score, response }`: `answers=[]`/`answeredCount=0` no constituye una medición. Se conservan la parcialidad y un total cero cuando procede de una o más respuestas explícitas con puntuación cero. EVA usa `answers=null` y solo existe si hubo interacción explícita; por ello un `0` tocado es distinto de un slider visual no tocado. `EVA_GLOBAL` sigue las reglas de EVA. El MDHAQ parcial se conserva sin total de `RAPID3`, con `complete=false` y `value=null`. Para `RAPID3` completo se requiere lo siguiente. `answers` con exactamente 10 respuestas cerradas `{ item, score }` (items `a`–`j` del MDHAQ sin repetir, `score` entero 0–3), `answeredCount=10`, `complete=true` y `value` entre 0 y 30 (errores `INVALID_RAPID3_ANSWERS` / `INVALID_RAPID3_VALUE`); el valor lo calcula `calcularRAPID3` de `modules/scoreCalculators.js`. Se rechazan placeholders.
 
 ### `lines`
 

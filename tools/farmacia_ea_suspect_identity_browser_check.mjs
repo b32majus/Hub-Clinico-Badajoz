@@ -203,21 +203,23 @@ const SYNTH_CATALOG_GAMMA = {
         // neutros sin marcar. Al marcar, la lista se vuelve a pintar en un
         // setTimeout (refreshEaEpisodeSuspects): una casilla ya retirada del
         // documento no tiene color, así que se espera al pintado final (#1158).
-        await page.waitForFunction(() => {
-            const labels = [...document.querySelector('.ea-t01-card .ea-suspect-list').querySelectorAll('label')];
-            return labels.length === 2 && labels.every((label) => getComputedStyle(label).borderTopColor === 'rgb(0, 135, 119)');
-        }, null, { timeout: 5000 }).catch(() => {});
-        const chipStates = await cards.first().locator('.ea-suspect-list label').evaluateAll((labels) =>
-            labels.map((label) => {
+        // Leer ambas tarjetas en el mismo fotograma. El repintado puede retirar
+        // las etiquetas entre dos consultas independientes a los localizadores.
+        const paintedChips = await page.waitForFunction(() => {
+            const cards = document.querySelectorAll('.ea-t01-card .ea-suspect-list');
+            const groups = Array.from(cards, card => Array.from(card.querySelectorAll('label'), label => {
                 const input = label.querySelector('input');
                 return { checked: input.checked, border: getComputedStyle(label).borderTopColor, accent: getComputedStyle(input).accentColor };
             }));
+            if (groups[0]?.length !== 2 || groups[1]?.length !== 2) return false;
+            if (!groups[0].every(chip => chip.border === 'rgb(0, 135, 119)') || !groups[1][0].border) return false;
+            return groups;
+        }, null, { timeout: 5000 });
+        const [chipStates, [unmarkedChip]] = await paintedChips.jsonValue();
+        await paintedChips.dispose();
         assert.deepEqual(chipStates.map((chip) => chip.checked), [true, true], 'both card-1 chips marked');
-        assert.ok(chipStates.every((chip) => chip.border === 'rgb(0, 135, 119)' && chip.accent === 'rgb(0, 135, 119)'), `marked chips use the master teal treatment (checkbox + border): ${JSON.stringify(chipStates)}`);
-        const unmarkedChip = await cards.nth(1).locator('.ea-suspect-list label').nth(0).evaluate((label) => ({
-            border: getComputedStyle(label).borderTopColor,
-            accent: getComputedStyle(label.querySelector('input')).accentColor
-        }));
+        assert.ok(chipStates.every((chip) => chip.border === 'rgb(0, 135, 119)' && chip.accent === 'rgb(0, 135, 119)'), 'marked chips use the master teal treatment (checkbox + border)');
+        assert.equal(unmarkedChip.checked, false);
         assert.equal(unmarkedChip.border, 'rgb(214, 218, 226)', 'unmarked chips keep the neutral border');
         assert.equal(unmarkedChip.accent, 'auto', 'unmarked checkboxes keep the neutral accent');
         ok('explicit A/B marks are per-episode, legacy state untouched, literal hint leads the block, teal master treatment on marked chips');

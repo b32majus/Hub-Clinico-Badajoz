@@ -24,6 +24,7 @@
 //   I  CSV y Export V2 conservan su frontera anterior.
 // Datos solo sintéticos. Ejecutar: node tools/farmacia_fh_ea_manual_output_check.mjs
 
+import { loadVisitDependencies } from './lib/farmacia_visita_vm.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -178,6 +179,7 @@ const sandbox = {
   setTimeout, clearTimeout,
   navigator: { clipboard: { writeText: (text) => { clipboardWrites.push(String(text)); return Promise.resolve(); } } }
 };
+loadVisitDependencies(sandbox);
 vm.createContext(sandbox);
 ['scripts/farmacia_pautas_catalog.js', 'scripts/farmacia_excel_row_export.js', 'modules/farmacia_export_boundary.js', 'modules/cuestionarios.js', 'modules/farmacia_proms_servicio.js', 'scripts/farmacia_seguimiento.js']
   .forEach((file) => vm.runInContext(read(file), sandbox));

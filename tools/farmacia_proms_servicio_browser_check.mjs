@@ -99,6 +99,7 @@ try {
     await test('PV: lista de servicios sin «Farmacia Hospitalaria»; Alergología, Oncología y Otro se quedan', async () => {
         await abrirFH(page, base + 'farmacia_primera_visita.html?cip=' + CIP, { waitUntil: 'load' });
         await page.waitForSelector('#fhPvServicio');
+        await page.fill('#fhPvFecha', '2026-12-20');
         const opts = await page.$$eval('#fhPvServicio option', (os) => os.map((o) => o.value));
         assert.ok(!opts.includes('Farmacia Hospitalaria'), 'sobra Farmacia Hospitalaria: ' + opts.join('|'));
         for (const s of ['Dermatología', 'Reumatología', 'Digestivo', 'Alergología', 'Oncología', 'Otro']) assert.ok(opts.includes(s), 'falta ' + s);
@@ -156,6 +157,10 @@ try {
     });
 
     await test('PV Reumatología: texto JARA con RAPID3 y EVA global, sin DLQI ni prurito', async () => {
+        if (!await page.inputValue('#fhPvFarmaco')) {
+            await page.fill('#fhPvFarmaco', 'PRODUCTO-SINTETICO-R29');
+            await page.press('#fhPvFarmaco','Tab');
+        }
         await page.click('#fhPvExportTxt');
         await page.waitForTimeout(200);
         const txt = await page.evaluate(() => navigator.clipboard.readText());

@@ -206,7 +206,7 @@
     <div id="fhSegAutocompleteBlock" class="hidden"><div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegDrugSearch">Buscar fármaco por marca, principio activo o código</label><div class="autocomplete-wrapper"><input type="text" id="fhSegDrugSearch" class="nx-campo__control" placeholder="Ej. Cosentyx, secukinumab, Humira..." autocomplete="off"><div id="fhSegAutocompleteDropdown" class="autocomplete-dropdown hidden"></div></div></div></div></div>
     <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegFarmaco">Fármaco / Marca</label><input class="nx-campo__control" id="fhSegFarmaco" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegPrincipioActivo">Principio activo</label><input class="nx-campo__control" id="fhSegPrincipioActivo" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegPresentacion">Presentación</label><input class="nx-campo__control" id="fhSegPresentacion" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegDosisActual">Dosis</label><input class="nx-campo__control" id="fhSegDosisActual" readonly><span class="nx-etiqueta hidden" id="fhSegOptimizadoBadge" hidden>Optimizado en la visita anterior</span></div></div>
     <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegVia">Vía</label><select class="nx-campo__control" id="fhSegVia"><option value="">Seleccionar…</option><option>SC</option><option>IV</option><option>Oral</option><option>IM</option><option>Otra</option></select></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegPautaActual">Pauta / Intervalo</label><select class="nx-campo__control" id="fhSegPautaActual"><option value="">Seleccionar...</option></select><input type="text" class="nx-campo__control hidden" id="fhSegPautaActualOtro" placeholder="Especificar otra pauta"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegCodigoNacional">Cód. Nacional</label><input class="nx-campo__control" id="fhSegCodigoNacional" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegNregistro">Nº Registro</label><input class="nx-campo__control" id="fhSegNregistro" readonly></div></div>
-    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegEtiquetas">Etiquetas</label><input class="nx-campo__control" id="fhSegEtiquetas" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegFechaInicio">Fecha inicio / 1ª visita</label><input class="nx-campo__control" id="fhSegFechaInicio" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegUltimaAdherencia">Última adherencia</label><input class="nx-campo__control" id="fhSegUltimaAdherencia" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegUltimosProms">Últimos PROMs</label><input class="nx-campo__control" id="fhSegUltimosProms" readonly></div></div>
+    <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegEtiquetas">Etiquetas</label><input class="nx-campo__control" id="fhSegEtiquetas" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegFechaInicio">Primera visita de Farmacia</label><input class="nx-campo__control" id="fhSegFechaInicio" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegUltimaAdherencia">Última adherencia</label><input class="nx-campo__control" id="fhSegUltimaAdherencia" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegUltimosProms">Últimos PROMs</label><input class="nx-campo__control" id="fhSegUltimosProms" readonly></div></div>
     <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegOrigenCatalogo">Origen catálogo</label><input class="nx-campo__control" id="fhSegOrigenCatalogo" readonly></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhSegEaPrevios">EA previos</label><input class="nx-campo__control" id="fhSegEaPrevios" readonly></div></div>
     <div class="cima-context-card">
         <div class="cima-context-card__icon"><i class="fas fa-flask" aria-hidden="true"></i></div>
@@ -451,19 +451,19 @@
             </div>
             <script type="module" src="scripts/farmacia_pautas_catalog.js?v=66c3c252c3fe"></script>
             <script type="module" src="scripts/farmacia_current_patient_session.js?v=639c347903ae"></script>
-            <script type="module" src="scripts/farmacia_patient_flow_runtime.js?v=9366430c5ffb"></script>
+            <script type="module" src="scripts/farmacia_patient_flow_runtime.js?v=56c43180c9d6"></script>
             <script src="modules/cargadorExcel.js?v=4b30d70af9e8" defer></script>
             <script src="modules/profesionalesPrueba.js?v=e97d29288fa4" defer></script>
             <script defer src="scripts/farmacia_modo.js?v=954259a20dc8"></script>
             <script src="scripts/farmacia_selector_profesional.js?v=aaa3ad373a30" defer></script>
             <script src="modules/catalogoFarmacos.js?v=8e85eddc61ae" defer></script>
             <script src="modules/buscadorPacientes.js?v=fdbc669f8a1d" defer></script>
-            <script type="module" src="scripts/farmacia_common.js?v=83877c41e576"></script>
+            <script type="module" src="scripts/farmacia_common.js?v=bcd6eadea23b"></script>
 
             <script type="module" src="scripts/farmacia_patient_read_contract_v2.js?v=051f2a0adc59"></script>
             <script type="module" src="scripts/farmacia_patient_read_facade_v2.js?v=d48b948b8fca"></script>
             <script type="module" src="scripts/farmacia_validacion_model.js?v=4544d6e43d94"></script>
-            <script type="module" src="scripts/farmacia_tratamiento_common.js?v=4a0aae5b5489"></script>
+            <script type="module" src="scripts/farmacia_tratamiento_common.js?v=b408aae76311"></script>
             <script type="module" src="scripts/farmacia_codigos_patologia.js?v=d41e8d512941"></script>
             <script type="module" src="scripts/farmacia_excel_row_export.js?v=bdc60b4c9135"></script>
             <script type="module" src="modules/farmacia_export_boundary.js?v=f68524d56a80"></script>
@@ -497,6 +497,6 @@
     <script src="scripts/farmacia_avisos_paciente.js?v=5c4887f3fcf0" defer></script>
     <script src="scripts/farmacia_aviso_renovacion.js?v=917488f6453d" defer></script>
     <script type="module" src="scripts/farmacia_continuidad.js?v=ccf15e903a4e"></script>
-    <script type="module" src="scripts/farmacia_seguimiento.js?v=c6ff407e6099"></script>
+    <script type="module" src="scripts/farmacia_seguimiento.js?v=083d7be21ca9"></script>
         </body>
         </html>

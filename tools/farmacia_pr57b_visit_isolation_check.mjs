@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Focused contract check for WO-FH-PR57B-INMEMORY-LINE-ISOLATION-01.
 
+import { loadVisitDependencies } from './lib/farmacia_visita_vm.mjs';
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -100,6 +101,7 @@ const sandbox = {
   document: fakeDocument, console, Math: deterministicMath,
   Event: function Event(type) { this.type = type; }, setTimeout, clearTimeout
 };
+loadVisitDependencies(sandbox);
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), sandbox);

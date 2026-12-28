@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { loadVisitDependencies } from './lib/farmacia_visita_vm.mjs';
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -54,6 +55,7 @@ const sandbox = { window: {
   FarmaciaPautasCatalog: { normalizePautaLabel: (value) => ({ pauta_codigo: value }) },
   FarmaciaCatalog: { mapCatalogViaToSelect: (value) => value, getSnapshot: (ctx) => snapshots[`${ctx.cip}|${ctx.linea_id}`] || null }
 }, document, console, Event: function Event(type) { this.type = type; }, setTimeout, clearTimeout };
+loadVisitDependencies(sandbox);
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), sandbox);
@@ -97,6 +99,9 @@ assert(JSON.stringify(l4.map((line) => [line.linea_id, line.tipo_relacion, line.
   ['BIO-FH-004-L1', 'primary', 'completed'], ['BIO-FH-004-L2', 'primary', 'active'], ['BIO-FH-004-L3', 'additional', 'active']
 ]), 'FH-004 conserva las tres relaciones y estados explícitos');
 elements.fhSegCip.value = p4.cip;
+const visitDate = '2026-02-18';
+elements.fhSegFechaInicio.value = visitDate;
+const lineStart = () => lastSummary.fields.find(field => field.label === 'Inicio de la línea')?.value;
 api.syncLinesForPatient(p4);
 const activeOptionIds = elements.fhSegLineaPrincipal.options.slice(1).map((option) => option.value);
 assert(activeOptionIds.length === 0 && elements.fhSegLineaPrincipal.options.length === 1, 'FH-004 inicia con solo el placeholder del editor');
@@ -110,12 +115,12 @@ assert(JSON.stringify(elements.fhSegLineaPrincipal.options.slice(1).map((option)
 api.selectLineById('BIO-FH-004-L2');
 assert(api.getSelectedLine().linea_id === 'BIO-FH-004-L2' && elements.fhSegFarmaco.value === 'Benlysta' && elements.fhSegPrincipioActivo.value === 'Belimumab CIMA', 'seleccionar L2 carga marca y principio snapshot exactos');
 assert(elements.fhSegPresentacion.value === 'Jeringa L2' && elements.fhSegDosisActual.value === '200 mg' && elements.fhSegVia.value === 'SC' && elements.fhSegPautaActual.value === 'Semanal', 'L2 carga presentación, dosis, vía y pauta');
-assert(elements.fhSegEstadoLinea.value === 'Activo' && elements.fhSegFechaInicio.value === '2026-02-20' && elements.fhSegCodigoNacional.value === 'CN-L2', 'L2 carga estado, fecha e identidad CIMA');
+assert(elements.fhSegEstadoLinea.value === 'Activo' && elements.fhSegFechaInicio.value === visitDate && lineStart() === '2026-02-20' && elements.fhSegCodigoNacional.value === 'CN-L2', 'L2 carga estado, fecha e identidad CIMA');
 assert(lastSummary?.container === elements.fhSegTratamientoGrid && lastSummary.fields.some((field) => field.value === 'Belimumab'), 'L2 actualiza el destino del resumen terapéutico');
 api.selectLineById('BIO-FH-004-L3');
 assert(api.getSelectedLine().linea_id === 'BIO-FH-004-L3' && elements.fhSegFarmaco.value === 'Rixathon' && elements.fhSegPrincipioActivo.value === 'Rituximab CIMA', 'seleccionar L3 reemplaza marca y principio de L2');
 assert(elements.fhSegPresentacion.value === 'Vial L3' && elements.fhSegDosisActual.value === '1 g' && elements.fhSegVia.value === 'IV' && elements.fhSegPautaActual.value === 'Cada 6 meses', 'L3 reemplaza presentación, dosis, vía y pauta');
-assert(elements.fhSegEstadoLinea.value === 'Activo' && elements.fhSegFechaInicio.value === '2026-05-28' && elements.fhSegCodigoNacional.value === 'CN-L3' && elements.fhSegNregistro.value === 'NR-L3', 'L3 reemplaza estado, fecha y códigos sin residuo L2');
+assert(elements.fhSegEstadoLinea.value === 'Activo' && elements.fhSegFechaInicio.value === visitDate && lineStart() === '2026-05-28' && elements.fhSegCodigoNacional.value === 'CN-L3' && elements.fhSegNregistro.value === 'NR-L3', 'L3 reemplaza estado, fecha y códigos sin residuo L2');
 assert(elements.fhSegCimaContextPrincipioActivo.textContent === 'Rituximab CIMA' && lastSummary.fields.some((field) => field.value === 'Rituximab'), 'L3 actualiza contexto CIMA y resumen');
 api.selectLineById('BIO-FH-004-L2');
 assert(api.getSelectedLine().linea_id === 'BIO-FH-004-L2' && elements.fhSegPrincipioActivo.value === 'Belimumab CIMA' && elements.fhSegPresentacion.value === 'Jeringa L2' && elements.fhSegCodigoNacional.value === 'CN-L2' && elements.fhSegNregistro.value === 'NR-L2', 'volver a L2 restaura identidad y catálogo exactos sin datos de L3');

@@ -158,7 +158,9 @@ Detalles que se ven en el código:
 
 - El tratamiento lo compone `getCurrentPrimaryTreatment`: parte del contexto y completa con los controles visibles (`#fhPvFarmaco`, `#fhPvDosis`, `#fhPvVia`, pauta). El texto imprime el resultado, no vuelve a consultar el catálogo.
 - La etiqueta identifica el tratamiento recogido en la visita. La nota de Primera visita no certifica una validación. El resultado corresponde al acto de Validación.
-- Los deslizadores EVA nacen en `0` y el texto imprime el valor visible del control, de modo que `EVA Dolor: 0/10` aparece aunque el profesional no haya movido el control.
+- Las EVA sin interacción se muestran sin registrar. Un cero explícito se conserva. PROM basal afirmativo requiere al menos una respuesta registrable.
+- R29 comprueba antes de copiar el CIP, el servicio, la indicación, el medicamento y la fecha del acto farmacéutico. Se usa el literal escrito en las opciones libres. La ausencia de una hoja de destino no impide copiar a JARA.
+- El informe ya guardado conserva su autor y solo admite copia sin cambios. Una visita nueva anterior a su validación o solicitud se puede registrar de forma independiente con justificación.
 - Con una a nueve respuestas se indica `DLQI incompleto (n/10 preguntas respondidas)` sin total ni interpretación.
 
 ## 6. Seguimiento — `buildSegLines`

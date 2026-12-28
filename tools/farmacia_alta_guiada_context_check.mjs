@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { loadVisitDependencies } from './lib/farmacia_visita_vm.mjs';
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -198,6 +199,7 @@ const pvSandbox = {
   },
   console, module: { exports: {} }, exports: {}, setTimeout, clearTimeout
 };
+loadVisitDependencies(pvSandbox);
 vm.createContext(pvSandbox);
 vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), pvSandbox);
 vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), pvSandbox);

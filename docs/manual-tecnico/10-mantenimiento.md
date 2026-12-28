@@ -72,3 +72,15 @@ Para integrar, conserva los cambios funcionales, regenera las URLs y el mapa 09,
 - Identifica la revisión y los cambios locales, la regla que se reutilizó o separó y el recorrido afectado. Incluye una razón concreta para cada excepción.
 - Ejecuta las pruebas afectadas y, cuando corresponda al alcance, `npm run verify:fast` y `npm run check:ci-extra`. Consulta el capítulo 03 para las comprobaciones de publicación. Distingue la primera ejecución de las repeticiones.
 - Registra el resultado observable, el límite de la prueba y la deuda pendiente. Separa inspección estática, prueba automatizada, interacción en navegador, relectura en Excel real y publicación. Si un nivel no se probó, indícalo.
+
+<a id="revision-circuito"></a>
+
+## Cómo revisar un circuito ya trabajado
+
+1. **Fijar la versión.** Anotar fecha, rama, SHA, estado de la PR, versión servida y recursos cargados. Comparar el cambio relevante entre la rama publicada y las PR abiertas. Si una corrección ya existe, probar su rama y registrar si falta integrar, publicar o renovar la caché. Evitar una segunda implementación.
+2. **Recorrer una consulta normal.** Con datos sintéticos, entrar por la vía habitual, rellenar, copiar a JARA y Excel, pegar una vez, guardar, abrir en otra sesión y consultar desde la pantalla siguiente. Medir pasos adicionales. Verificar identidad, autor, fecha y significado de los vacíos en cada salida.
+3. **Variar una condición por prueba.** Empezar por corregir un campo, cambiar de paciente, cancelar y volver tras F5. Después ensayar excepciones accesibles por la interfaz. Una manipulación técnica puede orientar el diagnóstico. Solo una interacción soportada demuestra el fallo de pantalla.
+4. **Decidir por evidencia.** Para cada caso indicar versión, recorrido, resultado esperado y observado, impacto, evidencia sobre frecuencia y coste de la protección. Si no hay datos de uso, decirlo. Clasificar como vigente, regresión, resuelto, pendiente de integrar o hipótesis. Una excepción con riesgo de mezclar datos merece una protección localizada aunque sea rara.
+5. **Corregir una sola vez.** Buscar contrato, función compartida y consumidores. Añadir una regresión que falle en la base afectada y comprobar el recorrido vecino, las versiones de recursos, el libro reabierto y la consola. Volver a contrastar el SHA de Pages tras integrar. Distinguir prueba automática, comprobación manual y aptitud para piloto.
+
+Ejemplo de [R29](../ops/tramos/WO-FH-R29-281226.md). La visita ordinaria mantiene sus pasos. El motivo se pide únicamente si se intenta vincular una visita anterior a la solicitud o validación. Si una prueba usa una validación creada hoy y una visita con fecha fija, primero comprobar si está ensayando sin querer la excepción retrospectiva.
