@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // REU-00–05. Solo interacción pública. --referencia captura la versión de origen.
+import { COLUMNAS_VISITA_COMPLETA } from './reuma_columnas_del_codigo.mjs';
 import { prepararLibroV2 } from './reuma_synthetic_workbook.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
@@ -117,8 +118,8 @@ async function exportar() {
     await l('#btnEstructurarCSV').click();
     await esperar();
     const fila = (await page.evaluate(() => navigator.clipboard.readText())).split('\t');
-    assert.equal(fila.length,646);
-    return {fila:[null,...fila],nota}; // Posiciones del contrato (1–646).
+    assert.equal(fila.length,COLUMNAS_VISITA_COMPLETA);
+    return {fila:[null,...fila],nota}; // Posiciones del contrato (1–693).
 }
 async function caso(visita, les, completo) {
     const suf = les ? 'Les':'Sjogren';
@@ -172,12 +173,11 @@ async function caso(visita, les, completo) {
     await abrir('Índices','evaDolor');
     await l('#evaDolor').fill('7');
     if (!completo) {
-        await abrir(les?'Inmunología / Analítica':'Pruebas / Inmunología','pcr'+suf);
+        assert.equal(await l('#pcr'+suf).isVisible(),false);
         if (!anterior) {
             assert.equal(await l('#ana'+suf+', #frSjogren').count(),0);
         }
-        await l('#pcr'+suf).fill('7');
-        await l('#vsg'+suf).fill('29');
+        assert.equal(await l('#vsg'+suf).isVisible(),false);
         if (les) await abrir('Impacto','evaDolorLes');
         await l('#evaDolor'+suf).fill('2');
         await l('#evaFatiga'+suf).fill('8');
@@ -233,17 +233,17 @@ async function caso(visita, les, completo) {
             if (!les) assert.deepEqual([f[10],f[461]],['POSITIVO','']);
         }
         const lab = les?395:473;
-        assert.deepEqual(f.slice(lab,lab+2),completo?['','']:['7','29']);
+        assert.deepEqual(f.slice(lab,lab+2),['','']);
         const nombre = les?'LES':'Sjögren';
         for (const salida of [nota,solicitud]) {
             assert.ok(!salida.includes('BROTE-SINTETICO'));
             assert.equal(salida.includes(les?'SLICC/ACR SDI':'ESSDAI'),completo);
-            for (const dato of ['PCR general 2 mg/dL','VSG general 13 mm/h','EVA dolor general 7']) assert.ok(salida.includes(dato),dato);
+            for (const dato of ['PCR 2 mg/dL','VSG 13 mm/h','EVA dolor general 7']) assert.ok(salida.includes(dato),dato);
             if (!completo) {
                 assert.match(salida,/ANA general POSITIVO/i);
                 assert.ok(salida.includes('ANA '+nombre+' 1/160') && !salida.includes('Revisar ANA'));
                 if (!les) assert.ok(salida.includes('FR general POSITIVO') && !salida.includes('Revisar FR'));
-                for (const dato of ['PCR '+nombre+' 7 mg/L','VSG '+nombre+' 29 mm/h','EVA dolor '+nombre+' 2','Revisar PCR','Revisar VSG','Revisar EVA dolor']) assert.ok(salida.includes(dato),dato);
+                for (const dato of ['EVA dolor '+nombre+' 2','Revisar EVA dolor']) assert.ok(salida.includes(dato),dato);
                 if (!les) assert.ok(salida.includes('ESSPRI fatiga 3') && salida.includes('EVA fatiga Sjögren 8'));
             }
         }
