@@ -393,6 +393,9 @@
             edad: uniqueValue(ages),
             sexo: uniqueValue(sexes),
             servicio: contextValue(projection.services),
+            // En libros antiguos el valor de contexto puede ser solo un código técnico.
+            servicioSoloCodigo: projection.services?.length === 1 && !firstPresent(projection.services[0].label)
+                ? firstPresent(projection.services[0].code) : '',
             servicioSlug: contextValue(projection.services),
             patologia: uniquePathology(projection),
             importSource: 'Excel Farmacia raw',

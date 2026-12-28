@@ -1281,7 +1281,7 @@
         var storedVisit = ctx.patient?.__farmaciaRawPatient && ctx.patient.firstVisitData;
         storedVisitAuthor = storedVisit?.first_visit_id ? (storedVisit.professional_display || '') : null;
         var servicioVal = storedVisit?.service_label || ctx.servicio || ctx.patient?.servicio || '';
-        servicioVal = F.restoreVisitChoice('fhPvServicio', servicioVal, 'Otro');
+        servicioVal = F.restoreVisitChoice('fhPvServicio', servicioVal, 'Otro', storedVisit?.service_label ? '' : ctx.patient?.servicioSoloCodigo);
         if (servicioVal && window.__pvPopulatePatologia) {
             window.__pvPopulatePatologia(servicioVal);
         }

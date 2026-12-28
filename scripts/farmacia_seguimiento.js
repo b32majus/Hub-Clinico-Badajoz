@@ -3751,7 +3751,7 @@
 
         F.setValue('fhSegCip', ctx.cip);
         updateFollowupBridgeRawExportAvailability();
-        F.restoreVisitChoice('fhSegServicio', ctx.servicio || ctx.patient?.servicio, 'Otro');
+        F.restoreVisitChoice('fhSegServicio', ctx.servicio || ctx.patient?.servicio, 'Otro', ctx.patient?.servicioSoloCodigo);
         // Guardar valor de patología para restaurarlo tras initSegServicioPatologiaSync
         // (el select aún no tiene opciones pobladas)
         var patSelectPending = document.getElementById('fhSegPatologia');
@@ -3979,7 +3979,7 @@
         }
 
         F.setValue('fhSegCip', patient.cip);
-        F.restoreVisitChoice('fhSegServicio', patient.servicio, 'Otro');
+        F.restoreVisitChoice('fhSegServicio', patient.servicio, 'Otro', patient.servicioSoloCodigo);
         // Disparar cambio para sincronizar patología y visibilidad "Otro"
         var servSelectEvt = document.getElementById('fhSegServicio');
         if (servSelectEvt) servSelectEvt.dispatchEvent(new Event('change'));

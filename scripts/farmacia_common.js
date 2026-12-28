@@ -315,7 +315,7 @@
         'Otro': ['Otra']
     };
 
-    function restoreVisitChoice(id, value, other) {
+    function restoreVisitChoice(id, value, other, codeOnly) {
         const select = document.getElementById(id);
         const detail = document.getElementById(id + 'Otro');
         if (!select) return '';
@@ -328,7 +328,9 @@
             const matches = Array.from(select.options).filter(o => ses && !o.disabled && codes.buscar(o.value)?.ses === ses);
             if (matches.length === 1) select.value = matches[0].value;
         }
-        if (text && !select.value) select.value = other;
+        // Un código sin etiqueta no es una declaración de «Otro». Conservar
+        // el contexto original del libro sin atribuir otro destino al acto.
+        if (text && !select.value && text !== codeOnly) select.value = other;
         if (detail) {
             detail.classList.toggle('hidden', select.value !== other);
             detail.value = select.value === other && !placeholder ? text : '';
