@@ -49,11 +49,12 @@ for(const [grupo, posicionesGrupo] of Object.entries(posiciones)) {
 const fila = cabeceras.map((k,i)=>'sintetico-'+i);
 const tsv = fila.join('\t');
 const original = wb.Sheets.AR;
+const vacia = {analiticaManual:{Acto_ID:'actoA'}};
 for(const n of [497,533,579,618,619,645]) {
     wb.Sheets.AR = X.utils.aoa_to_sheet([cabeceras.slice(0,n)]);
     const parcial = inspeccionar(X,wb);
     assert.equal(parcial.version,'consulta');
-    assert.ok(bloqueo(parcial,'LES',{},tsv));
+    assert.equal(bloqueo('LES',vacia,tsv),'');
 }
 for(const alterada of [[...cabeceras].reverse(),[...cabeceras,'Otra'],['',...cabeceras.slice(1)],
     [cabeceras[1],...cabeceras.slice(1)],['Otra'],['ID_Paciente',...cabeceras.slice(2)]]) {
@@ -63,16 +64,16 @@ for(const alterada of [[...cabeceras].reverse(),[...cabeceras,'Otra'],['',...cab
 wb.Sheets.AR=original;
 wb.Custprops={ ReumaPerfil:'futura' };
 assert.ok(inspeccionar(X,guardarAbrir(wb)).error);
-assert.ok(bloqueo(null,'LES',{},tsv));
-assert.ok(bloqueo(bien,'OTRA',{},tsv));
-assert.ok(bloqueo(bien,'AR',{},tsv+'\n'));
-assert.ok(bloqueo(bien,'AR',{muestras:[{}]},tsv));
+assert.ok(bloqueo('LES',{},tsv));
+assert.ok(bloqueo('OTRA',vacia,tsv));
+assert.ok(bloqueo('AR',vacia,tsv+'\n'));
+assert.ok(bloqueo('AR',{...vacia,muestras:[{}]},tsv));
 assert.throws(()=>escribir({'sangre.fecha':'2026-12-11'}));
 assert.throws(()=>leer(fila.slice(1)));
 for (const rol of ['previo','plan','cambio']) {
     for(const grupo of ['Sistemicos','Fames','Biologicos']) {
         for(const n of [0,1,3,4]) {
-            assert.equal(!!bloqueo(bien,'AR',{[rol+grupo+'Entries']:Array(n).fill({farmaco:'Demo'})},tsv),n>3);
+            assert.equal(!!bloqueo('AR',{...vacia,[rol+grupo+'Entries']:Array(n).fill({farmaco:'Demo'})},tsv),n>3);
         }
     }
 }
@@ -119,15 +120,13 @@ for (const hoja of perfil.hojas) {
     const ws = plantilla.Sheets[hoja];
     const cab = X.utils.sheet_to_json(ws, {header:1})[0];
     assert.deepEqual(cab,[...cabeceras,'Situacion_Diagnostica']);
-    assert.equal(perfil.proyectarLibro(bien,hoja,{},tsv).fila,tsv);
     for(const valor of ['',...perfil.situaciones]) {
-        const d = {situacionDiagnostica:valor};
-        if(valor) assert.ok(perfil.proyectarLibro(bien,hoja,d,tsv).error);
-        const salida = perfil.proyectarLibro(perfil07,hoja,d,tsv);
-        assert.equal(salida.fila,tsv+'\t'+valor);
-        X.utils.sheet_add_aoa(ws,[salida.fila.split('\t')],{origin:-1});
+        const salida = perfil.proyectarVisita(hoja,{...vacia,situacionDiagnostica:valor},tsv);
+        assert.equal(salida.fila.split('\t').length,perfil.lab.cabeceras.length);
+        assert.equal(salida.fila.split('\t')[646],valor);
+        X.utils.sheet_add_aoa(ws,[[...fila,valor]],{origin:-1});
     }
-    assert.ok(perfil.proyectarLibro(perfil07,hoja,{situacionDiagnostica:'incierta'},tsv).error);
+    assert.ok(perfil.proyectarVisita(hoja,{...vacia,situacionDiagnostica:'incierta'},tsv).error);
 }
 const vuelta = guardarAbrir(plantilla);
 for(const hoja of perfil.hojas) {
@@ -157,8 +156,8 @@ const visita08={analiticaManual:datos08,pcr:'2.4',pcrUnit:'mg/dL'};
 for(const hoja of perfil.hojas) {
     const ws=nueva.Sheets[hoja];
     assert.deepEqual(X.utils.sheet_to_json(ws,{header:1})[0],lab.cabeceras);
-    for(const libro of [bien,perfil07]) assert.ok(perfil.proyectarLibro(libro,hoja,visita08,tsv).error);
-    const fila=perfil.proyectarLibro(perfil08,hoja,visita08,tsv).fila.split('\t');
+    const fila=perfil.proyectarVisita(hoja,visita08,tsv).fila.split('\t');
+    assert.equal(fila.slice(0,646).join('\t'),tsv);
     assert.equal(fila.length,lab.cabeceras.length);
     X.utils.sheet_add_aoa(ws,[fila],{origin:-1});
 }
