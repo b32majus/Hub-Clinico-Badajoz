@@ -85,6 +85,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | modules/platform/platform-context.js | index.html, nexus_home.html |
 | modules/prebiologicManager.js | dashboard_paciente.html, primera_visita.html, seguimiento.html |
 | modules/profesionalesPrueba.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
+| modules/reumaAnalitica.js | dashboard_paciente.html, primera_visita.html, seguimiento.html |
 | modules/reumaBorrador.js | primera_visita.html, seguimiento.html |
 | modules/reumaCabecera.js | primera_visita.html, seguimiento.html |
 | modules/reumaCurrentPatient.js | dashboard_paciente.html, dashboard_search.html, primera_visita.html, reuma_index.html, seguimiento.html |

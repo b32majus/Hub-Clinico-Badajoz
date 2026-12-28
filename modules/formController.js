@@ -136,6 +136,7 @@ function adaptarFormulario(diagnostico) {
     actualizarConsultaMonografica(diagnostico);
     currentPathology = diagnostico;
     HubTools.cabeceraReuma?.adaptar(diagnostico);
+    HubTools.analiticaReuma?.adaptar(diagnostico);
 
     // Ocultar todos los elementos específicos primero
     ocultarTodosElementosEspecificos();
@@ -657,6 +658,7 @@ function inicializarCollapsibleHeightSync() {
 
 function validarFormulario() {
     const errores = HubTools.cabeceraReuma?.validar() || [];
+    errores.push(...(HubTools.analiticaReuma?.validar() || []));
 
     if (!document.getElementById('idPaciente').value.trim()) {
         errores.push('CIP');
@@ -670,7 +672,7 @@ function validarFormulario() {
 
     const diagnostico = (document.getElementById('diagnosticoPrimario')?.value || '').toLowerCase();
     if (diagnostico === 'ar') {
-        errores.push(...validarCamposAR(false));
+        errores.push(...validarCamposAR(false, HubTools.analiticaReuma?.recoger()));
     }
 
     return errores;
@@ -678,6 +680,7 @@ function validarFormulario() {
 
 function validarFormularioSeguimiento() {
     const errores = HubTools.cabeceraReuma?.validar() || [];
+    errores.push(...(HubTools.analiticaReuma?.validar() || []));
 
     if (!document.getElementById('idPaciente')?.value?.trim()) {
         errores.push('CIP');
@@ -691,13 +694,13 @@ function validarFormularioSeguimiento() {
 
     const diagnostico = (document.getElementById('diagnosticoPrimario')?.value || '').toLowerCase();
     if (diagnostico === 'ar') {
-        errores.push(...validarCamposAR(true));
+        errores.push(...validarCamposAR(true, HubTools.analiticaReuma?.recoger()));
     }
 
     return errores;
 }
 
-function validarCamposAR(esSeguimiento) {
+function validarCamposAR(esSeguimiento, laboratorio) {
     const errores = [];
     const suffix = esSeguimiento ? 'Seg' : '';
 
@@ -715,7 +718,14 @@ function validarCamposAR(esSeguimiento) {
         ['das28NAD', 'NAD (homúnculo)'],
         ['das28NAT', 'NAT (homúnculo)'],
     ];
+    // Solo REU-08 admite registrar una determinación explícitamente no cuantificable.
+    // Una casilla sin rellenar sigue sujeta a la validación habitual.
+    const noExacto = estado => estado && estado !== 'Exacto';
+    const sinPCR = noExacto(laboratorio?.PCR_Estado) ||
+        (laboratorio?.PCR_Estado === 'Exacto' && !document.getElementById('pcrUnit')?.value);
     requiredScores.forEach(([id, label]) => {
+        if (sinPCR && (id === 'das28CrpResult' || id === 'sdaiResult')) return;
+        if (noExacto(laboratorio?.VSG_Estado) && id === 'das28EsrResult') return;
         const value = document.getElementById(id)?.value;
         if (value === undefined || value === null || value === '') {
             errores.push(`${label} (AR)`);
@@ -2028,6 +2038,7 @@ function recopilarDatosFormulario() {
     const datosCompletos = {
         idPaciente, nombrePaciente, fechaVisita, sexoPaciente, fechaNacimiento, tipoVisita, profesional,
         diagnosticoPrimario, codigoConsulta, ...cabecera,
+        analiticaManual: HubTools.analiticaReuma?.recoger(),
         inicioSintomas, inicioPsoriasis, dolorAxial, rigidezMatutina, duracionRigidez, irradiacionNalgas, clinicaAxialPresente,
         nad, nat, dactilitis, homunculusNadMap, homunculusNatMap, dactilitisMap,
         peso, talla, imc, ta,
@@ -2174,6 +2185,7 @@ function prefillSeguimientoForm(visitData) {
 
     // Lo previo se muestra fechado y no cuenta como determinación de esta visita.
     HubTools.cabeceraReuma.historial(visitData);
+    HubTools.analiticaReuma?.previo();
 
     // 4. COMORBILIDADES (toggle buttons)
     if (visitData.comorbilidades && Array.isArray(visitData.comorbilidades)) {
@@ -2583,6 +2595,7 @@ function recopilarDatosFormularioSeguimiento() {
         // typed values or '').
         tratamientoActual, fechaInicioTratamiento,
         diagnosticoPrimario, codigoConsulta, ...cabecera,
+        analiticaManual: HubTools.analiticaReuma?.recoger(),
         peso, talla, imc, ta,
         nad, nat, dactilitis,
         evaGlobal, evaDolor, evaFatiga, rigidezMatutinaMin, dolorNocturno, pcr, pcrUnit, vsg, colesterolTotal, trigliceridos,
@@ -3539,6 +3552,7 @@ if (typeof HubTools !== 'undefined' && HubTools.form) {
     HubTools.form.hideElementsBySelector = hideElementsBySelector;
     HubTools.form.adaptarFormulario = adaptarFormulario;
     HubTools.form.inicializarCollapsibles = inicializarCollapsibles;
+    HubTools.form.ajustarPruebas = syncOpenCollapsibleHeights;
     HubTools.form.validarFormulario = validarFormulario;
     HubTools.form.validarFormularioSeguimiento = validarFormularioSeguimiento;
     HubTools.form.setupTreatmentControls = setupTreatmentControls;

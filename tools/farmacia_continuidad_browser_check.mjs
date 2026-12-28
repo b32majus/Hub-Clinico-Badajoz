@@ -369,7 +369,7 @@ try {
     assert.ok(await options.filter({hasText:'PRUEBA-C'}).isDisabled());
     await page.selectOption('#fhPvValidacionOrigen',await options.filter({hasText:'PRUEBA-A'}).getAttribute('value'));
     assert.equal(await page.inputValue('#fhPvDosis'),'DOSIS-PRUEBA-A');
-    await page.fill('#fhPvFecha','2026-12-26');
+    await page.click('#fhPvFechaHoy');
     await page.selectOption('#fhPvEstratificacion','Nivel 2');
     await page.selectOption('#fhPvInduccionRealizada','No');
     await copy(count++);

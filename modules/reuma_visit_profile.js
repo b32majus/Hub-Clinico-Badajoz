@@ -690,20 +690,118 @@
         unidad: null, visita: 'PV/SEG', destino: 'Situacion_Diagnostica',
         columna: campos.length + 1, opciones: situaciones
     });
-    const admiteSituacion = libro => libro?.version === revision;
+    // REU-08. Perfil tabular optativo. Las magnitudes exactas ya presentes siguen
+    // en sus columnas. Un límite nunca pasa por una columna usada por los índices.
+    const manual = 'reuma-reu08.1';
+    const admiteAnalitica = libro => libro?.version === manual;
+    const indicadores = ['Anemia','Leucopenia','Linfopenia','Trombocitopenia','Otras','Sin_hallazgos'];
+    const sedimento = ['Hematuria','Leucocituria','Cilindros','Otros','Sin_hallazgos','No_realizado'];
+    const metodos = ['24 h','Cociente','Pendiente','No realizado'];
+    const unidadesCociente = ['mg/g','mg/mmol','g/g'];
+    const filtrados = ['CKD-EPI','MDRD','Otro'];
+    const cotas = ['<','≤','>','≥'];
+    const estadosLab = ['Pendiente','No realizado','No consta'];
+    const medidas = [
+        ['PCR','PCR','', 'pcrValue','pcr'],
+        ['VSG','VSG','mm/h','vsgValue','vsg'],
+        ['Hemoglobina','Hemoglobina','g/dL'],
+        ['Leucocitos','Leucocitos','/µL'],
+        ['Plaquetas','Plaquetas','/µL'],
+        ['Colesterol_Total','Colesterol total','mg/dL','colesterolTotal','colesterolTotal'],
+        ['Trigliceridos','Triglicéridos','mg/dL','trigliceridos','trigliceridos'],
+        ['Creatinina','Creatinina','mg/dL'],
+        ['Filtrado','Filtrado estimado','mL/min/1,73 m²'],
+        ['Proteinas_24h','Proteínas en 24 h','mg/24 h'],
+        ['Cociente_PC','Cociente proteína/creatinina','']
+    ].map(([clave,nombre,unidad,id,dato],i)=>({
+        clave,nombre,unidad,id,dato,grupo:i<9?'Sangre':'Orina',
+        valor:id?clave+'_Limite':clave,estado:clave+'_Estado'
+    }));
+    const flags = (prefijo, lista) => lista.map(x=>prefijo+'_'+x);
+    const hem = flags('Hemograma',indicadores), sed = flags('Sedimento',sedimento);
+    const columnasLab = Object.freeze([
+        'Acto_ID', 'Sangre_ID','Sangre_Fecha','Sangre_Hora','Sangre_Revisada_ID',
+        ...medidas.slice(0,9).flatMap(m=>[m.estado,m.valor]),
+        ...hem,'Filtrado_Metodo','Orina_ID','Orina_Fecha','Orina_Hora','Orina_Revisada_ID',
+        'Proteinuria_Metodo',...medidas.slice(9).flatMap(m=>[m.estado,m.valor]),
+        'Cociente_PC_Unidad',...sed
+    ]);
+    const cabManual = Object.freeze([...cabeceras,columnaSituacion.destino,...columnasLab]);
+    if (new Set(cabManual).size !== cabManual.length) throw Error('Cabeceras duplicadas en analítica');
+    const presentes = v => v !== null && v !== undefined && String(v).trim() !== '';
+    const numero = v => /^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(String(v)) && Number.isFinite(Number(String(v).replace(',','.')));
+    const validoId = v => typeof v === 'string' && /^[a-zA-Z][a-zA-Z0-9_-]{1,63}$/.test(v);
+    function fechaLab(raw) {
+        if (!presentes(raw)) return '';
+        const s=String(raw).trim();
+        if (typeof raw==='number' && raw>=61 && raw<73416) return new Date((Math.floor(raw)-25569)*86400000).toISOString().slice(0,10);
+        const iso=s.replace(/^(\d\d)\/(\d\d)\/(\d{4})$/,'$3-$2-$1');
+        if (!/^\d{4}-\d\d-\d\d$/.test(iso)) return '';
+        const d=new Date(iso+'T00:00:00Z');
+        return !isNaN(d) && d.toISOString().slice(0,10)===iso ? iso : '';
+    }
+    function horaLab(v) {
+        if (!presentes(v)) return '';
+        if (typeof v==='number' && v>=0 && v<1) {
+            const n=Math.round(v*1440);
+            return [Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':');
+        }
+        return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '';
+    }
+    function validarLab(a,d) {
+        if (!a || Object.keys(a).some(k=>!columnasLab.includes(k))) return 'Analítica sin destino en la plantilla';
+        for(const k of ['Acto_ID','Sangre_ID','Orina_ID','Sangre_Revisada_ID','Orina_Revisada_ID']) {
+            if (presentes(a[k]) && !validoId(a[k])) return 'Identificador de muestra no válido';
+        }
+        if (!a.Acto_ID) return 'Falta identificar la visita';
+        for (const grupo of ['Sangre','Orina']) {
+            const fecha=a[grupo+'_Fecha'],hora=a[grupo+'_Hora'];
+            if (fecha && !fechaLab(fecha)) return 'Fecha de muestra no válida';
+            if (hora && (!fecha || !horaLab(hora))) return 'Indica la fecha de la muestra o retira la hora';
+            const hayDatos = medidas.some(m=>m.grupo===grupo && a[m.estado]) ||
+                (grupo==='Sangre'?hem.some(k=>a[k]):sed.some(k=>a[k]) || a.Proteinuria_Metodo);
+            if ((fecha || hora || hayDatos) && !a[grupo+'_ID']) return 'Falta identificar la muestra';
+            if (a[grupo+'_Revisada_ID'] && a[grupo+'_ID']) return 'Revisa la muestra anterior o registra una nueva sin mezclar ambas';
+        }
+        for(const m of medidas) {
+            const est=a[m.estado] || '', v=a[m.valor], limite=cotas.includes(est);
+            const exacto=m.id && presentes(d[m.dato]);
+            if (exacto && (est!=='Exacto' || presentes(v) || !numero(d[m.dato]))) return 'Revisa '+m.nombre;
+            if (est && !['Exacto',...cotas,...estadosLab].includes(est)) return 'Estado de resultado no válido';
+            if ((limite || (est==='Exacto' && !m.id)) !== presentes(v) ||
+                (m.id && est==='Exacto' && !exacto) || (presentes(v) && !numero(v))) return 'Completa o retira '+m.nombre;
+        }
+        if (d.pcrUnit && !['mg/L','mg/dL'].includes(d.pcrUnit)) return 'Unidad de PCR no válida';
+        if (a.Filtrado_Metodo && (!filtrados.includes(a.Filtrado_Metodo) || !presentes(a.Filtrado))) return 'Revisa el método del filtrado';
+        if (a.Proteinuria_Metodo && !metodos.includes(a.Proteinuria_Metodo)) return 'Método de proteinuria no válido';
+        const ratio=a.Proteinuria_Metodo==='Cociente', diaria=a.Proteinuria_Metodo==='24 h';
+        if (ratio!==presentes(a.Cociente_PC) || diaria!==presentes(a.Proteinas_24h) ||
+            (!ratio && (a.Cociente_PC_Estado || a.Cociente_PC_Unidad)) || (!diaria && a.Proteinas_24h_Estado))
+            return 'Revisa el método y el valor de proteinuria';
+        if (ratio && !unidadesCociente.includes(a.Cociente_PC_Unidad)) return 'Indica la unidad del cociente';
+        for (const grupo of [hem,sed]) {
+            if (grupo.some(k=>presentes(a[k]) && a[k]!=='SI')) return 'Hallazgo no reconocido';
+            const sel=grupo.filter(k=>a[k]);
+            if (sel.length>1 && sel.some(k=>/Sin_hallazgos|No_realizado/.test(k))) return 'Revisa los hallazgos incompatibles';
+        }
+        return '';
+    }
+    const lab = Object.freeze({ medidas,hem,sed,metodos,unidadesCociente,filtrados,cotas,estadosLab,
+        columnas:columnasLab,cabeceras:cabManual,validar:validarLab,fecha:fechaLab,hora:horaLab,numero,validoId });
+    const admiteSituacion = libro => libro?.version === revision || admiteAnalitica(libro);
     const claves = new Set(campos.map(c => c.clave));
     if (claves.size !== campos.length) throw Error('Claves de visita duplicadas');
     const capacidades = Object.freeze({ lineasPorGrupo: 3, muestrasIdentificadas: false, eventosPorFarmaco: false });
     function inspeccionar(X, libro) {
         const declarada = libro.Custprops?.ReumaPerfil;
         const incompat = 'Formato de Reuma no reconocido. Comprueba la versión y las cabeceras del libro.';
-        if (declarada != null && ![version, revision].includes(declarada)) return { error: incompat };
+        if (declarada != null && ![version, revision, manual].includes(declarada)) return { error: incompat };
         const estados = {};
         for (const hoja of hojas) {
             const ws = libro.Sheets[hoja];
             if (!ws?.['!ref']) continue;
             const rango = X.utils.decode_range(ws['!ref']);
-            if (rango.s.c || rango.s.r || rango.e.c > cabeceras.length) return { error: incompat };
+            if (rango.s.c || rango.s.r || rango.e.c >= cabManual.length) return { error: incompat };
             const nombres = [];
             for (let c = 0; c <= rango.e.c; c++) {
                 const celda = ws[X.utils.encode_cell({ r: 0, c })];
@@ -711,16 +809,18 @@
                 nombres.push(celda.v);
             }
             const ampliada = nombres.length === columnaSituacion.columna;
-            const exacta = nombres.every((v, i) => v === (i === cabeceras.length ? columnaSituacion.destino : cabeceras[i]));
+            if (nombres.length > columnaSituacion.columna && nombres.length !== cabManual.length) return { error: incompat };
+            const exacta = nombres.every((v, i) => v === cabManual[i]);
             if (new Set(nombres).size !== nombres.length || !nombres.includes('ID_Paciente') ||
                 (!exacta && nombres.length >= 497)) return { error: incompat };
-            estados[hoja] = ampliada ? revision : exacta && nombres.length === cabeceras.length ? version : 'consulta';
+            estados[hoja] = nombres.length === cabManual.length ? manual : ampliada ? revision : exacta && nombres.length === cabeceras.length ? version : 'consulta';
         }
         const disponibles = Object.keys(estados);
         const completo = hojas.every(h => estados[h] === version);
         const ampliado = hojas.every(h => estados[h] === revision);
-        const detectada = ampliado ? revision : completo ? version : 'consulta';
-        if (!disponibles.length || (declarada != null && declarada !== detectada) ||
+        const extendido = hojas.every(h => estados[h] === manual);
+        const detectada = extendido ? manual : ampliado ? revision : completo ? version : 'consulta';
+        if ((!extendido && disponibles.some(h => estados[h] === manual)) || !disponibles.length || (declarada != null && declarada !== detectada) ||
             (!ampliado && disponibles.some(h => estados[h] === revision))) return { error: incompat };
         return { version: detectada, estados };
     }
@@ -733,12 +833,17 @@
         return campos.map(c => registro[c.clave] ?? '');
     }
     function bloqueo(libro, hoja, datos, fila) {
-        if (![revision, version].includes(libro?.version) || !hojas.includes(hoja) || libro.estados?.[hoja] !== libro.version)
+        if (![revision, version, manual].includes(libro?.version) || !hojas.includes(hoja) || libro.estados?.[hoja] !== libro.version)
             return 'No se ha copiado la fila. Carga una plantilla V2 compatible con las cinco hojas de Reuma.';
         if (datos.situacionDiagnostica && (!admiteSituacion(libro) || !situaciones.includes(datos.situacionDiagnostica)))
             return 'No se ha copiado la fila. Revisa la situación diagnóstica y la versión de la plantilla.';
         if (Object.entries(datos).some(([k, v]) => /Entries$/.test(k) && Array.isArray(v) && v.length > capacidades.lineasPorGrupo))
             return 'No se ha copiado la fila. Este libro solo admite tres líneas por grupo de tratamiento. La visita sigue abierta.';
+        if (datos.analiticaManual && !admiteAnalitica(libro)) return 'La plantilla no admite la analítica ampliada. Conserva la visita abierta.';
+        if (admiteAnalitica(libro)) {
+            const pendiente = validarLab(datos.analiticaManual,datos);
+            if (pendiente) return 'No se ha copiado la fila. ' + pendiente;
+        }
         if (datos.muestras?.length || datos.eventosTratamiento?.length || datos.observacionesEstructuradas?.length)
             return 'No se ha copiado la fila. El libro no admite muestras, observaciones o eventos individuales.';
         if (typeof fila !== 'string' || /[\r\n]/.test(fila) || fila.split('\t').length !== campos.length)
@@ -749,10 +854,14 @@
     function proyectarLibro(libro, hoja, datos, fila) {
         const error = bloqueo(libro, hoja, datos, fila);
         if (error) return { error };
-        return { fila: admiteSituacion(libro) ? fila + '\t' + (datos.situacionDiagnostica || '') : fila };
+        const inicial = admiteSituacion(libro) ? fila + '\t' + (datos.situacionDiagnostica || '') : fila;
+        if (!admiteAnalitica(libro)) return { fila: inicial };
+        const celdas = columnasLab.map(k => datos.analiticaManual[k] ?? '');
+        if (celdas.some(v => /[\t\r\n]/.test(String(v)))) return { error: 'Resultado no tabular' };
+        return { fila: [inicial,...celdas].join('\t') };
     }
     const perfil = Object.freeze({ version, hojas, campos, cabeceras, capacidades, inspeccionar, leer, escribir, bloqueo,
-        revision, situaciones, columnaSituacion, admiteSituacion, proyectarLibro });
+        revision, situaciones, columnaSituacion, admiteSituacion, manual, admiteAnalitica, lab, proyectarLibro });
     if (typeof module !== 'undefined' && module.exports) module.exports = perfil;
     else (root.HubTools ||= {}).reumaProfile = perfil;
 })(globalThis);

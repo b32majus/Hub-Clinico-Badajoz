@@ -8,6 +8,12 @@ This repository is a clinical product. Accepted issue/WO/spec authority and clin
 
 Antes de editar o retomar un cambio, consulta el [protocolo común](docs/ops/TRABAJO_PARALELO.md), la rama publicada y las PR. Desde el worktree ejecuta `python3 tools/nexus_paralelo.py panorama`. En el VPS también está disponible la copia operativa `../../bin/nexus_paralelo.py`. Reserva rutas y temas antes de escribir. Amplía la reserva antes de cambiar el alcance. Ejecuta `comprobar WO` antes de subir y libera solo tu propia reserva tras registrar el cierre. Los agentes de otros clones deben contrastar las PR, las fichas y el Kanban. Una reserva o un control en verde nunca conceden autorización de GitHub.
 
+## Revisar un circuito sin repetir diagnósticos
+
+Anota rama y SHA de trabajo, base remota, última publicación comprobada y PR que afectan al recorrido. Contrasta los cambios ya integrados y pendientes por contenido. Repite el caso anterior sobre la base vigente antes de reabrirlo. Un fallo de caché, una mejora pendiente en otra rama y una regresión publicada requieren acciones distintas.
+
+Empieza por las tareas habituales del profesional y la relectura de lo guardado. Separa fallos reproducidos, riesgos infrecuentes y supuestos sin demostrar. Explica impacto y exposición por separado. Sin observaciones de uso, la frecuencia es desconocida. Registra el camino de pantalla, el dato sintético y la salida observada. Evita confirmaciones rutinarias para cubrir excepciones. Localiza la función común y prueba sus consumidores antes de crear otra regla. Sigue el [método del manual](docs/manual-tecnico/10-mantenimiento.md#revision-circuito).
+
 ## Read only what the work needs
 
 For bounded engineering work:

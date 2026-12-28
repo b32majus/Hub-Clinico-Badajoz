@@ -92,4 +92,5 @@ reuma_secciones_cerradas_browser_check.mjs
 reuma_seguimiento_recolector_2b_browser_check.mjs
 reuma_treatment_pauta_browser_check.mjs
 reuma_previos_via_pauta_browser_check.mjs
+enf_sidebar_browser_check.mjs
 enf_longitudinal_browser_check.mjs

@@ -308,7 +308,7 @@
                 principio_activo: patient.principioActivo || patient.farmaco,
                 pauta: patient.pauta || '',
                 via: patient.via || '',
-                fecha_inicio: patient.primeraVisita || '',
+                fecha_inicio: patient.fecha_inicio || '',
                 fecha_fin: '',
                 estado_linea: 'activo',
                 tipo_relacion: 'sin_cambios',

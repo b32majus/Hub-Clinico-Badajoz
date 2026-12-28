@@ -2326,7 +2326,8 @@ function notaAnadirLipidos(datos, items) {
 }
 
 function notaSeccionPruebas(datos, ctx) {
-    const lineas = [];
+    const lineas = [...(HubTools.analiticaReuma?.resumen(datos) || [])];
+        if (datos.analiticaManual) datos = { ...datos, pcr:'', vsg:'', colesterolTotal:'', trigliceridos:'' };
     if (ctx.ar || ctx.espa || ctx.aps) {
         const analitica = [];
         const pcr = notaIndice(notaGet(datos, ['pcr'])); // un 0 informado es dato

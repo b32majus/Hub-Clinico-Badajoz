@@ -1,13 +1,62 @@
 const screens=[
-  "comun.html?v=ad777f6586d3",
-  "preconsulta.html?v=dc0b23bdc129",
-  "seguimiento.html?v=250dc8b33c6a",
-  "vigilancia.html?v=a92eb30b4f56",
-  "educacion.html?v=37ad27bfe454",
-  "inicio.html?v=7da092e8f894",
-  "demanda.html?v=d4cbff8f4ccd"
+  "comun.html?v=ccd6c456b412",
+  "preconsulta.html?v=be7c26acf788",
+  "seguimiento.html?v=82ba7f53a4fb",
+  "vigilancia.html?v=2389de1af65c",
+  "educacion.html?v=1deffdc6bacd",
+  "inicio.html?v=ff0508a1c47e",
+  "demanda.html?v=92a2cf6bc6db"
 ],labels=["Registro común", "Preconsulta y PROs", "Seguimiento", "Vigilancia e inicio", "Educación y técnica", "Inicio", "Demanda y coordinación"];
-function cambiar(i){if(!permitir(i))return;if(!Number.isInteger(i)||!screens[i])return;let f=document.getElementById('form'+i);if(!f){f=document.createElement('iframe');f.id='form'+i;f.title=labels[i];f.src=screens[i];document.body.appendChild(f)}for(let x of document.querySelectorAll('iframe'))x.hidden=x!==f;document.title='ReumaNEXus · Enfermería · '+labels[i];f.focus();barra(i);if(i===4)f.contentWindow?.alVolver?.()}
+// Mantener la pantalla visible hasta que el destino tenga sus estilos y scripts.
+// Los formularios conservan su propio borrador durante la sesión.
+const cargados=new WeakSet();
+let destino=null, precargando=false;
+function cargar(i){
+ let f=document.getElementById('form'+i);
+ if(f)return f;
+ f=document.createElement('iframe');f.id='form'+i;f.title=labels[i];f.hidden=true;
+ f.addEventListener('load',()=>{
+   cargados.add(f);
+   if(destino===i&&!enlace)mostrar(i,f);
+ },{once:true});
+ f.src=screens[i];document.body.appendChild(f);
+ return f;
+}
+function mostrar(i,f){
+ destino=null;
+ for(const x of document.querySelectorAll('iframe'))x.hidden=x!==f;
+ document.title='ReumaNEXus · Enfermería · '+labels[i];
+ barra(i);
+ if(i===4)f.contentWindow?.alVolver?.();
+ f.focus();
+ preparar();
+}
+const cola=[1,0,2,3,6,4];
+function preparar(){
+ if(precargando)return;
+ const i=cola.find(n=>!document.getElementById('form'+n));
+ if(i===undefined)return;
+ precargando=true;
+ const siguiente=()=>{
+   if(destino!==null||enlace){precargando=false;setTimeout(preparar,250);return;}
+   const f=cargar(i);
+   const fin=()=>{precargando=false;preparar();};
+   if(cargados.has(f))fin();
+   else f.addEventListener('load',fin,{once:true});
+ };
+ if('requestIdleCallback' in window)requestIdleCallback(siguiente,{timeout:800});
+ else setTimeout(siguiente,120);
+}
+function cambiar(i){
+ if(!Number.isInteger(i)||!screens[i]||!permitir(i))return;
+ destino=i;
+ const f=cargar(i);
+ if(cargados.has(f))mostrar(i,f);
+ else {
+   el('aviso').textContent='Abriendo '+labels[i]+'…';
+   el('anadir').disabled=true;
+ }
+}
 
 function origen(){return document.getElementById('form3')?.contentWindow?.fuente?.()||null}
 function abrir(n,info=null){
@@ -57,14 +106,20 @@ function guia(){
 function cabeceraEnlace(){return {...enlace,datos:reg.find(x=>x.contacto.id===enlace.id).actos[0].datos}}
 function finEnlace(){
  el('vinculo')?.remove();enlace=null
- el('form'+vista).hidden=false;barra(vista)
+ const origen=el('form'+vista);origen.inert=false;origen.hidden=false;barra(vista);preparar()
 }
 function educar(j){
- enlace=reg[j].contacto;el('panel').close()
+ destino=null;enlace=reg[j].contacto;el('panel').close()
  let f=document.createElement('iframe');f.name='vinculada';f.id='vinculo';f.title='Educación del mismo contacto';f.src=screens[4]
- el('form'+vista).hidden=true;document.body.appendChild(f);barra(vista)
+ const origen=el('form'+vista);origen.inert=true;f.hidden=true;
+ f.addEventListener('load',()=>{
+   if(!enlace||!f.isConnected)return;
+   origen.hidden=true;f.hidden=false;barra(vista);f.focus();
+ },{once:true});
+ document.body.appendChild(f);barra(vista);el('anadir').disabled=true;
 }
 function listar(){
+ if(destino!==null){destino=null;barra(vista);preparar()}
  if(enlace){if(confirm('¿Descartar la sesión educativa sin incorporar?'))finEnlace();return}
  ventana('Contactos de esta sesión','<p class="muted">Solo versiones incorporadas · No incluye cambios posteriores del formulario. Se borran al recargar.</p>'+(reg.length?reg.map(({contacto:c,actos,version},j)=>'<div class="item line"><div><b>'+cab(c)+'</b><br>'+esc(labels[c.modulo])+' · '+actos.length+' actuaciones · v'+version+' · '+c.id.slice(-8)+'</div><button onclick="ver('+j+')">Ver contacto</button></div>').reverse().join(''):'<div class="band">Completa un formulario y pulsa «Incorporar al contacto» para iniciar el registro.</div><button onclick="guia()">Ver el recorrido</button>'))
 }
