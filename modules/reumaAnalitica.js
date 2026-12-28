@@ -143,7 +143,7 @@
         }
     }
 
-    const activo = () => perfil.admiteAnalitica(root.HubTools.data.perfilLibro?.());
+
     function ocultar(el,estado) {
         el.hidden=estado;
         el.classList.toggle('hidden',estado);
@@ -264,7 +264,7 @@
     }
     let ultimoCip=null;
     function previo() {
-        if (!activo() || !control('Acto_ID')) return;
+        if (!control('Acto_ID')) return;
         const cip=valor('idPaciente');
         if (ultimoCip===cip) return;
         ultimoCip=cip;
@@ -286,7 +286,7 @@
         if(renal) renal.open=dx==='les'||dx==='sjogren';
     }
     function recoger() {
-        if (!activo() || !control('Acto_ID')) return undefined;
+        if (!control('Acto_ID')) return undefined;
         const a={Acto_ID:dato('Acto_ID')};
         for (const m of lab.medidas) {
             const estado=dato(m.estado);
@@ -305,7 +305,6 @@
         return a;
     }
     function validar() {
-        if(!activo()) return [];
         const a=recoger();
         const d={pcrUnit:valor('pcrUnit')};
         for(const m of lab.medidas) if(m.id) d[m.dato]=valor(m.id);
@@ -321,10 +320,6 @@
     }
     function iniciar() {
         const apartado=porId('pcrValue').closest('.pruebas-apartado');
-        if (!activo()) {
-            apartado.querySelector('h5').after(nodo('p','nx-campo__ayuda','La captura ampliada con fechas de muestra requiere la plantilla REU-08. Este libro conserva sus campos originales.'));
-            return;
-        }
         apartado.id='labCaptura';
         for(const id of ['pcrLes','vsgLes','pcrSjogren','vsgSjogren','hemogramaAlteracionesLes','sedimentoUrinarioLes','proteinuriaLes','creatininaLes',
             'otrosHallazgosAnaliticaLes','otrosHallazgosAnaliticaSjogren']) {

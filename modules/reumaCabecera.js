@@ -12,7 +12,7 @@
     const titulo = porId('anaTitulo');
     const patron = porId('anaPatron');
     const dilucion = porId('anaDilucion');
-    const actuales = () => perfil.admiteSituacion(HubTools.data.perfilLibro?.());
+
     const conocida = valor => [...primario.options].find(o => o.value && (o.value === valor || o.text === valor));
     let anterior = '';
 
@@ -28,11 +28,8 @@
     }
 
     function actualizarSituacion() {
-        const disponible = actuales();
-        situacion.disabled = !disponible || !primario.value;
-        porId('situacionAyuda').textContent = !disponible
-            ? 'Para registrar la situación, carga la plantilla de revisión REU-07.'
-            : !primario.value ? 'Selecciona primero el diagnóstico primario.' : '';
+        situacion.disabled = !primario.value;
+        porId('situacionAyuda').textContent = primario.value ? '' : 'Selecciona primero el diagnóstico primario.';
     }
 
     function actualizarBiomarcadores() {

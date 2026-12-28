@@ -16,7 +16,7 @@
 //       Estadísticas, Reuma index, manage drugs/professionals) show no gate
 //       controls and no gate messaging.
 //   I8  Two real journeys (Primera Visita + Seguimiento) end-to-end: TXT note
-//       delivered by real clipboard success, 646-field CSV delivered.
+//       delivered by real clipboard success, 693-field CSV delivered.
 //   I9  Storage hygiene across ALL journeys: legacy sentinels
 //       (HubClinico_TxtExportDone_* + hubPendingRows) stay byte-unchanged, no
 //       legacy marker is created, zero NEW Web Storage keys from the gate.
@@ -24,6 +24,7 @@
 // Exit 0 = every case PASS; 1 = at least one FAIL or environment failure.
 // Not wired into verify:nexus (established boundary: verify:nexus is deterministic).
 
+import { COLUMNAS_VISITA_COMPLETA } from './reuma_columnas_del_codigo.mjs';
 import { prepararLibroV2 } from './reuma_synthetic_workbook.mjs';
 import { createReadStream, existsSync, mkdtempSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -319,7 +320,7 @@ SENTINEL_EXPECTED[SENTINEL_PENDING_KEY] = '[{"idPaciente":"SYN-LEGACY-PENDING","
         await page.click('#btnEstructurarCSV');
         await page.waitForTimeout(900);
         const afterRestore = await readClipboard(page);
-        record('I2 story 9: change-then-restore does not force repeating TXT (646 delivered)', afterRestore.split('\t').length === 646, `fields=${afterRestore.split('\t').length}`);
+        record('I2 story 9: change-then-restore does not force repeating TXT (693 delivered)', afterRestore.split('\t').length === COLUMNAS_VISITA_COMPLETA, `fields=${afterRestore.split('\t').length}`);
 
         // Recovery: edit again, repeat TXT, CSV works again.
         await page.fill('#evaGlobal', '7');
@@ -335,7 +336,7 @@ SENTINEL_EXPECTED[SENTINEL_PENDING_KEY] = '[{"idPaciente":"SYN-LEGACY-PENDING","
         await page.click('#btnEstructurarCSV');
         await page.waitForTimeout(900);
         const afterRetxt = await readClipboard(page);
-        record('I3 recovery: fresh TXT after the edit re-enables CSV (646 delivered)', afterRetxt.split('\t').length === 646, `fields=${afterRetxt.split('\t').length}`);
+        record('I3 recovery: fresh TXT after the edit re-enables CSV (693 delivered)', afterRetxt.split('\t').length === COLUMNAS_VISITA_COMPLETA, `fields=${afterRetxt.split('\t').length}`);
 
         record('I1-I3 journey: pageerror=0', pageErrors.length === 0, JSON.stringify(pageErrors.slice(0, 3)));
 
@@ -391,7 +392,7 @@ SENTINEL_EXPECTED[SENTINEL_PENDING_KEY] = '[{"idPaciente":"SYN-LEGACY-PENDING","
     await pageA.click('#btnEstructurarCSV');
     await pageA.waitForTimeout(900);
     const csvA = await readClipboard(pageA);
-    record('I5 instance A authorizes its own CSV after its TXT', clipA.trim().length > 0 && csvA.split('\t').length === 646, `txt=${clipA.length} fields=${csvA.split('\t').length}`);
+    record('I5 instance A authorizes its own CSV after its TXT', clipA.trim().length > 0 && csvA.split('\t').length === COLUMNAS_VISITA_COMPLETA, `txt=${clipA.length} fields=${csvA.split('\t').length}`);
 
     const contextB = await newJourneyContext(browser); // separate browser context = separate page instance
     const pageB = await openThroughGate(contextB, 'primera_visita.html');
@@ -470,7 +471,7 @@ SENTINEL_EXPECTED[SENTINEL_PENDING_KEY] = '[{"idPaciente":"SYN-LEGACY-PENDING","
 // ---------------------------------------------------------------------------
 
 async function journeyEndToEnd(pageFile, isSeguimiento, urlQuery = '') {
-    console.log(`I8 ${pageFile} real journey (TXT -> 646 CSV)`);
+    console.log(`I8 ${pageFile} real journey (TXT -> 693 CSV)`);
     const context = await newJourneyContext(browser);
     const page = await openThroughGate(context, `${pageFile}${urlQuery}`);
     const pageErrors = trackedPage(page);
@@ -492,7 +493,7 @@ async function journeyEndToEnd(pageFile, isSeguimiento, urlQuery = '') {
     const fields = csv.split('\t');
     record(`I8 ${pageFile}: TXT note delivered by real clipboard success`, txt.trim().length > 0 && txt !== CLIP_CLEAR_SENTINEL, `len=${txt.length}`);
     record(`I8 ${pageFile}: TXT contains the generated clinical note`, txt.startsWith('REUMATOLOG\u00cdA \u00b7 '), `head=${JSON.stringify(txt.slice(0, 40))}`);
-    record(`I8 ${pageFile}: 646-field CSV delivered after the TXT`, fields.length === 646, `fields=${fields.length}`);
+    record(`I8 ${pageFile}: 693-field CSV delivered after the TXT`, fields.length === COLUMNAS_VISITA_COMPLETA, `fields=${fields.length}`);
     record(`I8 ${pageFile}: no gate block message on the happy path`, !obsBody.includes(PREREQUISITE_MESSAGE) && !obsBody.includes(STORY8_MESSAGE), 'gate message shown');
     record(`I8 ${pageFile}: pageerror=0`, pageErrors.length === 0, JSON.stringify(pageErrors.slice(0, 3)));
 

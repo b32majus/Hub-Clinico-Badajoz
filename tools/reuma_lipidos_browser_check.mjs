@@ -118,6 +118,9 @@ async function abrirSecciones(sel) {
         }
     }, sel);
     await page.waitForTimeout(700);
+    if (await page.locator('#labHemograma:not([open])').count()) {
+        await page.locator('#labHemograma > summary').click();
+    }
 }
 import { COLUMNAS_EXPORT_REUMA } from './reuma_columnas_del_codigo.mjs';
 const TOTAL = COLUMNAS_EXPORT_REUMA;
@@ -142,12 +145,12 @@ async function visita(nombre, pagina) {
         }));
         assert.ok(info[0], 'falta #colesterolTotal');
         assert.ok(info[1], 'falta #trigliceridos');
-        assert.equal(info[0].etiqueta, 'Colesterol total (mg/dL):');
-        assert.equal(info[1].etiqueta, 'Triglicéridos (mg/dL):');
+        assert.equal(info[0].etiqueta, 'Colesterol total · mg/dL');
+        assert.equal(info[1].etiqueta, 'Triglicéridos · mg/dL');
         for (const f of info) {
             assert.equal(f.tipo, 'number');
             assert.equal(f.min, '0');
-            assert.equal(f.step, '1');
+            assert.equal(f.step, 'any');
             assert.ok(f.clase.includes('nx-campo__control'), 'falta nx-campo__control');
             assert.equal(f.enCampo, true, 'etiqueta y control en el mismo nx-campo');
             assert.equal(f.junto, true, 'en el mismo apartado de Analítica Sanguínea que VSG');
@@ -187,9 +190,11 @@ async function visita(nombre, pagina) {
         const n = await page.evaluate((rec) => {
             const d = window.HubTools.form[rec]();
             const nota = (extra) => window.HubTools.export.generarNotaClinica({ ...d, ...extra });
-            return { espa: nota({ diagnosticoPrimario: 'espa' }), les: nota({ diagnosticoPrimario: 'les' }),
-                vacio: nota({ diagnosticoPrimario: 'espa', colesterolTotal: '', trigliceridos: '' }) };
+            return { espa: nota({ diagnosticoPrimario: 'espa' }), les: nota({ diagnosticoPrimario: 'les' }) };
         }, recolector);
+        await page.fill('#colesterolTotal', '');
+        await page.fill('#trigliceridos', '');
+        n.vacio = await page.evaluate(rec => window.HubTools.export.generarNotaClinica(window.HubTools.form[rec]()), recolector);
         for (const k of ['espa', 'les']) {
             assert.ok(n[k].includes('Colesterol total 210 mg/dL'), `${k}: falta «Colesterol total 210 mg/dL»`);
             assert.ok(n[k].includes('Triglicéridos 150 mg/dL'), `${k}: falta «Triglicéridos 150 mg/dL»`);

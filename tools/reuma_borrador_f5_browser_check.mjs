@@ -7,6 +7,7 @@
 // vía PATIENT_BOUND_KEYS de reumaCurrentPatient) y al cerrar la pestaña (sessionStorage). Un borrador de otro paciente
 // no se aplica. Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { COLUMNAS_VISITA_COMPLETA } from './reuma_columnas_del_codigo.mjs';
 import { prepararLibroV2 } from './reuma_synthetic_workbook.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
@@ -207,7 +208,7 @@ async function visita(nombre, pagina, rec) {
 }
 
 try {
-    // N49. Recorrido de usuario, incluida lectura de la salida de 646 campos.
+    // N49. Recorrido de usuario, incluida lectura de la salida de 693 campos.
     for (const [tipo, ruta] of [['primera','primera_visita.html'],['seguimiento','seguimiento.html']]) {
         await test(tipo + ' · CIP manual, F5, cancelar, rectificar y empezar de cero', async () => {
             await abrir(ruta);
@@ -244,7 +245,7 @@ try {
             await page.click('#btnEstructurarCSV');
             await page.waitForSelector('#postExportChecklist');
             const fila = (await page.evaluate(()=>navigator.clipboard.readText())).split('\t');
-            assert.deepEqual([fila.length,fila[0],fila[143],fila[566]],[646,'PRUEBA-R16-B','37','mg/dL']);
+            assert.deepEqual([fila.length,fila[0],fila[143],fila[566]],[COLUMNAS_VISITA_COMPLETA,'PRUEBA-R16-B','37','mg/dL']);
             await page.click('#postExportChecklist .post-export-checklist__dismiss');
             await page.fill('#idPaciente','PRUEBA-R16-C');
             await page.press('#idPaciente','Tab');

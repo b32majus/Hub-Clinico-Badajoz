@@ -291,9 +291,6 @@ async function loadDatabase(file) {
                 return false;
             }
             dbData.__reumaLibro = { ...perfil, carga: crypto.getRandomValues(new Uint32Array(4)).join('-') };
-            if (perfil.version === 'consulta') {
-                HubTools.utils?.mostrarNotificacion?.('Libro parcial o antiguo. Solo consulta. La copia de filas está desactivada.', 'warning');
-            }
         }
 
         // Verificar que las hojas clínicas esperadas existen

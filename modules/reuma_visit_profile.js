@@ -681,7 +681,7 @@
         return Object.freeze({ clave: clave.toLowerCase(), tipo, ausencia, unidad, visita, destino, columna: i + 1 });
     }
     const campos = Object.freeze(cabeceras.map(campo));
-    // REU-07. El contrato V2 permanece intacto. Solo la plantilla de revisión
+    // Lectura de REU-07. Frente a V2, esta plantilla
     // añade una celda al final, en las cinco hojas y para ambas visitas.
     const revision = 'reuma-reu07.1';
     const situaciones = Object.freeze(['En estudio', 'Diagnóstico conocido', 'Confirmado en esta visita']);
@@ -690,10 +690,10 @@
         unidad: null, visita: 'PV/SEG', destino: 'Situacion_Diagnostica',
         columna: campos.length + 1, opciones: situaciones
     });
-    // REU-08. Perfil tabular optativo. Las magnitudes exactas ya presentes siguen
+    // Salida completa actual de la visita. Las magnitudes exactas ya presentes siguen
     // en sus columnas. Un límite nunca pasa por una columna usada por los índices.
     const manual = 'reuma-reu08.1';
-    const admiteAnalitica = libro => libro?.version === manual;
+
     const indicadores = ['Anemia','Leucopenia','Linfopenia','Trombocitopenia','Otras','Sin_hallazgos'];
     const sedimento = ['Hematuria','Leucocituria','Cilindros','Otros','Sin_hallazgos','No_realizado'];
     const metodos = ['24 h','Cociente','Pendiente','No realizado'];
@@ -788,7 +788,7 @@
     }
     const lab = Object.freeze({ medidas,hem,sed,metodos,unidadesCociente,filtrados,cotas,estadosLab,
         columnas:columnasLab,cabeceras:cabManual,validar:validarLab,fecha:fechaLab,hora:horaLab,numero,validoId });
-    const admiteSituacion = libro => libro?.version === revision || admiteAnalitica(libro);
+
     const claves = new Set(campos.map(c => c.clave));
     if (claves.size !== campos.length) throw Error('Claves de visita duplicadas');
     const capacidades = Object.freeze({ lineasPorGrupo: 3, muestrasIdentificadas: false, eventosPorFarmaco: false });
@@ -832,36 +832,32 @@
         if (Object.keys(registro).some(k => !claves.has(k))) throw Error('Dato sin destino en este perfil');
         return campos.map(c => registro[c.clave] ?? '');
     }
-    function bloqueo(libro, hoja, datos, fila) {
-        if (![revision, version, manual].includes(libro?.version) || !hojas.includes(hoja) || libro.estados?.[hoja] !== libro.version)
-            return 'No se ha copiado la fila. Carga una plantilla V2 compatible con las cinco hojas de Reuma.';
-        if (datos.situacionDiagnostica && (!admiteSituacion(libro) || !situaciones.includes(datos.situacionDiagnostica)))
-            return 'No se ha copiado la fila. Revisa la situación diagnóstica y la versión de la plantilla.';
+    // El libro solo describe la lectura. El destino de la visita es siempre el perfil completo.
+    function bloqueo(hoja, datos, fila) {
+        if (!hojas.includes(hoja)) return 'No se ha copiado la fila. Revisa el diagnóstico principal.';
+        if (datos.situacionDiagnostica && !situaciones.includes(datos.situacionDiagnostica))
+            return 'No se ha copiado la fila. Revisa la situación diagnóstica.';
         if (Object.entries(datos).some(([k, v]) => /Entries$/.test(k) && Array.isArray(v) && v.length > capacidades.lineasPorGrupo))
-            return 'No se ha copiado la fila. Este libro solo admite tres líneas por grupo de tratamiento. La visita sigue abierta.';
-        if (datos.analiticaManual && !admiteAnalitica(libro)) return 'La plantilla no admite la analítica ampliada. Conserva la visita abierta.';
-        if (admiteAnalitica(libro)) {
-            const pendiente = validarLab(datos.analiticaManual,datos);
-            if (pendiente) return 'No se ha copiado la fila. ' + pendiente;
-        }
+            return 'No se ha copiado la fila. La exportación actual admite hasta tres líneas por grupo de tratamiento. La visita sigue abierta.';
+        const pendiente = validarLab(datos.analiticaManual,datos);
+        if (pendiente) return 'No se ha copiado la fila. ' + pendiente;
         if (datos.muestras?.length || datos.eventosTratamiento?.length || datos.observacionesEstructuradas?.length)
-            return 'No se ha copiado la fila. El libro no admite muestras, observaciones o eventos individuales.';
+            return 'No se ha copiado la fila. La exportación no admite muestras, observaciones o eventos individuales.';
         if (typeof fila !== 'string' || /[\r\n]/.test(fila) || fila.split('\t').length !== campos.length)
-            return 'No se ha copiado la fila. El número de celdas o filas no coincide con el libro.';
+            return 'No se ha copiado la fila. El número de celdas o filas no coincide con el formato de salida.';
         return '';
     }
     // Único punto de ampliación tras la validación de la proyección V2.
-    function proyectarLibro(libro, hoja, datos, fila) {
-        const error = bloqueo(libro, hoja, datos, fila);
+    function proyectarVisita(hoja, datos, fila) {
+        const error = bloqueo(hoja, datos, fila);
         if (error) return { error };
-        const inicial = admiteSituacion(libro) ? fila + '\t' + (datos.situacionDiagnostica || '') : fila;
-        if (!admiteAnalitica(libro)) return { fila: inicial };
+        const inicial = fila + '\t' + (datos.situacionDiagnostica || '');
         const celdas = columnasLab.map(k => datos.analiticaManual[k] ?? '');
         if (celdas.some(v => /[\t\r\n]/.test(String(v)))) return { error: 'Resultado no tabular' };
         return { fila: [inicial,...celdas].join('\t') };
     }
     const perfil = Object.freeze({ version, hojas, campos, cabeceras, capacidades, inspeccionar, leer, escribir, bloqueo,
-        revision, situaciones, columnaSituacion, admiteSituacion, manual, admiteAnalitica, lab, proyectarLibro });
+        revision, situaciones, columnaSituacion, manual, lab, proyectarVisita });
     if (typeof module !== 'undefined' && module.exports) module.exports = perfil;
     else (root.HubTools ||= {}).reumaProfile = perfil;
 })(globalThis);

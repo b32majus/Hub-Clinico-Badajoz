@@ -1622,12 +1622,12 @@ function entregarFilaProyectadaCSV(csvData, hojaExcel, diagnosticoNormalizado, t
  * @param {string} tipoVisita - Tipo de visita ('primera' o 'seguimiento')
  * @param {string} diagnostico - Diagnóstico principal ('espa', 'aps')
  */
-function filaParaLibroReuma(datos, hoja, fila) {
+function filaCompletaReuma(datos, hoja, fila) {
     if (typeof document === 'undefined' || !document.documentElement) return fila;
-    const salida = HubTools.reumaProfile?.proyectarLibro(HubTools.data?.perfilLibro?.(), hoja, datos, fila);
+    const salida = HubTools.reumaProfile?.proyectarVisita(hoja, datos, fila);
     if (salida?.fila) return salida.fila;
     document.getElementById('postExportChecklist')?.remove();
-    notifyTxtGateBlock(salida?.error || 'No se ha podido comprobar el libro. Recarga la aplicación.');
+    notifyTxtGateBlock(salida?.error || 'No se ha podido generar la fila completa. Recarga la aplicación.');
     return null;
 }
 
@@ -1693,7 +1693,7 @@ function exportarYCopiarCSV(datos, tipoVisita, diagnostico) {
             throw new Error('No se pudieron generar datos CSV');
         }
         
-        csvData = filaParaLibroReuma(datos, hojaExcel, csvData);
+        csvData = filaCompletaReuma(datos, hojaExcel, csvData);
         if (!csvData) return false;
         entregarFilaProyectadaCSV(csvData, hojaExcel, diagnosticoNormalizado, tipoVisita);
         
@@ -1744,7 +1744,7 @@ function exportarAct497(proyeccion, datos) {
         return false;
     }
 
-    const filaLibro = filaParaLibroReuma(datos, proyeccion.meta.sheet, proyeccion.row);
+    const filaLibro = filaCompletaReuma(datos, proyeccion.meta.sheet, proyeccion.row);
     if (!filaLibro) return false;
     entregarFilaProyectadaCSV(filaLibro, proyeccion.meta.sheet, proyeccion.meta.pathology, proyeccion.meta.tipoVisita);
     return true;
@@ -3116,7 +3116,7 @@ function mostrarChecklistPostExport(hojaExcel) {
         '<div class="post-export-checklist__body">' +
             '<p class="post-export-checklist__subtitle">Pasos siguientes:</p>' +
             '<ol class="post-export-checklist__steps">' +
-                '<li>Pega en la hoja <strong>' + hojaExcel + '</strong> del Excel</li>' +
+                '<li>Pega en la hoja <strong>' + hojaExcel + '</strong> de la plantilla de salida (' + HubTools.reumaProfile.lab.cabeceras.length + ' columnas)</li>' +
                 '<li>Guarda el archivo Excel</li>' +
                 '<li>Recarga la BD en la app si otros profesionales han a\u00f1adido datos</li>' +
             '</ol>' +

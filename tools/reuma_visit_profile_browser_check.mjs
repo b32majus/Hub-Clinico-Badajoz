@@ -103,7 +103,7 @@ async function abrir(t, campo) {
     if (await l('#'+campo).isVisible()) return;
     await l('.header-icon-text:visible').filter({hasText:t}).first().click();
 }
-async function exportar(ancho = 646) {
+async function exportar(ancho = perfil.lab.cabeceras.length) {
     await page.evaluate(()=>navigator.clipboard.writeText(''));
     await l('#btnExportarTXT').click();
     await page.waitForFunction(async()=> (await navigator.clipboard.readText()).length>10).catch(async e=>{
@@ -286,12 +286,11 @@ async function probarAnalitica(n,hoja) {
     assert.equal(await l('#lab_Sedimento_Sin_hallazgos').isChecked(),false);
     if(hoja==='LES') assert.ok(!await l('#pcrLes').isVisible());
 }
-async function comprobarPerfil(revision) {
-    const manual=revision==='REU-08';
-    revision=Boolean(revision);
-    const ancho=manual?perfil.lab.cabeceras.length:revision?647:646;
-    const libro = revision ? XLSX.read(fs.readFileSync(path.join(ROOT,'data',manual?'ReumaNEXus_REU08_REVISION.xlsx':'ReumaNEXus_REU07_REVISION.xlsx'))) : wb;
-    guardar(libro);
+async function comprobarPerfil(entrada) {
+    const ancho = perfil.lab.cabeceras.length;
+    const plantilla = nombre => XLSX.read(fs.readFileSync(path.join(ROOT,'data','ReumaNEXus_'+nombre+'_REVISION.xlsx')));
+    const libro = plantilla('REU08');
+    guardar(entrada === 'V2' ? wb : plantilla(entrada));
     await nuevaSesion();
     await pasarPuerta();
     let n=0;
@@ -299,7 +298,7 @@ async function comprobarPerfil(revision) {
         for(const [hoja, texto, cie] of rutas) {
             const cip='SYN-666-'+String(++n).padStart(3,'0');
             await abrirVisita(tipo,texto,cip);
-            assert.equal(await l('#situacionDiagnostica').isDisabled(),!revision);
+            assert.equal(await l('#situacionDiagnostica').isDisabled(),false);
             const primario = hoja.toLowerCase();
             const asociado = hoja === 'AR' ? 'sjogren' : 'ar';
             const etiqueta = await l('#diagnosticoPrimario option[value="'+asociado+'"]').innerText();
@@ -311,16 +310,15 @@ async function comprobarPerfil(revision) {
                 assert.ok(!(await l('#secundarioOtro').isVisible()));
             }
             const estado = perfil.situaciones[(n-1)%3];
-            if (revision) await l('#situacionDiagnostica').selectOption(estado);
-            if (manual) await probarAnalitica(n,hoja);
-            else assert.equal(await l('#labCaptura').count(),0);
+            await l('#situacionDiagnostica').selectOption(estado);
+            await probarAnalitica(n,hoja);
             assert.equal(await l('#diagnosticoPrimario').inputValue(),primario);
             assert.ok((await l('#codigoCie10Diagnostico').textContent()).includes(cie));
             if (hoja==='LES') {
                 await l('.ana-btn.badge-positive').click();
                 await l('#anaTitulo').selectOption('1/160');
                 await l('#anaPatron').selectOption('Moteado');
-                if (revision && n===4) {
+                if (n===4) {
                     await page.waitForTimeout(1250);
                     await page.reload();
                     await page.waitForFunction(()=>document.querySelector('#anaPatron').value==='Moteado');
@@ -330,15 +328,13 @@ async function comprobarPerfil(revision) {
                     await page.waitForFunction(()=>navigator.clipboard.readText().then(s=>s.includes('SOLICITUD A FARMACIA')));
                     const fh=await page.evaluate(()=>navigator.clipboard.readText());
                     assert.ok(fh.includes(estado) && fh.includes('Secundario sintético'));
-                    if(manual) assert.ok(fh.includes('Hemoglobina 13,2') && fh.includes('31 mg/g'),fh);
+                    assert.ok(fh.includes('Hemoglobina 13,2') && fh.includes('31 mg/g'),fh);
                 }
             }
             if (hoja==='SJOGREN') await l('.fr-btn.badge-negative').click();
             const {fila,nota} = await exportar(ancho);
-            if (revision) {
-                assert.equal(fila[647],estado);
-                assert.ok(nota.includes(estado));
-            } else assert.ok(!nota.includes('Situación diagnóstica'));
+            assert.equal(fila[647],estado);
+            assert.ok(nota.includes(estado));
             assert.equal(fila[8],n===4 ? 'Secundario sintético' : etiqueta);
             assert.equal(fila[9],'ND');
             assert.ok(!fila.includes('Análogos Vitamina D') && !nota.includes('Análogos Vitamina D'));
@@ -346,7 +342,7 @@ async function comprobarPerfil(revision) {
             if (hoja==='SJOGREN') assert.deepEqual([fila[10],fila[461]],['NEGATIVO','']);
 
             assert.equal(fila[1],cip);
-            if(manual) {
+            {
                 const v=k=>fila[perfil.lab.cabeceras.indexOf(k)+1];
                 assert.ok(nota.includes('Hemoglobina 13,2') && nota.includes('31 mg/g'),nota);
                 assert.equal(v('Leucocitos_Estado'),'Pendiente');
@@ -387,7 +383,7 @@ async function comprobarPerfil(revision) {
         assert.equal(rows.length,2);
         for (const r of rows) {
             assert.equal(r.Codigo_CIE10,cie);
-            if (revision) assert.equal(r.Situacion_Diagnostica,perfil.situaciones[(Number(r.ID_Paciente.slice(-3))-1)%3]);
+            assert.equal(r.Situacion_Diagnostica,perfil.situaciones[(Number(r.ID_Paciente.slice(-3))-1)%3]);
             const ids = await page.evaluate(id=>HubTools.data.getPatientHistory(id).allVisits.map(v=>v.ID_Paciente),r.ID_Paciente);
             assert.deepEqual(ids,[r.ID_Paciente]);
         }
@@ -398,8 +394,8 @@ async function comprobarPerfil(revision) {
     await l('#patientIdBadge').filter({hasText:'SYN-666-004'}).waitFor();
     const panel = await l('#patientDiagnosisDetail').innerText();
     assert.ok(panel.includes('Secundario sintético'));
-    assert.equal(panel.includes('En estudio'),revision);
-    if(manual) {
+    assert.equal(panel.includes('En estudio'),true);
+    {
         await l('#labPanel > summary').click();
         assert.match(await l('#labPanel').innerText(),/Hemoglobina 13,2/);
     }
@@ -409,11 +405,11 @@ async function comprobarPerfil(revision) {
     await l('#diagnosticoAnterior').waitFor();
     assert.equal(await l('#situacionDiagnostica').inputValue(),'');
     assert.equal(await l('#secundarioOtro').inputValue(),'Secundario sintético');
-    assert.equal((await l('#diagnosticoAnterior').innerText()).includes('En estudio'),revision);
+    assert.equal((await l('#diagnosticoAnterior').innerText()).includes('En estudio'),true);
     assert.ok((await l('#anaContainer [data-previo]').innerText()).includes('1/160 · Moteado'));
     assert.ok(await l('.ana-btn.badge-unknown').evaluate(el=>el.classList.contains('active')));
     await l('#fechaVisita').fill('2026-12-27');
-    if(manual) {
+    {
         assert.ok(await openAncestorCollapsibles(page,'#lab_Sangre_Revisada_ID'));
         await l('#labAnterior > summary').click();
         assert.match(await l('#labAnterior').innerText(),/18\/12\/2026/);
@@ -426,17 +422,17 @@ async function comprobarPerfil(revision) {
         await l('#pcrValue').fill('');
     }
     const {fila: nueva} = await exportar(ancho);
-    if(manual) {
+    {
         const v=k=>nueva[perfil.lab.cabeceras.indexOf(k)+1];
         assert.ok(v('Sangre_Revisada_ID'));
         assert.equal(v('Sangre_ID'),'');
         assert.equal(v('Hemoglobina'),'');
     }
     assert.deepEqual([nueva[269],nueva[385]],['ND','']);
-    if (revision) assert.equal(nueva[647],'');
+    assert.equal(nueva[647],'');
     await page.goto(base+'estadisticas.html');
     await page.waitForFunction(()=>document.querySelector('#kpiTotalPatients')?.textContent.trim()==='10');
-    console.log('PASS perfil completo', manual?'REU-08':revision ? 'REU-07' : 'V2');
+    console.log('PASS perfil completo', entrada, '→ salida completa');
 }
 
 try {
@@ -446,7 +442,7 @@ try {
     guardar(viejo);
     await pasarPuerta();
     await abrirVisita('primera_visita','Espondiloartritis','SYN-777-888');
-    await bloqueo('plantilla V2 compatible');
+    assert.equal((await exportar()).fila[1],'SYN-777-888');
     await page.reload();
     await page.waitForFunction(()=>document.querySelector('#idPaciente').value==='SYN-777-888');
     guardar(wb);
@@ -456,7 +452,7 @@ try {
     await page.getByText('Termina la visita y cambia el libro', {exact:false}).first().waitFor();
     assert.equal(await l('#idPaciente').inputValue(),'SYN-777-888');
     assert.equal(await page.evaluate(()=>HubTools.data.perfilLibro().version),'consulta');
-    console.log('PASS libro parcial, bloqueo, F5 e intento de cambiar de libro con captura intacta');
+    console.log('PASS libro parcial, salida completa, F5 e intento de cambiar de libro con captura intacta');
     await nuevaSesion();
     viejo.Sheets.AR.A1.v = 'Desconocida';
     guardar(viejo);
@@ -478,10 +474,10 @@ try {
     console.log('PASS formato desconocido y cuarta línea sin truncar');
     await nuevaSesion();
     await pasarPuerta();
-    if (!process.argv.includes('--solo-revision')) await comprobarPerfil(false);
-    await comprobarPerfil(true);
+    if (!process.argv.includes('--solo-revision')) await comprobarPerfil('REU08');
+    await comprobarPerfil('REU07');
     }
-    if(process.argv.includes('--solo-analitica')) await comprobarPerfil('REU-08');
+    if(process.argv.includes('--solo-analitica')) await comprobarPerfil('V2');
     await page.goto(base+'reuma_index.html');
     const carga = await page.evaluate(()=>HubTools.data.perfilLibro().carga);
     viejo.Sheets.AR = XLSX.utils.aoa_to_sheet([perfil.cabeceras.slice(0,579)]);
