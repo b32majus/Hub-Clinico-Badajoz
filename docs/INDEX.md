@@ -1,5 +1,9 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · REU-08.1 · Formulario y exportación independientes
+
+[Orden #1204](ops/tramos/REU-08.1.md) · [PR #1205](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1205). Reconciliada con Enfermería #1199 y #1207 sobre 4d67bae0. Las diez rutas muestran el formulario vigente y exportan una fila completa provisional de 693 celdas, independientemente del libro de entrada. R14 sigue abierto. Consultar la PR y Pages para el estado de publicación.
+
 ## Reuma · 28 de diciembre de 2026 · Analítica manual con plantilla optativa
 
 [REU-08 · #1200](ops/tramos/REU-08.md). Rama `feat/reuma-reu08-analitica-20261228`. Primera visita y seguimiento de las cinco patologías. Plantilla optativa de 693 columnas, una fila por visita. Conserva V2 y REU-07. Integración sobre Farmacia R29 (`c5d960da`). Consultar la [PR #1201](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1201) y [Pages](https://github.com/b32majus/Hub-Clinico-Badajoz/deployments/github-pages) para verificar el estado de publicación. R14 mantiene abierta la decisión de formato definitivo.

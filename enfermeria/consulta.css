@@ -1,4 +1,13 @@
-»)
+@layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo;
+
+/*
+ * PROMueve Nexus — catálogo de piezas (capa nx.piezas). ADR-010 §3, DESIGN.md §4.
+ * Tramo 4 de #956: lo usa solo la página de muestra (muestra/nexus_piezas.html);
+ * cada pantalla adopta las piezas al migrarse (tramo 7).
+ * Reglas: clases BEM nx-*, solo var(--nx-*), escritorio primero. Los tres puntos
+ * de cambio (64em = 1024 px, 48em = 768 px, 36em = 576 px) solo recolocan cuando
+ * la pantalla es más estrecha; el móvil no se diseña aparte (ADR-009 R4).
+ * Ojo al migrar: una regla sin capa de los CSS antiguos (p. ej. «button {}»)
  * gana a estas; hay que quitarla de la pantalla que adopta la pieza.
  */
 

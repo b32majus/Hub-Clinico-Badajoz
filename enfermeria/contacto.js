@@ -1,13 +1,62 @@
 const screens=[
-  "comun.html?v=a406559cba93",
-  "preconsulta.html?v=9c2ca3f696f1",
-  "seguimiento.html?v=511629f31769",
-  "vigilancia.html?v=9a1516b57f6f",
-  "educacion.html?v=f56c82f553bf",
-  "inicio.html?v=7da092e8f894",
-  "demanda.html?v=57c5eb55f744"
+  "comun.html?v=ccd6c456b412",
+  "preconsulta.html?v=be7c26acf788",
+  "seguimiento.html?v=82ba7f53a4fb",
+  "vigilancia.html?v=2389de1af65c",
+  "educacion.html?v=1deffdc6bacd",
+  "inicio.html?v=ff0508a1c47e",
+  "demanda.html?v=92a2cf6bc6db"
 ],labels=["Registro común", "Preconsulta y PROs", "Seguimiento", "Vigilancia e inicio", "Educación y técnica", "Inicio", "Demanda y coordinación"];
-function cambiar(i){if(!permitir(i))return;if(!Number.isInteger(i)||!screens[i])return;let f=document.getElementById('form'+i);if(!f){f=document.createElement('iframe');f.id='form'+i;f.title=labels[i];f.src=screens[i];document.body.appendChild(f)}for(let x of document.querySelectorAll('iframe'))x.hidden=x!==f;document.title='ReumaNEXus · Enfermería · '+labels[i];f.focus();barra(i);if(i===4)f.contentWindow?.alVolver?.()}
+// Mantener la pantalla visible hasta que el destino tenga sus estilos y scripts.
+// Los formularios conservan su propio borrador durante la sesión.
+const cargados=new WeakSet();
+let destino=null, precargando=false;
+function cargar(i){
+ let f=document.getElementById('form'+i);
+ if(f)return f;
+ f=document.createElement('iframe');f.id='form'+i;f.title=labels[i];f.hidden=true;
+ f.addEventListener('load',()=>{
+   cargados.add(f);
+   if(destino===i&&!enlace)mostrar(i,f);
+ },{once:true});
+ f.src=screens[i];document.body.appendChild(f);
+ return f;
+}
+function mostrar(i,f){
+ destino=null;
+ for(const x of document.querySelectorAll('iframe'))x.hidden=x!==f;
+ document.title='ReumaNEXus · Enfermería · '+labels[i];
+ barra(i);
+ if(i===4)f.contentWindow?.alVolver?.();
+ f.focus();
+ preparar();
+}
+const cola=[1,0,2,3,6,4];
+function preparar(){
+ if(precargando)return;
+ const i=cola.find(n=>!document.getElementById('form'+n));
+ if(i===undefined)return;
+ precargando=true;
+ const siguiente=()=>{
+   if(destino!==null||enlace){precargando=false;setTimeout(preparar,250);return;}
+   const f=cargar(i);
+   const fin=()=>{precargando=false;preparar();};
+   if(cargados.has(f))fin();
+   else f.addEventListener('load',fin,{once:true});
+ };
+ if('requestIdleCallback' in window)requestIdleCallback(siguiente,{timeout:800});
+ else setTimeout(siguiente,120);
+}
+function cambiar(i){
+ if(!Number.isInteger(i)||!screens[i]||!permitir(i))return;
+ destino=i;
+ const f=cargar(i);
+ if(cargados.has(f))mostrar(i,f);
+ else {
+   el('aviso').textContent='Abriendo '+labels[i]+'…';
+   el('anadir').disabled=true;
+ }
+}
 
 function origen(){return document.getElementById('form3')?.contentWindow?.fuente?.()||null}
 function abrir(n,info=null){
@@ -27,6 +76,7 @@ function barra(i) {
     button.textContent = enlace ? 'Añadir sesión' : 'Incorporar al contacto';
     el('hist').textContent = enlace ? 'Cancelar sesión' : 'Contactos (' + reg.length + ')';
     el('info').hidden = !!enlace;
+    el('fichas').hidden = !!enlace || !el('fichas').onclick;
     const message = enlace
         ? [enlace.paciente, enlace.centro, enlace.hora, 'Sesión vinculada'].join(' · ')
         : 'Solo datos ficticios · Al recargar se pierde la sesión';
@@ -51,19 +101,25 @@ function permitir(i){
 }
 function ventana(t,h){el('tit').textContent=t;el('contenido').innerHTML=h;let d=el('panel');if(!d.open)d.showModal();d.scrollTop=0}
 function guia(){
- ventana('Cómo probar el contacto compartido','<div class="band">Prueba con datos ficticios. El trabajo vive en esta pestaña hasta recargar. No se envían mensajes ni se actualizan libros.</div><ol><li>Abre Preconsulta y PROs desde el menú lateral, pulsa «Cargar respuestas de ejemplo» e «Incorporar al contacto».</li><li>Revisa las mediciones y selecciona «Añadir educación o técnica». La sesión conserva la ficha de origen. Completa la intervención y pulsa «Añadir sesión».</li><li>Revisa los resultados por asunto. Puedes vincular un seguimiento a una toma o añadir una tarea de coordinación. Registra el relevo solo cuando haya evidencia.</li><li>Desde Contactos puedes consultar las versiones incorporadas y descargar el JSON de prueba. Los botones Excel de cada formulario solo copian su fila individual.</li></ol><p>Si modificas la ficha de origen, vuelve a incorporarla. Los cambios no actualizan automáticamente una versión ya registrada. No se mezclan casos por coincidencia de CIP. Para otro contacto inicia un caso nuevo o reinicia el formulario.</p><details><summary>Contrato ENF-04.1 · Propuesta</summary>Una cabecera de contacto, varias actuaciones con identificador propio, resultados por bloque, referencias de medición y tareas. El emisor conserva la autoría. La clave de lectura es contacto y versión. Una versión repetida con contenido distinto exige conciliación. Reuma y Farmacia solo reciben una proyección al importar una fuente verificada. No se ha conectado ningún libro.</details> <details><summary>Qué se compartiría y qué queda pendiente</summary> <h3>01 · Enfermería</h3>Una fila por contacto y versión en un libro de prueba independiente. Columnas propuestas para centro, paciente seudonimizado, episodio, contacto, versión, autor, fecha, hora, canal y estado del vínculo. Mantener las actuaciones, mediciones, tareas e hitos en tablas relacionadas por identificador. El JSON descargable permite revisar el conjunto. No pegarlo entero en una celda. <h3>02 · Reumatología</h3>Lectura de la última versión conciliada por contacto, con procedencia y fecha de cada fuente, instrumentos y respuestas originales, tareas y peticiones de valoración. Si dos versiones iguales difieren, detener la incorporación. Si la identidad es dudosa, apartar el registro. Distinguir hora de recogida y hora de consulta. <h3>03 · Farmacia Hospitalaria</h3>Compartir solo la parte pertinente a la solicitud vinculada y las tareas dirigidas a Farmacia. No equiparar solicitud, conformidad, dispensación, entrenamiento y administración. No trasladar respuestas o episodios sin vínculo verificado. <h3>04 · Límites</h3>El registro de cada formulario queda como fuente. Los cambios de tarea se leen en la actuación correspondiente. No se sobrescriben las filas antiguas. Faltan importación, validación de versiones entre puestos y sincronización. Una descarga no garantiza entrega ni guardado clínico.</details>')
+ ventana('Cómo probar el contacto compartido','<div class="band">Prueba con datos ficticios. El trabajo vive en esta pestaña hasta recargar. No se envían mensajes ni se actualizan libros.</div><ol><li>Abre Preconsulta y PROs desde el menú lateral, pulsa «Cargar respuestas de ejemplo» e «Incorporar al contacto».</li><li>Revisa las mediciones y selecciona «Añadir educación o técnica». La sesión conserva la ficha de origen. Completa la intervención y pulsa «Añadir sesión».</li><li>Revisa los resultados por asunto. Puedes vincular un seguimiento a una toma o añadir una tarea de coordinación. Registra el relevo solo cuando haya evidencia.</li><li>En Ficha longitudinal puedes abrir cinco historias ficticias. Para vincular una preconsulta, revisa el encargo en el resumen y confirma el vínculo. Una rectificación exige volver a comprobarlo.</li><li>Desde Contactos puedes consultar las versiones incorporadas y descargar el JSON de prueba. Los botones Excel de cada formulario solo copian su fila individual.</li></ol><p>Si modificas la ficha de origen, vuelve a incorporarla. Los cambios no actualizan automáticamente una versión ya registrada. No se mezclan casos por coincidencia de CIP. Para otro contacto inicia un caso nuevo o reinicia el formulario.</p><details><summary>Contrato ENF-04.1 · Propuesta</summary>Una cabecera de contacto, varias actuaciones con identificador propio, resultados por bloque, referencias de medición y tareas. El emisor conserva la autoría. La clave de lectura es contacto y versión. Una versión repetida con contenido distinto exige conciliación. Reuma y Farmacia solo reciben una proyección al importar una fuente verificada. No se ha conectado ningún libro.</details> <details><summary>Qué se compartiría y qué queda pendiente</summary> <h3>01 · Enfermería</h3>Una fila por contacto y versión en un libro de prueba independiente. Columnas propuestas para centro, paciente seudonimizado, episodio, contacto, versión, autor, fecha, hora, canal y estado del vínculo. Mantener las actuaciones, mediciones, tareas e hitos en tablas relacionadas por identificador. El JSON descargable permite revisar el conjunto. No pegarlo entero en una celda. <h3>02 · Reumatología</h3>Lectura de la última versión conciliada por contacto, con procedencia y fecha de cada fuente, instrumentos y respuestas originales, tareas y peticiones de valoración. Si dos versiones iguales difieren, detener la incorporación. Si la identidad es dudosa, apartar el registro. Distinguir hora de recogida y hora de consulta. <h3>03 · Farmacia Hospitalaria</h3>Compartir solo la parte pertinente a la solicitud vinculada y las tareas dirigidas a Farmacia. No equiparar solicitud, conformidad, dispensación, entrenamiento y administración. No trasladar respuestas o episodios sin vínculo verificado. <h3>04 · Límites</h3>El registro de cada formulario queda como fuente. Los cambios de tarea se leen en la actuación correspondiente. No se sobrescriben las filas antiguas. Faltan importación, validación de versiones entre puestos y sincronización. Una descarga no garantiza entrega ni guardado clínico.</details>')
 }
 function cabeceraEnlace(){return {...enlace,datos:reg.find(x=>x.contacto.id===enlace.id).actos[0].datos}}
 function finEnlace(){
  el('vinculo')?.remove();enlace=null
- el('form'+vista).hidden=false;barra(vista)
+ const origen=el('form'+vista);origen.inert=false;origen.hidden=false;barra(vista);preparar()
 }
 function educar(j){
- enlace=reg[j].contacto;el('panel').close()
+ destino=null;enlace=reg[j].contacto;el('panel').close()
  let f=document.createElement('iframe');f.name='vinculada';f.id='vinculo';f.title='Educación del mismo contacto';f.src=screens[4]
- el('form'+vista).hidden=true;document.body.appendChild(f);barra(vista)
+ const origen=el('form'+vista);origen.inert=true;f.hidden=true;
+ f.addEventListener('load',()=>{
+   if(!enlace||!f.isConnected)return;
+   origen.hidden=true;f.hidden=false;barra(vista);f.focus();
+ },{once:true});
+ document.body.appendChild(f);barra(vista);el('anadir').disabled=true;
 }
 function listar(){
+ if(destino!==null){destino=null;barra(vista);preparar()}
  if(enlace){if(confirm('¿Descartar la sesión educativa sin incorporar?'))finEnlace();return}
  ventana('Contactos de esta sesión','<p class="muted">Solo versiones incorporadas · No incluye cambios posteriores del formulario. Se borran al recargar.</p>'+(reg.length?reg.map(({contacto:c,actos,version},j)=>'<div class="item line"><div><b>'+cab(c)+'</b><br>'+esc(labels[c.modulo])+' · '+actos.length+' actuaciones · v'+version+' · '+c.id.slice(-8)+'</div><button onclick="ver('+j+')">Ver contacto</button></div>').reverse().join(''):'<div class="band">Completa un formulario y pulsa «Incorporar al contacto» para iniciar el registro.</div><button onclick="guia()">Ver el recorrido</button>'))
 }
@@ -103,7 +159,7 @@ function ver(j){
  n+=t.estado!=='Cerrada'
  return '<div class="band"><div class="line"><strong>'+esc(t.estado)+' · '+esc(t.accion)+'</strong>'+(t.estado!=='Cerrada'?'<button onclick="gestionar('+[j,i,k]+')">Actualizar tarea</button>':'')+'</div>'+esc(t.titular)+' · '+esc(t.plazo||'Sin plazo')+t.historial.map(h=>'<div>'+esc([h.evento,h.fecha,h.hora,h.equipo,h.evidencia].join(' · '))+'</div>').join('')+'</div>'
  }).join('')).join('')
- ventana('Resumen para Reuma','<div class="band"><b>'+cab(c)+'</b><br>'+esc(c.autor)+' · '+c.id.slice(-8)+' · v'+r.version+' · '+r.actos.length+' actuaciones · '+n+(n===1?' tarea abierta':' tareas abiertas')+'</div><div class="line">'+(c.admiteEducacion&&c.modulo!==4&&!r.actos.some(a=>a.formulario===labels[4])?'<button class="primary" id="educar" onclick="educar('+j+')">Añadir educación o técnica</button>':'')+(c.paciente?'<button id="vincular" onclick="agregar('+j+')">Seguimiento o coordinación</button>':'')+'<button onclick="descargar('+j+')">Descargar JSON</button></div>'+body+'<details><summary>Registro completo y trazabilidad</summary><pre>'+esc(JSON.stringify(r,null,2))+'</pre></details><div class="muted">Versión de prueba · Los estados corresponden a este registro. Sin envío a Reuma ni a Farmacia. Las filas originales quedan como evidencia de origen.</div>')
+ ventana('Resumen para Reuma','<div class="band"><b>'+cab(c)+'</b><br>'+esc(c.autor)+' · '+c.id.slice(-8)+' · v'+r.version+' · '+r.actos.length+' actuaciones · '+n+(n===1?' tarea abierta':' tareas abiertas')+'</div><div class="line">'+(c.admiteEducacion&&c.modulo!==4&&!r.actos.some(a=>a.formulario===labels[4])?'<button class="primary" id="educar" onclick="educar('+j+')">Añadir educación o técnica</button>':'')+(c.paciente?'<button id="vincular" onclick="agregar('+j+')">Seguimiento o coordinación</button>':'')+'<button onclick="descargar('+j+')">Descargar JSON</button><button data-ficha="revisar" data-pos="'+j+'">Ficha longitudinal</button></div>'+body+'<details><summary>Registro completo y trazabilidad</summary><pre>'+esc(JSON.stringify(r,null,2))+'</pre></details><div class="muted">Versión de prueba · Los estados corresponden a este registro. Sin envío a Reuma ni a Farmacia. Las filas originales quedan como evidencia de origen.</div>')
 }
 function descargar(j){
  const r=reg[j],a=document.createElement('a');a.download=r.contacto.id+'-v'+r.version+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
