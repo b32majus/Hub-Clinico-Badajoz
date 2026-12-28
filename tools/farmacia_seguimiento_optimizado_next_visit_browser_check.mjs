@@ -10,7 +10,7 @@
 //    insignia desaparece. La vía nunca cambia.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
-import { abrirFH } from './lib/entrada_fh.mjs';
+import { abrirFH, cargarLibroFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -92,12 +92,7 @@ const writeBook = (name, extra) => { const file = path.join(workDir, name); writ
 
 async function openSeguimiento(cip, xlsx) {
     await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
-    await page.setInputFiles('#inputExcelFarmacia', xlsx);
-    await page.waitForFunction(() => {
-        const runtime = window.FarmaciaPatientFlowRuntime;
-        const port = runtime && runtime.getDataPort && runtime.getDataPort();
-        return !!(port && typeof port.listPatients === 'function' && port.listPatients().length > 0);
-    }, null, { timeout: 10000 });
+    await cargarLibroFH(page, xlsx);
     await page.fill('#fhCipInput', cip);
     await page.click('#fhSearchBtn');
     const action = page.locator(`a.btn-primary[data-fh-cip="${cip}"]`, { hasText: 'Seguimiento' }).first();

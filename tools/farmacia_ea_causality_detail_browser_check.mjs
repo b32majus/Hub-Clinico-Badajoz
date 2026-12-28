@@ -10,7 +10,7 @@
 // infiere: lo que no se declaró sale «No registrada» y sin puntuación.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
-import { abrirFH } from './lib/entrada_fh.mjs';
+import { abrirFH, cargarLibroFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -126,12 +126,7 @@ page.on('pageerror', (error) => consoleErrors.push(String(error)));
 
 async function loadWorkbookAndSearch() {
     await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
-    await page.setInputFiles('#inputExcelFarmacia', xlsxPath);
-    await page.waitForFunction(() => {
-        const runtime = window.FarmaciaPatientFlowRuntime;
-        const port = runtime && runtime.getDataPort && runtime.getDataPort();
-        return !!(port && typeof port.listPatients === 'function' && port.listPatients().length > 0);
-    }, null, { timeout: 10000 });
+    await cargarLibroFH(page, xlsxPath);
     await page.fill('#fhCipInput', P1.cip);
     await page.click('#fhSearchBtn');
 }

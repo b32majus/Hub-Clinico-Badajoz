@@ -35,7 +35,7 @@ contenido de la rama canónica. Publicar es fusionar en `promueve/nexus-v4`
 
 En `.github/workflows/` hay dos workflows:
 
-- `nexus-checks.yml`: checks deterministas en push y PR. No despliega.
+- `nexus-checks.yml`: checks deterministas en cada PR y tras integrar. No despliega.
 - `update-cima-catalog.yml`: actualización programada del catálogo CIMA;
   hace commit y push **directo** a `promueve/nexus-v4` (sin PR), según su
   propia cabecera.
@@ -110,8 +110,8 @@ El control cubre enlaces estáticos de las páginas raíz, sus scripts y hojas l
 1. Trabaja en un worktree aparte, sobre la base preparada (`AGENTS.md`).
 2. Cambia código, tests y documentación en la misma PR.
 3. Pasa los checks que puedan fallar por tu cambio (`03-comprobaciones.md`).
-4. Abre la PR contra `promueve/nexus-v4`. La CI ejecuta `verify:fast` y
-   `verify:nexus`.
+4. Abre la PR contra `promueve/nexus-v4`. La CI ejecuta
+   `verify:nexus`, que incluye `verify:fast`.
 5. Con la PR revisada y autorizada, se fusiona. La fusión publica.
 6. Comprueba el run de Pages y abre el sitio real. Un check verde no sustituye
    esa comprobación ni acredita piloto.

@@ -3,36 +3,27 @@
 # Scope: deterministic repository checks only (Farmacia fast gates + deployment,
 # platform and Reuma acceptance checkers via stable npm scripts).
 #
-# Browser / manual QA is NOT part of these gates: it is documented and executed
-# as a separate gate category (F3.3 / separate QA lane).
+# Includes the fast browser checks (tools/ci_checks_navegador.list). The slow ones
+# run every night on the VPS. Manual QA is a separate lane.
 # Passing this suite does NOT accredit pilot or production readiness.
 
 name: Nexus deterministic gates
 
+# Un control por PR y otro después de integrar (#1208). Una rama sin PR no se
+# comprueba sola: abrir la PR, aunque sea en borrador, o lanzarlo a mano.
 on:
   push:
+    branches: [promueve/nexus-v4, main]
   pull_request:
+  workflow_dispatch:
+
+# Una versión nueva de la misma PR cancela la comprobación de la anterior.
+# Lo integrado no se cancela nunca: cada commit tiene su propio grupo.
+concurrency:
+  group: nexus-checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  fast-gates:
-    name: Fast gates (PR feedback)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      # Bridge genera libros sintéticos en vez de guardar las plantillas retiradas.
-      - name: Install openpyxl for Bridge fixtures
-        run: python3 -m pip install openpyxl==3.1.5
-
-      - name: Fast gates (smoke + syntax + bridge)
-        run: npm run verify:fast
-        # Los controles rápidos no requieren instalar paquetes de npm.
-
   deterministic-suite:
     name: Deterministic suite
     runs-on: ubuntu-latest

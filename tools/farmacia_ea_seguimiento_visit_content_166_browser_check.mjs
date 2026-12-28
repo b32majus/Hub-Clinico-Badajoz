@@ -12,7 +12,7 @@
 //  - El TSV pegado en el libro se relee por el camino antiguo y por el EA.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
-import { abrirFH } from './lib/entrada_fh.mjs';
+import { abrirFH, cargarLibroFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, mkdtempSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -108,12 +108,7 @@ const LINE_CONTENT_FIELDS = ['dispensation_status', 'dispensation_observations',
 
 async function openSeguimientoForP1() {
     await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
-    await page.setInputFiles('#inputExcelFarmacia', xlsxPath);
-    await page.waitForFunction(() => {
-        const runtime = window.FarmaciaPatientFlowRuntime;
-        const port = runtime && runtime.getDataPort && runtime.getDataPort();
-        return !!(port && typeof port.listPatients === 'function' && port.listPatients().length > 0);
-    }, null, { timeout: 10000 });
+    await cargarLibroFH(page, xlsxPath);
     await page.fill('#fhCipInput', P1.cip);
     await page.click('#fhSearchBtn');
     const action = page.locator(`a.btn-primary[data-fh-cip="${P1.cip}"]`, { hasText: 'Seguimiento' }).first();
