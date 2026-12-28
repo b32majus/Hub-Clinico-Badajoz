@@ -25,7 +25,7 @@ npm ci
 Los scripts estables de `package.json`:
 
 ```bash
-npm run verify:fast   # smoke + sintaxis + bridge; es lo que corre la CI en cada PR
+npm run verify:fast   # smoke + sintaxis + bridge; es el primer paso de verify:nexus
 npm run verify        # igual que verify:fast
 npm run verify:nexus  # verify + contratos, manifiestos, readiness, plataforma, Home,
                       # Reuma, Farmacia y el runner de tools/ci_checks.list
@@ -44,13 +44,16 @@ vez y termina con error si alguno falla. Se puede ajustar con
 
 ## 3. La CI
 
-`.github/workflows/nexus-checks.yml` tiene dos trabajos:
+`.github/workflows/nexus-checks.yml` tiene un solo trabajo (#1208),
+**Deterministic suite**: `npm ci`, instala `openpyxl==3.1.5` (lo usan los checks
+que abren plantillas Excel) y Chromium (Playwright 1.62.1), y ejecuta
+`npm run verify:nexus`, que empieza por `verify:fast`.
 
-1. **Fast gates**: `npm run verify:fast`, sin `npm install` porque no tiene
-   dependencias.
-2. **Deterministic suite**: `npm ci`, instala `openpyxl==3.1.5` (lo usan los
-   checks que abren plantillas Excel) y Chromium (Playwright 1.62.1), y ejecuta
-   `npm run verify:nexus`.
+Corre una vez por versión de cada PR y otra después de integrar. Subir una versión
+nueva a la PR cancela la comprobación anterior; las de lo ya integrado no se
+cancelan. Una rama sin PR no se comprueba sola, y GitHub tampoco comprueba una PR
+con conflictos: abre la PR en borrador, resuelve el conflicto o lánzalo a mano
+desde Actions.
 
 Pasar esta suite no acredita piloto ni producción.
 
@@ -59,7 +62,7 @@ Pasar esta suite no acredita piloto ni producción.
 Hay dos listas (#1141, #1142):
 
 - `tools/ci_checks_navegador.list`: las rápidas (20 s o menos en el VPS).
-  Corren en cada push y PR dentro de `verify:nexus` (`npm run check:navegador`,
+  Corren en cada PR y tras integrar, dentro de `verify:nexus` (`npm run check:navegador`,
   2 a la vez).
 - `tools/ci_checks_navegador_lentas.list`: las lentas. No corren en GitHub:
   cada noche las pasa el VPS de trabajo sobre `promueve/nexus-v4`

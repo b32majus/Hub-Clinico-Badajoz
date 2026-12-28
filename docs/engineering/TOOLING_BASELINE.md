@@ -22,7 +22,7 @@ npm run smoke          # smoke Farmacia vigente (tools/farmacia_smoke_check.mjs,
 npm run check:syntax   # node --check sobre los módulos farmacia y bridge en gate de CI
 npm run check:bridge   # checkers Bridge v2 vigentes (handoff, patient selectors, reader)
 npm run verify         # smoke + syntax + bridge, en el mismo orden que el workflow de CI
-npm run verify:fast    # alias estable de `verify` (feedback rápido de PR; job `fast-gates` de CI)
+npm run verify:fast    # alias estable de `verify` (primer paso de `verify:nexus`; sin job propio en CI desde #1208)
 npm run check:contracts       # contratos de deployment (tools/deployment_contracts_check.mjs)
 npm run check:manifest       # deployment manifest (tools/deployment_manifest_check.mjs)
 npm run check:readiness      # deployment readiness (tools/deployment_readiness_check.mjs)

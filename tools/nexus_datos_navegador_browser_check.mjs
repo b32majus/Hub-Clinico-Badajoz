@@ -13,6 +13,7 @@
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
 import assert from 'node:assert/strict';
+import { cargarLibroFH } from './lib/entrada_fh.mjs';
 import fs, { existsSync, readdirSync, statSync, createReadStream, mkdtempSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -253,7 +254,7 @@ async function abrirPanelFarmacia(page, cip) {
         await page.setInputFiles('#fhExcelSesion', farmaciaWorkbookPath);
         await page.click('#gateConfirmBtn');
         await page.waitForSelector('#sessionGate',{state:'detached'});
-    } else await page.setInputFiles('#inputExcelFarmacia', farmaciaWorkbookPath);
+    } else await cargarLibroFH(page, farmaciaWorkbookPath, { timeout: 15000 });
     await page.waitForFunction(() => {
         const runtime = window.FarmaciaPatientFlowRuntime;
         const port = runtime && runtime.getDataPort && runtime.getDataPort();

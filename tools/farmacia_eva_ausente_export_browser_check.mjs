@@ -3,7 +3,7 @@
 // Solo datos sintéticos.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
-import { abrirFH } from './lib/entrada_fh.mjs';
+import { abrirFH, cargarLibroFH } from './lib/entrada_fh.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream, mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -122,12 +122,7 @@ try {
 
     await test('Primera visita con paciente del libro: EVA tocada se conserva tras F5', async () => {
         await abrirFH(page, base + 'farmacia_index.html', { waitUntil: 'load' });
-        await page.setInputFiles('#inputExcelFarmacia', xlsxPath);
-        await page.waitForFunction(() => {
-            const runtime = window.FarmaciaPatientFlowRuntime;
-            const port = runtime && runtime.getDataPort && runtime.getDataPort();
-            return !!(port && typeof port.listPatients === 'function' && port.listPatients().length > 0);
-        }, null, { timeout: 10000 });
+        await cargarLibroFH(page, xlsxPath);
         await page.fill('#fhCipInput', P1.cip);
         await page.click('#fhSearchBtn');
         const action = page.locator(`a[data-fh-cip="${P1.cip}"]`, { hasText: 'Seguimiento' }).first();
