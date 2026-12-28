@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // A3 (#871): un «otro fármaco» activo (tipo por defecto o Concomitante) es una línea de la visita y se sospecha como `line:<id>`. Este check prueba las referencias `other:<uid>`, que siguen siendo las de los tratamientos NO activos: cada alta nace como histórico.
 // Focused contract check for WO-FH-PR57C-EA-CAUSALITY-BY-SUSPECT-01.
+import { loadVisitDependencies } from './lib/farmacia_visita_vm.mjs';
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -69,6 +70,7 @@ let confirmations = []; let confirmCalls = [];
 const treatment = { reconcileCatalogSelection(current, previous, drug) { return { values: { ...current, farmaco_nombre: drug.nombre_comercial, selected_drug_id: drug.drug_id }, proposal_values: {} }; } };
 const catalog = { loaded: false, isConcreteCatalogSelection: (drug) => Boolean(drug.drug_id), selectDrug() {} };
 const sandbox = { window: { FarmaciaDemo: F, FarmaciaTratamiento: treatment, FarmaciaCatalog: catalog, confirm(message) { confirmCalls.push(message); return confirmations.length ? confirmations.shift() : true; } }, document, console, Event: function Event(type) { this.type = type; }, setTimeout, clearTimeout };
+loadVisitDependencies(sandbox);
 vm.createContext(sandbox); vm.runInContext(model, sandbox); vm.runInContext(fs.readFileSync(new URL('../modules/cuestionarios.js', import.meta.url), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(new URL('../modules/farmacia_proms_servicio.js', import.meta.url), 'utf8'), sandbox);
 vm.runInContext(js, sandbox);

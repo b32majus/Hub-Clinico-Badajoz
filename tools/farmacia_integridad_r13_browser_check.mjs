@@ -86,11 +86,14 @@ try {
     await page.selectOption('#fhPvServicio','Dermatología');
     await page.selectOption('#fhPvPatologia','Psoriasis');
     assert.equal(await page.inputValue('#fhPvFecha'),'');
-    await page.click('#fhPvExportTxt');
-    await page.waitForFunction(async()=> (await navigator.clipboard.readText()).includes('Fecha primera visita: No consta'));
-    console.log('PASS N31 N32 N36 fechas, sesión y texto parcial');
-    await page.fill('#fhPvFecha','2026-12-26');
     await page.fill('#fhPvFarmaco','PRUEBA-B');
+    const previousText = await page.evaluate(()=>navigator.clipboard.readText());
+    const warning = page.waitForEvent('dialog');
+    await page.click('#fhPvExportTxt');
+    assert.match((await warning).message(), /fecha del acto farmacéutico/);
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()), previousText);
+    console.log('PASS N31 N32 N36 fechas, sesión y bloqueo de copia sin fecha');
+    await page.fill('#fhPvFecha','2026-12-26');
     await page.selectOption('#fhPvEstratificacion','Nivel 2');
     await page.selectOption('#fhPvInduccionRealizada','No');
     await page.selectOption('#fhPvProms','Sí');

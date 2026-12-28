@@ -153,3 +153,14 @@ En la plantilla de 168 columnas se mantiene una primera visita por paciente. La 
 **Pruebas reproducibles.** Ejecutar desde la raíz con Node y el entorno de navegador del repositorio. Usar `node tools/farmacia_reconcil_check.mjs`, `node tools/farmacia_reconcil_handoff_browser_check.mjs`, `node tools/farmacia_continuidad_browser_check.mjs`, `node tools/farmacia_validacion_manual_requested_cima_check.mjs` y `node tools/farmacia_integridad_r13_browser_check.mjs`. Repetir el recorrido al cambiar de turno y después de recargar. Verificar los dos libros, la consola, las filas relacionadas y la ausencia de acciones de cita en conflictos.
 
 **Límite.** El navegador comprueba el portapapeles y la relectura de un libro sintético. Falta que FH contraste el pegado en JARA y Excel de escritorio, el trabajo concurrente y la usabilidad en destino. Se conserva la primera visita única por paciente. La realización de la inducción se documenta en esa visita.
+
+<a id="r29"></a>
+
+## R29 · Comprobar una primera visita en consulta
+
+1. Abrir la plantilla sintética en Inicio. Entrar por una validación y comprobar el origen y los campos visibles. El día del acto farmacéutico puede diferir del inicio, la dispensación y la administración. Una visita anterior a la decisión admite corregir la fecha o explicar el registro independiente en las notas.
+2. Cambiar una presentación y revisar lo que corresponde al producto nuevo. Verificar que la inducción anterior se retira, que una propuesta explícitamente borrada sigue vacía y que Otra pauta conserva el texto, incluso si contiene la palabra «semanal».
+3. Cuando corresponda, registrar un cuestionario parcial y cancelar un cambio de indicación. Confirmar que se conserva. Verificar el informe, copiar la fila, pegar una vez, guardar el Excel y abrirlo en otra sesión con otro profesional. La visita guardada solo permite copiar el informe original.
+4. Abrir Seguimiento y contrastar la fecha de la primera visita de FH. Solo mostrar el inicio de línea si se conoce. Comparar la indicación y la pauta con la fila guardada. Repetir con Digestivo → Otro desde Inicio. Confirmar que los códigos de otro paciente desaparecen al cambiar de CIP.
+
+[Casos sintéticos y límites de R29](../ops/tramos/WO-FH-R29-281226.md) · [Prueba de navegador](../../tools/farmacia_primera_visita_r29_browser_check.mjs).

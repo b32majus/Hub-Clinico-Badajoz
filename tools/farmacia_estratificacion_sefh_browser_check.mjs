@@ -136,7 +136,7 @@ try {
   await hoy.press('Enter');
   const local=await pv.page.evaluate(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');});
   assert.equal(await pv.page.inputValue('#fhPvFecha'),local);
-  const pvHint = pv.page.locator('p.nx-campo__ayuda', { hasText: 'Fecha canónica única' });
+  const pvHint = pv.page.locator('p.nx-campo__ayuda', { hasText: 'día de la primera visita de Farmacia' });
   assert.equal(await pvHint.count(), 1, 'the fecha hint stays present exactly once');
 
   // The three selects keep working through supported interaction.

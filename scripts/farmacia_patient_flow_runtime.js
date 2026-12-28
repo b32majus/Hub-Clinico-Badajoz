@@ -40,6 +40,10 @@
         return value !== null && value !== undefined && (typeof value !== 'string' || value.trim() !== '');
     }
 
+    function scheduleText(code, label, other) {
+        return code === 'OTRO' ? firstPresent(other, label) : firstPresent(label, other);
+    }
+
     function firstPresent() {
         for (var index = 0; index < arguments.length; index += 1) {
             if (present(arguments[index])) return arguments[index];
@@ -232,8 +236,8 @@
             dosis_texto: firstPresent(current ? current.dose_text : snapshot.line_dose_text),
             via: snapshot.line_route || '',
             pauta: current
-                ? firstPresent(current.schedule_label, current.schedule_other_text)
-                : firstPresent(snapshot.line_schedule_label, snapshot.line_schedule_other_text),
+                ? scheduleText(current.schedule_code, current.schedule_label, current.schedule_other_text)
+                : scheduleText(snapshot.line_schedule_code, snapshot.line_schedule_label, snapshot.line_schedule_other_text),
             pauta_codigo: (current ? current.schedule_code : snapshot.line_schedule_code) || '',
             pauta_label: (current ? current.schedule_label : snapshot.line_schedule_label) || '',
             pauta_otro_texto: (current ? current.schedule_other_text : snapshot.line_schedule_other_text) || '',
@@ -288,7 +292,7 @@
             presentacion: validation.validated_presentation || '',
             dosis_texto: validation.validated_dose_text || '',
             via: validation.validated_route || '',
-            pauta: firstPresent(validation.validated_schedule_label, validation.validated_schedule_other_text),
+            pauta: scheduleText(validation.validated_schedule_code, validation.validated_schedule_label, validation.validated_schedule_other_text),
             pauta_codigo: validation.validated_schedule_code || '',
             pauta_label: validation.validated_schedule_label || '',
             pauta_otro_texto: validation.validated_schedule_other_text || '',
@@ -336,7 +340,7 @@
                     : (validation.validation_result === 'pending' ? 'pending' : 'not_recorded')));
         var firstVisitDate = firstVisitRow.first_visit_date || '';
         var followupDate = followupRow.visit_date || '';
-        var requestedSchedule = firstPresent(request.requested_schedule_label, request.requested_schedule_other_text);
+        var requestedSchedule = scheduleText(request.requested_schedule_code, request.requested_schedule_label, request.requested_schedule_other_text);
         // Identidad declarada por el libro: se lee, no se deduce. Sin módulo →
         // `unavailable`; una lectura que falla → `error`, nunca un dato parcial.
         var workbookContext = root.FarmaciaBridgeRawEaV21WorkbookContext;
@@ -389,6 +393,9 @@
             edad: uniqueValue(ages),
             sexo: uniqueValue(sexes),
             servicio: contextValue(projection.services),
+            // En libros antiguos el valor de contexto puede ser solo un código técnico.
+            servicioSoloCodigo: projection.services?.length === 1 && !firstPresent(projection.services[0].label)
+                ? firstPresent(projection.services[0].code) : '',
             servicioSlug: contextValue(projection.services),
             patologia: uniquePathology(projection),
             importSource: 'Excel Farmacia raw',

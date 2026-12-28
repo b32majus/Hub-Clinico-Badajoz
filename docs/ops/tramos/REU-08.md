@@ -4,7 +4,7 @@
 
 ## Objetivo y base
 
-WO-REU08-281226. Recoger una analítica en las diez rutas de Reuma, leerla desde un libro guardado y volver a consultarla sin multiplicar determinaciones. Base `promueve/nexus-v4` en `911bf8e8a91a069f3c2ca446ede700409ce14053`, con #1197 publicada. Worktree aislado. Reserva del contrato Excel y de las rutas en el VPS. Autorización para issue aprobada, rama y PR en borrador. Sin fusión ni publicación.
+WO-REU08-281226. Recoger una analítica en las diez rutas de Reuma, leerla desde un libro guardado y volver a consultarla sin multiplicar determinaciones. Base `promueve/nexus-v4` en `911bf8e8a91a069f3c2ca446ede700409ce14053`, con #1197 publicada. Worktree aislado. Reserva del contrato Excel y de las rutas en el VPS. Autorización para issue aprobada, rama y PR en borrador. Integración sobre Farmacia R29 (`c5d960da`). Consultar la [PR #1201](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1201) y [Pages](https://github.com/b32majus/Hub-Clinico-Badajoz/deployments/github-pages) para verificar el estado de publicación.
 
 ## Revisión funcional
 

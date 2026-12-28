@@ -178,6 +178,17 @@
         return via ? "Otra" : "";
     }
 
+    // El código declarado prevalece. Un texto libre puede contener negaciones o excepciones.
+    function resolveDeclaredPauta(catalog, label, code, literal) {
+        const explicit = catalog?.getPautaByCodigo?.(code);
+        if (!explicit) return catalog?.normalizePautaLabel?.(label) || null;
+        const pauta = clone(explicit);
+        if (pauta.pauta_codigo === "OTRO") {
+            pauta.pauta_otro_texto = stringValue(literal) || (label === pauta.pauta_label ? "" : stringValue(label));
+        }
+        return pauta;
+    }
+
     function applyPautaNormalization(input, options) {
         var pautaValue = firstNonEmpty(
             input && input.pauta,
@@ -197,13 +208,13 @@
         if (!pautasApi || typeof pautasApi.normalizePautaLabel !== "function") {
             return empty;
         }
-        var normalized = pautasApi.normalizePautaLabel(pautaValue);
+        var normalized = resolveDeclaredPauta(pautasApi, pautaValue, input.pauta_codigo, input.pauta_otro_texto);
         if (!normalized || typeof normalized !== "object") return empty;
         var legacyPauta = typeof pautasApi.getLegacyPautaLabel === "function"
             ? pautasApi.getLegacyPautaLabel(normalized)
             : (normalized.pauta_codigo === "OTRO" ? stringValue(normalized.pauta_otro_texto) : stringValue(normalized.pauta_label));
         return {
-            pauta: stringValue(legacyPauta || pautaValue),
+            pauta: normalized.pauta_codigo === "OTRO" ? stringValue(normalized.pauta_otro_texto) : stringValue(legacyPauta || pautaValue),
             pauta_codigo: stringValue(normalized.pauta_codigo),
             pauta_label: stringValue(normalized.pauta_label),
             pauta_intervalo_dias: typeof normalized.pauta_intervalo_dias === "number" ? normalized.pauta_intervalo_dias : null,
@@ -319,7 +330,7 @@
         treatment.dosis_texto = firstNonEmpty(source.dosis_texto, source.dosis_presentacion, source.dosis, source.presentacion_dosis);
         treatment.presentacion = firstNonEmpty(source.presentacion, source.presentacion_snapshot, source.nombre_presentacion, source.presentacion_dosis, source.dosis);
         treatment.via = normalizeVia(firstNonEmpty(source.via, source.via_snapshot));
-        treatment.fecha_inicio = firstNonEmpty(source.fecha_inicio, source.primeraVisita);
+        treatment.fecha_inicio = source.fecha_inicio || "";
         treatment.fecha_fin = firstNonEmpty(source.fecha_fin);
         treatment.motivo = firstNonEmpty(source.motivo);
         treatment.observaciones = firstNonEmpty(source.observaciones, source.notas);
@@ -414,10 +425,12 @@
                     presentacion: line.presentacion || line.presentacion_dosis || line.dosis || "",
                     via: line.via || source.via || "",
                     pauta: line.pauta || source.pauta || "",
+                    pauta_codigo: line.pauta_codigo || "",
+                    pauta_otro_texto: line.pauta_otro_texto || "",
                     tipo_relacion: line.tipo_relacion || "",
                     estado_linea: line.estado_linea || (line.activo ? "activo" : ""),
                     tipo_movimiento: line.tipo_movimiento || "",
-                    fecha_inicio: line.fecha_inicio || source.primeraVisita || "",
+                    fecha_inicio: line.fecha_inicio || "",
                     fecha_fin: line.fecha_fin || "",
                     es_principal: line.es_principal,
                     fuente: opts.fuente || "",
@@ -439,7 +452,7 @@
                 tipo_relacion: "principal",
                 estado_linea: "activo",
                 tipo_movimiento: "sin_cambios",
-                fecha_inicio: source.primeraVisita || "",
+                fecha_inicio: source.fecha_inicio || "",
                 es_principal: true,
                 fuente: opts.fuente || "",
                 source_type: opts.source_type || "",
@@ -591,6 +604,7 @@
         normalizeSourceType: normalizeSourceType,
         normalizeVia: normalizeVia,
         mapViaToSelect: mapViaToSelect,
+        resolveDeclaredPauta: resolveDeclaredPauta,
         applyPautaNormalization: applyPautaNormalization,
         buildTreatmentCsvFields: buildTreatmentCsvFields,
         buildTreatmentSummary: buildTreatmentSummary,

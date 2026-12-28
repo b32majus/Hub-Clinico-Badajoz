@@ -71,6 +71,7 @@
             { label: 'Relación', value: treatment.tipo_relacion || '—' },
             { label: 'Origen catálogo', value: treatment.source_type || (treatment.fuente || '—') }
         ];
+        if (treatment.fecha_inicio) fields.push({ label: 'Inicio de la línea', value: treatment.fecha_inicio });
         F.renderFields(container, fields);
     }
 
@@ -194,11 +195,11 @@
         if (el) el.value = value || '';
     }
 
-    function setSegPautaActualNormalized(pautaText) {
+    function setSegPautaActualNormalized(pautaText, line) {
         var select = byId('fhSegPautaActual');
         var otro = byId('fhSegPautaActualOtro');
-        if (!select) return;
-        var pautaObj = P && typeof P.normalizePautaLabel === 'function' ? P.normalizePautaLabel(pautaText) : null;
+        var pautaObj = getTreatmentHelper().resolveDeclaredPauta(P, pautaText, line && line.pauta_codigo, line && line.pauta_otro_texto);
+        if (!select) return pautaObj;
         if (pautaObj && pautaObj.pauta_codigo) {
             select.value = pautaObj.pauta_codigo;
             if (pautaObj.pauta_codigo === 'OTRO' && otro) {
@@ -212,6 +213,7 @@
             select.value = '';
             if (otro) { otro.value = ''; otro.classList.add('hidden'); }
         }
+        return pautaObj;
     }
 
     function populatePautaSelectSeg(id, otroId) {
@@ -3689,9 +3691,8 @@
             setSegValue('fhSegPresentacion', snap && snap.presentacion_snapshot || line.presentacion || '');
             setSegValue('fhSegDosisActual', line.dosis || line.dosis_texto || '');
             setSegValue('fhSegVia', mapRouteToSelect(line.via));
-            setSegPautaActualNormalized(line.pauta || '');
+            setSegPautaActualNormalized(line.pauta || '', line);
             setSegValue('fhSegEstadoLinea', biologicStateLabel(line.estado_linea));
-            setSegValue('fhSegFechaInicio', line.fecha_inicio || '');
             // Renderizar resumen con contrato común
             if (helper && typeof helper.normalizeTreatmentInput === 'function') {
                 var normalized = helper.normalizeTreatmentInput(line, { fuente: 'seguimiento' });
@@ -3711,7 +3712,6 @@
             setSegValue('fhSegVia', '');
             setSegValue('fhSegPautaActual', '');
             setSegValue('fhSegEstadoLinea', '');
-            setSegValue('fhSegFechaInicio', '');
             var grid = document.getElementById('fhSegTratamientoGrid');
             if (grid) F.clearChildren(grid);
         }
@@ -3751,7 +3751,7 @@
 
         F.setValue('fhSegCip', ctx.cip);
         updateFollowupBridgeRawExportAvailability();
-        F.setValue('fhSegServicio', ctx.servicio || ctx.patient?.servicio);
+        F.restoreVisitChoice('fhSegServicio', ctx.servicio || ctx.patient?.servicio, 'Otro', ctx.patient?.servicioSoloCodigo);
         // Guardar valor de patología para restaurarlo tras initSegServicioPatologiaSync
         // (el select aún no tiene opciones pobladas)
         var patSelectPending = document.getElementById('fhSegPatologia');
@@ -3764,11 +3764,10 @@
         if (ctx.patient) {
             F.setValue('fhSegFarmaco', snap?.nombre_snapshot || ctx.patient.farmaco);
             F.setValue('fhSegDosisActual', ctx.patient.dosis);
-            setSegPautaActualNormalized(ctx.patient.pauta);
+            var segCtxPautaObj = setSegPautaActualNormalized(ctx.patient.pauta, ctx.patient.lineaActiva);
             (function() {
                 var segCtxSelect = document.getElementById('fhSegNuevaPauta');
                 if (segCtxSelect && ctx.patient.pauta) {
-                    var segCtxPautaObj = P && typeof P.normalizePautaLabel === 'function' ? P.normalizePautaLabel(ctx.patient.pauta) : null;
                     if (segCtxPautaObj && segCtxPautaObj.pauta_codigo) {
                         segCtxSelect.value = segCtxPautaObj.pauta_codigo;
                         var segCtxOtro = document.getElementById('fhSegNuevaPautaOtro');
@@ -3783,7 +3782,7 @@
                 }
             })();
             F.setValue('fhSegVia', mapRouteToSelect(ctx.patient.via));
-            F.setValue('fhSegFechaInicio', ctx.patient.primeraVisita);
+            setSegValue('fhSegFechaInicio', ctx.patient.primeraVisita);
             F.setValue('fhSegUltimaAdherencia', ctx.patient.adherencia);
             F.setValue('fhSegUltimosProms', Array.isArray(ctx.patient.proms) ? ctx.patient.proms.map(function (prom) {
                 var value = prom.valor === undefined || prom.valor === null || prom.valor === '' ? 'No registrado' : String(prom.valor);
@@ -3980,20 +3979,19 @@
         }
 
         F.setValue('fhSegCip', patient.cip);
-        F.setValue('fhSegServicio', patient.servicio);
+        F.restoreVisitChoice('fhSegServicio', patient.servicio, 'Otro', patient.servicioSoloCodigo);
         // Disparar cambio para sincronizar patología y visibilidad "Otro"
         var servSelectEvt = document.getElementById('fhSegServicio');
         if (servSelectEvt) servSelectEvt.dispatchEvent(new Event('change'));
-        F.setValue('fhSegPatologia', patient.patologia);
+        F.restoreVisitChoice('fhSegPatologia', patient.patologia, 'Otra');
         var patSelectEvt = document.getElementById('fhSegPatologia');
         if (patSelectEvt) patSelectEvt.dispatchEvent(new Event('change'));
         F.setValue('fhSegFarmaco', patient.farmaco);
         F.setValue('fhSegDosisActual', patient.dosis);
-        setSegPautaActualNormalized(patient.pauta);
+        var segPautaObj = setSegPautaActualNormalized(patient.pauta, patient.lineaActiva);
         (function() {
             var segSelect = document.getElementById('fhSegNuevaPauta');
             if (segSelect && patient.pauta) {
-                var segPautaObj = P && typeof P.normalizePautaLabel === 'function' ? P.normalizePautaLabel(patient.pauta) : null;
                 if (segPautaObj && segPautaObj.pauta_codigo) {
                     segSelect.value = segPautaObj.pauta_codigo;
                     var segOtro = document.getElementById('fhSegNuevaPautaOtro');
@@ -4008,7 +4006,7 @@
             }
         })();
         F.setValue('fhSegVia', mapRouteToSelect(patient.via));
-        F.setValue('fhSegFechaInicio', patient.primeraVisita);
+        setSegValue('fhSegFechaInicio', patient.primeraVisita);
         F.setValue('fhSegUltimaAdherencia', patient.adherencia);
         F.setValue('fhSegUltimosProms', patient.proms);
         F.setValue('fhSegEaPrevios', patient.efectosAdversos);
@@ -4248,28 +4246,6 @@
     }
 
     function initSegServicioPatologiaSync() {
-        var servicioMap = {
-            'Dermatología': ['Hidradenitis supurativa', 'Psoriasis', 'Dermatitis atópica', 'Vitíligo', 'Alopecia areata', 'Eczema crónico de manos', 'Otra'],
-            'Reumatología': ['Artritis Reumatoide (AR)', 'EspA radiográfica', 'EspA no radiográfica', 'Artritis Psoriásica (APs)', 'LES', 'Síndrome de Sjögren', 'Osteoporosis', 'Otra'],
-            'Digestivo': ['Enfermedad de Crohn', 'Colitis ulcerosa', 'Otra'],
-            'Alergología': ['Urticaria crónica espontánea', 'Otra'],
-            'Oncología': ['Indicación oncológica', 'Otra'],
-            'Medicina Interna': ['Otra'],
-            'Otro': ['Otra']
-        };
-        // Consultar FarmaciaDemo.patologiaPorServicio si existe para datos adicionales
-        var extMap = F && F.patologiaPorServicio;
-        if (extMap) {
-            Object.keys(extMap).forEach(function (key) {
-                var mapped = key.charAt(0).toUpperCase() + key.slice(1);
-                if (!servicioMap[mapped] && mapped !== 'Otro') {
-                    servicioMap[mapped] = extMap[key].slice();
-                    if (servicioMap[mapped].indexOf('Otra') === -1 && servicioMap[mapped].indexOf('Otro') === -1) {
-                        servicioMap[mapped].push('Otra');
-                    }
-                }
-            });
-        }
         var servicioSelect = document.getElementById('fhSegServicio');
         var patologiaSelect = document.getElementById('fhSegPatologia');
         var patologiaOtro = document.getElementById('fhSegPatologiaOtro');
@@ -4277,18 +4253,7 @@
         if (!servicioSelect || !patologiaSelect) return;
 
         function populatePatologia(servicioValue) {
-            F.clearChildren(patologiaSelect);
-            var placeholder = document.createElement('option');
-            placeholder.value = '';
-            placeholder.textContent = 'Seleccionar...';
-            patologiaSelect.appendChild(placeholder);
-            var pats = servicioMap[servicioValue] || [];
-            pats.forEach(function (p) {
-                var opt = document.createElement('option');
-                opt.value = p;
-                opt.textContent = p;
-                patologiaSelect.appendChild(opt);
-            });
+            F.populateSelect(patologiaSelect, F.indicacionesVisita[servicioValue] || []);
             if (patologiaOtro) {
                 patologiaOtro.classList.add('hidden');
                 patologiaOtro.value = '';
@@ -4344,19 +4309,7 @@
 
         // Restaurar patología precargada por applyContext (dataset.pendingPatologia)
         if (patologiaSelect.dataset.pendingPatologia) {
-            var pending = patologiaSelect.dataset.pendingPatologia;
-            patologiaSelect.value = pending;
-            if (!patologiaSelect.value) {
-                var codes = window.FarmaciaCodigosPatologia;
-                var ses = codes?.buscar(pending)?.ses;
-                var options = Array.from(patologiaSelect.options).filter(function (option) {
-                    return ses && !option.disabled && codes.buscar(option.value)?.ses === ses;
-                });
-                if (options.length === 1) patologiaSelect.value = options[0].value;
-            }
-            if (patologiaSelect.value === 'Otra' && patologiaOtro) {
-                patologiaOtro.classList.remove('hidden');
-            }
+            F.restoreVisitChoice('fhSegPatologia', patologiaSelect.dataset.pendingPatologia, 'Otra');
             delete patologiaSelect.dataset.pendingPatologia;
         }
         paintSegCodigosPatologia();
@@ -4927,8 +4880,8 @@
         var rapid3 = reumaProms ? rapid3FromCurrentSeg() : { completo: false, total: null, categoria: '' };
         return {
             common_visit: {
-                visit_id: currentFollowupVisit.visit_id, cip: fv('fhSegCip'), servicio: fv('fhSegServicio'),
-                patologia: fv('fhSegPatologia'), fecha: currentFollowupVisit.act_date_recorded ? fv('fhSegFecha') : '', profesional: ((byId('currentProfessional') || {}).textContent || '').replace(/^Sin identificar$/, ''),
+                visit_id: currentFollowupVisit.visit_id, cip: fv('fhSegCip'), servicio: F.visibleVisitChoice('fhSegServicio', 'Otro'),
+                patologia: F.visibleVisitChoice('fhSegPatologia', 'Otra'), fecha: currentFollowupVisit.act_date_recorded ? fv('fhSegFecha') : '', profesional: ((byId('currentProfessional') || {}).textContent || '').replace(/^Sin identificar$/, ''),
                 generated_at: currentFollowupVisit.created_at,
                 proms_selection: fv('fhSegProms'),
                 dlqi_answered: promsArea === 'dermatologia' ? dlqiAnswered : 0,
@@ -5487,9 +5440,9 @@
     function applyFollowupDeclaredDisplayLabels(context) {
         if (!context || typeof context !== 'object') return context;
         // Etiquetas visibles del acto; los códigos de patología, solo de la tabla fija (#1033).
-        var service = cleanExportToken(fv('fhSegServicio'));
+        var service = cleanExportToken(F.visibleVisitChoice('fhSegServicio', 'Otro'));
         if (service) context.service_label = service;
-        var pathology = cleanExportToken(fv('fhSegPatologia'));
+        var pathology = cleanExportToken(F.visibleVisitChoice('fhSegPatologia', 'Otra'));
         if (pathology) {
             context.pathology_label = pathology;
             // #1033: SES y CIE-10 de la tabla fija con la patología visible (null si no constan); nunca se infieren.

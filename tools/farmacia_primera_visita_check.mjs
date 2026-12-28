@@ -2,6 +2,7 @@
 // tools/farmacia_primera_visita_check.mjs
 // Verifica WO7D en Primera visita
 
+import { loadVisitDependencies } from './lib/farmacia_visita_vm.mjs';
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -133,6 +134,7 @@ const sandbox = {
   clearTimeout
 };
 vm.createContext(sandbox);
+loadVisitDependencies(sandbox);
 vm.runInContext(pautasSrc, sandbox);
 vm.runInContext(helperSrc, sandbox);
 vm.runInContext(excelSrc, sandbox);
@@ -308,14 +310,14 @@ if (api && typeof api.searchCIP === 'function') {
   elements.fhPvPatologia.value = 'Otra';
   elements.fhPvPatologiaOtro.value = '  Indicación visible libre  ';
   const otherExport = api.buildFirstVisitExcelExport();
-  assertEqual(otherExport.rowObject.servicio_origen, 'Otro', 'Excel preserva selector Otro si el texto libre está vacío');
+  assertEqual(otherExport.rowObject.servicio_origen, '', 'Excel no registra Otro sin servicio explícito');
   assertEqual(otherExport.rowObject.patologia_indicacion, 'Indicación visible libre', 'Excel usa texto libre explícito para patología Otra');
   assertEqual(otherExport.sheetName, 'hoja correspondiente', 'Excel preserva destino genérico para servicio sin hoja mapeada');
   elements.fhPvServicioOtro.value = '  Unidad visible libre  ';
   elements.fhPvPatologiaOtro.value = '';
   const complementaryOtherExport = api.buildFirstVisitExcelExport();
   assertEqual(complementaryOtherExport.rowObject.servicio_origen, 'Unidad visible libre', 'Excel usa texto libre explícito para servicio Otro');
-  assertEqual(complementaryOtherExport.rowObject.patologia_indicacion, 'Otra', 'Excel preserva selector Otra si el texto libre está vacío');
+  assertEqual(complementaryOtherExport.rowObject.patologia_indicacion, '', 'Excel no registra Otra sin indicación explícita');
 
   elements.fhPvProms.value = 'No';
   elements.fhPvDlqiTotal.textContent = '27';
@@ -348,10 +350,15 @@ if (api && typeof api.searchCIP === 'function') {
   assertEqual(contextMatchExport.rowObject.marca_comercial, '', 'Paciente same-CIP no aporta tratamiento si el formulario está vacío');
 
   pvSnapshots.set('primera_visita.tratamiento|Visible-Cip', {
+    context: { slot: 'primera_visita.tratamiento', cip: 'Visible-Cip' },
     selected_drug_id: 'CIMA-SNAPSHOT-PV', source_type: 'CIMA', display_name: 'Tratamiento snapshot',
     nombre_comercial: 'Marca snapshot', principio_activo: 'Activo snapshot',
     nombre_presentacion: 'Presentación snapshot', dosis: 'Presentación snapshot', via: 'IV'
   });
+  const cleared = api.buildFirstVisitExcelExport().rowObject;
+  assertEqual(cleared.marca_comercial, '', 'Un campo borrado no recupera la marca');
+  assertEqual(cleared.principio_activo, '', 'Un campo borrado no recupera el principio activo');
+  elements.fhPvFarmaco.value = 'Marca snapshot';
   const snapshotExport = api.buildFirstVisitExcelExport();
   assertEqual(snapshotExport.rowObject.marca_comercial, 'Marca snapshot', 'Excel conserva tratamiento del snapshot de catálogo same-CIP');
   assertEqual(snapshotExport.rowObject.principio_activo, 'Activo snapshot', 'Excel conserva principio activo del snapshot same-CIP');
@@ -376,8 +383,8 @@ const csvStart = js.indexOf("        const exportCsv = document.getElementById('
 const excelStart = js.indexOf('        var runtime = window.FarmaciaPatientFlowRuntime;',csvStart);
 // La revisión se interpone antes de ambas salidas. Se mantiene la referencia del resto del bloque.
 function contenidoTrasRevision(block) {
-  const guard = /^            if \(!confirmPresentationProposalBeforeCopy\(\)\) return;\r?\n/m;
-  assert(guard.test(block), 'R27 pide revisar la presentación antes de copiar');
+  const guard = /^            if \(!beforeFirstVisitCopy\(\)\) return;\r?\n/m;
+  assert(guard.test(block) && js.includes('if (!confirmPresentationProposalBeforeCopy()) return false;'), 'R27 pide revisar la presentación antes de copiar');
   return block.replace(guard, '');
 }
 const jaraBlock = contenidoTrasRevision(js.slice(jaraStart, csvStart));
@@ -386,7 +393,7 @@ const excelBlock = js.slice(js.indexOf('window.FarmaciaContinuidad?.bind'),js.in
 assert(jaraStart !== -1 && csvStart > jaraStart && excelStart > csvStart, 'límites estructurales JARA, CSV y Excel permanecen separados');
 assertEqual(sha256(jaraBlock), '0c28300d67529bb8146c452fa080581b2e765dfd41d3d4b0b1c1a37c24b97798', 'snapshot fuente del bloque JARA permanece intacto');
 assert(csvBlock.includes("'TratamientoPrimeraVisita'") && !csvBlock.includes("'TratamientoValidado'"), 'CSV identifica la visita sin atribuir validación');
-assertEqual(sha256(csvBlock), '8e4f02e5d10c81ee7659531c5386b0147df24b061fbc484f89cd26fcf6b91cad', 'snapshot del bloque CSV con cabecera de Primera visita');
+assertEqual(sha256(csvBlock), 'bf99820fea89b73eee1dd76c193146f8ae7ac89f05304dbc2e85f23ca1cf5949', 'CSV con servicio e indicación literales de Primera visita');
 assert(!/\.patients\b|CIP-DEMO-FH-001/.test(excelBlock), 'bloque Excel no contiene fallback de pacientes demo');
 assert(excelBlock.includes('build:buildFirstVisitV2Projection'), 'El libro recibe la proyección estructurada');
 assert(excelBlock.includes('!pendingPatientSwitch()'), 'La identidad pendiente bloquea el acto');

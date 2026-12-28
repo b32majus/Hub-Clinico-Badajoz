@@ -1,8 +1,8 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
-## Reuma · 28 de diciembre de 2026 · Analítica manual en revisión
+## Reuma · 28 de diciembre de 2026 · Analítica manual con plantilla optativa
 
-[REU-08 · #1200](tramos/REU-08.md). Rama `feat/reuma-reu08-analitica-20261228`. Primera visita y seguimiento de las cinco patologías. Plantilla optativa de 693 columnas, una fila por visita. Conserva V2 y REU-07. Sin fusión ni publicación. R14 mantiene abierta la decisión de formato definitivo.
+[REU-08 · #1200](tramos/REU-08.md). Rama `feat/reuma-reu08-analitica-20261228`. Primera visita y seguimiento de las cinco patologías. Plantilla optativa de 693 columnas, una fila por visita. Conserva V2 y REU-07. Integración sobre Farmacia R29 (`c5d960da`). Consultar la [PR #1201](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1201) y [Pages](https://github.com/b32majus/Hub-Clinico-Badajoz/deployments/github-pages) para verificar el estado de publicación. R14 mantiene abierta la decisión de formato definitivo.
 
 La base publicada al iniciar esta orden es `911bf8e8` tras [#1197](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1197). Incluye REU-00 a REU-07. Las PR #1180, #1184 y #1189 quedaron sustituidas. Los estados de revisión anteriores se conservan como antecedentes.
 
