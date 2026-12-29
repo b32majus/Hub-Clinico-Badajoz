@@ -120,6 +120,7 @@ function makeDocument(html) {
   const byId = new Map();
 
   function getElementById(id) {
+    if (id === 'reuCribado') return null; // Este DOM de escalas no monta el panel de cribado.
     if (byId.has(id)) return byId.get(id);
     const tokens = classTokens(html, id);
     const element = makeElement(id, {

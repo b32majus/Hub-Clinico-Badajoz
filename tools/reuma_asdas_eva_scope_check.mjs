@@ -199,6 +199,7 @@ function makeDocument(html) {
   }
 
   function getElementById(id) {
+    if (id === 'reuCribado') return null; // Este DOM de escalas no monta el panel de cribado.
     if (byId.has(id)) return byId.get(id);
     const watched = classAndReadonly(id);
     const element = makeElement(id, {
