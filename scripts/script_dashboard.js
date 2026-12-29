@@ -753,9 +753,8 @@ function populatePatientKPIs(latest, summary, allVisits) {
             : getMetricLabel(primaryMetricKey);
     }
     if (secondaryLabelEl) {
-        const campo = isLES ? 'sliccSdi' : isSJOGREN ? 'essdaiResult' : '';
-        const historico = campo && HubTools.scores.revisarIndiceRegistrado(latest, campo, secondaryMetric).historico;
-        secondaryLabelEl.textContent = getMetricLabel(secondaryMetricKey) + (historico ? ' · Histórico sin desglose verificable' : '');
+        const historico = esIndiceHistorico(latest, secondaryMetricKey, secondaryMetric);
+        secondaryLabelEl.textContent = getMetricLabel(secondaryMetricKey) + (historico ? ' · ' + ETIQUETA_INDICE_HISTORICO : '');
     }
 
     const primaryMetricValue = primaryMetric !== null ? formatVisitScore(primaryMetric, primaryMetricKey === 'das28') : '---';
@@ -929,6 +928,7 @@ function initVisitsTable(visits) {
                 )
             )
         ),
+        indiceSecundario: isLES ? 'slicc' : isSJOGREN ? 'essdai' : '',
         evaDolor: getVisitMetric(visit, 'evaDolor'),
         pcr: getVisitMetric(visit, 'pcr'),
         pcrSinUnidad: getPcrSinUnidad(visit),
@@ -1011,7 +1011,7 @@ function renderVisitsTable() {
         <tr>
             <td>${formatDate(visit.fecha)}</td>
             <td>${visit.basdai !== null ? formatVisitScore(visit.basdai, isARPathology()) : '---'}</td>
-            <td>${visit.asdas !== null ? formatVisitScore(visit.asdas, window.currentPathology?.toLowerCase() === 'espa') : '---'}</td>
+            <td>${visit.asdas !== null ? formatVisitScore(visit.asdas, window.currentPathology?.toLowerCase() === 'espa') : '---'}${esIndiceHistorico(visit.rawVisit, visit.indiceSecundario, visit.asdas) ? ' · ' + ETIQUETA_INDICE_HISTORICO : ''}</td>
             <td>${visit.evaDolor !== null ? Number(visit.evaDolor).toFixed(0) : '---'}</td>
             <td>${visit.pcr !== null ? Number(visit.pcr).toFixed(1) : (visit.pcrSinUnidad !== null ? `${visit.pcrSinUnidad} (unidad no consta)` : '---')}</td>
             <td>${escapeHtml(visit.tratamiento)}</td>
@@ -1543,6 +1543,7 @@ function initActivityChart() {
     const secondaryMetric = compareCheckbox.checked ? compareSelector.value : null;
 
     const chartData = prepareChartData(primaryMetric, secondaryMetric);
+    actualizarLeyendaHistorico(chartData);
 
     if (chartData.datasets[0].data.filter(value => value !== null).length < 2) {
         emptyChartMessage.classList.remove('hidden');
@@ -1584,7 +1585,10 @@ function initActivityChart() {
                 tooltip: {
                     backgroundColor: nxColor('texto'),
                     cornerRadius: 8,
-                    padding: 12
+                    padding: 12,
+                    callbacks: {
+                        afterLabel: ({ dataset, dataIndex }) => dataset.historicos[dataIndex] ? ETIQUETA_INDICE_HISTORICO : ''
+                    }
                 },
                 annotation: {
                     annotations: {
@@ -1642,6 +1646,7 @@ function updateActivityChart() {
     const secondaryMetric = compareCheckbox.checked ? compareSelector.value : null;
 
     const chartData = prepareChartData(primaryMetric, secondaryMetric);
+    actualizarLeyendaHistorico(chartData);
 
     if (chartData.datasets[0].data.filter(value => value !== null).length < 2) {
         document.getElementById('emptyActivityChart').classList.remove('hidden');
@@ -1914,6 +1919,26 @@ function getVisitMetric(visit, metric) {
     return null;
 }
 
+const ETIQUETA_INDICE_HISTORICO = 'Histórico sin desglose verificable';
+
+function actualizarLeyendaHistorico(chartData) {
+    const nota = document.getElementById('indiceHistoricoNota');
+    if (!nota) return;
+    const suficientes = chartData.datasets[0].data.filter(v => v != null).length >= 2;
+    nota.hidden = !suficientes || !chartData.datasets.some(d => d.historicos?.some(Boolean));
+}
+
+function campoIndiceConDesglose(metric) {
+    if (metric === 'slicc' && isLESPathology()) return 'sliccSdi';
+    if (metric === 'essdai' && isSjogrenPathology()) return 'essdaiResult';
+    return '';
+}
+
+function esIndiceHistorico(visit, metric, value) {
+    const campo = campoIndiceConDesglose(metric);
+    return Boolean(campo && value != null && HubTools.scores.revisarIndiceRegistrado(visit, campo, value).historico);
+}
+
 function prepareChartData(primaryMetric, secondaryMetric = null) {
     const visits = Array.isArray(window.patientHistory.allVisits) ? [...window.patientHistory.allVisits] : [];
     visits.sort((a, b) => compareVisitDates(parseVisitDate(getVisitDate(a)), parseVisitDate(getVisitDate(b)), 'asc'));
@@ -1921,20 +1946,27 @@ function prepareChartData(primaryMetric, secondaryMetric = null) {
     const labels = [];
     const primaryValues = [];
     const secondaryValues = [];
+    const primaryHistorical = [];
+    const secondaryHistorical = [];
+    const compare = secondaryMetric && secondaryMetric !== primaryMetric;
+    const mantenerHuecos = campoIndiceConDesglose(primaryMetric) || (compare && campoIndiceConDesglose(secondaryMetric));
 
     visits.forEach(visit => {
         const primaryValue = getVisitMetric(visit, primaryMetric);
-        const compare = secondaryMetric && secondaryMetric !== primaryMetric;
         const secondaryValue = compare ? getVisitMetric(visit, secondaryMetric) : null;
-        if (primaryValue != null || secondaryValue != null) {
+        const visitDate = getVisitDate(visit);
+        const dateObj = parseVisitDate(visitDate);
+        if (primaryValue != null || secondaryValue != null || (mantenerHuecos && !isNaN(dateObj.getTime()))) {
             // Usar formato ISO para que Chart.js pueda parsear correctamente con escala de tiempo
-            const visitDate = getVisitDate(visit);
-            const dateObj = parseVisitDate(visitDate);
             // Si la fecha es vlida, usar formato ISO; si no, usar la fecha original
             const isoDate = !isNaN(dateObj.getTime()) ? dateObj.getFullYear() + '-' + String(dateObj.getMonth() + 1).padStart(2, '0') + '-' + String(dateObj.getDate()).padStart(2, '0') : String(visitDate);
             labels.push(isoDate);
             primaryValues.push(primaryValue ?? null);
-            if (compare) secondaryValues.push(secondaryValue ?? null);
+            primaryHistorical.push(esIndiceHistorico(visit, primaryMetric, primaryValue));
+            if (compare) {
+                secondaryValues.push(secondaryValue ?? null);
+                secondaryHistorical.push(esIndiceHistorico(visit, secondaryMetric, secondaryValue));
+            }
         }
     });
 
@@ -1942,28 +1974,36 @@ function prepareChartData(primaryMetric, secondaryMetric = null) {
         {
             label: getMetricLabel(primaryMetric),
             data: primaryValues,
+            historicos: primaryHistorical,
             borderColor: COLORS.primary,
             backgroundColor: nxColor('serie-1', 0.1),
             fill: true,
             tension: 0.3,
             pointRadius: 5,
             pointHoverRadius: 7,
-            pointBackgroundColor: COLORS.primary,
+            pointBackgroundColor: primaryHistorical.some(Boolean)
+                ? primaryHistorical.map(h => h ? nxColor('superficie') : COLORS.primary) : COLORS.primary,
+            pointBorderColor: COLORS.primary,
+            pointBorderWidth: primaryHistorical.some(Boolean) ? primaryHistorical.map(h => h ? 2 : 1) : 1,
             yAxisID: 'y'
         }
     ];
 
-    if (secondaryMetric && secondaryMetric !== primaryMetric) {
+    if (compare) {
         datasets.push({
             label: getMetricLabel(secondaryMetric),
             data: secondaryValues,
+            historicos: secondaryHistorical,
             borderColor: nxColor('serie-3'),
             backgroundColor: nxColor('serie-3', 0.1),
             fill: false,
             tension: 0.3,
             pointRadius: 5,
             pointHoverRadius: 7,
-            pointBackgroundColor: nxColor('serie-3'),
+            pointBackgroundColor: secondaryHistorical.some(Boolean)
+                ? secondaryHistorical.map(h => h ? nxColor('superficie') : nxColor('serie-3')) : nxColor('serie-3'),
+            pointBorderColor: nxColor('serie-3'),
+            pointBorderWidth: secondaryHistorical.some(Boolean) ? secondaryHistorical.map(h => h ? 2 : 1) : 1,
             yAxisID: 'y1'
         });
     }
