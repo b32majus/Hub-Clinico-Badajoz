@@ -158,8 +158,7 @@
         if (!lineas.length) return;
         panel.append(crear('h5', '', titulo));
         for (const linea of lineas) {
-            const parrafo = crear('p', '', linea);
-            parrafo.style.whiteSpace = 'pre-wrap';
+            const parrafo = crear('p', 'reu-antecedente', linea);
             panel.append(parrafo);
         }
     }

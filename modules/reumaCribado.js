@@ -14,10 +14,29 @@
     function montar() {
         const panel=document.getElementById('reuCribado');
         if(!panel)return;
-        panel.innerHTML='<h5><i class="fas fa-vials"></i> Serologías y tuberculosis</h5><div class="nx-formulario">'+
-            campos.map(([k,n,lista])=>'<div class="nx-campo"><label class="nx-campo__etiqueta" for="crib_'+k+'">'+n+'</label>'+
-            '<select id="crib_'+k+'" class="nx-campo__control"><option value="">-- Sin dato --</option>'+
-            lista.map(v=>'<option>'+v+'</option>').join('')+'</select></div>').join('')+'</div>';
+        const titulo = document.createElement('h5');
+        const icono = document.createElement('i');
+        icono.className = 'fas fa-vials';
+        icono.setAttribute('aria-hidden', 'true');
+        titulo.append(icono, ' Serologías y tuberculosis');
+        const formulario = document.createElement('div');
+        formulario.className = 'nx-formulario';
+        for (const [clave, nombre, lista] of campos) {
+            const campo = document.createElement('div');
+            campo.className = 'nx-campo';
+            const etiqueta = document.createElement('label');
+            etiqueta.className = 'nx-campo__etiqueta';
+            etiqueta.textContent = nombre;
+            const control = document.createElement('select');
+            control.id = 'crib_' + clave;
+            control.className = 'nx-campo__control';
+            etiqueta.htmlFor = control.id;
+            control.add(new Option('-- Sin dato --', ''));
+            for (const valor of lista) control.add(new Option(valor, valor));
+            campo.append(etiqueta, control);
+            formulario.append(campo);
+        }
+        panel.replaceChildren(titulo, formulario);
     }
     function recoger(){
         const out={};

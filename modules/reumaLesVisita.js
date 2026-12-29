@@ -147,7 +147,6 @@
         for (const { entrada, grupo, soloBrote } of campos.values()) {
             if (!soloBrote) continue;
             grupo.hidden = !visible;
-            grupo.style.display = visible ? '' : 'none';
             entrada.disabled = !visible;
             if (!visible) entrada.value = '';
         }
