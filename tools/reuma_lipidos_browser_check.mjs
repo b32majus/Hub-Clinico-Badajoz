@@ -6,6 +6,7 @@
 // en todas las patologías; la nota TXT los enseña («Colesterol total 210 mg/dL», «Triglicéridos 150 mg/dL»).
 // Vacío = vacío (no se imputa 0). Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirCasoReuma } from './lib/pestana_reuma.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -99,7 +100,7 @@ async function pasarPuerta() {
 }
 async function abrir(pagina) {
     if (!puertaPasada) await pasarPuerta();
-    await page.goto(base + pagina, { waitUntil: 'load' });
+    await abrirCasoReuma(page, base + pagina);
     await page.waitForFunction(() => window.HubTools && window.HubTools.form && window.HubTools.export
         && typeof window.HubTools.export.generarNotaClinica === 'function'
         && typeof window.generarFilaCSV_EspA_PrimeraVisita === 'function', null, { timeout: 15000 });

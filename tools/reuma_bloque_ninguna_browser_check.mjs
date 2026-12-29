@@ -6,6 +6,7 @@
 // recoge comorbilidad, extraArticular y entesitis; el Excel saca NO solo si el bloque está respondido.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirCasoReuma } from './lib/pestana_reuma.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -84,7 +85,7 @@ const PV = {
     afectacionPsoriasis: 'Sin hallazgos', extraArticular: 'Ninguna', comorbilidad: 'Ninguna', toxicos: 'Ninguna',
     antecedentesFamiliares: 'Ninguna', entesitis: 'Sin hallazgos', extraArticularAR: 'Ninguna', sledai: 'Sin actividad'
 };
-const SEG = { extraArticular: 'Ninguna', comorbilidad: 'Ninguna', entesitis: 'Sin hallazgos', lei: 'Sin hallazgos', extraArticularAR: 'Ninguna', sledai: 'Sin actividad' };
+const SEG = { antecedentesFamiliares: 'Ninguna', toxicos: 'Ninguna', extraArticular: 'Ninguna', comorbilidad: 'Ninguna', entesitis: 'Sin hallazgos', lei: 'Sin hallazgos', extraArticularAR: 'Ninguna', sledai: 'Sin actividad' };
 
 // Excel sintético mínimo para pasar la puerta de sesión de Reuma (como reuma_pcr_units_browser_check).
 const XLSX = createRequire(import.meta.url)(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
@@ -109,7 +110,7 @@ async function pasarPuerta() {
 
 async function abrir(pagina) {
     if (!puertaPasada) await pasarPuerta();
-    await page.goto(base + pagina, { waitUntil: 'load' });
+    await abrirCasoReuma(page, base + pagina);
     try {
         await page.waitForFunction(() => window.NexusBloqueNinguna && window.HubTools && window.HubTools.form
             && typeof window.HubTools.form.recopilarDatosFormulario === 'function'
@@ -204,7 +205,7 @@ try {
         assert.ok(r.cambios.every(([a, b]) => a === '' && b === 'NO'));
     });
 
-    await test('Seguimiento: 6 bloques (SLEDAI-2K desde #1083); «Sin cambios» no es casilla del bloque', async () => {
+    await test('Seguimiento: 8 bloques, incluidos antecedentes familiares y hábitos; «Sin cambios» no es casilla del bloque', async () => {
         await abrir('seguimiento.html');
         await comprobarBloques(SEG);
         await casilla('#sinCambiosComorbilidades');
