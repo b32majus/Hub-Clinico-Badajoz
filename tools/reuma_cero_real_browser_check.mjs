@@ -106,6 +106,10 @@ async function abrir(pagina, patologia) {
     await page.waitForFunction(() => window.HubTools && window.HubTools.form
         && typeof window.HubTools.form.recopilarDatosFormulario === 'function'
         && typeof window.generarFilaCSV_LES_PrimeraVisita === 'function', null, { timeout: 15000 });
+    const descartar = page.getByRole('button', { name: 'Descartar borrador', exact: true });
+    if (await descartar.isVisible()) {
+        await Promise.all([page.waitForEvent('load'), descartar.click()]);
+    }
     await page.selectOption('#diagnosticoPrimario', patologia);
 }
 async function cambiarPatologia(patologia) {
@@ -215,19 +219,19 @@ async function visita(nombre, pagina) {
             const bloque = document.querySelector('[data-nx-bloque="sledai"]');
             const boton = bloque && bloque.querySelector('.nx-bloque__cabecera .nx-bloque__ninguna');
             return { bloque: !!bloque, nxBloque: bloque && bloque.classList.contains('nx-bloque'),
-                casillas: bloque ? bloque.querySelectorAll('input.sledai-item').length : 0,
+                criterios: bloque ? bloque.querySelectorAll('select.sledai-item').length : 0,
                 texto: boton && boton.childNodes[1] && boton.childNodes[1].textContent.trim(),
                 clases: boton && boton.className, tipo: boton && boton.type };
         });
         assert.equal(b.bloque, true, 'falta [data-nx-bloque="sledai"]');
         assert.equal(b.nxBloque, true);
-        assert.equal(b.casillas, 24, 'las 24 casillas dentro del bloque');
+        assert.equal(b.criterios, 24, 'los 24 criterios dentro del bloque');
         assert.equal(b.texto, 'Sin actividad');
         assert.equal(b.tipo, 'button');
         assert.ok(b.clases.includes('nx-boton--secundario') && b.clases.includes('nx-boton--pequeno'));
     });
 
-    await test(`${nombre}: SLEDAI sin contestar = vacío; «Sin actividad» = 0; marcar un ítem lo deshace`, async () => {
+    await test(`${nombre}: SLEDAI distingue cero, criterios pendientes y confirmación de ausencias`, async () => {
         await abrirSecciones('#sledaiSeizure');
         assert.equal(await page.inputValue('#sledai2kResult'), '');
         let fila = await filaExcel(nombre, 'generarFilaCSV_LES_' + SUFIJO[nombre]);
@@ -243,13 +247,37 @@ async function visita(nombre, pagina) {
         assert.equal(await columna(fila, 'SLEDAI_2K'), '0');
         assert.equal(await columna(fila, 'sledaiFever'), 'NO');
 
-        await page.check('#sledaiFever');
-        await page.waitForTimeout(200);
+        await page.click('[data-nx-bloque="sledai"] .nx-bloque__ninguna');
         assert.equal(await page.getAttribute('[data-nx-bloque="sledai"] .nx-bloque__ninguna', 'aria-pressed'), 'false');
+        assert.equal(await page.inputValue('#sledai2kResult'), '');
+
+        await page.selectOption('#sledaiFever', 'SI');
+        await page.selectOption('#sledaiArthritis', 'NO');
+        assert.equal(await page.inputValue('#sledai2kResult'), '');
+        fila = await filaExcel(nombre, 'generarFilaCSV_LES_' + SUFIJO[nombre]);
+        assert.equal(await columna(fila, 'SLEDAI_2K'), '');
+        assert.equal(await columna(fila, 'sledaiFever'), 'SI');
+        assert.equal(await columna(fila, 'sledaiArthritis'), 'NO');
+        assert.equal(await columna(fila, 'sledaiSeizure'), 'ND');
+        const nota = await page.evaluate(r => {
+            const datos = window.HubTools.form[r]();
+            return window.HubTools.export.generarNotaClinica(datos);
+        }, rec);
+        assert.ok(nota.includes('SLEDAI-2K pendiente'), 'la nota distingue un índice pendiente de cero');
+
+        await page.click('#sledaiConfirmarResto');
         assert.equal(await page.inputValue('#sledai2kResult'), '1');
         fila = await filaExcel(nombre, 'generarFilaCSV_LES_' + SUFIJO[nombre]);
+        assert.equal(await columna(fila, 'SLEDAI_2K'), '1');
+        assert.equal(await columna(fila, 'sledaiSeizure'), 'NO');
+
+        await page.click('#sledaiConfirmarResto');
+        assert.equal(await page.inputValue('#sledai2kResult'), '');
+        fila = await filaExcel(nombre, 'generarFilaCSV_LES_' + SUFIJO[nombre]);
+        assert.equal(await columna(fila, 'SLEDAI_2K'), '');
         assert.equal(await columna(fila, 'sledaiFever'), 'SI');
-        assert.equal(await columna(fila, 'sledaiSeizure'), 'NO', 'contestado: lo no marcado es NO');
+        assert.equal(await columna(fila, 'sledaiArthritis'), 'NO');
+        assert.equal(await columna(fila, 'sledaiSeizure'), 'ND');
     });
 
     await test(`${nombre}: BASFI muestra su categoría (cortes del panel)`, async () => {
@@ -280,6 +308,21 @@ async function visita(nombre, pagina) {
 }
 
 try {
+    await test('panel: vacío no es 0 (SLEDAI-2K, ESSDAI, PASI)', async () => {
+        await pasarPuerta();
+        await page.fill('#patientId', CIP);
+        await page.click('.nx-sugerencias__opcion[data-id="' + CIP + '"]:visible', { timeout: 5000 });
+        await page.click('#btnVerDashboardCompleto', { timeout: 5000 });
+        await page.waitForURL(/dashboard_paciente.html/);
+        await page.waitForFunction(() => typeof window.getVisitMetric === 'function', null, { timeout: 15000 });
+        const r = await page.evaluate(() => ({
+            sledaiV: getVisitMetric({ sledai2kResult: '' }, 'sledai2k'), sledai0: getVisitMetric({ sledai2kResult: '0' }, 'sledai2k'),
+            essdaiV: getVisitMetric({ essdaiResult: '' }, 'essdai'), essdai0: getVisitMetric({ essdaiResult: '0' }, 'essdai'),
+            pasiV: getVisitMetric({ PASI_Score: '' }, 'pasi'), pasi0: getVisitMetric({ PASI_Score: '0' }, 'pasi')
+        }));
+        assert.deepEqual(r, { sledaiV: null, sledai0: 0, essdaiV: null, essdai0: 0, pasiV: null, pasi0: 0 });
+    });
+
     await visita('primera', 'primera_visita.html');
     await visita('seguimiento', 'seguimiento.html');
 
@@ -306,17 +349,6 @@ try {
         assert.ok(n.pasi0.includes('HAQ 0,00'), 'HAQ 0');
         assert.ok(!/PASI|HAQ/.test(n.pasiV), 'PASI/HAQ vacíos');
         assert.ok(n.basdai0.includes('BASDAI 0,0'), 'BASDAI 0');
-    });
-
-    await test('panel: vacío no es 0 (SLEDAI-2K, ESSDAI, PASI)', async () => {
-        await page.goto(base + 'dashboard_paciente.html?id=' + CIP + '&patologia=les', { waitUntil: 'load' });
-        await page.waitForFunction(() => typeof window.getVisitMetric === 'function', null, { timeout: 15000 });
-        const r = await page.evaluate(() => ({
-            sledaiV: getVisitMetric({ sledai2kResult: '' }, 'sledai2k'), sledai0: getVisitMetric({ sledai2kResult: '0' }, 'sledai2k'),
-            essdaiV: getVisitMetric({ essdaiResult: '' }, 'essdai'), essdai0: getVisitMetric({ essdaiResult: '0' }, 'essdai'),
-            pasiV: getVisitMetric({ PASI_Score: '' }, 'pasi'), pasi0: getVisitMetric({ PASI_Score: '0' }, 'pasi')
-        }));
-        assert.deepEqual(r, { sledaiV: null, sledai0: 0, essdaiV: null, essdai0: 0, pasiV: null, pasi0: 0 });
     });
 
     await test('sin errores de consola', async () => {

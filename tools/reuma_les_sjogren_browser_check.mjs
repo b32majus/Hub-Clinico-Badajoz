@@ -107,9 +107,14 @@ async function elegir(id, texto) {
     await l('#'+id+' + .custom-select__trigger').click();
     await l('[role="option"]:visible').filter({hasText:texto}).first().click();
 }
-async function abrir(t, campo) {
-    if (await l('#'+campo).isVisible()) return;
-    await l('.header-icon-text:visible').filter({hasText:t}).first().click();
+async function abrir(campo) {
+    const control = l('#'+campo);
+    if (await control.isVisible()) return;
+    const seccion = control.locator('xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " collapsible-section ")][1]');
+    const cabecera = seccion.locator(':scope > .collapsible-header');
+    if (await cabecera.count() && !await cabecera.evaluate(el => el.classList.contains('active'))) {
+        await cabecera.click();
+    }
 }
 async function exportar() {
     await l('#btnExportarTXT').click();
@@ -123,6 +128,12 @@ async function exportar() {
 }
 async function caso(visita, les, completo) {
     const suf = les ? 'Les':'Sjogren';
+    await page.goto(base + 'reuma_index.html', { waitUntil: 'load' });
+    const descartar = l('#reuPendiente').getByRole('button', { name: 'Descartar borrador' });
+    if (await descartar.isVisible()) {
+        await descartar.click();
+        await descartar.waitFor({ state: 'hidden' });
+    }
     await page.goto(base+visita+'.html');
     await esperar();
     await elegir('diagnosticoPrimario',les?'Lupus':'Sjögren');
@@ -140,17 +151,23 @@ async function caso(visita, les, completo) {
         await l('#anaTitulo').selectOption('1/160');
         if (!les) await l('.fr-btn.badge-positive').click();
     }
-    await abrir('Actividad '+(les?'LES':'Sjögren'),les?'sliccOcular':'esspriDolor');
     if (les) {
+        await abrir('sledaiArthritis');
         assert.equal(await l('#sledai2kResult').inputValue(),'');
-        await l('#sledaiArthritis').check();
+        await l('#sledaiArthritis').selectOption('SI');
+        assert.equal(await l('#sledai2kResult').inputValue(), '', 'un criterio presente no completa el índice');
+        await l('#sledaiConfirmarResto').click();
+        assert.equal(await l('#sledai2kResult').inputValue(), '4');
+        await abrir('sliccOcular');
         await l('#sliccOcular').fill('1');
         await elegir('broteActual','Sí leve');
         await l('#tipoBrote').fill('BROTE-SINTETICO');
         await elegir('broteActual','No');
         if (!anterior) assert.equal(await l('#tipoBrote').inputValue(),'');
     } else {
+        await abrir('essdaiConstitutional');
         await l('#essdaiConstitutional').selectOption('1');
+        await abrir('esspriSequedad');
         await l('#esspriSequedad').fill('6');
         await l('#esspriFatiga').fill('3');
         assert.equal(await l('#esspriResult').inputValue(),'');
@@ -166,11 +183,11 @@ async function caso(visita, les, completo) {
             }
         }
     }
-    await abrir('Pruebas Complementarias','pcrValue');
+    await abrir('pcrValue');
     await l('#pcrValue').fill('2');
     await elegir('pcrUnit','mg/dL');
     await l('#vsgValue').fill('13');
-    await abrir('Índices','evaDolor');
+    await abrir('evaDolor');
     await l('#evaDolor').fill('7');
     if (!completo) {
         assert.equal(await l('#pcr'+suf).isVisible(),false);
@@ -178,7 +195,7 @@ async function caso(visita, les, completo) {
             assert.equal(await l('#ana'+suf+', #frSjogren').count(),0);
         }
         assert.equal(await l('#vsg'+suf).isVisible(),false);
-        if (les) await abrir('Impacto','evaDolorLes');
+        await abrir('evaDolor'+suf);
         await l('#evaDolor'+suf).fill('2');
         await l('#evaFatiga'+suf).fill('8');
     }
@@ -196,19 +213,19 @@ async function caso(visita, les, completo) {
             await l('#essdaiCentralNervousSystem').selectOption('0');
         }
         const ids = les?['lesCutaneo','lesArticular']:['sjogrenOcular','sjogrenOral'];
-        await abrir('Manifestaciones',ids[0]);
+        await abrir(ids[0]);
         await l('#'+ids[0]).selectOption('SI');
         await l('#'+ids[1]).selectOption('NO');
         await page.waitForTimeout(1250);
         await page.reload();
-        await page.waitForTimeout(1400);
+        await l('dialog[aria-labelledby="reuTituloDecision"]').getByRole('button', { name: 'Continuar visita' }).click();
         assert.equal(await l('#'+ids[0]).inputValue(),'SI');
         assert.equal(await l('#'+ids[1]).inputValue(),'NO');
         if (les) assert.equal(await l('#tipoBrote').inputValue(),'');
     }
     if (!anterior) {
         const bloque = l('#reuMedicacion [data-familia="FAMEs"]');
-        await abrir(visita === 'primera_visita' ? 'Plan Terapéutico' : 'Tratamiento y Plan', 'reuMedicacion');
+        await abrir('reuMedicacion');
         if (visita === 'seguimiento') await bloque.locator('.add-treatment-line-btn').click();
         await bloque.locator('.drug-autocomplete__input').fill('leflunomida');
         await bloque.locator('.drug-autocomplete__item:visible').filter({hasText:/leflunomida/i}).first().click();
