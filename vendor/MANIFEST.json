@@ -1,6 +1,6 @@
 {
   "descripcion": "Inventario de dependencias guardadas dentro de la app (ADR-009 R2, #715). Se actualizan solo a mano, con PR y capturas; nunca automáticamente.",
-  "fecha": "2026-11-21",
+  "fecha": "2026-12-29",
   "bibliotecas": [
     {
       "id": "fontawesome",
@@ -135,6 +135,28 @@
         {
           "ruta": "vendor/sheetjs/xlsx.full.min.js",
           "sha256": "c9506197caf809a075b6dee1da0d36fb19da7158ffe8a88e7b0c96c5d8623c99"
+        }
+      ]
+    },
+    {
+      "id": "pdfjs",
+      "nombre": "Mozilla PDF.js",
+      "version": "5.4.624",
+      "origen": "npm pdfjs-dist@5.4.624, legacy/build",
+      "licencia": "Apache-2.0",
+      "usan": "Reuma, lectura local de PDF en primera visita y seguimiento",
+      "ficheros": [
+        {
+          "ruta": "vendor/pdfjs/LICENSE",
+          "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+        },
+        {
+          "ruta": "vendor/pdfjs/pdf.min.mjs",
+          "sha256": "246b088f414359637e6403753a1e815caa4bd20e9c645be4b5ef4c89f405aafa"
+        },
+        {
+          "ruta": "vendor/pdfjs/pdf.worker.min.mjs",
+          "sha256": "88b29a656ecf0b104c2ef1b620be099c523be2a57f27fbb8a42bdac6b8c9a4c0"
         }
       ]
     }
