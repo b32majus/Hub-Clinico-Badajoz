@@ -1100,7 +1100,13 @@ function renderCorrelationScatterChart(canvasId, chartConfig) {
     const scatterX = chartConfig.xLabel === 'PCR' ? 'PCR (mg/L)' : chartConfig.xLabel;
     const scatterY = chartConfig.yLabel === 'PCR' ? 'PCR (mg/L)' : chartConfig.yLabel;
 
-    chartInstances[canvasId] = new Chart(canvas, {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+        plot.hidden = true;
+        status.textContent += ' Gráfico no disponible.';
+        return;
+    }
+    chartInstances[canvasId] = new Chart(ctx, {
         type: 'scatter',
         data: {
             datasets: [{
