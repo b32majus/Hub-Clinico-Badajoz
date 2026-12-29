@@ -204,6 +204,35 @@ try {
     assert.equal(pv.Med_2_Decision, 'Prescribir');
     console.log('PASS Primera visita LES, tres prescripciones, Inicio selectivo, nota y Excel.');
 
+    // A1 y A2: con un único acto se consulta la Primera.
+    await sesion();
+    await l('#patientId').fill(cip);
+    await l('.nx-sugerencias__opcion[data-id="' + cip + '"]:visible').click();
+    await l('#quickViewUltimaLink').click();
+    for (let vuelta = 0; vuelta < 2; vuelta++) {
+        if (vuelta) await page.reload();
+        await l('.reu-consulta-lista #idPaciente').waitFor();
+        assert.equal(await l('#idPaciente').inputValue(), cip);
+        assert.equal(await l('#fechaVisita').inputValue(), '2026-12-20');
+        assert.equal(await l('#lab_Acto_ID').inputValue(), pv.Acto_ID);
+        assert.ok(!page.url().includes(cip));
+        await abrir('Plan Terapéutico');
+        for (const [i, familia] of ['Sistemicos','FAMEs','Biologicos'].entries()) {
+            const campo = grupo(familia).locator('.drug-autocomplete__input');
+            assert.equal(await campo.inputValue(), pv['Med_' + (i+1) + '_Prescrito_Farmaco']);
+            assert.equal(await campo.isEditable(), false);
+        }
+        assert.equal(await l('#famePauta').inputValue(), 'SEMANAL');
+        assert.equal(await l('#fameDose').isEditable(), false);
+        assert.equal(await l('#reuMedicacion button:enabled:visible').count(), 0);
+        const marca = grupo('Biologicos').locator('button[aria-pressed="true"]');
+        assert.equal(await marca.innerText(), 'Inicio');
+        const fondo = b => b.evaluate(el => getComputedStyle(el).backgroundColor);
+        assert.notEqual(await fondo(marca), await fondo(grupo('Biologicos').locator('button[aria-pressed="false"]').first()));
+        assert.equal(await l('#btnExportarTXT:visible,#btnEstructurarCSV:visible,#btnSolicitudFH:visible').count(), 0);
+        assert.equal(await page.evaluate(() => sessionStorage.getItem('HubClinico_BorradorPrimeraVisita')), null);
+    }
+    console.log('PASS Primera exacta en sus controles, sin edición, exportaciones ni borrador tras F5.');
     await seguimiento(3);
     await l('#fechaVisita').fill('2026-12-28');
     await boton(grupo('Sistemicos'), 'Mantener').click();
@@ -234,9 +263,10 @@ try {
     await page.waitForTimeout(1250);
     dialogos.length = 0;
     await page.reload();
+    await boton(page,'Continuar visita').click();
     await page.waitForFunction(id => document.getElementById('idPaciente')?.value === id, cip);
     await abrir('Tratamiento y Plan');
-    assert.deepEqual(dialogos.filter(t => t === 'confirm'), ['confirm'], 'Confirmar una sola vez al recargar');
+    assert.deepEqual(dialogos.filter(t => t === 'confirm'), [], 'Confirmar una sola vez al recargar');
     for (const nombre of ['Mantener', 'Buena', 'Ajustar', 'Switch', 'Discontinuar', 'Sí', 'Notificar a FH']) {
         assert.equal(await boton(l('#reuMedicacion'), nombre).and(l('[aria-pressed="true"]')).count(), 1, nombre);
     }
@@ -262,6 +292,28 @@ try {
     assert.equal(seg.Med_3_Solicitud_FH, 'Discontinuación');
     console.log('PASS Seguimiento mixto, F5 con confirmación, copia FH, TXT y Excel.');
 
+    // El último acto incluye la baja y las decisiones exactas. No son las de hoy.
+    await sesion();
+    await l('#patientId').fill(cip);
+    await l('.nx-sugerencias__opcion[data-id="' + cip + '"]:visible').click();
+    await l('#quickViewUltimaLink').click();
+    for (let vuelta = 0; vuelta < 2; vuelta++) {
+        if (vuelta) await page.reload();
+        await l('.reu-consulta-lista #idPaciente').waitFor();
+        assert.equal(await l('#fechaVisita').inputValue(), '2026-12-28');
+        assert.equal(await l('#lab_Acto_ID').inputValue(), seg.Acto_ID);
+        await abrir('Tratamiento y Plan');
+        for (const nombre of ['Mantener', 'Buena', 'Ajustar', 'Switch', 'Discontinuar', 'Sí', 'Notificar a FH']) {
+            const eleccion = boton(l('#reuMedicacion'), nombre).and(l('[aria-pressed="true"]'));
+            assert.equal(await eleccion.count(), 1, nombre);
+            assert.ok(await eleccion.isDisabled());
+        }
+        assert.equal(await grupo('FAMEs').locator('.treatment-pauta-select').inputValue(),'CADA_2_SEMANAS');
+        assert.equal(await grupo('Biologicos').getByLabel('Efecto comunicado').inputValue(),'Reacción ficticia');
+        assert.equal(await l('#btnExportarTXT:visible,#btnEstructurarCSV:visible,#btnSolicitudFH:visible').count(),0);
+        assert.equal(await page.evaluate(()=>sessionStorage.getItem('HubClinico_BorradorSeguimiento')),null);
+    }
+    console.log('PASS Seguimiento en lectura antes y después de F5 con ajuste, baja, marcas y sin salidas.');
     await seguimiento(2);
     assert.match(await grupo('FAMEs').innerText(), /PRUEBABETA[\s\S]*Cada 2 semanas/);
     assert.doesNotMatch(await l('#reuMedicacion').innerText(), /PRUEBAGAMA/);

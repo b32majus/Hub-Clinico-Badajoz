@@ -19,8 +19,9 @@
     <link rel="modulepreload" href="modules/nexus/avisos.js?v=6e8839986b88">
     <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=3fb39ce7ceba">
     <link rel="stylesheet" href="style.css?v=b3f646493ab9">
-    <link rel="stylesheet" href="style_seguimiento.css?v=58f64e03bc09">
+    <link rel="stylesheet" href="style_seguimiento.css?v=fd05a9f049c4">
     <script defer src="modules/confirmarDescarte.js?v=6f10095d24f8"></script>
+    <link rel="stylesheet" href="css/reumaConsulta.css?v=63f15bef8d28">
     <link rel="stylesheet" href="css/reumaMedicacion.css?v=f78e0d3edf0b">
 </head>
 
@@ -108,7 +109,6 @@
                                     <option value="les">Lupus eritematoso sistémico (LES)</option>
                                     <option value="sjogren">Síndrome de Sjögren</option>
                                 </select>
-                                <p class="nx-campo__ayuda" id="codigoCie10Diagnostico" role="status" aria-live="polite"></p>
                                 <div id="consultaMonograficaCampo" hidden>
                                     <label class="nx-casilla"><input type="checkbox" id="consultaMonografica"> <span id="consultaMonograficaTexto">Consulta monográfica</span></label>
                                 </div>
@@ -131,6 +131,7 @@
                                 <p id="situacionAyuda" class="nx-campo__ayuda"></p>
                             </div>
                         </div>
+                        <p class="nx-campo__ayuda" id="codigoCie10Diagnostico" role="status" aria-live="polite"></p>
                         <p id="diagnosticoAnterior" class="nx-campo__ayuda" hidden></p>
 
                         <!-- BIOMARCADORES ADAPTATIVOS -->
@@ -307,11 +308,46 @@
                                     <button type="button" class="toggle-btn" data-value="obesidad">Obesidad</button>
                                     <button type="button" class="toggle-btn"
                                         data-value="osteoporosis">Osteoporosis</button>
+                                    <button type="button" class="toggle-btn aps-only" data-value="gota">Gota/Hiperuricemia</button>
                                     <button type="button" class="toggle-btn" data-value="hidradenitis">Hidradenitis supurativa</button>
                                     <button type="button" class="toggle-btn" data-value="esteatosis">Esteatosis hepática</button>
                                 </div>
                                 <div class="form-group-checkbox--top-spaced nx-bloque__aparte">
                                     <label class="nx-casilla"><input type="checkbox" id="sinCambiosComorbilidades"> Sin cambios</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group-toggle-buttons nx-bloque" data-nx-bloque="antecedentesFamiliares">
+                            <div class="nx-bloque__cabecera">
+                                <label class="group-label antecedentes-familiares-label">Antecedentes Familiares:</label>
+                                <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno nx-bloque__ninguna" aria-pressed="false"><i class="fas fa-check nx-bloque__marca" aria-hidden="true"></i> Ninguna<span class="nx-bloque__deshacer"> · deshacer</span></button>
+                            </div>
+                            <div class="toggle-button-group">
+                                <button type="button" class="toggle-btn" data-value="psoriasis">Psoriasis</button>
+                                <button type="button" class="toggle-btn"
+                                    data-value="artritis">Espondiloartritis</button>
+                                <button type="button" class="toggle-btn" data-value="eii">EII</button>
+                                <button type="button" class="toggle-btn" data-value="uveitis">Uveítis</button>
+                            </div>
+                        </div>
+                        <div class="nx-bloque" data-nx-bloque="toxicos">
+                            <div class="nx-bloque__cabecera">
+                                <span class="group-label">Hábitos tóxicos</span>
+                                <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno nx-bloque__ninguna" aria-pressed="false"><i class="fas fa-check nx-bloque__marca" aria-hidden="true"></i> Ninguna<span class="nx-bloque__deshacer"> · deshacer</span></button>
+                            </div>
+                            <div class="nx-formulario constantes-grid">
+                                <div class="toxic-item nx-campo">
+                                    <label class="nx-casilla"><input type="checkbox" id="toxico-tabaco" name="toxico" value="tabaco"> Tabaco</label>
+                                    <input class="nx-campo__control" type="text" id="tabacoDesc" aria-label="Tabaco, cantidad y tiempo" placeholder="Cantidad y tiempo" hidden>
+                                </div>
+                                <div class="toxic-item nx-campo">
+                                    <label class="nx-casilla"><input type="checkbox" id="toxico-alcohol" name="toxico" value="alcohol"> Alcohol</label>
+                                    <input class="nx-campo__control" type="text" id="alcoholDesc" aria-label="Alcohol, cantidad y tiempo" placeholder="Cantidad y tiempo" hidden>
+                                </div>
+                                <div class="toxic-item nx-campo">
+                                    <label class="nx-casilla"><input type="checkbox" id="toxico-drogas" name="toxico" value="drogas"> Otras drogas</label>
+                                    <input class="nx-campo__control" type="text" id="drogasDesc" aria-label="Otras drogas, cantidad y tiempo" placeholder="Cantidad y tiempo" hidden>
                                 </div>
                             </div>
                         </div>
@@ -969,20 +1005,20 @@
                                 <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno nx-bloque__ninguna" aria-pressed="false"><i class="fas fa-check nx-bloque__marca" aria-hidden="true"></i> Ninguna<span class="nx-bloque__deshacer"> · deshacer</span></button>
                             </div>
                             <div class="two-col-grid">
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="pulmonar-niu"> Enf. Pulmonar Intersticial (NIU)</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="pulmonar-nine"> Enf. Pulmonar (NINE)</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="nodulos-pulmonares"> Nódulos pulmonares</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="derrame-pleural"> Derrame pleural</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="epiescleritis"> Epiescleritis</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="escleritis"> Escleritis</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="queratitis"> Queratitis</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="vasculitis"> Vasculitis reumatoide</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="anemia"> Anemia de enf. crónica</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="felty"> Síndrome de Felty</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="neuropatia"> Neuropatía periférica</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="mielopatia-cervical"> Mielopatía cervical</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="pericarditis"> Pericarditis</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" data-tipo="amiloidosis"> Amiloidosis</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-pulmonar-niu" data-tipo="pulmonar-niu"> Enf. Pulmonar Intersticial (NIU)</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-pulmonar-nine" data-tipo="pulmonar-nine"> Enf. Pulmonar (NINE)</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-nodulos-pulmonares" data-tipo="nodulos-pulmonares"> Nódulos pulmonares</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-derrame-pleural" data-tipo="derrame-pleural"> Derrame pleural</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-epiescleritis" data-tipo="epiescleritis"> Epiescleritis</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-escleritis" data-tipo="escleritis"> Escleritis</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-queratitis" data-tipo="queratitis"> Queratitis</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-vasculitis" data-tipo="vasculitis"> Vasculitis reumatoide</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-anemia" data-tipo="anemia"> Anemia de enf. crónica</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-felty" data-tipo="felty"> Síndrome de Felty</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-neuropatia" data-tipo="neuropatia"> Neuropatía periférica</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-mielopatia-cervical" data-tipo="mielopatia-cervical"> Mielopatía cervical</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-pericarditis" data-tipo="pericarditis"> Pericarditis</label></div>
+                                <div><label class="nx-casilla"><input type="checkbox" class="extraarticular-ar-seg" id="extra-ar-amiloidosis" data-tipo="amiloidosis"> Amiloidosis</label></div>
                             </div>
                         </div>
 
@@ -2368,11 +2404,11 @@
     <!-- MÓDULOS HUBTOOLS - ORDEN CRTICO: hubTools.js PRIMERO -->
     <script src="modules/hubTools.js?v=eb80ba58c66a" defer></script>
     <script src="modules/utils.js?v=42986270a0c8" defer></script>
-    <script src="modules/reumaCurrentPatient.js?v=4faf4c83e073" defer></script>
+    <script src="modules/reumaCurrentPatient.js?v=d70ad8997653" defer></script>
     <script defer src="modules/cuestionarios.js?v=cb4b3ae92ce7"></script>
     <script defer src="modules/reuma_mdhaq.js?v=b9c6a00e22ef"></script>
     <script src="modules/customSelect.js?v=a571a6ad7157" defer></script>
-    <script src="modules/fieldNormalizer.js?v=b16972f34df2" defer></script>
+    <script src="modules/fieldNormalizer.js?v=b2f478532_097" defer></script>
     <script src="modules/mockPatients.js?v=407aa4496ba8" defer></script>
     <script src="modules/scoreCalculators.js?v=38e1b352b5eb" defer></script>
     <script src="modules/homunculus.js?v=7a350d154688" defer></script>
@@ -2388,8 +2424,8 @@
     <script src="modules/reuma_legacy_export_adapter.js?v=fdaea20df9c1" defer></script>
     <script src="scripts/farmacia_pautas_catalog.js?v=66c3c252c3fe" defer></script>
     <script src="modules/centroConfig.js?v=af181945_8248" defer></script>
-    <script src="modules/reumaCabecera.js?v=ff09508b2dc8" defer></script>
-    <script src="modules/formController.js?v=dda324bdc7f8" defer></script>
+    <script src="modules/reumaCabecera.js?v=4259061ecd74" defer></script>
+    <script src="modules/formController.js?v=c83b1a1b2487" defer></script>
     <script src="modules/catalogoFarmacos.js?v=8e85eddc61ae" defer></script>
     <script src="modules/drugCatalog.js?v=cf342d42b68b" defer></script>
     <script src="modules/cimaSearch.js?v=c4a8f4b650c7" defer></script>
@@ -2400,13 +2436,18 @@
 
     <!-- Scripts globales y coordinadores -->
     <script src="modules/buscadorPacientes.js?v=fdbc669f8a1d" defer></script>
-    <script src="script.js?v=fd2c0c252745" defer></script>
+    <script src="modules/reumaEnCurso.js?v=411427d3ed9f" defer></script>
+    <script src="script.js?v=fae33bb8dc30" defer></script>
     <script src="scripts/reuma_patient_read_port.js?v=5eb8f1de3580" defer></script>
-    <script src="modules/reumaMedicacionUI.js?v=65c1474a9124" defer></script>
-    <script src="scripts/script_seguimiento.js?v=c1aa2d23afc2" defer></script>
+    <script src="modules/reumaMedicacionUI.js?v=9cdb263224dc" defer></script>
+    <script src="modules/reumaConsultaCampos.js?v=89a4c0210ee1" defer></script>
+    <script src="modules/reumaConsultaClinica.js?v=2726e680deaf" defer></script>
+    <script src="modules/reumaConsultaEscalas.js?v=172927d008a6" defer></script>
+    <script src="modules/reumaConsulta.js?v=10da778d1a53" defer></script>
+    <script src="scripts/script_seguimiento.js?v=3db0a79455b6" defer></script>
     <script src="modules/bloqueNinguna.js?v=0588ba180a51" defer></script>
     <script defer src="modules/reumaIdentidad.js?v=daf95097f0ff"></script>
-    <script src="modules/reumaBorrador.js?v=548762fdcf53" defer></script>
+    <script src="modules/reumaBorrador.js?v=77750c0524e7" defer></script>
 <script type="module" src="modules/nexus/piezas/nx-ayuda.js?v=3f58a180f32f"></script>
 </body>
 

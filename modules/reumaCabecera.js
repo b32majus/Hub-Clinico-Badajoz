@@ -38,6 +38,7 @@
                 boton.setAttribute('aria-pressed', String(boton.classList.contains('active')));
             }
         }
+        avisarDiscordancia();
         const positivo = document.querySelector('.ana-btn.active')?.dataset.value === 'positivo';
         detalle.hidden = !positivo || !['les','sjogren'].includes(primario.value);
         if (detalle.hidden) titulo.value = patron.value = '';
@@ -55,6 +56,7 @@
 
     function adaptar(dx) {
         if (anterior && anterior !== dx) {
+            olvidarReferencias();
             situacion.value = '';
             reiniciarBiomarcadores();
         }
@@ -64,9 +66,120 @@
         actualizarBiomarcadores();
     }
 
+    // La referencia pertenece al acto de origen. Nunca se escribe en el control de hoy.
+    const inmunologia = {
+        les: {
+            antiDnaLes: 'Anti_DNA', antiSmLes: 'Anti_Sm', antiRoLes: 'Anti_Ro', antiLaLes: 'Anti_La',
+            complementoC3: 'C3', complementoC4: 'C4'
+        },
+        sjogren: {
+            antiRoSjogren: 'Anti_Ro_Sjogren', antiLaSjogren: 'Anti_La_Sjogren',
+            complementoC3Sjogren: 'C3_Sjogren', complementoC4Sjogren: 'C4_Sjogren',
+            crioglobulinasSjogren: 'Crioglobulinas', proteinogramaSjogren: 'Proteinograma'
+        }
+    };
+    const carga = () => HubTools.data?.perfilLibro?.()?.carga;
+    let referencia = null;
+
+    function olvidarReferencias() {
+        referencia = null;
+        document.querySelectorAll('[data-previo-reuma]').forEach(n => n.remove());
+        porId('diagnosticoAnterior').hidden = true;
+        porId('diagnosticoAnterior').textContent = '';
+    }
+
+    function anaPrevio() {
+        return !!referencia?.ana && referencia.dx === primario.value && referencia.carga === carga() &&
+            referencia.cip === porId('idPaciente').value.trim() && referencia.cip === HubTools.currentPatient?.get()?.id;
+    }
+
+    function nota(destino, texto, alerta = false) {
+        const p = document.createElement('p');
+        p.dataset.previoReuma = '';
+        p.className = 'nx-campo__ayuda';
+        if (alerta) p.setAttribute('role', 'status');
+        else p.dataset.previo = '';
+        p.textContent = texto;
+        destino.after(p);
+        return p;
+    }
+
+    function fechaRegistro(valor) {
+        const iso = perfil.lab.fecha(valor);
+        return iso ? iso.split('-').reverse().join('/') : 'Fecha sin verificar';
+    }
+
+    function resumen(dato, estable = false) {
+        const fecha = fechaRegistro(dato.fecha);
+        if (dato.empate) return 'Resultados discordantes · ' + fecha + '. Revisa las visitas.';
+        const cualitativo = /^(positivo|negativo)$/i.test(dato.valor);
+        const valor = cualitativo ? dato.valor.toLowerCase() : dato.valor;
+        if (estable) {
+            const texto = cualitativo ? valor[0].toUpperCase() + valor.slice(1) : valor;
+            return [texto, fecha, dato.tipo, dato.profesional].filter(Boolean).join(' · ');
+        }
+        const etiqueta = dato.fecha ? 'Último resultado' : 'Registro previo';
+        return etiqueta + (cualitativo ? ' ' : ' · ') + valor + ' · ' + fecha;
+    }
+
+    function avisarDiscordancia() {
+        const hla = referencia?.hla;
+        if (!hla) return;
+        const actual = document.querySelector('.hla-btn.active')?.dataset.value;
+        const cambia = ['positivo', 'negativo'].includes(actual) && actual !== hla.valor.toLowerCase();
+        const aviso = referencia.aviso;
+        aviso.hidden = !cambia && (!hla.discordante || hla.empate);
+        aviso.textContent = cambia
+            ? 'El resultado difiere del previo. Al registrarlo se conserva la visita anterior.'
+            : hla.discordante && !hla.empate
+                ? 'Resultado discordante previo · ' + hla.discordante.valor + ' · ' + fechaRegistro(hla.discordante.fecha)
+                : '';
+    }
+
+    function mostrarReferencias(datos) {
+        const cip = String(datos.idPaciente || '').trim();
+        const dx = primario.value;
+        const filas = (datos.historialVisitas || []).filter(f => cip && dx &&
+            String(f.ID_Paciente ?? f.idPaciente ?? '').trim() === cip &&
+            f.diagnosticoPrimario === dx && (!f.pathology || f.pathology === dx));
+        const leer = campo => HubTools.normalizer.ultimoBiomarcador(filas, campo);
+        referencia = { cip, dx, carga: carga() };
+        for (const id of ['hlaB27', 'fr', 'apcc', 'ana']) {
+            const tarjeta = porId(id + 'Container');
+            if (tarjeta.style.display === 'none') continue;
+            // En los libros previos, el detalle de ANA nunca acredita por sí solo un positivo.
+            const dato = leer(id) || (id === 'fr' && dx === 'sjogren' && leer('FR_Sjogren'));
+            const texto = dato ? resumen(dato, id === 'hlaB27') : datos.biomarcadoresRegistrados?.[id];
+            if (texto) nota(tarjeta.querySelector('.biomarker-name'), texto);
+            if (!dato) continue;
+            if (id === 'ana') {
+                referencia.ana = !!referencia.carga && !!perfil.lab.fecha(dato.fecha) && !dato.empate && /^(positivo|negativo)$/i.test(dato.valor);
+            }
+            if (id === 'hlaB27') {
+                referencia.hla = dato;
+                referencia.aviso = nota(tarjeta.querySelector('.biomarker-badges'), '', true);
+                avisarDiscordancia();
+            }
+        }
+        for (const [id, campo] of Object.entries(inmunologia[dx] || {})) {
+            const dato = leer(campo);
+            if (dato) nota(porId(id), resumen(dato));
+        }
+    }
+
+    function referenciaEstable(fila, anteriores) {
+        const tarjeta = porId('hlaB27Container');
+        if (tarjeta.style.display === 'none' || HubTools.normalizer.ultimoBiomarcador([fila], 'hlaB27')) return;
+        const dato = HubTools.normalizer.ultimoBiomarcador(anteriores, 'hlaB27');
+        if (dato) nota(tarjeta.querySelector('.biomarker-name'), 'Antecedente · ' + resumen(dato, true));
+    }
+
     function historial(datos) {
+        olvidarReferencias();
         reiniciarBiomarcadores();
-        situacion.value = '';
+        // «Confirmado en esta visita» acredita solo el acto anterior.
+        const previa = datos.situacionPrevia;
+        situacion.value = perfil.situaciones.includes(previa) && previa !== 'Confirmado en esta visita' ? previa : '';
         const literal = String(datos.diagnosticoSecundario ?? '');
         // Solo una etiqueta idéntica puede pasar por el selector sin reescribir el histórico.
         const opcion = [...primario.options].find(o => o.value && o.text === literal);
@@ -82,21 +195,7 @@
             datos.fechaPrevia
         ].filter(Boolean).join('   ·   ');
         registro.hidden = !registro.textContent;
-        const notas = datos.biomarcadoresRegistrados || {};
-        for (const id of ['hlaB27','fr','apcc','ana']) {
-            const tarjeta = porId(id + 'Container');
-            tarjeta.querySelector('[data-previo]')?.remove();
-            const textos = [notas[id]];
-            if (id === 'ana') textos.push(notas.ANA_LES, notas.ANA_Sjogren);
-            if (id === 'fr') textos.push(notas.FR_Sjogren);
-            const texto = textos.filter(Boolean).join(' · ');
-            if (!texto) continue;
-            const nota = document.createElement('p');
-            nota.dataset.previo = '';
-            nota.className = 'nx-campo__ayuda';
-            nota.textContent = texto;
-            tarjeta.append(nota);
-        }
+        mostrarReferencias(datos);
     }
 
     function resultado(id) {
@@ -133,6 +232,12 @@
         for (const o of primario.options) if (o.value) secundario.add(new Option(o.text, o.value));
         secundario.add(new Option('Otro diagnóstico documentado', '__otro'));
         for (const valor of perfil.situaciones) situacion.add(new Option(valor, valor));
+        porId('idPaciente').addEventListener('change', () => {
+            if (referencia && referencia.cip !== porId('idPaciente').value.trim()) olvidarReferencias();
+        });
+        window.addEventListener('databaseLoaded', () => {
+            if (referencia && referencia.carga !== carga()) olvidarReferencias();
+        });
         secundario.addEventListener('change', actualizarSecundario);
         titulo.addEventListener('change', actualizarBiomarcadores);
         for (const tarjeta of tarjetas) {
@@ -149,5 +254,5 @@
         }
         adaptar(primario.value);
     }
-    HubTools.cabeceraReuma = Object.freeze({ iniciar, adaptar, historial, recoger, validar, actualizarBiomarcadores });
+    HubTools.cabeceraReuma = Object.freeze({ iniciar, adaptar, historial, referenciaEstable, anaPrevio, recoger, validar, actualizarBiomarcadores });
 })();

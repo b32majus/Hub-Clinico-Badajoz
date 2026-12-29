@@ -87,7 +87,7 @@ const corpus = JSON.parse(fs.readFileSync(CORPUS_FILE, 'utf8'));
 const KNOWN_ID = 'SYN-ESPA-001';
 const ABSENT_ID_SHAPED = 'ESP-2099-999';
 const KNOWN_NAME = 'Sintetico Espa Uno';
-// SYN-ESPA-001 has two visits; the latest one drives the prefill (peso 77.5, IMC 24.5)
+// SYN-ESPA-001 has two visits; show only the latest values as history (peso 77.5, IMC 24.5)
 // against the first visit's peso 78 / IMC 24.6, so a correct read is observable.
 const KNOWN_EXPECTED_VISITS = corpus.sheets.ESPA.filter((row) => row.ID_Paciente === KNOWN_ID).length;
 
@@ -455,7 +455,9 @@ async function formState(page) {
         name: document.getElementById('nombrePaciente')?.value || '',
         diagnosis: document.getElementById('diagnosticoPrimario')?.value || '',
         highlight: (document.getElementById('patologiaHighlight')?.textContent || '').trim(),
+        constantesPrevias: document.querySelector('#peso')?.closest('.constantes-grid')?.previousElementSibling.querySelector('[data-referencia-previa]')?.textContent || '',
         peso: document.getElementById('peso')?.value || '',
+        talla: document.getElementById('talla')?.value || '',
         imc: document.getElementById('imc')?.value || '',
         treatment: document.getElementById('tratamientoActual')?.value || '',
         alert: Array.from(document.querySelectorAll('[role="alert"]')).map((node) => (node.textContent || '').trim()).join(' | '),
@@ -572,8 +574,9 @@ try {
             happyState.name === KNOWN_NAME,
             happyState.diagnosis === 'espa',
             happyState.highlight === 'EspA',
-            happyState.peso === '77.5',
-            happyState.imc === '24.5',
+            happyState.peso === '' && happyState.imc === '' && happyState.talla === '',
+            /Peso 77[.,]5 kg/.test(happyState.constantesPrevias),
+            /IMC 24[.,]5/.test(happyState.constantesPrevias),
             happyState.treatment === 'FAME sintetico A',
             KNOWN_EXPECTED_VISITS >= 2,
             seguimientoErrors(happy).length === 0,

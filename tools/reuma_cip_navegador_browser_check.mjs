@@ -212,10 +212,12 @@ try {
 
     await test('C4 F5 en Seguimiento y «continuar»: pregunta y sigue el mismo paciente', async () => {
         resumeAnswer = 'accept';
-        const before = resumeQuestions.length;
+        await p.fill('#fechaVisita','2026-12-29');
         await p.reload({ waitUntil: 'load', timeout: 45000 });
+        await p.getByRole('button',{name:'Continuar visita',exact:true}).click();
         await waitSeguimientoId(p, A);
-        assert.equal(resumeQuestions.length, before + 1, 'C4 F5 con paciente debe preguntar una vez');
+        assert.equal(await p.inputValue('#fechaVisita'), '2026-12-29');
+        assert.equal(await p.locator('dialog[open]').count(),0);
         assertUrlClean(p, 'C4 continuar');
         await assertNoCipInKeys(p, 'C4 continuar');
     });
@@ -223,7 +225,7 @@ try {
     await test('C4 F5 en Seguimiento y «empezar de cero»: formulario vacío y nada guardado del paciente', async () => {
         resumeAnswer = 'dismiss';
         await p.reload({ waitUntil: 'load', timeout: 45000 });
-        await p.waitForTimeout(1500);
+        await Promise.all([p.waitForNavigation(),p.getByRole('button',{name:'Descartar borrador',exact:true}).click()]);
         const id = await p.evaluate(() => (document.getElementById('idPaciente') || {}).value || '');
         assert.equal(id, '', 'C4 tras F5 el CIP de Seguimiento debe quedar vacío');
         assertUrlClean(p, 'C4');

@@ -753,7 +753,7 @@ function validarCamposAR(esSeguimiento, laboratorio) {
 
     const anaBtn = document.querySelector('.ana-btn.active');
     const ana = (anaBtn?.dataset?.value || 'no-analizado').toLowerCase();
-    if (ana === 'no-analizado' || ana === 'nd' || ana === '') {
+    if ((ana === 'no-analizado' || ana === 'nd' || ana === '') && !(esSeguimiento && HubTools.cabeceraReuma?.anaPrevio?.())) {
         errores.push('ANA');
     }
 
@@ -1670,47 +1670,7 @@ function recopilarDatosFormulario() {
         'palmoplantar': chipBloque('afectacionPsoriasis', 'palmoplantar')
     };
 
-    const extraArticular = {
-        'digestiva': chipBloque('extraArticular', 'digestiva'),
-        'uveitis': chipBloque('extraArticular', 'uveitis'),
-        'psoriasis': chipBloque('extraArticular', 'psoriasis')
-    };
-
-    const comorbilidad = {
-        'hta': chipBloque('comorbilidad', 'hta'),
-        'dm': chipBloque('comorbilidad', 'dm'),
-        'dlp': chipBloque('comorbilidad', 'dlp'),
-        'ecv': chipBloque('comorbilidad', 'ecv'),
-        'gastritis': chipBloque('comorbilidad', 'gastritis'),
-        'obesidad': chipBloque('comorbilidad', 'obesidad'),
-        'osteoporosis': chipBloque('comorbilidad', 'osteoporosis'),
-        'gota': chipBloque('comorbilidad', 'gota'),
-        'hidradenitis': chipBloque('comorbilidad', 'hidradenitis'),
-        'esteatosis': chipBloque('comorbilidad', 'esteatosis')
-    };
-
-    const antecedentesFamiliares = {
-        'psoriasis': chipBloque('antecedentesFamiliares', 'psoriasis'),
-        'artritis': chipBloque('antecedentesFamiliares', 'artritis'),
-        'eii': chipBloque('antecedentesFamiliares', 'eii'),
-        'uveitis': chipBloque('antecedentesFamiliares', 'uveitis')
-    };
-
-    const tabacoCheckbox = document.querySelector(bloqueSelector('toxicos') + 'input[name="toxico"][value="tabaco"]');
-    const tabacoDesc = document.getElementById('tabacoDesc')?.value || '';
-    const alcoholCheckbox = document.querySelector(bloqueSelector('toxicos') + 'input[name="toxico"][value="alcohol"]');
-    const alcoholDesc = document.getElementById('alcoholDesc')?.value || '';
-    const drogasCheckbox = document.querySelector(bloqueSelector('toxicos') + 'input[name="toxico"][value="drogas"]');
-    const drogasDesc = document.getElementById('drogasDesc')?.value || '';
-
-    const toxicos = {
-        'tabaco': tabacoCheckbox?.checked ? 'SI' : 'NO',
-        'tabaco_desc': tabacoDesc,
-        'alcohol': alcoholCheckbox?.checked ? 'SI' : 'NO',
-        'alcohol_desc': alcoholDesc,
-        'drogas': drogasCheckbox?.checked ? 'SI' : 'NO',
-        'drogas_desc': drogasDesc
-    };
+    const { extraArticular, comorbilidad, antecedentesFamiliares, toxicos } = recogerAntecedentes();
 
     const entesitisOptions = [
         'aquiles-der', 'fascia-der', 'epicondilo-lat-der', 'epicondilo-med-der', 'trocanter-der',
@@ -2013,6 +1973,121 @@ function recopilarDatosFormulario() {
     return datosCompletos;
 }
 
+// Las columnas son las mismas para recuperar el acto guardado y preparar una
+// visita nueva. El formulario solo recoge los controles realmente ofrecidos.
+const columnasAntecedentes = Object.freeze({
+    comorbilidad: {
+        hta: 'Comorbilidad_HTA', dm: 'Comorbilidad_DM', dlp: 'Comorbilidad_DLP', ecv: 'Comorbilidad_ECV',
+        gastritis: 'Comorbilidad_Gastritis', obesidad: 'Comorbilidad_Obesidad', osteoporosis: 'Comorbilidad_Osteoporosis',
+        gota: 'Comorbilidad_Gota', hidradenitis: 'Comorbilidad_Hidradenitis', esteatosis: 'Comorbilidad_Esteatosis'
+    },
+    extraArticular: { digestiva: 'ExtraArticular_Digestiva', uveitis: 'ExtraArticular_Uveitis', psoriasis: 'ExtraArticular_Psoriasis' },
+    antecedentesFamiliares: { psoriasis: 'AF_Psoriasis', artritis: 'AF_Artritis', eii: 'AF_EII', uveitis: 'AF_Uveitis' },
+    toxicos: { tabaco: 'Toxico_Tabaco', alcohol: 'Toxico_Alcohol', drogas: 'Toxico_Drogas' },
+    extraArticularAR: {
+        'pulmonar-niu': 'ExtraAR_Pulmonar_NIU', 'pulmonar-nine': 'ExtraAR_Pulmonar_NINE',
+        'nodulos-pulmonares': 'ExtraAR_Nodulos_Pulmonares', 'derrame-pleural': 'ExtraAR_Derrame_Pleural',
+        epiescleritis: 'ExtraAR_Epiescleritis', escleritis: 'ExtraAR_Escleritis', queratitis: 'ExtraAR_Queratitis',
+        vasculitis: 'ExtraAR_Vasculitis', anemia: 'ExtraAR_Anemia', felty: 'ExtraAR_Felty', neuropatia: 'ExtraAR_Neuropatia',
+        'mielopatia-cervical': 'ExtraAR_Compresion_Medular', pericarditis: 'ExtraAR_Pericarditis', amiloidosis: 'ExtraAR_Amiloidosis'
+    }
+});
+
+function recogerAntecedentes() {
+    const salida = {};
+    for (const nombre of ['comorbilidad', 'extraArticular', 'antecedentesFamiliares']) {
+        const valores = salida[nombre] = {};
+        for (const clave of Object.keys(columnasAntecedentes[nombre])) {
+            const boton = document.querySelector(`[data-nx-bloque="${nombre}"] .toggle-btn[data-value="${clave}"]`);
+            if (boton && boton.style.display !== 'none') valores[clave] = boton.classList.contains('active') ? 'SI' : 'NO';
+        }
+    }
+    const toxicos = salida.toxicos = {};
+    for (const clave of Object.keys(columnasAntecedentes.toxicos)) {
+        const control = document.querySelector(`[data-nx-bloque="toxicos"] input[name="toxico"][value="${clave}"]`);
+        if (!control) continue;
+        toxicos[clave] = control.checked ? 'SI' : 'NO';
+        toxicos[clave + '_desc'] = document.getElementById(clave + 'Desc')?.value || '';
+    }
+    return salida;
+}
+
+// Un antecedente de otra fecha se muestra como ayuda, nunca rellena el acto.
+function mostrarReferenciaPrevia(contenedor, fecha, valores) {
+    if (!contenedor) return;
+    contenedor.querySelector('[data-referencia-previa]')?.remove();
+    if (!fecha || !valores.length) return;
+    const ayuda = document.createElement('p');
+    ayuda.className = 'nx-campo__ayuda';
+    ayuda.dataset.referenciaPrevia = '';
+    ayuda.textContent = ['Antecedente', fecha.split('-').reverse().join('/'), ...valores].join(' · ');
+    contenedor.append(ayuda);
+}
+
+function precargarAntecedentes({ ultimaVisita, historialVisitas = [], diagnosticoPrimario }) {
+    const fecha = fila => HubTools.reumaProfile.lab.fecha(fila.Fecha_Visita ?? fila.fechaVisita);
+    const dia = fecha(ultimaVisita);
+    // El historial del puerto está ordenado del más reciente al más antiguo.
+    // Una fila empatada no se toma por anterior al acto elegido.
+    const anteriores = historialVisitas.filter(f => {
+        const d = fecha(f);
+        return d && d < dia && (!f.diagnosticoPrimario || f.diagnosticoPrimario === diagnosticoPrimario);
+    });
+    for (const [nombre, columnas] of Object.entries(columnasAntecedentes)) {
+        if (nombre === 'extraArticularAR' && diagnosticoPrimario !== 'ar') continue;
+        const bloque = document.querySelector(`[data-nx-bloque="${nombre}"]`);
+        if (!bloque) continue;
+        const entradas = [];
+        for (const [clave, columna] of Object.entries(columnas)) {
+            const selector = nombre === 'toxicos' ? `input[name="toxico"][value="${clave}"]`
+                : nombre === 'extraArticularAR' ? `input[data-tipo="${clave}"]` : `.toggle-btn[data-value="${clave}"]`;
+            const control = bloque.querySelector(selector);
+            if (!control || control.style.display === 'none') continue;
+            const texto = (control.closest('label') || control).textContent.trim().replace(/\s+/g,' ');
+            entradas.push({ control, clave, columna, texto });
+        }
+        if (!entradas.length) continue;
+        function estados(fila) {
+            const anterioresDemo = nombre === 'comorbilidad' ? fila.comorbilidades
+                : nombre === 'extraArticular' ? fila.manifestacionesExtraarticulares || fila.manifestacionesExtra : null;
+            return entradas.map(({ clave, columna }) => {
+                const valor = Array.isArray(anterioresDemo) ? (anterioresDemo.includes(clave) ? 'SI' : '') : anterioresDemo?.[clave];
+                return String(fila[columna] ?? valor ?? '').trim().toUpperCase().replace('SÍ', 'SI');
+            });
+        }
+        const respondido = valores => valores.some(v => v === 'SI' || v === 'NO');
+        const valores = estados(ultimaVisita);
+        entradas.forEach(({ control, clave, columna }, i) => {
+            const activo = valores[i] === 'SI';
+            if (control.type === 'checkbox') control.checked = activo;
+            else control.classList.toggle('active', activo);
+            if (nombre === 'toxicos') {
+                const detalle = document.getElementById(clave + 'Desc');
+                detalle.hidden = !activo;
+                detalle.value = activo ? ultimaVisita[columna + '_Desc'] ?? '' : '';
+            }
+        });
+        // En Primera APs no se ofrece psoriasis como manifestación extrarticular.
+        const primeraAps = nombre === 'extraArticular' && diagnosticoPrimario === 'aps' &&
+            String(ultimaVisita.Tipo_Visita || ultimaVisita.tipoVisita).toLowerCase() === 'primera visita';
+        const ninguna = valores.every((v, i) => v === 'NO' || (primeraAps && entradas[i].clave === 'psoriasis' && !v));
+        if (ninguna || bloque.dataset.ninguna) window.NexusBloqueNinguna?.marcar(nombre, ninguna);
+        const previa = !respondido(valores) && anteriores.find(f => respondido(estados(f)));
+        const marcas = previa ? estados(previa) : [];
+        const texto = marcas.flatMap((v, i) => v === 'SI' ? [entradas[i].texto] : []);
+        if (previa && marcas.every(v => v === 'NO')) texto.push('Ninguna');
+        mostrarReferenciaPrevia(bloque, previa && fecha(previa), texto);
+    }
+    // Las constantes se consultan con su fecha sin copiarlas como resultado de hoy.
+    const constantes = [['Peso', 'peso', ' kg'], ['Talla', 'talla', ' cm'], ['IMC', 'imc', ''], ['TA', 'ta', ' mmHg']];
+    const medidas = constantes.flatMap(([campo, alias, unidad]) => {
+        const valor = ultimaVisita[campo] ?? ultimaVisita[alias];
+        return valor != null && !/^(?:|ND|NA|N\/A|---)$/i.test(String(valor).trim()) ? [campo + ' ' + valor + unidad] : [];
+    });
+    const grid = document.getElementById('peso')?.closest('.constantes-grid');
+    if (grid) mostrarReferenciaPrevia(grid.previousElementSibling, dia, medidas);
+}
+
 function normalizeSexoPacienteValue(value) {
     const normalized = (value || '').toString().trim().toLowerCase();
     if (!normalized) return '';
@@ -2032,11 +2107,8 @@ function normalizeSexoPacienteValue(value) {
  * @param {string} visitData.nombrePaciente - Nombre completo del paciente
  * @param {string} visitData.diagnosticoPrimario - Diagnóstico primario ("espa", "aps")
  * @param {string} visitData.diagnosticoSecundario - Diagnóstico secundario (opcional)
- * @param {string} visitData.hlaB27 - Estado HLA-B27 ("positivo", "negativo", "no-analizado")
- * @param {string} visitData.fr - Factor reumatoide
- * @param {string} visitData.apcc - Anti-CCP
- * @param {Array} visitData.comorbilidades - Array de comorbilidades activas
- * @param {Array} visitData.manifestacionesExtra - Array de manifestaciones extra-articulares
+ * @param {Object} visitData.ultimaVisita - Acto de referencia seleccionado al iniciar seguimiento
+ * @param {Array} visitData.historialVisitas - Actos del paciente para antecedentes fechados
  * @param {string} visitData.tratamientoActual - Descripción del tratamiento actual
  * @param {string} visitData.fechaInicioTratamiento - Fecha de inicio del tratamiento actual
  */
@@ -2093,41 +2165,11 @@ function prefillSeguimientoForm(visitData) {
     HubTools.cabeceraReuma.historial(visitData);
     HubTools.analiticaReuma?.previo();
 
-    // 4. COMORBILIDADES (toggle buttons)
-    if (visitData.comorbilidades && Array.isArray(visitData.comorbilidades)) {
-        visitData.comorbilidades.forEach(comorbilidad => {
-            const btn = document.querySelector(`[data-nx-bloque="comorbilidad"] .toggle-btn[data-value="${comorbilidad}"]`);
-            if (btn) btn.classList.add('active');
-        });
-    }
-
-    // 5. MANIFESTACIONES EXTRA-ARTICULARES (toggle buttons)
-    if (visitData.manifestacionesExtra && Array.isArray(visitData.manifestacionesExtra)) {
-        visitData.manifestacionesExtra.forEach(manifestacion => {
-            const btn = document.querySelector(`[data-nx-bloque="extraArticular"] .toggle-btn[data-value="${manifestacion}"]`);
-            if (btn) btn.classList.add('active');
-        });
-    }
+    if (visitData.ultimaVisita) precargarAntecedentes(visitData);
 
     if (visitData.fechaInicioTratamiento) {
         const fechaInput = document.getElementById('fechaInicioTratamiento');
         if (fechaInput) fechaInput.value = visitData.fechaInicioTratamiento;
-    }
-
-    // 7. DATOS ESTABLES ADICIONALES (peso/talla/IMC/sexo)
-    if (visitData.peso !== undefined && visitData.peso !== null && visitData.peso !== '') {
-        const pesoInput = document.getElementById('peso');
-        if (pesoInput) pesoInput.value = visitData.peso;
-    }
-
-    if (visitData.talla !== undefined && visitData.talla !== null && visitData.talla !== '') {
-        const tallaInput = document.getElementById('talla');
-        if (tallaInput) tallaInput.value = visitData.talla;
-    }
-
-    if (visitData.imc !== undefined && visitData.imc !== null && visitData.imc !== '') {
-        const imcInput = document.getElementById('imc');
-        if (imcInput) imcInput.value = visitData.imc;
     }
 
     if (visitData.sexoPaciente) {
@@ -2309,16 +2351,7 @@ function recopilarDatosFormularioSeguimiento() {
     const sequedadOcular = isChecked('sequedadOcularSeg') ? 'SI' : 'NO';
     const sequedadOral = isChecked('sequedadOralSeg') ? 'SI' : 'NO';
 
-    const comorbilidad = {};
-    ['hta', 'dm', 'dlp', 'ecv', 'gastritis', 'obesidad', 'osteoporosis', 'gota', 'hidradenitis', 'esteatosis'].forEach(clave => {
-        const btn = document.querySelector(`[data-nx-bloque="comorbilidad"] .toggle-btn[data-value="${clave}"]`);
-        if (btn) comorbilidad[clave] = btn.classList.contains('active') ? 'SI' : 'NO'; // sin botón = no se ofrece: ausente
-    });
-    const extraArticular = {};
-    ['digestiva', 'uveitis', 'psoriasis'].forEach(clave => {
-        const btn = document.querySelector(`[data-nx-bloque="extraArticular"] .toggle-btn[data-value="${clave}"]`);
-        if (btn) extraArticular[clave] = btn.classList.contains('active') ? 'SI' : 'NO'; // sin botón = no se ofrece: ausente
-    });
+    const { extraArticular, comorbilidad, antecedentesFamiliares, toxicos } = recogerAntecedentes();
     const entesitis = {};
     document.querySelectorAll('[data-nx-bloque="entesitis"] input[name="entesitis"]').forEach(cb => {
         entesitis[cb.value] = cb.checked ? 'SI' : 'NO';
@@ -2476,7 +2509,7 @@ function recopilarDatosFormularioSeguimiento() {
         schober, rotacionCervical, distanciaOP, distanciaTP, expansionToracica, distanciaIntermaleolar,
         erosionesRadiologicas, erosionesDescripcionTexto,
         sequedadOcular, sequedadOral, extraArticularAR,
-        comorbilidad, extraArticular, entesitis, otrasEntesitis, ninguna,
+        comorbilidad, extraArticular, antecedentesFamiliares, toxicos, entesitis, otrasEntesitis, ninguna,
         mdhaqData, rapid3Funcion, rapid3Dolor, rapid3Global, rapid3Total, rapid3Categoria,
         medicacion: HubTools.medicacionUI.leer(),
         // LES
@@ -3422,6 +3455,7 @@ if (typeof HubTools !== 'undefined' && HubTools.form) {
     HubTools.form.mostrarModalTexto = mostrarModalTexto;
     HubTools.form.recopilarDatosFormulario = recopilarDatosFormulario;
     HubTools.form.recopilarDatosFormularioSeguimiento = recopilarDatosFormularioSeguimiento;
+    HubTools.form.columnasAntecedentes = columnasAntecedentes;
     HubTools.form.prefillSeguimientoForm = prefillSeguimientoForm;
     HubTools.form.initScoreWiring = initScoreWiring;
 

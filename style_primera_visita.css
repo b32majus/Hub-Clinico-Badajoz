@@ -122,6 +122,13 @@ body:has(.nx-marco) {
     white-space: normal;
     text-align: left;
 }
+#codigoCie10Diagnostico:not(:empty) {
+    margin-block-start: var(--nx-espacio-3);
+    overflow-wrap: anywhere;
+}
+#codigoCie10Diagnostico:empty {
+    display: none;
+}
 #diagnosticoAnterior {
     padding: 10px 12px;
     background: var(--nx-color-superficie);
@@ -130,6 +137,12 @@ body:has(.nx-marco) {
 }
 .biomarker-card .nx-campo__ayuda {
     margin-top: 10px;
+}
+.biomarker-card [data-previo-reuma] {
+    margin-block: var(--nx-espacio-2);
+}
+.biomarker-card [data-previo-reuma][role="status"] {
+    color: var(--nx-color-aviso);
 }
 #situacionAyuda:empty { display: none; }
 
