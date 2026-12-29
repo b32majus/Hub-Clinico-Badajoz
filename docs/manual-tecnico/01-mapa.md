@@ -91,7 +91,7 @@ Farmacia (11):
 | `modules/home/` y `modules/platform/` | Home: bootstrap, renderer, página y contexto de plataforma. |
 | `css/` | Tokens, base, paletas y catálogo de piezas (`nexus_tokens.css`, `nexus_base.css`, `nexus_piezas.css`, `nexus_paletas.css`). |
 | `data/` | Datos de plataforma (manifiesto, perfil, readiness), catálogos y CSV sintéticos de demo. |
-| `vendor/` | Librerías copiadas: SheetJS, Chart.js, Font Awesome, Inter. |
+| `vendor/` | Librerías copiadas: SheetJS, Chart.js, Font Awesome, Inter y PDF.js para la lectura local de analíticas. |
 | `tools/` | checks deterministas y de navegador, fixtures, constructores de manifiestos. |
 | `docs/` | Contratos, arquitectura, decisiones, preguntas, operaciones y este manual. |
 | `schemas/` | JSON Schema de manifiestos, Export V2, Bridge raw y renovaciones. |
@@ -104,9 +104,9 @@ Recuento de ficheros (generado):
 | Carpeta | Ficheros |
 |---|---|
 | `scripts/` | 77 |
-| `modules/` (solo la raíz) | 59 |
+| `modules/` (solo la raíz) | 61 |
 | `modules/nexus/` | 10 |
-| `css/` | 11 |
+| `css/` | 12 |
 | `tools/` | 470 |
 | `docs/` | 325 |
 | `schemas/` | 10 |

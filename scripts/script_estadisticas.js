@@ -715,6 +715,10 @@ function renderPopulationFailSafe(status) {
         });
     const additional = document.getElementById('additionalMetrics');
     if (additional) additional.innerHTML = '';
+    const correlationStatus = document.getElementById('correlationStatus');
+    if (correlationStatus) correlationStatus.textContent = message;
+    const correlationPlot = document.getElementById('correlationPlot');
+    if (correlationPlot) correlationPlot.hidden = true;
 
     Object.keys(chartInstances).forEach(key => {
         try {
@@ -1074,20 +1078,34 @@ function renderComorbidityBarChart(canvasId, data) {
 function renderCorrelationScatterChart(canvasId, chartConfig) {
     if (chartInstances[canvasId]) {
         chartInstances[canvasId].destroy();
+        delete chartInstances[canvasId];
     }
 
-    const ctx = document.getElementById(canvasId)?.getContext('2d');
-    if (!ctx) return;
+    const canvas = document.getElementById(canvasId);
+    const status = document.getElementById('correlationStatus');
+    const plot = document.getElementById('correlationPlot');
+    if (!canvas || !status || !plot) return;
 
-    const scatterX = document.getElementById('scatterX')?.value || 'BASDAI';
-    const scatterY = document.getElementById('scatterY')?.value || 'ASDAS';
+    const points = chartConfig?.datasets?.[0]?.data ?? [];
+    const eligible = chartConfig?.eligiblePairCount ?? 0;
+    plot.hidden = points.length === 0;
+    if (!points.length) {
+        status.textContent = 'Sin mediciones comparables en la cohorte filtrada.';
+        return;
+    }
+    status.textContent = points.length < eligible
+        ? `Se muestran ${points.length} de ${eligible} pares válidos (límite de ${points.length}).`
+        : `Pares válidos en la cohorte: ${eligible}.`;
 
-    chartInstances[canvasId] = new Chart(ctx, {
+    const scatterX = chartConfig.xLabel === 'PCR' ? 'PCR (mg/L)' : chartConfig.xLabel;
+    const scatterY = chartConfig.yLabel === 'PCR' ? 'PCR (mg/L)' : chartConfig.yLabel;
+
+    chartInstances[canvasId] = new Chart(canvas, {
         type: 'scatter',
         data: {
             datasets: [{
                 label: `${scatterX} vs ${scatterY}`,
-                data: chartConfig?.datasets?.[0]?.data || generateMockScatterData(),
+                data: points,
                 backgroundColor: nxColor('serie-1', 0.6),
                 borderColor: COLORS.primary,
                 borderWidth: 2,
@@ -1099,7 +1117,6 @@ function renderCorrelationScatterChart(canvasId, chartConfig) {
             scales: {
                 x: {
                     beginAtZero: true,
-                    max: 10,
                     title: {
                         display: true,
                         text: scatterX,
@@ -1109,7 +1126,6 @@ function renderCorrelationScatterChart(canvasId, chartConfig) {
                 },
                 y: {
                     beginAtZero: true,
-                    max: 10,
                     title: {
                         display: true,
                         text: scatterY,
@@ -1130,16 +1146,6 @@ function renderCorrelationScatterChart(canvasId, chartConfig) {
             }
         }
     });
-}
-
-function generateMockScatterData() {
-    const data = [];
-    for (let i = 0; i < 30; i++) {
-        const x = Math.random() * 8 + 1;
-        const y = x * 0.7 + (Math.random() - 0.5) * 3;
-        data.push({ x: Math.min(10, Math.max(0, x)), y: Math.min(10, Math.max(0, y)) });
-    }
-    return data;
 }
 
 // === TABLA CON PAGINACIÓN, ORDENAMIENTO Y BÚSQUEDA ===

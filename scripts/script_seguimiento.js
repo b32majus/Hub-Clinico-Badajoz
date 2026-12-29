@@ -365,7 +365,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const dxReferencia = document.getElementById('diagnosticoPrimario').value;
                 if (ultima && (ultima.pathology || ultima.diagnosticoPrimario) === dxReferencia) {
                     if (dxReferencia === 'les') HubTools.lesVisita.previo(ultima, uiPrefillPayload.historialVisitas);
-                    if (dxReferencia === 'sjogren') HubTools.sjogrenVisita.previo(ultima);
+                    if (dxReferencia === 'sjogren') HubTools.sjogrenVisita.previo(ultima, uiPrefillPayload.historialVisitas);
                 }
                 const vigencia = HubTools.medicacionVigente.leer(ultima);
                 estadoMedicacion = vigencia.estado;

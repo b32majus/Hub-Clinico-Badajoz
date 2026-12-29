@@ -1,0 +1,8 @@
+# REU-INT6 · Sexta tanda de Reuma validada
+Integrar la revisión privada validada sobre promueve/nexus-v4 c88e5bd2. Rama aislada feat/reuma-sexta-291226, preflight de base, PR, Pages y reservas realizado.
+- REU-14C. Pares válidos del acto, ceros, unidades y ejes en Estadísticas. Sin datos simulados ni corte en cien.
+- REU-14D. Separar visita anterior sin ESSDAI del último valor documentado con fecha en Sjögren. Nueva valoración vacía.
+- R09. Importación local de texto o PDF de texto con PDF.js 5.4.624. Revisión antes de aplicar a los campos existentes, nueve magnitudes de sangre y dos de orina solo en LES. Sin OCR, sin adjuntar informes al repositorio, sin cambios de Excel ni episodios de tratamiento.
+- QA con datos ficticios en Chromium. 101/101, filtro con cero, PCR y VSG, ausencia de pares. Seguimiento con cero anterior, otro paciente y reapertura. PDF en primera LES y texto en seguimiento de Sjögren con VSG escrita protegida. Faltan formatos de hospitales y validación de piloto.
+- Incluir mapa, versiones, índice, estado y ficha de integración. Contrastar equivalencia y control rápido antes de subir. Issue aprobada y Kanban, commit, push, PR en borrador. Integrar tras controles favorables, verificar Pages y conservar la rama. Revertir por PR inversa si procede.
+Seguimiento en [#1224](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1224). El lector usa módulos reumaLector y reumaImportar. Para cambiar el catálogo, contrastar las unidades de reuma_visit_profile y la captura de reumaAnalitica. Los PDF se leen sin OCR, hasta 12 MB y 30 páginas. Confirmar el texto extraído. Las cifras dudosas o con comparador requieren revisión manual.

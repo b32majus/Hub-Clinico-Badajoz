@@ -398,7 +398,8 @@
                         <label for="scatterY">Eje Y:</label>
                         <select id="scatterY" class="select-field select-modern"></select>
                     </div>
-                    <div class="chart-container">
+                    <p id="correlationStatus" role="status"></p>
+                    <div class="chart-container" id="correlationPlot" hidden>
                         <canvas id="correlationScatterChart"></canvas>
                     </div>
                 </div></div>
@@ -467,7 +468,7 @@
     <script src="modules/reumaMedicacionDatos.js?v=46630aef58dd" defer></script>
     <script src="modules/reumaCribado.js?v=9e9e7183d3c9" defer></script>
     <script src="modules/reuma_visit_profile.js?v=8529fe005ccd" defer></script>
-    <script src="modules/dataManager.js?v=a15803bf17aa" defer></script>
+    <script src="modules/dataManager.js?v=6b09f6d3554e" defer></script>
 
     <!-- Scripts globales y coordinadores -->
     <script src="modules/buscadorPacientes.js?v=fdbc669f8a1d" defer></script>
@@ -477,7 +478,7 @@
     <script src="modules/reumaMedicacionVigente.js?v=5b9091a98ff6" defer></script>
     <script src="script.js?v=da727bbe1bc5" defer></script>
     <script src="scripts/reuma_population_read_port.js?v=854d5b9725a3" defer></script>
-    <script src="scripts/script_estadisticas.js?v=f6feda751a9f" defer></script>
+    <script src="scripts/script_estadisticas.js?v=a184b0f65230" defer></script>
 </body>
 
 </html>
