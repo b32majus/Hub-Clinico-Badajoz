@@ -29,17 +29,7 @@
  *       error;
  *   J4  Seguimiento (?id= synthetic patient), both absent: no state lines, no
  *       fabrication.
- *   J5  (Train 25) Primera Visita plan/selección witness: a real catalogue
- *       biologic selected through the REAL drug-autocomplete combobox (plus a
- *       professional-typed dose) must reach the artifact as separated plan
- *       provenance — OUTSIDE the TRATAMIENTO ACTUAL block, never presented as
- *       active treatment, no invented claim tokens;
- *   J5b (Train 25) Seguimiento cambio witness: after the REAL decision switch
- *       (#btnCambiarTratamiento) a real catalogue drug selected in the cambio
- *       combobox must reach the artifact outside TRATAMIENTO ACTUAL (which
- *       keeps the fail-safe placeholder on this route, where the handler
- *       deliberately strips the baseline-only tratamientoActual key), never
- *       presented as active treatment.
+ *   J5/J5b Seleccionar Inicio o Switch sin atribuir administración ni validación.
  *
  * Every journey presses the REAL `Solicitud FH` button and asserts the
  * generated/copied artifact text (clipboard read; fallback-modal read when
@@ -231,20 +221,6 @@ const STATE_LINE_RE = /^[-·•\s]*(Analítica|Medicina Preventiva)\s*:\s*(\S+)\
 function stateLinesOf(text) {
     return text.split('\n').map((l) => l.trim()).filter((l) => STATE_LINE_RE.test(l));
 }
-// Structural paragraph parse of the TRATAMIENTO ACTUAL section (fixed
-// artifact order: the paragraph that starts at the header line, ended by the
-// next blank-line-separated paragraph). Never derived from plan label
-// wording (Train 25 witness discipline).
-function extractTreatmentBlock(text) {
-    const lines = text.split('\n');
-    const start = lines.findIndex((l) => l.trim() === 'TRATAMIENTO ACTUAL');
-    if (start === -1) return null;
-    let end = lines.length;
-    for (let i = start + 1; i < lines.length; i++) {
-        if (lines[i].trim() === '' && i + 1 < lines.length && lines[i + 1].trim() !== '') { end = i; break; }
-    }
-    return lines.slice(start, end).join('\n');
-}
 function blacklistHits(text) {
     const lower = text.toLowerCase();
     return BLACKLIST.filter((tok) => lower.includes(tok.toLowerCase()));
@@ -367,27 +343,13 @@ async function assertCommonPreservation(label, artifact, isSeguimiento) {
         artifact.includes('DIAGNÓSTICO') && artifact.includes('espa') && artifact.includes('Lumbalgia inflamatoria sintética'),
         artifact.slice(0, 600));
     record(`${label}: actividad preservada (PCR + EVA Global)`,
-        artifact.includes('- PCR: 8 (unidad no consta)') && artifact.includes('- EVA Global: 6'),
+        artifact.includes('PCR 8 (unidad no consta)') && artifact.includes('- EVA Global: 6'),
         artifact.slice(0, 1200));
     record(`${label}: sección COMORBILIDADES preservada`,
         artifact.includes('COMORBILIDADES ACTIVAS'), 'sección ausente');
-    record(`${label}: sección TRATAMIENTO preservada`,
-        artifact.includes('TRATAMIENTO ACTUAL'), 'sección ausente');
-    if (isSeguimiento) {
-        record(`${label}: decisión preservada sin inferencia (Mantener, sin START/SWITCH/ADD_ON)`,
-            artifact.includes('DECISIÓN TERAPÉUTICA') && artifact.includes('Mantener tratamiento actual') &&
-            !artifact.includes('START') && !artifact.includes('SWITCH') && !artifact.includes('ADD_ON'),
-            artifact.slice(0, 2000));
-    } else {
-        // #1062: Primera visita ya no tiene botones Continuar/Cambiar y la
-        // solicitud a Farmacia no inventa «Mantener tratamiento actual»: si
-        // nadie eligió decisión, la sección DECISIÓN TERAPÉUTICA está ausente
-        // (ausente ≠ NO; nada de inferir).
-        record(`${label}: sin decisión inventada (sin sección DECISIÓN, sin START/SWITCH/ADD_ON)`,
-            !artifact.includes('DECISIÓN TERAPÉUTICA') && !artifact.includes('Mantener tratamiento actual') &&
-            !artifact.includes('START') && !artifact.includes('SWITCH') && !artifact.includes('ADD_ON'),
-            artifact.slice(0, 2000));
-    }
+    record(label + ': solo la solicitud explícita, sin tratamiento inventado',
+        artifact.includes('SOLICITUD DE DISPENSACIÓN') && artifact.includes('- Inicio: ') &&
+        !/TRATAMIENTO ACTUAL|DECISIÓN TERAPÉUTICA|Mantener tratamiento actual|Switch:|ADD_ON/.test(artifact), artifact.slice(0,600));
 }
 
 async function assertBlacklist(label, artifact) {
@@ -411,7 +373,10 @@ async function runJourney(browser, label, urlPath, cip, analitica, preventiva, e
         await fillClinicalBase(page, label, cip, isSeguimiento);
         const selected = await setBlockStates(page, analitica, preventiva);
         record(`${label}: selects reales reflejan lo elegido`, selected.analitica === (analitica || '') && selected.preventiva === (preventiva || ''), JSON.stringify(selected));
-
+        const id = isSeguimiento ? 'cambioBiologico' : 'biologico';
+        const rx = await selectPlanDrugViaAutocomplete(page, id + 'Select', id + 'Dose');
+        if (!rx.ok) throw Error(rx.reason);
+        await page.locator('#reuMedicacion [data-familia="Biologicos"]').getByRole('button', {name:'Inicio',exact:true}).click();
         const { artifact, via } = await pressSolicitudFHAndReadArtifact(page);
         record(`${label}: el botón real Solicitud FH produce artefacto (vía ${via})`, artifact.length > 50, `longitud=${artifact.length} vía=${via}`);
         console.log(`    excerpt prebiológico: ${excerptPrebio(artifact)}`);
@@ -433,16 +398,7 @@ async function runJourney(browser, label, urlPath, cip, analitica, preventiva, e
 
         await assertBlacklist(label, artifact);
         await assertCommonPreservation(label, artifact, isSeguimiento);
-
-        // Tratamiento: ningún recorrido introduce un fármaco por una vía
-        // soportada que llegue al recolector (los desplegables de plan/cambio
-        // se pueblan desde el catálogo y #tratamientoActual de seguimiento es
-        // sólo lectura informativa no recogida por
-        // recopilarDatosFormularioSeguimiento — cableado preexistente fuera de
-        // alcance). Se afirma la sección preservada sin nada fabricado.
-        record(`${label}: tratamiento sin fabricar (sección preservada, placeholder fail-safe)`,
-            artifact.includes('TRATAMIENTO ACTUAL') && artifact.includes('(Sin tratamiento activo registrado)'),
-            artifact.slice(0, 2000));
+        record(label + ': solo se comunica la prescripción marcada', artifact.includes(rx.drugName) && !artifact.includes(SYN_TREATMENT), artifact.slice(0,600));
 
         record(`${label}: console.error === 0`, consoleErrors.length === 0, JSON.stringify(consoleErrors));
         record(`${label}: pageerror === 0`, pageErrors.length === 0, JSON.stringify(pageErrors));
@@ -460,6 +416,10 @@ async function runJourney(browser, label, urlPath, cip, analitica, preventiva, e
  * typed by the professional into its real input when enabled.
  */
 async function selectPlanDrugViaAutocomplete(page, selectId, doseId) {
+    if (selectId === 'cambioBiologicoSelect') {
+        await openAncestorCollapsibles(page,'#reuMedicacion');
+        await page.click('.add-treatment-line-btn[data-type="cambio-biologico"]');
+    }
     const wrapper = `.drug-autocomplete:has(#${selectId})`;
     const inputSel = `${wrapper} > input.drug-autocomplete__input`;
     if (!(await page.locator(inputSel).count())) return { ok: false, reason: 'combobox no encontrado para ' + selectId };
@@ -505,14 +465,6 @@ async function runPlanWitnessJourney(browser, label, urlPath, cip, isSeguimiento
             }, null, { timeout: 15000 });
         }
         await fillClinicalBase(page, label, cip, isSeguimiento);
-        // Seguimiento only: the cambio panel is reached through the REAL
-        // decision switch (supported interaction), exactly as a professional
-        // records a cambio decision.
-        if (isSeguimiento) {
-            await openAncestorCollapsibles(page, '#btnCambiarTratamiento');
-            await page.click('#btnCambiarTratamiento');
-            await page.waitForTimeout(400);
-        }
         const plan = await selectPlanDrugViaAutocomplete(page, selectId, doseId);
         if (!plan.ok) {
             record(`${label} incompleta`, false, plan.reason);
@@ -520,43 +472,30 @@ async function runPlanWitnessJourney(browser, label, urlPath, cip, isSeguimiento
         }
         record(`${label}: fármaco real del catálogo seleccionado por combobox real${plan.dose ? ' con dosis introducida' : ''}`,
             true, JSON.stringify({ farmaco: plan.drugName, dosis: plan.dose }));
-
+        const decision = isSeguimiento ? 'Switch' : 'Inicio';
+        await page.locator('#reuMedicacion [data-familia="Biologicos"]').getByRole('button', {name:decision,exact:true}).click();
         const { artifact, via } = await pressSolicitudFHAndReadArtifact(page);
         record(`${label}: el botón real Solicitud FH produce artefacto (vía ${via})`,
             artifact.length > 50, `longitud=${artifact.length} vía=${via}`);
         console.log(`    excerpt prebiológico: ${excerptPrebio(artifact)}`);
 
-        const actualBlock = extractTreatmentBlock(artifact);
-        record(`${label}: TRATAMIENTO ACTUAL mantiene el placeholder fail-safe (esta ruta no aporta fuente explícita al generador)`,
-            actualBlock !== null && actualBlock.includes('(Sin tratamiento activo registrado)'), JSON.stringify(actualBlock));
-        record(`${label}: el bloque ACTUAL no presenta el plan/selección como tratamiento activo`,
-            actualBlock !== null && !actualBlock.includes(plan.drugName), JSON.stringify(actualBlock));
-        const outside = actualBlock ? artifact.replace(actualBlock, '') : artifact;
+        record(label + ': solo la solicitud seleccionada, sin atribuir tratamiento activo',
+            !artifact.includes('TRATAMIENTO ACTUAL') && artifact.includes('- ' + decision + ': ' + plan.drugName),artifact.slice(0,600));
+        const outside = artifact;
         record(`${label}: el plan/selección consignado permanece FUERA del bloque ACTUAL (procedencia separada)`,
             outside.includes(plan.drugName) && (!plan.dose || outside.includes(plan.dose)), artifact.slice(0, 2200));
-        record(`${label}: sin tokens de afirmación fabricados (prescrito/prescripción/dispensad/iniciado/validado/START/SWITCH/ADD_ON/solicitud efectuada)`,
-            !/(prescrito|prescripción|dispensad|iniciado|validado|START|SWITCH|ADD_ON|solicitud efectuada)/i.test(artifact),
-            artifact.slice(0, 2200));
+        record(label + ': sin dispensación, toma, validación ni otra decisión inferida',
+            !/dispensado|iniciado|validado|START|ADD_ON|solicitud efectuada/i.test(artifact) &&
+            !artifact.includes(isSeguimiento ? '- Inicio:' : '- Switch:'),artifact.slice(0,600));
 
         await assertBlacklist(label, artifact);
         record(`${label}: sección DIAGNÓSTICO preservada (espa + secundario sintético)`,
             artifact.includes('DIAGNÓSTICO') && artifact.includes('espa') && artifact.includes('Lumbalgia inflamatoria sintética'),
             artifact.slice(0, 600));
         record(`${label}: actividad preservada (PCR + EVA Global)`,
-            artifact.includes('- PCR: 8 (unidad no consta)') && artifact.includes('- EVA Global: 6'),
+            artifact.includes('PCR 8 (unidad no consta)') && artifact.includes('- EVA Global: 6'),
             artifact.slice(0, 1200));
-        if (isSeguimiento) {
-            record(`${label}: decisión explícita del profesional preservada (Cambio de tratamiento elegido con el switch real)`,
-                artifact.includes('DECISIÓN TERAPÉUTICA') && artifact.includes('Cambio de tratamiento') &&
-                !artifact.includes('START') && !artifact.includes('SWITCH') && !artifact.includes('ADD_ON'),
-                artifact.slice(0, 2000));
-        } else {
-            // #1062: Primera visita no inventa «Mantener tratamiento actual».
-            record(`${label}: sin decisión inventada (sin sección DECISIÓN, sin START/SWITCH/ADD_ON)`,
-                !artifact.includes('DECISIÓN TERAPÉUTICA') && !artifact.includes('Mantener tratamiento actual') &&
-                !artifact.includes('START') && !artifact.includes('SWITCH') && !artifact.includes('ADD_ON'),
-                artifact.slice(0, 2000));
-        }
+        record(label + ': sin decisión global', !artifact.includes('DECISIÓN TERAPÉUTICA'), artifact.slice(0,600));
 
         record(`${label}: console.error === 0`, consoleErrors.length === 0, JSON.stringify(consoleErrors));
         record(`${label}: pageerror === 0`, pageErrors.length === 0, JSON.stringify(pageErrors));

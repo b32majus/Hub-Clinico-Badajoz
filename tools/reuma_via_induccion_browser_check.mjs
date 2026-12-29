@@ -201,7 +201,7 @@ async function selectState(id) {
             classes: Array.from(el.classList),
             value: el.value,
             disabled: el.disabled,
-            label: el.getAttribute('aria-label') || '',
+            label: el.closest('label')?.querySelector('.nx-campo__etiqueta')?.textContent || el.getAttribute('aria-label') || '',
             options: Array.from(el.options || []).map((o) => [o.value, o.textContent.trim()]),
         };
     }, id);
@@ -211,21 +211,6 @@ async function lineValue(selector) {
     return page.locator(selector).first().inputValue();
 }
 
-async function headerIndex(name) {
-    return page.evaluate((header) => {
-        const list = HubTools.export.FINAL_V2_EXPORT_HEADERS;
-        const i = list.indexOf(header);
-        return i < 0 ? -1 : 220 + i;
-    }, name);
-}
-
-async function exportRow(pathology, tipoVisita, collector) {
-    return page.evaluate(({ pathology, tipoVisita, collector }) => {
-        const datos = HubTools.form[collector]();
-        const result = HubTools.reumaExportBoundary.generateLegacyRow497({ datos, pathology, tipoVisita });
-        return { datos, ok: !!(result && result.ok), code: result && result.code, fields: result && result.ok ? result.row.split('\t') : [] };
-    }, { pathology, tipoVisita, collector });
-}
 
 try {
     // ======================= PRIMERA VISITA (plan actual) =======================
@@ -325,23 +310,20 @@ try {
         assert.equal((await selectState('sistemicoVia')).value, 'Oral');
     });
 
-    await test('PV: lo editado a mano se respeta al cambiar de presentación', async () => {
+    await test('PV: sustituir un fármaco nuevo tras confirmarlo no transfiere los datos del anterior', async () => {
         await page.fill('#sistemicoDose', '10 mg');
         await page.selectOption('#sistemicoVia', 'IM');
         await pickDrug('.drug-autocomplete:has(#sistemicoSelect)', 'metotrexato');
-        assert.equal(await lineValue('#sistemicoDose'), '10 mg');
-        assert.equal((await selectState('sistemicoVia')).value, 'IM');
+        assert.equal(await lineValue('#sistemicoDose'), '25 mg');
+        assert.equal((await selectState('sistemicoVia')).value, 'Oral');
+        await page.fill('#sistemicoDose', '10 mg');
+        await page.selectOption('#sistemicoVia', 'IM');
     });
 
     await test('PV: quitar el fármaco (No) vacía y deshabilita vía e inducción', async () => {
-        await page.selectOption('#fameSelect', { index: 0 }).catch(() => {});
         await pickDrug('.drug-autocomplete:has(#fameSelect)', 'metotrexato');
         assert.equal((await selectState('fameVia')).value, 'Oral');
-        await page.evaluate(() => {
-            const s = document.getElementById('fameSelect');
-            s.value = 'No';
-            s.dispatchEvent(new Event('change', { bubbles: true }));
-        });
+        await page.locator('[data-familia="FAMEs"] .remove-treatment-line-btn').click();
         await page.waitForTimeout(150);
         const via = await selectState('fameVia');
         assert.equal(via.value, '');
@@ -351,7 +333,7 @@ try {
     await test('PV: una línea de biológico añadida con «+» lleva vía e inducción; una de FAME solo vía', async () => {
         await reveal('.add-treatment-line-btn[data-type="plan-biologico"]');
         await page.click('.add-treatment-line-btn[data-type="plan-biologico"]');
-        await reveal('.add-treatment-line-btn[data-type="plan-fame"]');
+        await pickDrug('.drug-autocomplete:has(#fameSelect)', 'metotrexato');
         await page.click('.add-treatment-line-btn[data-type="plan-fame"]');
         await page.waitForTimeout(250);
         const counts = await page.evaluate(() => ({
@@ -362,6 +344,7 @@ try {
             viaOpts: Array.from((document.querySelector('#planBiologicosExtras .treatment-extra select.treatment-via-select') || { options: [] }).options).map((o) => o.value),
         }));
         assert.deepEqual(counts, { bioVia: 1, bioInd: 1, fameVia: 1, fameInd: 0, viaOpts: VIA_OPTIONS });
+        await page.locator('[data-familia="FAMEs"] .remove-treatment-line-btn').first().click();
         const line = '#planBiologicosExtras .treatment-extra';
         await pickDrug(line, 'infliximab');
         assert.equal(await lineValue(`${line} .treatment-dose-input, ${line} .treatment-dose-input-improved`), '100 mg');
@@ -373,12 +356,10 @@ try {
         await page.selectOption('#biologicoInduccion', 'NO');
         await page.selectOption('#biologicoPauta', 'CADA_2_SEMANAS');
         const datos = await page.evaluate(() => HubTools.form.recopilarDatosFormulario());
-        assert.deepEqual(datos.planBiologicosEntries, [
-            { farmaco: 'HUMIRA 40 MG SINTETICO', dosis: '40 mg', pauta: 'CADA_2_SEMANAS', pautaOtro: '', via: 'SC', induccion: 'NO' },
-            { farmaco: 'INFLIXIMAB 100 MG SINTETICO', dosis: '100 mg', pauta: '', pautaOtro: '', via: 'IV', induccion: 'SI' },
-        ]);
-        assert.deepEqual(datos.planSistemicosEntries, [
-            { farmaco: 'METOTREXATO 25 MG SINTETICO', dosis: '10 mg', pauta: '', pautaOtro: '', via: 'IM' },
+        assert.deepEqual(datos.medicacion.lineas.map(({actual:r}) => [r.farmaco,r.dosis,r.via,r.pauta,r.induccion]), [
+            ['METOTREXATO 25 MG SINTETICO','10 mg','IM','',''],
+            ['HUMIRA 40 MG SINTETICO','40 mg','SC','CADA_2_SEMANAS','NO'],
+            ['INFLIXIMAB 100 MG SINTETICO','100 mg','IV','','SI']
         ]);
     });
 
@@ -391,37 +372,39 @@ try {
         assert.equal(await page.evaluate(() => HubTools.export.FINAL_V2_EXPORT_COLUMN_COUNT), EXPECTED_COLUMNS);
     });
 
-    await test('export PV: la fila (646) lleva vía e inducción en su hueco; lo que no consta, vacío', async () => {
-        const out = await exportRow('espa', 'primera', 'recopilarDatosFormulario');
-        assert.equal(out.ok, true, 'frontera: ' + out.code);
-        assert.equal(out.fields.length, EXPECTED_COLUMNS);
-        const expect = {
-            Trat_Biologico_Via_1: 'SC', Trat_Biologico_Via_2: 'IV', Trat_Biologico_Via_3: '',
-            Trat_Biologico_Induccion_1: 'NO', Trat_Biologico_Induccion_2: 'SI', Trat_Biologico_Induccion_3: '',
-            Trat_Sistemico_Via_1: 'IM', Trat_FAME_Via_1: '', Cambio_Biologico_Via_1: '', Cambio_Biologico_Induccion_1: '',
-            Trat_Biologico_Pauta_1: 'CADA_2_SEMANAS', Trat_Biologico_Dosis_2: '100 mg',
-        };
-        for (const [header, value] of Object.entries(expect)) {
-            const i = await headerIndex(header);
-            assert.ok(i >= 0, 'falta cabecera ' + header);
-            assert.equal(out.fields[i], value, header);
-        }
+    await test('export PV: la prescripción conserva vía e inducción sin inferir ausencias', async () => {
+        const row = await page.evaluate(() => {
+            const api=HubTools.medicacionDatos;
+            const campos=api.proyectar(HubTools.form.recopilarDatosFormulario().medicacion).celdas;
+            return Object.fromEntries(api.cabeceras.map((k,i)=>[k,campos[i]]));
+        });
+        assert.deepEqual([1,2,3,4].map(n=>[row['Med_'+n+'_Prescrito_Via'],row['Med_'+n+'_Prescrito_Induccion']]),
+            [['IM',''],['SC','NO'],['IV','SI'],['','']]);
+        assert.equal(row.Med_2_Prescrito_Pauta,'CADA_2_SEMANAS');
+        assert.equal(row.Med_3_Prescrito_Dosis,'100 mg');
     });
 
     await test('Solicitud FH (plan): «· Vía: X» y «· Inducción: Sí/No» solo cuando constan', async () => {
+        for (const boton of await page.locator('#reuMedicacion').getByRole('button',{name:'Inicio',exact:true}).all()) {
+            if (await boton.isEnabled()) await boton.click();
+        }
         const text = await page.evaluate(() => HubTools.pharmacy.generateRequestText(HubTools.form.recopilarDatosFormulario()));
-        assert.match(text, /- HUMIRA 40 MG SINTETICO 40 mg · Vía: SC · Pauta solicitada: [^\n]+ · Inducción: No\n/);
-        assert.match(text, /- INFLIXIMAB 100 MG SINTETICO 100 mg · Vía: IV · Inducción: Sí\n/);
-        assert.match(text, /- METOTREXATO 25 MG SINTETICO 10 mg · Vía: IM\n/);
+        assert.match(text, /Inicio: HUMIRA 40 MG SINTETICO · 40 mg · SC · Cada 2 semanas · Inducción: No/);
+        assert.match(text, /Inicio: INFLIXIMAB 100 MG SINTETICO · 100 mg · IV · Inducción: Sí/);
+        assert.match(text, /Inicio: METOTREXATO 25 MG SINTETICO · 10 mg · IM$/m);
     });
 
     // ===================== SEGUIMIENTO (cambio de tratamiento) ====================
     await page.goto(base + 'seguimiento.html', { waitUntil: 'load' });
     await page.waitForFunction(() => !!(window.HubTools && HubTools.cimaSearch && HubTools.form), null, { timeout: 30000 });
+    await page.waitForSelector('#reuMedicacion .add-treatment-line-btn', {state:'attached'});
+    await reveal('#reuMedicacion');
+    for (const tipo of ['sistemico','fame','biologico']) {
+        await page.click('[data-type="cambio-' + tipo + '"].add-treatment-line-btn');
+    }
     await page.waitForSelector('.drug-autocomplete:has(#cambioSistemicoSelect) .drug-autocomplete__input', { state: 'attached', timeout: 15000 });
     await page.selectOption('#diagnosticoPrimario', 'espa');
-    await reveal('#btnCambiarTratamiento');
-    await page.click('#btnCambiarTratamiento');
+    await reveal('#reuMedicacion');
     await page.waitForTimeout(300);
 
     await test('SEG: las líneas del cambio llevan «Vía»; solo biológicos «¿Con inducción?»', async () => {
@@ -439,26 +422,25 @@ try {
         assert.equal(await selectState('cambioFameInduccion'), null);
     });
 
-    await test('SEG: propuesta, recogida, fila (646) y Solicitud FH del cambio a biológico', async () => {
+    await test('SEG: nueva prescripción y solicitud explícita de Switch', async () => {
         await pickDrug('.drug-autocomplete:has(#cambioBiologicoSelect)', 'infliximab');
         assert.equal(await lineValue('#cambioBiologicoDose'), '100 mg');
         assert.equal((await selectState('cambioBiologicoVia')).value, 'IV');
         await page.selectOption('#cambioBiologicoInduccion', 'SI');
 
-        const datos = await page.evaluate(() => HubTools.form.recopilarDatosFormularioSeguimiento());
-        assert.deepEqual(datos.cambioBiologicosEntries, [
-            { farmaco: 'INFLIXIMAB 100 MG SINTETICO', dosis: '100 mg', pauta: '', pautaOtro: '', via: 'IV', induccion: 'SI' },
-        ]);
-
-        const out = await exportRow('espa', 'seguimiento', 'recopilarDatosFormularioSeguimiento');
-        assert.equal(out.ok, true, 'frontera: ' + out.code);
-        assert.equal(out.fields.length, EXPECTED_COLUMNS);
-        assert.equal(out.fields[await headerIndex('Cambio_Biologico_Via_1')], 'IV');
-        assert.equal(out.fields[await headerIndex('Cambio_Biologico_Induccion_1')], 'SI');
-        assert.equal(out.fields[await headerIndex('Trat_Biologico_Via_1')], '');
+        await page.locator('#reuMedicacion [data-familia="Biologicos"]').getByRole('button',{name:'Switch',exact:true}).click();
+        const datos = await page.evaluate(() => {
+            const api=HubTools.medicacionDatos;
+            const campos=api.proyectar(HubTools.form.recopilarDatosFormularioSeguimiento().medicacion).celdas;
+            return api.leer(Object.fromEntries(api.cabeceras.map((k,i)=>[k,campos[i]]))).lineas;
+        });
+        assert.equal(datos.length,1);
+        assert.equal(datos[0].actual.via,'IV');
+        assert.equal(datos[0].actual.induccion,'SI');
+        assert.equal(datos[0].anterior,null);
 
         const text = await page.evaluate(() => HubTools.pharmacy.generateRequestText(HubTools.form.recopilarDatosFormularioSeguimiento()));
-        assert.match(text, /INFLIXIMAB 100 MG SINTETICO 100 mg · Vía: IV · Inducción: Sí/);
+        assert.match(text, /Switch: INFLIXIMAB 100 MG SINTETICO · 100 mg · IV · Inducción: Sí/);
     });
 
     await test('SEG: el borrador (F5) conserva vía e inducción de una línea añadida', async () => {
