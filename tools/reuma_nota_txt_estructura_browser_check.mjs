@@ -64,6 +64,8 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 let passed = 0;
 const failures = [];
 async function test(name, fn) {
+    const caso = process.argv[2];
+    if (caso && name !== caso) return;
     try { await fn(); passed += 1; console.log(`PASS ${name}`); } catch (error) { failures.push(name); console.log(`FAIL ${name} — ${error.message}`); }
 }
 
@@ -164,8 +166,9 @@ const LINEA_NINGUNA = {
 };
 
 // Genera la nota con los datos que da el recolector de la pantalla (variante a/b/c) y, si se pide, con un solape de datos.
-async function nota(visita, patologia, variante, solape) {
+async function nota(visita, patologia, variante, solape, completar) {
     await abrir(VISITAS[visita], patologia);
+    if (completar) await completar();
     if (variante === 'b') {
         for (let i = 0; i < 4; i++) { await page.evaluate(RELLENAR); await page.waitForTimeout(120); }
         await page.evaluate(PULSAR_CHIPS);
@@ -177,6 +180,41 @@ async function nota(visita, patologia, variante, solape) {
         if (sol) Object.assign(copia, sol);
         return { datos, texto: window.HubTools.export.generarNotaClinica(JSON.parse(JSON.stringify(copia))) };
     }, [visita === 'seguimiento', solape || null]);
+}
+
+async function registrarAnaliticaYPrescripcion(vsg = '') {
+    async function desplegar(campo) {
+        const seccion = campo.locator('xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " collapsible-section ")][1]');
+        const cabecera = seccion.locator(':scope > .collapsible-header');
+        if (!await cabecera.evaluate(el => el.classList.contains('active'))) await cabecera.click();
+    }
+    const pcr = page.locator('#pcrValue');
+    await desplegar(pcr);
+    await pcr.fill('3.3');
+    const unidad = page.locator('#pcrUnit');
+    if (await unidad.isVisible()) await unidad.selectOption('mg/L');
+    else {
+        await page.locator('#pcrUnit + .custom-select__trigger').click();
+        await page.getByRole('option', { name: 'mg/L', exact: true }).click();
+    }
+    const velocidad = page.locator('#vsgValue');
+    if (vsg) await velocidad.fill(vsg);
+    assert.equal(await velocidad.inputValue(), vsg);
+
+    const familia = page.locator('#reuMedicacion [data-familia="FAMEs"]');
+    await desplegar(familia);
+    if (!await familia.locator('.drug-autocomplete__input').count()) {
+        await familia.locator('.add-treatment-line-btn').click();
+    }
+    const buscar = familia.locator('.drug-autocomplete__input');
+    await buscar.fill('leflunomida');
+    const opcion = familia.getByRole('option').first();
+    await opcion.waitFor({ state: 'visible' });
+    assert.match(await opcion.innerText(), /leflunomida/i);
+    await buscar.press('ArrowDown');
+    await buscar.press('Enter');
+    await familia.locator('.treatment-dose-input').fill('10 mg');
+    await familia.getByRole('button', { name: 'Inicio', exact: true }).click();
 }
 
 function reglas(texto, visita, patologia, etiqueta) {
@@ -267,15 +305,15 @@ try {
             extraArticularAR: { epiescleritis: 'SI', escleritis: 'NO' },
             nad: ['mcf2-derecha', 'mcf3-derecha', 'ifp2-izquierda', 'muneca-derecha'], nat: ['mcf2-derecha', 'muneca-derecha'], das28NAD: '4', das28NAT: '2',
             peso: '64', talla: '162', imc: '24.4', ta: '125/80',
-            hlaB27: 'ND', fr: 'POSITIVO', apcc: 'POSITIVO', ana: 'ND', pcr: '3.3', pcrUnit: 'mg/L', vsg: '18', hallazgosRadiografia: 'erosiones en MCF2 dcha.',
+            hlaB27: 'ND', fr: 'POSITIVO', apcc: 'POSITIVO', ana: 'ND', hallazgosRadiografia: 'erosiones en MCF2 dcha.',
             das28CrpResult: '2.69', cdaiResult: '6.6 - Actividad Baja (2.8-10)', sdaiResult: '9.9 - Actividad Baja (3.3-11)',
             haqTotal: '0.75', rapid3Dolor: '3.3', rapid3Global: '3.3', rapid3Total: '6.6', rapid3Categoria: '\n   Actividad Moderada (6.1-12)\n  ',
             evaGlobal: '3.3', evaDolor: '3.3', evaMedico: '2',
             acrArticulaciones: '5', acrTotalResult: '7', acrResultadoTexto: 'Clasifica como AR definida (≥6)',
-            tratamientoActual: 'metotrexato 15 mg semanal sc', planFamesEntries: [{ farmaco: 'Metotrexato', dosis: '15 mg', pauta: 'SEMANAL', pautaOtro: '' }],
+            previoFamesEntries: [{ farmaco: 'Metotrexato', dosis: '15 mg', via: 'Subcutánea', pauta: 'SEMANAL', pautaOtro: '' }],
             estadoPrebiologicoAnalitica: 'SOLICITADA_PENDIENTE', estadoPrebiologicoMedicinaPreventiva: 'SOLICITADA_PENDIENTE',
             fechaProximaRevision: '2027-02-15', comentariosAdicionales: 'Paciente estable.\n\nRevisar en consulta.  '
-        });
+        }, () => registrarAnaliticaYPrescripcion('18'));
         const esperado = [
             'REUMATOLOGÍA · PRIMERA VISITA · 15/11/2026',
             'Profesional: Dra. Sintética',
@@ -299,7 +337,8 @@ try {
             'Peso 64 kg · Talla 162 cm · IMC 24,4 · TA 125/80.',
             '',
             'PRUEBAS',
-            'Analítica: PCR 3,3 mg/L · VSG 18 mm/h · FR positivo · ACPA positivo.',
+            'Sangre (sin fecha de muestra) · PCR 3,3 mg/L · VSG 18 mm/h',
+            'Analítica: FR positivo · ACPA positivo.',
             'Radiografía: erosiones en MCF2 dcha.',
             '',
             'ACTIVIDAD Y FUNCIÓN',
@@ -309,8 +348,8 @@ try {
             'Criterios ACR/EULAR 2010: 7 (clasifica como AR definida).',
             '',
             'TRATAMIENTO',
-            'Actual: metotrexato 15 mg semanal sc.',
-            'Plan: FAME: Metotrexato 15 mg semanal.',
+            'Previo: FAME: Metotrexato 15 mg semanal.',
+            'Prescripción: ARAVA 10 mg COMPRIMIDOS RECUBIERTOS CON PELICULA · 10 mg · Oral.',
             '',
             'PREBIOLÓGICO',
             'Analítica: solicitada, pendiente. Medicina preventiva: solicitada, pendiente.',
@@ -333,10 +372,8 @@ try {
             sinCambiosComorbilidades: 'SI', sinCambiosManifestaciones: 'SI',
             ninguna: { afectacionPsoriasis: '', extraArticular: '', comorbilidad: '', antecedentesFamiliares: '', toxicos: '', entesitis: 'SI', lei: '', extraArticularAR: 'SI' },
             rigidezMatutinaMin: '15', das28CrpResult: '2.1', cdaiResult: '2.4 - Remisión (≤2.8)', sdaiResult: 'Incompleto',
-            haqTotal: '0.25', evaGlobal: '2', evaDolor: '2', decisionTerapeutica: 'continuar',
-            tratamientoData: { continuar: { adherencia: 'buena', ajusteTerapeutico: '' }, cambio: { motivoCambio: '', efectosAdversos: false, descripcionEfectos: '', sistemicos: { farmaco: '', dosis: '' }, fames: { farmaco: '', dosis: '' }, biologicos: { farmaco: '', dosis: '' } } },
-            fameSelect: 'Metotrexato', fameDose: '15 mg', fechaProximaRevision: '2027-03-01'
-        });
+            haqTotal: '0.25', evaGlobal: '2', evaDolor: '2', fechaProximaRevision: '2027-03-01'
+        }, registrarAnaliticaYPrescripcion);
         const esperado = [
             'REUMATOLOGÍA · SEGUIMIENTO · 01/12/2026',
             'Profesional: Dra. Sintética',
@@ -355,14 +392,16 @@ try {
             'EXPLORACIÓN',
             'Entesitis: sin hallazgos.',
             '',
+            'PRUEBAS',
+            'Sangre (sin fecha de muestra) · PCR 3,3 mg/L',
+            '',
             'ACTIVIDAD Y FUNCIÓN',
             'DAS28-PCR 2,1 (remisión) · CDAI 2,4 (remisión).',
             'HAQ 0,25.',
             'EVA global paciente 2 · EVA dolor 2.',
             '',
             'TRATAMIENTO',
-            'Decisión: continuar tratamiento. Adherencia: buena.',
-            'Plan: FAME: Metotrexato 15 mg.',
+            'Prescripción: ARAVA 10 mg COMPRIMIDOS RECUBIERTOS CON PELICULA · 10 mg · Oral.',
             '',
             'PLAN',
             'Próxima revisión: 01/03/2027.'
@@ -449,4 +488,4 @@ try {
 }
 
 console.log(`reuma_nota_txt_estructura: ${passed} PASS, ${failures.length} FAIL`);
-if (failures.length) process.exit(1);
+if (failures.length || !passed) process.exit(1);
