@@ -199,6 +199,7 @@ function makeDocument(html) {
   }
 
   function getElementById(id) {
+    if (id === 'reuCribado') return null; // Este DOM de escalas no monta el panel de cribado.
     if (byId.has(id)) return byId.get(id);
     const watched = classAndReadonly(id);
     const element = makeElement(id, {
@@ -273,6 +274,10 @@ function loadScenario(page) {
     setInterval: () => 0,
     clearInterval: () => {}
   };
+  // Este DOM reducido prueba el aislamiento de las escalas. Los bloques
+  // específicos de la visita se montan en las pruebas de navegador.
+  HubTools.lesVisita = { recoger: () => ({}), nota: () => '' };
+  HubTools.sjogrenVisita = { recoger: () => ({}), nota: () => '' };
   sandbox.window.HubTools = HubTools;
   sandbox.window.console = consoleShim;
   vm.createContext(sandbox);
@@ -281,7 +286,7 @@ function loadScenario(page) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'cuestionarios.js'), 'utf8'), sandbox, { filename: 'modules/cuestionarios.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'reuma_visit_profile.js'), 'utf8'), sandbox, { filename: 'modules/reuma_visit_profile.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'reumaCabecera.js'), 'utf8'), sandbox, { filename: 'modules/reumaCabecera.js' });
-  for (const modulo of ['reumaMedicacionDatos.js', 'reumaMedicacionUI.js']) {
+  for (const modulo of ['reumaCribado.js', 'reumaMedicacionDatos.js', 'reumaMedicacionUI.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', modulo), 'utf8'), sandbox, { filename: 'modules/' + modulo });
   }
   vm.runInContext(fs.readFileSync(FORM_FILE, 'utf8'), sandbox, { filename: 'modules/formController.js' });

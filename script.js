@@ -562,8 +562,6 @@ function mapRecordToPatientSummary(record, history) {
     const nombre = normalizedRecord.nombrePaciente || 'Paciente sin nombre';
     const historyData = history && Array.isArray(history.allVisits) && history.allVisits.length > 0 ? history : null;
     const latestVisit = historyData ? normalizeRecord(historyData.latestVisit) : null;
-    const treatmentHistory = historyData?.treatmentHistory || [];
-    const activeTreatment = treatmentHistory.length ? treatmentHistory[treatmentHistory.length - 1] : null;
     const pathologyCode = (normalizedRecord.pathology || normalizedRecord.diagnosticoPrimario || historyData?.pathology || '').toLowerCase();
 
     return {
@@ -572,8 +570,7 @@ function mapRecordToPatientSummary(record, history) {
         nombre,
         diagnostico: record.Diagnostico_Principal || record.diagnostico || labelForPathology(pathologyCode),
         diagnosticoPrimario: pathologyCode || normalizedRecord.diagnosticoPrimario,
-        tratamientoActual: coalesce(normalizedRecord.tratamientoActual, activeTreatment?.name),
-        fechaInicioTratamiento: coalesce(normalizedRecord.fechaInicioTratamiento, activeTreatment?.startDate),
+        prescripciones: HubTools.medicacionVigente.resumen(historyData?.latestVisit || record),
         ultimaVisita: coalesce(normalizedRecord.fechaVisita, latestVisit?.fechaVisita),
         evaGlobal: coalesce(normalizedRecord.evaGlobal, latestVisit?.evaGlobal),
         evaDolor: coalesce(normalizedRecord.evaDolor, latestVisit?.evaDolor),
@@ -768,8 +765,12 @@ function renderQuickViewLayout(viewModel) {
                 <div class="patient-info-card quick-view-panel-card">
                     <h3 class="quick-view-panel-card__title">Resumen Clínico</h3>
                     <div class="quick-view-clinical-list">
-                        <div><strong>Tratamiento activo:</strong> ${escapeQuickViewHtml(viewModel.treatment)}</div>
-                        <div><strong>Inicio tratamiento:</strong> ${escapeQuickViewHtml(viewModel.treatmentStart)}</div>
+                        <div><strong>Prescripciones vigentes:</strong>
+                            ${viewModel.prescripciones.textos.length
+                                ? '<ul class="nx-acciones">' + viewModel.prescripciones.textos.map(t =>
+                                    '<li class="nx-etiqueta">' + escapeQuickViewHtml(t) + '</li>').join('') + '</ul>'
+                                : escapeQuickViewHtml(viewModel.prescripciones.mensaje)}
+                        </div>
                         <div><strong>Evaluación global:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.evaGlobal))}</div>
                         <div><strong>${viewModel.pathologyCode === 'ar' ? 'DAS28-CRP' : 'BASDAI'}:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.pathologyCode === 'ar' ? viewModel.das28Crp : viewModel.basdai))}</div>
                         <div><strong>Estado prebiológico:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.prebiologicStatus))}</div>
@@ -921,8 +922,8 @@ function buildQuickViewModel(id, patient, historyData) {
         pathologyCode: pathologyCode,
         pathologyLabel: labelForPathology(pathologyCode),
         lastVisit: formatDisplayDate(patient.ultimaVisita) || 'Sin registros',
-        treatment: formatDisplayValue(patient.tratamientoActual || historyData?.treatmentHistory?.slice(-1)[0]?.name),
-        treatmentStart: formatDisplayDate(patient.fechaInicioTratamiento || historyData?.treatmentHistory?.slice(-1)[0]?.startDate) || 'Sin registrar',
+        // Solo la demo interna carece de resumen estructurado.
+        prescripciones: patient.prescripciones ?? { textos: [], mensaje: formatDisplayValue(patient.tratamientoActual) },
         evaGlobal: patient.evaGlobal,
         basdai: patient.basdai,
         das28Crp: patient.das28Crp,
@@ -1179,7 +1180,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 id: function (p) { return p.id; },
                 nombre: function (p) { return p.name; },
                 etiqueta: etiquetaPaciente,
-                alElegir: function (p) { showPatientResults(p.id); },
+                alElegir: function (p) {
+                    if (ReumaEnCurso.buscarDesdeCaptura(p.id)) showPatientResults(p.id);
+                    else {
+                        sidebarSearch.value = '';
+                        sidebarSearch.dispatchEvent(new Event('input'));
+                    }
+                },
                 botonLimpiar: document.getElementById('clearPatientSearch')
             });
         }
@@ -1193,6 +1200,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 alElegir: function (p) { showPatientResults(p.id); }
             });
         }
+    }
+
+    const busquedaLateral = ReumaEnCurso.consumirBusqueda();
+    if (busquedaLateral) {
+        window.addEventListener('load', () => showPatientResults(busquedaLateral), { once: true });
     }
 
     console.log('\u2705 Hub Cl\u00ednico inicializado correctamente');

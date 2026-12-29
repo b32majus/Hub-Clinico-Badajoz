@@ -1,0 +1,98 @@
+/* REU-09.2B · Tabla compartida por el formulario y el panel. */
+@layer modulo {
+    #labCaptura > .nx-formulario:has(#pcrValue):has(#lab_Sangre_Fecha) {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--nx-ancho-tarjeta-min) * 0.6)), 1fr));
+        align-items: start;
+    }
+
+    #labCaptura #pcrUnit {
+        max-width: none;
+    }
+
+    #labCaptura > :is(details, .nx-formulario, .nx-campo),
+    #labCaptura details > :is(.nx-formulario, fieldset) {
+        margin-block-start: var(--nx-espacio-3);
+    }
+
+    #labCaptura fieldset {
+        border: 0;
+        margin-inline: 0;
+        padding: 0;
+        min-inline-size: 0;
+    }
+
+    #labCaptura legend {
+        padding: 0;
+        margin-block-end: var(--nx-espacio-2);
+    }
+
+    :is(#labAnterior, #labPanel) {
+        min-inline-size: 0;
+    }
+
+    :is(#labAnterior, #labPanel) summary {
+        cursor: pointer;
+    }
+
+    .reu-lab-marco,
+    .reu-lab-anteriores {
+        margin-block-start: var(--nx-espacio-3);
+    }
+
+    .reu-lab-tabla {
+        inline-size: 100%;
+        table-layout: fixed;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .reu-lab-tabla :is(th, td) {
+        overflow-wrap: anywhere;
+        white-space: normal;
+        vertical-align: middle;
+        color: var(--nx-color-texto);
+        font-size: var(--nx-texto-sm);
+    }
+
+    .reu-lab-tabla tr:first-child > * {
+        background: var(--nx-color-superficie-suave);
+        font-weight: var(--nx-peso-semi);
+        text-align: end;
+    }
+
+    .reu-lab-tabla tr:first-child > th:first-child,
+    .reu-lab-tabla th[scope="row"] {
+        text-align: start;
+    }
+
+    .reu-lab-tabla th[scope="row"] {
+        font-weight: normal;
+        background: transparent;
+    }
+
+    .reu-lab-tabla td:has(strong) {
+        background: var(--nx-color-modulo-suave);
+        color: var(--nx-color-modulo-texto);
+        font-weight: var(--nx-peso-negrita);
+    }
+
+    .reu-lab-detalle,
+    .reu-lab-conflicto {
+        display: block;
+        font-weight: normal;
+        color: var(--nx-color-texto-suave);
+    }
+
+    .reu-lab-conflicto {
+        color: var(--nx-color-aviso);
+    }
+
+    .reu-lab-anteriores {
+        color: var(--nx-color-texto-suave);
+        font-size: var(--nx-texto-sm);
+        overflow-wrap: anywhere;
+    }
+
+    .reu-lab-anteriores ul {
+        padding-inline-start: var(--nx-espacio-4);
+    }
+}

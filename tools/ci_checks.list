@@ -147,3 +147,5 @@ reuma_les_sjogren_check.mjs
 reuma_visit_profile_check.mjs
 reuma_medicacion_check.mjs
 reuma_medicacion_salidas_check.mjs
+reuma_indicadores_check.js
+reuma_medicacion_vigente_check.js

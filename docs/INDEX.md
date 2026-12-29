@@ -1,5 +1,9 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · Integración de las tres tandas
+
+[REU-INT3 · alcance, plantilla de revisión y comprobaciones](ops/tramos/REU-INT3.md). Integra la analítica, lecturas por CIP, cribado, indicadores, LES y Sjögren. Validación de interfaz para demo. La evolución longitudinal y las decisiones clínicas siguen abiertas.
+
 ## Reuma · REU-09.2A · Revisión y continuidad de la visita
 
 [Orden #1212](ops/tramos/REU-09.2A.md) · 29-12-2026. A1–A4 validados por Sil sobre [REU-09.1](ops/tramos/REU-09.1.md) (#1211). Lectura en los dos formularios, antecedentes fechados y protección del borrador por pestaña. Analítica 09.2B y R15 siguen aparte. Consultar la [issue y su PR](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1212) y [Pages](https://github.com/b32majus/Hub-Clinico-Badajoz/deployments/github-pages) para confirmar la publicación.

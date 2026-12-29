@@ -23,6 +23,10 @@
     <script defer src="modules/confirmarDescarte.js?v=6f10095d24f8"></script>
     <link rel="stylesheet" href="css/reumaMedicacion.css?v=f78e0d3edf0b">
     <link rel="stylesheet" href="css/reumaConsulta.css?v=63f15bef8d28">
+    <link rel="stylesheet" href="css/reumaAnalitica.css?v=10f5c44eaa36">
+    <link rel="stylesheet" href="css/reumaVigencia.css?v=a8d52c0940b8">
+    <link rel="stylesheet" href="css/reumaIndicadores.css?v=0d35dd5e852b">
+    <link rel="stylesheet" href="css/reumaDistribucion.css?v=7a66f5c88af0">
 </head>
 
 <body class="nx-pagina">
@@ -53,7 +57,7 @@
                     <div>
                         <p class="nx-cabecera__ruta">Reumatología · Consulta</p>
                         <h1 class="nx-cabecera__titulo">Primera visita · <span class="highlight" id="patologiaHighlight">Reumatología</span></h1>
-                        <p class="nx-cabecera__texto" id="patologiaSubtitle">Seleccione sospecha diagnóstica para adaptar el formulario</p>
+                        <p class="nx-cabecera__texto" id="patologiaSubtitle">Seleccione diagnóstico para adaptar el formulario</p>
                     </div>
                 </header>
 
@@ -88,7 +92,7 @@
                     </div>
 
                     <div class="diagnostic-section">
-                        <h3 class="diagnostic-title"><i class="fas fa-stethoscope"></i> Sospecha Diagnóstica</h3>
+                        <h3 class="diagnostic-title"><i class="fas fa-stethoscope"></i> Diagnóstico</h3>
                         <div class="diagnostic-fields">
                             <div class="nx-campo">
                                 <label class="nx-campo__etiqueta" for="diagnosticoPrimario">Diagnóstico Primario:</label>
@@ -127,7 +131,7 @@
 
                         <!-- BIOMARCADORES ADAPTATIVOS -->
                         <div class="biomarkers-section">
-                            <span class="biomarkers-label">Biomarcadores · resultados de esta visita</span>
+                            <span class="biomarkers-label">Biomarcadores</span>
                             <div class="biomarkers-grid">
                                 <!-- HLA-B27: Visible para EspA y APs -->
                                 <div class="biomarker-card" id="hlaB27Container" style="display: none;">
@@ -1989,10 +1993,10 @@
                                 <h5><i class="fas fa-clipboard-list"></i> SLEDAI-2K (Índice de Actividad)</h5>
                                 <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno nx-bloque__ninguna" aria-pressed="false"><i class="fas fa-check nx-bloque__marca" aria-hidden="true"></i> Sin actividad<span class="nx-bloque__deshacer"> · deshacer</span></button>
                             </div>
-                            <p class="info-note"><i class="fas fa-info-circle"></i> Marque los ítems presentes en los últimos 10 días. Puntuación ponderada automática.</p>
+                            <p class="info-note"><i class="fas fa-info-circle"></i> Marque los ítems presentes en los últimos 10 días. Cada criterio marcado suma los puntos de su grupo.</p>
 
                             <!-- Peso 8 -->
-                            <h6 class="pv-peso-titulo">Peso 8</h6>
+                            <h6 class="pv-peso-titulo">8 puntos por criterio</h6>
                             <div class="two-col-grid">
                                 <div><label class="nx-casilla"><input type="checkbox" id="sledaiSeizure" class="sledai-item"> Convulsiones</label></div>
                                 <div><label class="nx-casilla"><input type="checkbox" id="sledaiPsychosis" class="sledai-item"> Psicosis</label></div>
@@ -2005,7 +2009,7 @@
                             </div>
 
                             <!-- Peso 4 -->
-                            <h6 class="pv-peso-titulo">Peso 4</h6>
+                            <h6 class="pv-peso-titulo">4 puntos por criterio</h6>
                             <div class="two-col-grid">
                                 <div><label class="nx-casilla"><input type="checkbox" id="sledaiArthritis" class="sledai-item"> Artritis</label></div>
                                 <div><label class="nx-casilla"><input type="checkbox" id="sledaiMyositis" class="sledai-item"> Miositis</label></div>
@@ -2016,7 +2020,7 @@
                             </div>
 
                             <!-- Peso 2 -->
-                            <h6 class="pv-peso-titulo">Peso 2</h6>
+                            <h6 class="pv-peso-titulo">2 puntos por criterio</h6>
                             <div class="two-col-grid">
                                 <div><label class="nx-casilla"><input type="checkbox" id="sledaiRash" class="sledai-item"> Exantema</label></div>
                                 <div><label class="nx-casilla"><input type="checkbox" id="sledaiAlopecia" class="sledai-item"> Alopecia</label></div>
@@ -2028,7 +2032,7 @@
                             </div>
 
                             <!-- Peso 1 -->
-                            <h6 class="pv-peso-titulo">Peso 1</h6>
+                            <h6 class="pv-peso-titulo">1 punto por criterio</h6>
                             <div class="two-col-grid">
                                 <div><label class="nx-casilla"><input type="checkbox" id="sledaiFever" class="sledai-item"> Fiebre</label></div>
                                 <div><label class="nx-casilla"><input type="checkbox" id="sledaiThrombocytopenia" class="sledai-item"> Trombocitopenia</label></div>
@@ -2730,7 +2734,8 @@
                         <i class="fas fa-chevron-down arrow"></i>
                     </button>
                     <div class="collapsible-content">
-                        <p class="info-note"><i class="fas fa-info-circle"></i> Estado operativo mínimo por bloques. OK sólo por selección profesional explícita o importación autorizada; ningún resultado o detalle lo marca automáticamente. El detalle histórico previo se conserva en los registros, pero deja de capturarse aquí.</p>
+                        <p class="info-note">Registra el resultado informado. El cribado no modifica automáticamente el estado de Analítica ni de Medicina Preventiva.</p>
+                        <div class="indices-apartado" id="reuCribado"></div>
 
                         <div class="indices-apartado">
                             <h5><i class="fas fa-clipboard-check"></i> Estado por bloques</h5>
@@ -2811,19 +2816,24 @@
     <script src="modules/scoreCalculators.js?v=38e1b352b5eb" defer></script>
     <script src="modules/homunculus.js?v=7a350d154688" defer></script>
     <script src="modules/profesionalesPrueba.js?v=e97d29288fa4" defer></script>
-    <script src="modules/reumaMedicacionDatos.js?v=03b1ad1f5e5d" defer></script>
-    <script src="modules/reuma_visit_profile.js?v=b739c0f1923f" defer></script>
-    <script src="modules/reumaAnalitica.js?v=d58cd12106ce" defer></script>
+    <script src="modules/reumaMedicacionDatos.js?v=46630aef58dd" defer></script>
+    <script src="modules/reumaCribado.js?v=9e9e7183d3c9" defer></script>
+    <script src="modules/reuma_visit_profile.js?v=8529fe005ccd" defer></script>
+    <script src="modules/reumaAnalitica.js?v=2891d5c3ad82" defer></script>
     <script src="modules/dataManager.js?v=a15803bf17aa" defer></script>
     <script src="scripts/farmacia_codigos_patologia.js?v=d41e8d512941" defer></script>
-    <script src="modules/exportManager.js?v=0b3c1c3064c1" defer></script>
+    <script src="modules/exportManager.js?v=8a2e57f03d75" defer></script>
     <script src="modules/reuma_export_boundary.js?v=29843ef6eaa4" defer></script>
     <script src="modules/reuma_act_contract.js?v=ec9b94fb686b" defer></script>
     <script src="modules/reuma_legacy_export_adapter.js?v=fdaea20df9c1" defer></script>
     <script src="scripts/farmacia_pautas_catalog.js?v=66c3c252c3fe" defer></script>
     <script src="modules/centroConfig.js?v=af181945_8248" defer></script>
-    <script src="modules/reumaCabecera.js?v=4259061ecd74" defer></script>
-    <script src="modules/formController.js?v=c83b1a1b2487" defer></script>
+    <script src="modules/reumaCabecera.js?v=40d204bd0248" defer></script>
+    <script src="modules/reumaIndicadores.js?v=b56ea2d0738b" defer></script>
+    <script src="modules/formController.js?v=a27047435e6f" defer></script>
+    <script defer src="modules/reumaLesVisita.js?v=cd7f29274a5f"></script>
+    <script defer src="modules/reumaSjogrenVisita.js?v=658314b25079"></script>
+    <script defer src="modules/reumaDistribucion.js?v=fe4500605cc8"></script>
     <script src="modules/catalogoFarmacos.js?v=8e85eddc61ae" defer></script>
     <script src="modules/drugCatalog.js?v=cf342d42b68b" defer></script>
     <script src="modules/cimaSearch.js?v=c4a8f4b650c7" defer></script>
@@ -2834,13 +2844,14 @@
 
     <!-- Scripts globales y coordinadores -->
     <script src="modules/buscadorPacientes.js?v=fdbc669f8a1d" defer></script>
-    <script src="modules/reumaEnCurso.js?v=411427d3ed9f" defer></script>
-    <script src="script.js?v=fae33bb8dc30" defer></script>
-    <script src="modules/reumaMedicacionUI.js?v=9cdb263224dc" defer></script>
+    <script src="modules/reumaEnCurso.js?v=292094_268e0f" defer></script>
+    <script src="modules/reumaMedicacionVigente.js?v=5b9091a98ff6" defer></script>
+    <script src="script.js?v=da727bbe1bc5" defer></script>
+    <script src="modules/reumaMedicacionUI.js?v=2546ee67b226" defer></script>
     <script src="modules/reumaConsultaCampos.js?v=89a4c0210ee1" defer></script>
     <script src="modules/reumaConsultaClinica.js?v=2726e680deaf" defer></script>
     <script src="modules/reumaConsultaEscalas.js?v=172927d008a6" defer></script>
-    <script src="modules/reumaConsulta.js?v=10da778d1a53" defer></script>
+    <script src="modules/reumaConsulta.js?v=07525ea71f00" defer></script>
     <script src="scripts/script_primera_visita.js?v=d0b3cc118c4c" defer></script>
 
     <!-- T2 #611 (Atenea C-087, volume): accessible chips for the four discrete

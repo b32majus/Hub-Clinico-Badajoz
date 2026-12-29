@@ -176,6 +176,7 @@ function makeDocument(html) {
   const byId = new Map();
 
   function getElementById(id) {
+    if (id === 'reuCribado') return null; // Este DOM de escalas no monta el panel de cribado.
     if (byId.has(id)) return byId.get(id);
     const tokens = classTokens(html, id);
     const element = makeElement(id, {
@@ -284,7 +285,7 @@ function loadScenario(page) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'cuestionarios.js'), 'utf8'), sandbox, { filename: 'modules/cuestionarios.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'reuma_visit_profile.js'), 'utf8'), sandbox, { filename: 'modules/reuma_visit_profile.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'reumaCabecera.js'), 'utf8'), sandbox, { filename: 'modules/reumaCabecera.js' });
-  for (const modulo of ['pharmacyRequest.js', 'reumaMedicacionDatos.js', 'reumaMedicacionUI.js']) {
+  for (const modulo of ['pharmacyRequest.js', 'reumaCribado.js', 'reumaMedicacionDatos.js', 'reumaMedicacionUI.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', modulo), 'utf8'), sandbox, { filename: 'modules/' + modulo });
   }
   vm.runInContext(fs.readFileSync(FORM_FILE, 'utf8'), sandbox, { filename: 'modules/formController.js' });

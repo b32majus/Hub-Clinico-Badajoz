@@ -791,8 +791,84 @@
 
     const medicacion = typeof module !== 'undefined' && module.exports && typeof require === 'function'
         ? require('./reumaMedicacionDatos.js') : root.HubTools?.medicacionDatos;
+    const cribado = typeof module !== 'undefined' && module.exports && typeof require === 'function'
+        ? require('./reumaCribado.js') : root.HubTools?.cribado;
+    // Contrato provisional T3, compartido por captura, consulta y el libro de revisión.
+    const detalleVisita = Object.freeze([
+        "T3_LES_Fecha_Diagnostico",
+        "T3_LES_Brotes_Previos",
+        "T3_LES_Historia_Cutaneo",
+        "T3_LES_Historia_Articular",
+        "T3_LES_Historia_Renal",
+        "T3_LES_Historia_Neurologico",
+        "T3_LES_Historia_Hematologico",
+        "T3_LES_Historia_Seroso",
+        "T3_LES_Historia_Cardiopulmonar",
+        "T3_LES_Historia_Vascular",
+        "T3_LES_Historia_Ocular",
+        "T3_LES_Historia_Otros",
+        "T3_LES_Inicio_Brote_Actual",
+        "T3_LES_Organo_Brote_Cutaneo",
+        "T3_LES_Organo_Brote_Articular",
+        "T3_LES_Organo_Brote_Renal",
+        "T3_LES_Organo_Brote_Neurologico",
+        "T3_LES_Organo_Brote_Hematologico",
+        "T3_LES_Organo_Brote_Seroso",
+        "T3_LES_Organo_Brote_Cardiopulmonar",
+        "T3_LES_Organo_Brote_Vascular",
+        "T3_LES_Organo_Brote_Ocular",
+        "T3_LES_Organo_Brote_Otros",
+        "T3_LES_Estado_Revision_Dano",
+        "T3_LES_Fecha_Valoracion_Dano",
+        "T3_SJ_Sintomas_Orales",
+        "T3_SJ_Sintomas_Oculares",
+        "T3_SJ_Schirmer_OD_Estado",
+        "T3_SJ_Schirmer_OD_Fecha",
+        "T3_SJ_Schirmer_OD_Metodo",
+        "T3_SJ_Schirmer_OD_Resultado",
+        "T3_SJ_Schirmer_OD_Unidad",
+        "T3_SJ_Schirmer_OI_Estado",
+        "T3_SJ_Schirmer_OI_Fecha",
+        "T3_SJ_Schirmer_OI_Metodo",
+        "T3_SJ_Schirmer_OI_Resultado",
+        "T3_SJ_Schirmer_OI_Unidad",
+        "T3_SJ_Tincion_OD_Estado",
+        "T3_SJ_Tincion_OD_Fecha",
+        "T3_SJ_Tincion_OD_Metodo",
+        "T3_SJ_Tincion_OD_Resultado",
+        "T3_SJ_Tincion_OD_Unidad",
+        "T3_SJ_Tincion_OI_Estado",
+        "T3_SJ_Tincion_OI_Fecha",
+        "T3_SJ_Tincion_OI_Metodo",
+        "T3_SJ_Tincion_OI_Resultado",
+        "T3_SJ_Tincion_OI_Unidad",
+        "T3_LES_Brote_Intervalo",
+        "T3_LES_Numero_Brotes_Intervalo",
+        "T3_LES_Fecha_Ultimo_Brote",
+        "T3_LES_Fin_Ultimo_Brote",
+        "T3_LES_Atencion_Intervalo",
+        "T3_LES_Evolucion_Intervalo",
+        "T3_LES_Evolucion_Cutaneo",
+        "T3_LES_Evolucion_Articular",
+        "T3_LES_Evolucion_Renal",
+        "T3_LES_Evolucion_Neurologico",
+        "T3_LES_Evolucion_Hematologico",
+        "T3_LES_Evolucion_Seroso",
+        "T3_LES_Evolucion_Cardiopulmonar",
+        "T3_LES_Evolucion_Vascular",
+        "T3_LES_Evolucion_Ocular",
+        "T3_LES_Evolucion_Otros",
+        "T3_SJ_Cambios_Orales",
+        "T3_SJ_Cambios_Oculares",
+        "T3_SJ_Cambios_Sistemicos",
+        "T3_SJ_Actuacion",
+        "T3_SJ_Cuidados_Orales",
+        "T3_SJ_Cuidados_Oculares",
+        "T3_SJ_Coordinacion_Oftalmologia",
+        "T3_SJ_Coordinacion_Salud_Oral"
+]);
     const tratamiento = medicacion && Object.freeze({
-        version: medicacion.version, cabeceras: Object.freeze([...cabManual, ...medicacion.cabeceras])
+        version: medicacion.version, cabeceras: Object.freeze([...cabManual, ...medicacion.cabeceras, ...cribado.columnas, ...medicacion.cabecerasFinalidad, ...detalleVisita])
     });
     if (tratamiento && new Set(tratamiento.cabeceras).size !== tratamiento.cabeceras.length)
         throw Error('Cabeceras duplicadas en tratamiento');
@@ -817,7 +893,7 @@
                 nombres.push(celda.v);
             }
             const ampliada = nombres.length === columnaSituacion.columna;
-            const conMedicacion = tratamiento && nombres.length === salida.length;
+            const conMedicacion = tratamiento && (nombres.length === salida.length || nombres.length === 1119 || nombres.length === 1118 || nombres.length === 1109);
             if (nombres.length > columnaSituacion.columna && nombres.length !== cabManual.length && !conMedicacion)
                 return { error: incompat };
             const exacta = nombres.every((v, i) => v === salida[i]);
@@ -875,6 +951,15 @@
             const salida = medicacion.proyectar(datos.medicacion);
             if (salida.error) return { error: 'No se ha copiado la fila. ' + salida.error };
             celdas.push(...salida.celdas);
+            const detalle = datos.cribado || {};
+            try { cribado.valores(detalle); } catch (e) { return {error:e.message}; }
+            celdas.push(...cribado.columnas.map(k => detalle[k] || ''));
+            const propios = datos.detalleReuma || {};
+            if (Object.keys(propios).some(k => !detalleVisita.includes(k)))
+                return {error:'El detalle de la visita no coincide con la plantilla de revisión.'};
+            const valores = detalleVisita.map(k => propios[k] ?? '');
+            if (valores.some(v => /[\t\r\n]/.test(String(v)))) return { error:'Resultado no tabular' };
+            celdas.push(...salida.celdasFinalidad, ...valores);
         }
         return { fila: [inicial,...celdas].join('\t') };
     }

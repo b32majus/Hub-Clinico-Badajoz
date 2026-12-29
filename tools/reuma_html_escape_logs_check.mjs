@@ -24,7 +24,8 @@ try {
     ctx.renderQuickViewMetric(PAYLOAD, PAYLOAD),
     ctx.renderQuickViewEmptyState(PAYLOAD),
     ctx.renderQuickViewNewPatient(PAYLOAD),
-    ctx.renderQuickViewLayout({ patientName: PAYLOAD, id: PAYLOAD, pathologyLabel: PAYLOAD, lastVisit: PAYLOAD, treatment: PAYLOAD, treatmentStart: PAYLOAD, pathologyCode: 'ar', scoresHTML: '' }),
+    ctx.renderQuickViewLayout({ patientName: PAYLOAD, id: PAYLOAD, pathologyLabel: PAYLOAD, lastVisit: PAYLOAD, prescripciones: { textos: [PAYLOAD, PAYLOAD] }, pathologyCode: 'ar', scoresHTML: '' }),
+    ctx.renderQuickViewLayout({ prescripciones: { textos: [], mensaje: PAYLOAD }, pathologyCode: 'les', scoresHTML: '' }),
   ];
   outs.forEach((o, i) => ok(!o.includes('<img'), 'quick view #' + i + ' deja HTML sin escapar'));
 } catch (e) { fails.push('vista rápida no ejecutable: ' + e.message); }

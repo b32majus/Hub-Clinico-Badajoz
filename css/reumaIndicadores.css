@@ -1,0 +1,113 @@
+@layer modulo {
+/* REU-09.6. Neutralizar el verde !important heredado incluso antes de calcular.
+   Nunca atribuir una banda nueva a un dato histórico ni a una cifra sin corte. */
+input.indice-resultado[readonly], input#esspriResult[readonly] {
+    background: var(--nx-color-superficie-suave) !important;
+    border: 1px solid var(--nx-color-tenue) !important;
+    color: var(--nx-color-texto) !important;
+    text-align: center;
+    font-weight: 700;
+}
+#asdasEsrSection > h5 + .info-note,
+.reu-indice-duplicado {
+    display: none !important;
+}
+.reu-indice, .haq-resultado-box, .lei-resultado-box, .rapid3-resultado-box {
+    --reu-tinta: var(--nx-color-texto-suave);
+    --reu-fondo: var(--nx-color-superficie-suave);
+    --reu-borde: var(--nx-color-tenue);
+    color: var(--reu-tinta);
+    background: var(--reu-fondo);
+    border: 1px solid var(--reu-borde);
+    border-radius: 0.6rem;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.25rem 0.65rem;
+    min-height: 3rem;
+    padding: 0.5rem 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+.reu-indice[data-tono="verde"] {
+    --reu-tinta: var(--nx-color-ok);
+    --reu-fondo: var(--nx-color-ok-fondo);
+    --reu-borde: var(--reu-tinta);
+}
+.reu-indice[data-tono="naranja"] {
+    --reu-tinta: #9c3d00;
+    --reu-fondo: #fff3e5;
+    --reu-borde: #d65b08;
+}
+.reu-indice[data-tono="fucsia"] {
+    --reu-tinta: #900451;
+    --reu-fondo: #fff0f7;
+    --reu-borde: var(--reu-tinta);
+}
+.reu-indice > input.indice-resultado[readonly],
+.reu-indice > #dapsaResult.indice-resultado,
+.reu-indice > .indice-categoria,
+.reu-indice > #dapsaCategoria.dapsa-categoria,
+.rapid3-resultado-box .rapid3-resultado-categoria {
+    color: inherit !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none;
+    padding: 0 !important;
+    margin: 0;
+    font-weight: 700;
+    text-align: center;
+    min-height: 0;
+}
+.reu-indice > input.indice-resultado[readonly] {
+    font-size: 1.25rem !important;
+    width: 6ch;
+    min-width: 0;
+    height: auto;
+    cursor: text;
+}
+.reu-indice > :is(#cdaiResult, #sdaiResult).indice-resultado {
+    width: 100%;
+    font-size: 1rem !important;
+}
+.reu-indice > .indice-categoria:empty { display: none; }
+.reu-indice-vacio > input.indice-resultado[readonly] {
+    width: 100%;
+    font-size: 1rem !important;
+}
+.reu-indice-vacio > input.indice-resultado[readonly]::placeholder {
+    color: var(--reu-tinta);
+}
+.reu-indice-vacio > .indice-categoria:not(#dapsaCategoria) { display: none !important; }
+/* DAPSA conserva el estado accesible «Incompleto», incluido en la exportación. */
+.reu-indice-vacio[data-escala="dapsa"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+.reu-indice-vacio > :is(#dapsaResult, #dapsaCategoria) {
+    grid-area: 1 / 1;
+    justify-self: center;
+}
+.reu-indice-vacio > #dapsaCategoria.dapsa-categoria {
+    pointer-events: none;
+    border-bottom: 1px dashed currentColor !important;
+}
+.rapid3-resultado-box .rapid3-resultado-content {
+    gap: 0.35rem;
+    margin: 0;
+    color: inherit;
+}
+.rapid3-resultado-box .rapid3-resultado-content > *,
+.haq-resultado-box > span, .lei-resultado-box > span {
+    color: inherit !important;
+}
+.rapid3-resultado-box.reu-indice-vacio .rapid3-resultado-content > span:last-child,
+.rapid3-resultado-box.reu-indice-vacio #rapid3Total {
+    display: none;
+}
+/* Antes del primer cálculo la plantilla de RAPID3 contiene 0.0 y una categoría de ejemplo. */
+html:not(.reu-consulta) .rapid3-resultado-box:not(.reu-indice) :is(#rapid3Total, #rapid3Categoria, .rapid3-resultado-content > span:last-child) {
+    display: none;
+}
+}

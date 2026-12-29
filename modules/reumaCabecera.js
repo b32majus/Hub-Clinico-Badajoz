@@ -66,7 +66,7 @@
         actualizarBiomarcadores();
     }
 
-    // La referencia pertenece al acto de origen. Nunca se escribe en el control de hoy.
+    // La referencia pertenece al acto de origen. HLA-B27 se muestra marcado sin generar una medición nueva.
     const inmunologia = {
         les: {
             antiDnaLes: 'Anti_DNA', antiSmLes: 'Anti_Sm', antiRoLes: 'Anti_Ro', antiLaLes: 'Anti_La',
@@ -82,6 +82,12 @@
     let referencia = null;
 
     function olvidarReferencias() {
+        if (referencia?.estable) {
+            for (const b of document.querySelectorAll('.hla-btn')) {
+                b.classList.toggle('active', b.dataset.value === 'no-analizado');
+                b.setAttribute('aria-pressed',String(b.classList.contains('active')));
+            }
+        }
         referencia = null;
         document.querySelectorAll('[data-previo-reuma]').forEach(n => n.remove());
         porId('diagnosticoAnterior').hidden = true;
@@ -109,16 +115,16 @@
         return iso ? iso.split('-').reverse().join('/') : 'Fecha sin verificar';
     }
 
-    function resumen(dato, estable = false) {
+    function resumen(dato, estable = false, origen = '') {
         const fecha = fechaRegistro(dato.fecha);
         if (dato.empate) return 'Resultados discordantes · ' + fecha + '. Revisa las visitas.';
         const cualitativo = /^(positivo|negativo)$/i.test(dato.valor);
         const valor = cualitativo ? dato.valor.toLowerCase() : dato.valor;
         if (estable) {
             const texto = cualitativo ? valor[0].toUpperCase() + valor.slice(1) : valor;
-            return [texto, fecha, dato.tipo, dato.profesional].filter(Boolean).join(' · ');
+            return [origen, texto, fecha, dato.tipo, dato.profesional].filter(Boolean).join(' · ');
         }
-        const etiqueta = dato.fecha ? 'Último resultado' : 'Registro previo';
+        const etiqueta = origen || (dato.fecha ? 'Último resultado' : 'Registro previo');
         return etiqueta + (cualitativo ? ' ' : ' · ') + valor + ' · ' + fecha;
     }
 
@@ -139,17 +145,30 @@
     function mostrarReferencias(datos) {
         const cip = String(datos.idPaciente || '').trim();
         const dx = primario.value;
-        const filas = (datos.historialVisitas || []).filter(f => cip && dx &&
+        const delDiagnostico = f => f && cip && dx &&
             String(f.ID_Paciente ?? f.idPaciente ?? '').trim() === cip &&
-            f.diagnosticoPrimario === dx && (!f.pathology || f.pathology === dx));
-        const leer = campo => HubTools.normalizer.ultimoBiomarcador(filas, campo);
+            f.diagnosticoPrimario === dx && (!f.pathology || f.pathology === dx);
+        const filas = (datos.historialVisitas || []).filter(delDiagnostico);
+        const ultimaVisita = datos.ultimaVisita;
+        const ultima = delDiagnostico(ultimaVisita) ? [ultimaVisita] : [];
+        const leer = (actos, campo) => HubTools.normalizer.ultimoBiomarcador(actos, campo);
+        const origen = (dato, datoUltima) => {
+            const dia = perfil.lab.fecha(dato.fecha);
+            const diaUltima = perfil.lab.fecha(ultimaVisita?.Fecha_Visita ?? ultimaVisita?.fechaVisita);
+            if (dia && diaUltima && dia < diaUltima) return 'Resultado anterior';
+            if (dia && dia === diaUltima && datoUltima?.valor?.toLowerCase() === dato.valor.toLowerCase()) {
+                return 'Resultado de la última visita';
+            }
+            return dia && dia === diaUltima ? 'Resultado de otro acto registrado' : 'Resultado registrado';
+        };
         referencia = { cip, dx, carga: carga() };
         for (const id of ['hlaB27', 'fr', 'apcc', 'ana']) {
             const tarjeta = porId(id + 'Container');
             if (tarjeta.style.display === 'none') continue;
             // En los libros previos, el detalle de ANA nunca acredita por sí solo un positivo.
-            const dato = leer(id) || (id === 'fr' && dx === 'sjogren' && leer('FR_Sjogren'));
-            const texto = dato ? resumen(dato, id === 'hlaB27') : datos.biomarcadoresRegistrados?.[id];
+            const leerResultado = actos => leer(actos, id) || (id === 'fr' && dx === 'sjogren' && leer(actos, 'FR_Sjogren'));
+            const dato = leerResultado(filas);
+            const texto = dato ? resumen(dato, id === 'hlaB27', origen(dato, leerResultado(ultima))) : datos.biomarcadoresRegistrados?.[id];
             if (texto) nota(tarjeta.querySelector('.biomarker-name'), texto);
             if (!dato) continue;
             if (id === 'ana') {
@@ -157,13 +176,18 @@
             }
             if (id === 'hlaB27') {
                 referencia.hla = dato;
+                if (!dato.empate && !dato.discordante && /^(positivo|negativo)$/i.test(dato.valor)) {
+                    referencia.estable = dato.valor.toLowerCase();
+                    tarjeta.querySelectorAll('.hla-btn').forEach(b =>
+                        b.classList.toggle('active', b.dataset.value === referencia.estable));
+                }
                 referencia.aviso = nota(tarjeta.querySelector('.biomarker-badges'), '', true);
-                avisarDiscordancia();
+                actualizarBiomarcadores();
             }
         }
         for (const [id, campo] of Object.entries(inmunologia[dx] || {})) {
-            const dato = leer(campo);
-            if (dato) nota(porId(id), resumen(dato));
+            const dato = leer(filas, campo);
+            if (dato) nota(porId(id), resumen(dato, false, origen(dato, leer(ultima, campo))));
         }
     }
 
@@ -201,7 +225,9 @@
     function resultado(id) {
         const tarjeta = porId(id + 'Container');
         if (tarjeta.style.display === 'none') return 'ND';
-        return normalizarEstado(tarjeta.querySelector('.biomarker-badge.active')?.dataset.value);
+        const v = tarjeta.querySelector('.biomarker-badge.active')?.dataset.value;
+        if (id === 'hlaB27' && referencia?.estable && referencia.estable === v) return 'ND';
+        return normalizarEstado(v);
     }
 
     function recoger() {

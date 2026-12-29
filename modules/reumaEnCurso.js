@@ -41,8 +41,9 @@
         return !p || !!p.cip && p.cip === String(id || '').trim();
     }
     function descartar(p) {
-        if (window.NexusBorradorReuma?.clave() === p.clave) window.NexusBorradorReuma.borrar();
-        else sessionStorage.removeItem(p.clave);
+        if (window.NexusBorradorReuma && (!p || window.NexusBorradorReuma.clave() === p.clave)) {
+            window.NexusBorradorReuma.borrar();
+        } else if (p) sessionStorage.removeItem(p.clave);
         window.resetFormDirty?.();
         HubTools.currentPatient?.clear?.();
         sessionStorage.removeItem('nexus.reuma.consulta');
@@ -51,6 +52,33 @@
         if (!window.confirm('Hay una visita sin exportar. ¿Descartar el borrador y empezar otra visita?')) return false;
         descartar(p);
         return true;
+    }
+    const claveBusqueda = 'nexus.reuma.busquedaLateral';
+    function buscarDesdeCaptura(cip) {
+        if (!captura) return true;
+        const borrador = pendiente();
+        const actual = borrador || enPantalla() || HubTools.currentPatient?.get();
+        const actualCip = actual?.cip ?? actual?.id;
+        if (!actual || actualCip && actualCip === cip) return true;
+        if (borrador && !window.confirm('Hay una visita sin exportar. ¿Descartar sus cambios y buscar al paciente seleccionado?')) return false;
+
+        // La ficha rápida se abre con un formulario nuevo. Nunca cambia la identidad
+        // mientras la captura anterior sigue abierta.
+        sessionStorage.setItem(claveBusqueda, JSON.stringify({ ruta: pagina, cip }));
+        descartar(borrador);
+        document.getElementById('nxAvisoBorrador')?.remove();
+        document.querySelector('main').inert = true;
+        location.replace(location.pathname);
+        return false;
+    }
+    function consumirBusqueda() {
+        const raw = sessionStorage.getItem(claveBusqueda);
+        if (!raw) return '';
+        sessionStorage.removeItem(claveBusqueda);
+        try {
+            const busqueda = JSON.parse(raw);
+            return captura && busqueda.ruta === pagina && typeof busqueda.cip === 'string' ? busqueda.cip : '';
+        } catch { return ''; }
     }
     function navegar(url) {
         const p = pendiente();
@@ -66,7 +94,7 @@
         window.alert('Termina o descarta la visita en curso antes de salir a otra sección.');
         return false;
     }
-    // El resto de búsquedas queda cerrado incluso si todavía no hay CIP.
+    // Durante la captura solo el buscador lateral puede iniciar un cambio de paciente.
     let ultimo = null;
     function proteger() {
         const p = enPantalla();
@@ -74,6 +102,7 @@
         if (ultimo === clave) return;
         ultimo = clave;
         for (const id of ['patientSearch','patientId','dashboardSearchInput']) {
+            if (captura && id === 'patientSearch') continue;
             const campo = document.getElementById(id);
             if (!campo) continue;
             if (p) {
@@ -86,7 +115,7 @@
         const boton = document.getElementById('dashboardSearchButton');
         if (boton) boton.disabled = !!p;
         document.getElementById('reuPendiente')?.remove();
-        if (!p) return;
+        if (!p || captura) return;
         const campo = document.getElementById('patientSearch');
         const contenedor = campo?.closest('.nx-buscador') || campo?.parentElement;
         if (!contenedor) return;
@@ -101,10 +130,10 @@
             b.addEventListener('click', hacer);
             nav.append(b);
         }
-        if (!captura) accion('Volver a la visita', () => location.assign(p.ruta));
+        accion('Volver a la visita', () => location.assign(p.ruta));
         if (p.cip && !consulta && window.HubTools?.currentPatient)
             accion('Ver ficha actual', () => showPatientResults(p.cip));
-        if (!captura) accion('Descartar borrador', () => {
+        accion('Descartar borrador', () => {
             if (!window.confirm('¿Descartar la visita en curso? Se perderán los cambios sin exportar.')) return;
             descartar(p);
             location.replace('reuma_index.html');
@@ -151,7 +180,7 @@
     window.addEventListener('pagehide', () => {
         if (!sessionStorage.getItem('nexus.reuma.turno')) sessionStorage.removeItem('nexus.reuma.consulta');
     });
-    window.ReumaEnCurso = Object.freeze({ pendiente, admite, descartar, navegar, proteger, elegir, captura });
+    window.ReumaEnCurso = Object.freeze({ pendiente, admite, descartar, navegar, proteger, elegir, captura, buscarDesdeCaptura, consumirBusqueda });
     // Enlace directo a otra captura o al panel de otro paciente.
     const p = pendiente();
     const parametro = new URLSearchParams(location.search).get('id');

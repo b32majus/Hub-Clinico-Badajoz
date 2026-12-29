@@ -173,7 +173,7 @@ function adaptarFormulario(diagnostico) {
             break;
         default:
             patologiaHighlight.textContent = 'Reumatología';
-            patologiaSubtitle.textContent = 'Seleccione sospecha diagnóstica para adaptar el formulario';
+            patologiaSubtitle.textContent = 'Seleccione diagnóstico para adaptar el formulario';
             break;
     }
 
@@ -1923,6 +1923,9 @@ function recopilarDatosFormulario() {
         sequedadOcular, sequedadOral, extraArticularAR,
         mdhaqData, rapid3Funcion, rapid3Dolor, rapid3Global, rapid3Total, rapid3Categoria,
         schober, rotacionCervical, distanciaOP, distanciaTP, expansionToracica, distanciaIntermaleolar,
+        detalleReuma: diagnosticoPrimario === 'les' ? HubTools.lesVisita.recoger()
+            : diagnosticoPrimario === 'sjogren' ? HubTools.sjogrenVisita.recoger() : {},
+        cribado: HubTools.cribado.recoger(),
         medicacion: HubTools.medicacionUI.leer(),
         afectacionPsoriasis, extraArticular, comorbilidad, antecedentesFamiliares, toxicos, entesitis, otrasEntesitis, ninguna,
         pasiScore, bsaPercentage, psoriasisDescripcion,
@@ -2511,6 +2514,9 @@ function recopilarDatosFormularioSeguimiento() {
         sequedadOcular, sequedadOral, extraArticularAR,
         comorbilidad, extraArticular, antecedentesFamiliares, toxicos, entesitis, otrasEntesitis, ninguna,
         mdhaqData, rapid3Funcion, rapid3Dolor, rapid3Global, rapid3Total, rapid3Categoria,
+        detalleReuma: diagnosticoPrimario === 'les' ? HubTools.lesVisita.recoger()
+            : diagnosticoPrimario === 'sjogren' ? HubTools.sjogrenVisita.recoger() : {},
+        cribado: HubTools.cribado.recoger(),
         medicacion: HubTools.medicacionUI.leer(),
         // LES
         sledaiResult, sledai2kResult, sliccAcrSdi, dosisPrednisona, broteActual, tipoBrote,
@@ -2579,7 +2585,7 @@ function initScoreWiring() {
         return Number.isFinite(parsed) ? parsed : null;
     }
 
-    function applyScoreCategory(value, scoreType, fieldEl, categoryEl) {
+    function applyScoreCategory(value, scoreType, fieldEl, categoryEl, original) {
         var parsed = parseStrictNumber(value);
         var cat = HubTools.scores.categorizeScore(parsed, scoreType);
         if (fieldEl) {
@@ -2592,6 +2598,7 @@ function initScoreWiring() {
             categoryEl.style.color = cat.color;
             categoryEl.style.fontWeight = '700';
         }
+        HubTools.indicadores?.actualizar(fieldEl, categoryEl, scoreType, cat, original);
         return cat;
     }
 
@@ -2689,8 +2696,7 @@ function initScoreWiring() {
         } else {
             categoryEl.classList.remove('dapsa-categoria--incompleto');
         }
-        // Neutral: the category travels as text (already present) and a uniform
-        // pill; colour no longer encodes a good/bad or therapeutic reading.
+        // La leyenda se conserva para la exportación. El contenedor gestiona el color.
         categoryEl.style.color = '';
         if (fieldEl) fieldEl.title = categoryEl.textContent;
     }
@@ -2808,6 +2814,8 @@ function initScoreWiring() {
                 basfiCategoria.textContent = '';
                 basfiCategoria.style.color = '';
             }
+            basfiResult.title = '';
+            HubTools.indicadores?.actualizar(basfiResult, basfiCategoria, 'basfi', null);
             return;
         }
         applyScoreCategory(resultado, 'basfi', basfiResult, basfiCategoria);
@@ -2863,6 +2871,8 @@ function initScoreWiring() {
                 esrCatEl.textContent = '';
                 esrCatEl.style.color = '';
             }
+            HubTools.indicadores?.actualizar(crpField, crpCatEl, 'asdas', null);
+            HubTools.indicadores?.actualizar(esrField, esrCatEl, 'asdas', null);
             var conversionNoteEl = document.getElementById('asdasPcrConversionNote');
             if (conversionNoteEl) {
                 conversionNoteEl.textContent = '';
@@ -3175,6 +3185,7 @@ function initScoreWiring() {
         var cat = HubTools.scores.categorizeScore(parseStrictNumber(result.total), 'rapid3');
         if (totalEl) totalEl.style.color = cat.color;
         if (catEl) { catEl.style.color = cat.color; catEl.style.fontWeight = 'bold'; }
+        HubTools.indicadores?.actualizar(totalEl, catEl, 'rapid3', cat, result.categoria);
     }
 
     // Event listeners para las 10 preguntas MDHAQ
@@ -3247,7 +3258,7 @@ function initScoreWiring() {
 
         if (cdaiField) {
             cdaiField.value = result.total ? result.total + ' - ' + result.categoria : result.categoria;
-            applyScoreCategory(result.total, 'cdai', cdaiField, cdaiCatEl);
+            applyScoreCategory(result.total, 'cdai', cdaiField, cdaiCatEl, result.categoria);
         }
     }
     debugLog('  ✓ CDAI wiring');
@@ -3269,7 +3280,7 @@ function initScoreWiring() {
 
         if (sdaiField) {
             sdaiField.value = result.total ? result.total + ' - ' + result.categoria : result.categoria;
-            applyScoreCategory(result.total, 'sdai', sdaiField, sdaiCatEl);
+            applyScoreCategory(result.total, 'sdai', sdaiField, sdaiCatEl, result.categoria);
         }
         actualizarNotaConversionPcr('sdaiPcrConversionNote', result.pcrConversion);
     }
@@ -3383,6 +3394,7 @@ function updateLesSjogrenScores() {
             sledaiVal = 0;
         }
         sledaiResultEl.value = sledaiVal;
+        HubTools.indicadores?.indiceDeDominios(sledaiResultEl, 'sledai2k');
     }
 
     // --- SLICC/ACR SDI ---
@@ -3432,6 +3444,7 @@ function updateLesSjogrenScores() {
         });
         var essdaiVal = HubTools.scores.calcularESSDAI(essdaiData);
         essdaiResultEl.value = essdaiVal;
+        HubTools.indicadores?.indiceDeDominios(essdaiResultEl, 'essdai');
         HubTools.scores.coberturaESSDAI(essdaiData);
     }
 }

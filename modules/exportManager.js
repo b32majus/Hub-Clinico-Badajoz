@@ -1538,6 +1538,37 @@ function openManualCopyModal(texto, titulo, mensaje) {
     return false;
 }
 
+function writeExportClipboard(text) {
+    try {
+        if (typeof navigator.clipboard?.writeText === 'function') {
+            return navigator.clipboard.writeText(text);
+        }
+
+        // La vista HTTP privada carece de Clipboard API. En el mismo gesto,
+        // el evento nativo permite copiar texto sin mover el foco ni la selección.
+        if (navigator.userActivation?.isActive && typeof document.execCommand === 'function') {
+            let wroteText = false;
+            const onCopy = (event) => {
+                if (!event.isTrusted || !event.clipboardData) return;
+                event.clipboardData.setData('text/plain', text);
+                event.preventDefault();
+                wroteText = true;
+            };
+            document.addEventListener('copy', onCopy, true);
+            try {
+                if (document.execCommand('copy') && wroteText) {
+                    return Promise.resolve();
+                }
+            } finally {
+                document.removeEventListener('copy', onCopy, true);
+            }
+        }
+        return Promise.reject(new Error('No se pudo escribir en el portapapeles'));
+    } catch (error) {
+        return Promise.reject(error);
+    }
+}
+
 function copyTextWithFallback(textToCopy, options) {
     const config = options || {};
     // T21-02: fallback manual compartido. El modal existente
@@ -1556,15 +1587,7 @@ function copyTextWithFallback(textToCopy, options) {
         }
         return false;
     };
-    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
-        // T21-02: la AUSENCIA de Clipboard API (o de writeText) es un fallo de
-        // transporte que debe ofrecer la MISMA vía manual aceptada que el
-        // rechazo de la promesa — el modal CSV de 497 campos — en lugar de
-        // rechazar sin modal. No autoriza nada: el consumidor ve `false` y no
-        // muestra checklist de copia automática. Sin modal, fallo veraz.
-        return Promise.resolve().then(() => openManualFallback(new Error('API de portapapeles no disponible')));
-    }
-    return navigator.clipboard.writeText(textToCopy).catch(openManualFallback);
+    return writeExportClipboard(textToCopy).catch(openManualFallback);
 }
 
 /**
@@ -2708,6 +2731,7 @@ function notaDecisionesMedicacion(medicacion) {
             if (efectos) partes.push('Efectos adversos: ' + efectos);
             if (efectos === 'Sí' && detalle) partes.push(detalle);
         }
+        if (linea.finalidad) partes.push('Finalidad: ' + linea.finalidad);
         if (partes.length) lineas.push(notaConPunto(partes.join('. ')));
     }
     const observaciones = notaTexto(medicacion.observaciones);
@@ -2765,6 +2789,10 @@ function notaEstadoPrebiologico(value) {
 
 function notaSeccionPrebiologico(datos) {
     const lineas = [];
+    if (datos.cribado) {
+        const resumen = HubTools.cribado.nota(datos.cribado);
+        if (resumen) lineas.push('Cribado informado: ' + resumen + '.');
+    }
     const analitica = notaEstadoPrebiologico(notaGet(datos, ['estadoPrebiologicoAnalitica', 'Estado_Prebiologico_Analitica']));
     const medicina = notaEstadoPrebiologico(notaGet(datos, ['estadoPrebiologicoMedicinaPreventiva', 'Estado_Prebiologico_Medicina_Preventiva']));
     const partes = [];
@@ -2842,6 +2870,8 @@ function generarNotaClinica(datos) {
                             : ctx.sjogren ? notaSeccionActividadSjogren(src)
                                 : []
         ],
+        ['EVOLUCIÓN Y VALORACIÓN', src.detalleReuma && (ctx.les || ctx.sjogren)
+            ? [(ctx.les ? HubTools.lesVisita : HubTools.sjogrenVisita).nota(src.detalleReuma)].filter(Boolean) : []],
         ['TRATAMIENTO', notaSeccionTratamiento(src, ctx)],
         ['PREBIOLÓGICO', notaSeccionPrebiologico(src)],
         ['PLAN', notaSeccionPlan(src)],
@@ -2892,17 +2922,7 @@ function exportarTXT(datos) {
         // edición invalidante o una restauración la retira mientras tanto.
         txtGateAttemptInFlight = true;
         
-        // Intentar copiar al portapapeles automáticamente. T21-01: la
-        // ausencia de Clipboard API (o de writeText) es un FALLO DE TRANSPORTE
-        // que debe alcanzar el MISMO fallback ya aceptado para el rechazo de
-        // la promesa (el modal manual opt-in de copia/atestación), nunca un
-        // TypeError síncrono que aborte el recorrido antes de ofrecer la vía
-        // manual aceptada. No se alteran el intento en vuelo, las
-        // invalidaciones ni los callbacks.
-        const txtClipboardWrite = (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function')
-            ? Promise.reject(new Error('Clipboard API no disponible en este navegador'))
-            : navigator.clipboard.writeText(texto);
-        txtClipboardWrite.then(() => {
+        writeExportClipboard(texto).then(() => {
             if (txtGateAttemptId !== txtGateCopyAttempt) {
                 // Resultado en vuelo de una generación retirada (TXT más
                 // nuevo, edición invalidante o restauración): sin permiso
