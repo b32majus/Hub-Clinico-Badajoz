@@ -1601,7 +1601,7 @@ function entregarFilaProyectadaCSV(csvData, hojaExcel, diagnosticoNormalizado, t
             return;
         }
         console.log('\u2713 Datos copiados al portapapeles');
-        mostrarChecklistPostExport(hojaExcel);
+        mostrarChecklistPostExport(hojaExcel, csvData.split('\t').length);
     }).catch(function(err) {
         console.error('\u274c Error al copiar al portapapeles:', err);
         // WO-REUMA-EXPORT-SAFETY-18D-C1 (F1): mismo contrato en la ruta de error
@@ -2640,7 +2640,8 @@ function notaSeccionActividadSjogren(datos) {
     return lineas;
 }
 
-function notaSeccionTratamiento(datos, ctx) {
+// Los datos heredados solo intervienen cuando el consumidor carece del bloque REU-09.
+function notaTratamientoAnterior(datos) {
     const lineas = [];
     const actual = notaTexto(notaGet(datos, ['tratamientoActual', 'Tratamiento_Actual']));
     if (actual) {
@@ -2665,13 +2666,11 @@ function notaSeccionTratamiento(datos, ctx) {
         if (partes.length) lineas.push(notaConPunto(partes.join('. ')));
     }
 
-    const previo = notaLineaTratamiento('Previo', [
-        ['sistémico', notaListaFarmacos(datos.previoSistemicosEntries)],
-        ['FAME', notaListaFarmacos(datos.previoFamesEntries)],
-        ['biológico', notaListaFarmacos(datos.previoBiologicosEntries)]
-    ]);
-    if (previo) lineas.push(previo);
+    return lineas;
+}
 
+function notaPlanAnterior(datos) {
+    const lineas = [];
     const plan = notaLineaTratamiento('Plan', [
         ['sistémico', notaListaPlan(datos, 'planSistemicosEntries', datos.sistemicoSelect, datos.sistemicoDose)],
         ['FAME', notaListaPlan(datos, 'planFamesEntries', datos.fameSelect, datos.fameDose)],
@@ -2685,6 +2684,47 @@ function notaSeccionTratamiento(datos, ctx) {
         ['biológico', notaListaFarmacos(datos.cambioBiologicosEntries)]
     ]);
     if (nuevo) lineas.push(nuevo);
+
+    return lineas;
+}
+
+function notaDecisionesMedicacion(medicacion) {
+    const lineas = [];
+    const formato = HubTools.pharmacy.formatoPrescripcion;
+    for (const linea of medicacion.lineas) {
+        const { decision, anterior, actual, adherencia, motivo, efectos, detalle } = linea;
+        if (!decision) continue;
+        const partes = [];
+        if (decision === 'Mantener') {
+            partes.push('Mantener ' + formato(actual));
+            if (adherencia) partes.push('Adherencia: ' + adherencia);
+        } else if (decision === 'Prescribir') {
+            partes.push('Prescripción: ' + formato(actual));
+        } else if (decision === 'Ajustar' || decision === 'Discontinuar') {
+            partes.push(decision === 'Ajustar'
+                ? 'Ajustar de ' + formato(anterior) + ' a ' + formato(actual)
+                : 'Discontinuar ' + formato(anterior));
+            partes.push('Motivo: ' + (motivo || 'No consta'));
+            if (efectos) partes.push('Efectos adversos: ' + efectos);
+            if (efectos === 'Sí' && detalle) partes.push(detalle);
+        }
+        if (partes.length) lineas.push(notaConPunto(partes.join('. ')));
+    }
+    const observaciones = notaTexto(medicacion.observaciones);
+    if (observaciones) lineas.push(notaConPunto('Observaciones: ' + observaciones));
+    return lineas;
+}
+
+function notaSeccionTratamiento(datos, ctx) {
+    const lineas = datos.medicacion ? [] : notaTratamientoAnterior(datos);
+    const previo = notaLineaTratamiento('Previo', [
+        ['sistémico', notaListaFarmacos(datos.previoSistemicosEntries)],
+        ['FAME', notaListaFarmacos(datos.previoFamesEntries)],
+        ['biológico', notaListaFarmacos(datos.previoBiologicosEntries)]
+    ]);
+    if (previo) lineas.push(previo);
+
+    lineas.push(...(datos.medicacion ? notaDecisionesMedicacion(datos.medicacion) : notaPlanAnterior(datos)));
 
     const psoriasis = notaLineaTratamiento('Psoriasis', [
         ['sistémico', notaListaFarmacos(datos.psoriasisSistemicosEntries)],
@@ -3101,7 +3141,7 @@ function exportCohortToCSV(cohortData) {
 /**
  * Muestra checklist de pasos post-exportación tras copiar CSV al portapapeles
  */
-function mostrarChecklistPostExport(hojaExcel) {
+function mostrarChecklistPostExport(hojaExcel, ancho = HubTools.reumaProfile.lab.cabeceras.length) {
     if (window.NexusBorradorReuma) window.NexusBorradorReuma.borrar();
     var prev = document.getElementById('postExportChecklist');
     if (prev) prev.remove();
@@ -3116,7 +3156,7 @@ function mostrarChecklistPostExport(hojaExcel) {
         '<div class="post-export-checklist__body">' +
             '<p class="post-export-checklist__subtitle">Pasos siguientes:</p>' +
             '<ol class="post-export-checklist__steps">' +
-                '<li>Pega en la hoja <strong>' + hojaExcel + '</strong> de la plantilla de salida (' + HubTools.reumaProfile.lab.cabeceras.length + ' columnas)</li>' +
+                '<li>Pega en la hoja <strong>' + hojaExcel + '</strong> de la plantilla de salida (' + ancho + ' columnas)</li>' +
                 '<li>Guarda el archivo Excel</li>' +
                 '<li>Recarga la BD en la app si otros profesionales han a\u00f1adido datos</li>' +
             '</ol>' +

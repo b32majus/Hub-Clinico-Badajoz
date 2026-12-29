@@ -1,15 +1,8 @@
 #!/usr/bin/env node
-// Check de navegador — línea de tratamiento de Reuma con pauta (issue #919,
-// tramo 2 del buscador común). Decisión de Sil (12-11): la línea es igual en
-// Reuma y Farmacia: fármaco (presentación AEMPS) + dosis (texto libre) + pauta
-// del catálogo común `scripts/farmacia_pautas_catalog.js` («Otra pauta» abre
-// un texto libre). Sin unidad y sin vía (la presentación ya la fija; no se
-// deduce). Alcance: plan actual (primera visita) y cambio de tratamiento
-// (seguimiento), 3 huecos por categoría; desde #1146 los previos llevan la
-// misma línea (pauta incluida, sin inducción).
-// Export: 36 columnas al final (…_Pauta_N con el código, …_Pauta_Otro_N con el
-// texto), fila de 497 → 533. Ausente = vacío (no consta); nada se infiere.
-// La AEMPS se simula con page.route. Solo datos sintéticos.
+// REU-09.1 / #919 / #1146. Control real de la línea CIMA y del catálogo de pautas.
+// La proyección V2 permanece en su sitio. Las prescripciones de hoy y su
+// selección para Farmacia se comprueban en la fila de revisión REU-09.
+// Solo datos sintéticos. Se simulan las respuestas de la AEMPS.
 
 import { pestanaReuma } from './lib/pestana_reuma.mjs';
 import assert from 'node:assert/strict';
@@ -218,20 +211,33 @@ function catalogOptions() {
         ? window.FarmaciaPautasCatalog.getPautaOptions().map((o) => [o.value, o.label]) : null);
 }
 
-async function headerIndex(name) {
-    return page.evaluate((header) => {
-        const list = HubTools.export.FINAL_V2_EXPORT_HEADERS;
-        const i = list.indexOf(header);
-        return i < 0 ? -1 : 220 + i;
-    }, name);
-}
-
 async function exportRow(pathology, tipoVisita, collector) {
     return page.evaluate(({ pathology, tipoVisita, collector }) => {
         const datos = HubTools.form[collector]();
-        const result = HubTools.reumaExportBoundary.generateLegacyRow497({ datos, pathology, tipoVisita });
-        return { datos, ok: !!(result && result.ok), code: result && result.code, fields: result && result.ok ? result.row.split('\t') : [] };
+        const base = HubTools.reumaExportBoundary.generateLegacyRow497({ datos, pathology, tipoVisita });
+        if (!base.ok) throw Error(base.error.message);
+        const perfil = HubTools.reumaProfile;
+        const salida = perfil.proyectarVisita(pathology.toUpperCase(), datos, base.row);
+        if (salida.error) throw Error(salida.error);
+        const fields = salida.fila.split('\t');
+        const cab = perfil.tratamiento.cabeceras;
+        const fila = Object.fromEntries(cab.map((k, i) => [k, fields[i]]));
+        return { ancho: fields.length, esperado: cab.length, fila, datos: datos.medicacion, lectura: HubTools.medicacionDatos.leer(fila) };
     }, { pathology, tipoVisita, collector });
+}
+
+function comprobarSalida(out) {
+    assert.equal(out.ancho, out.esperado);
+    assert.deepEqual(out.lectura, out.datos);
+    for (const header of EXPECTED_PAUTA_HEADERS) assert.equal(out.fila[header], '', header);
+    for (const header of ['Decision_Terapeutica_PV', 'Decision_Terapeutica_SEG', 'Trat_Biologico_Dosis_2',
+        'Trat_Sistemico', 'Cambio_FAME_Farmaco', 'Cambio_FAME_Farmaco_2']) assert.equal(out.fila[header], '', header);
+}
+
+function nuevas(datos) {
+    assert.ok(datos.medicacion.lineas.every(l => l.decision === 'Prescribir' && !l.anterior && !l.fh));
+    return datos.medicacion.lineas.map(({ familia, actual: r }) =>
+        [familia, r.farmaco, r.dosis, r.pauta, r.pautaOtro, r.via, r.induccion, r.registro]);
 }
 
 try {
@@ -319,12 +325,12 @@ try {
     await test('PV: quitar el fármaco (No) vacía y deshabilita dosis y pauta', async () => {
         await pickDrug('.drug-autocomplete:has(#fameSelect)', 'leflunomida', 'LEFLUNOMIDA');
         await page.selectOption('#famePauta', 'DIARIA');
-        await page.evaluate(() => {
-            const select = document.getElementById('fameSelect');
-            select.value = 'No';
-            select.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-        await page.waitForTimeout(150);
+        await page.fill('#fameDose', '20 mg');
+        const buscador = page.locator('.drug-autocomplete:has(#fameSelect)');
+        await buscador.locator('.drug-autocomplete__input').fill('');
+        await buscador.locator('.drug-autocomplete__item--clear').click();
+        assert.equal(await page.inputValue('#fameDose'), '');
+        assert.equal(await page.locator('#fameDose').isDisabled(), true);
         const state = await pautaState('famePauta');
         assert.equal(state.value, '');
         assert.equal(state.disabled, true);
@@ -392,17 +398,14 @@ try {
         await pickDrug('.drug-autocomplete:has(#sistemicoSelect)', 'prednisona', 'PREDNISONA');
 
         const datos = await page.evaluate(() => HubTools.form.recopilarDatosFormulario());
-        assert.deepEqual(datos.planBiologicosEntries, [
-            { farmaco: 'HUMIRA 40 MG SINTETICO', dosis: '40 mg', pauta: 'CADA_2_SEMANAS', pautaOtro: '', via: '', induccion: '' },
-            { farmaco: 'METOTREXATO 25 MG SINTETICO', dosis: '15 mg', pauta: 'OTRO', pautaOtro: 'texto sintetico de pauta', via: '', induccion: '' },
+        assert.deepEqual(nuevas(datos), [
+            ['Sistemicos', AEMPS.prednisona, '', '', '', '', '', '92000'],
+            ['Biologicos', AEMPS.humira, '40 mg', 'CADA_2_SEMANAS', '', '', '', '90000'],
+            ['Biologicos', AEMPS.metotrexato, '15 mg', 'OTRO', 'texto sintetico de pauta', '', '', '91000']
         ]);
-        assert.deepEqual(datos.planSistemicosEntries, [
-            { farmaco: 'PREDNISONA 5 MG SINTETICO', dosis: '', pauta: '', pautaOtro: '', via: '' },
-        ]);
-        assert.deepEqual(datos.planFamesEntries, []);
     });
 
-    await test('export: 646 columnas (#1069/#1146) y las 36 cabeceras de pauta en 498-533, en orden (#942/#1062 2c: la columna 534 es MDA_Criterios_Cumplidos)', async () => {
+    await test('base V2: 646 columnas (#1069/#1146) y las 36 cabeceras de pauta en 498-533, en orden (#942/#1062 2c: la columna 534 es MDA_Criterios_Cumplidos)', async () => {
         const meta = await page.evaluate(() => ({
             count: HubTools.export.FINAL_V2_EXPORT_COLUMN_COUNT,
             tail: HubTools.export.FINAL_V2_EXPORT_HEADERS.slice(277, 313),
@@ -419,35 +422,35 @@ try {
         assert.deepEqual(offending, []);
     });
 
-    await test('export PV: la fila (646) lleva el código de pauta y el texto de «Otra pauta» en su hueco; lo demás vacío', async () => {
+    await test('PV: la fila completa conserva las dosis y pautas de cada prescripción sin duplicar plan ni cambio', async () => {
         const out = await exportRow('espa', 'primera', 'recopilarDatosFormulario');
-        assert.equal(out.ok, true, 'frontera: ' + out.code);
-        assert.equal(out.fields.length, EXPECTED_COLUMNS);
-        const expect = {
-            Trat_Biologico_Pauta_1: 'CADA_2_SEMANAS', Trat_Biologico_Pauta_Otro_1: '',
-            Trat_Biologico_Pauta_2: 'OTRO', Trat_Biologico_Pauta_Otro_2: 'texto sintetico de pauta',
-            Trat_Biologico_Pauta_3: '', Trat_Sistemico_Pauta_1: '', Trat_Sistemico_Pauta_Otro_1: '',
-            Trat_FAME_Pauta_1: '', Cambio_Biologico_Pauta_1: '', Cambio_Sistemico_Pauta_Otro_3: '',
+        comprobarSalida(out);
+        const esperado = {
+            Medicacion_Lineas: '3', Med_1_Prescrito_Pauta: '', Med_1_Prescrito_Pauta_Otro: '',
+            Med_2_Prescrito_Pauta: 'CADA_2_SEMANAS', Med_2_Prescrito_Pauta_Otro: '', Med_2_Prescrito_Dosis: '40 mg',
+            Med_3_Prescrito_Pauta: 'OTRO', Med_3_Prescrito_Pauta_Otro: 'texto sintetico de pauta', Med_3_Prescrito_Dosis: '15 mg',
+            Med_4_Prescrito_Pauta: '', Med_4_Decision: ''
         };
-        for (const [header, value] of Object.entries(expect)) {
-            const i = await headerIndex(header);
-            assert.ok(i >= 0, 'falta cabecera ' + header);
-            assert.equal(out.fields[i], value, header);
-        }
-        // Las dosis siguen en sus columnas de siempre.
-        assert.equal(out.fields[await headerIndex('Trat_Biologico_Dosis_2')], '15 mg');
+        for (const [k, v] of Object.entries(esperado)) assert.equal(out.fila[k], v, k);
     });
 
-    // ===================== SEGUIMIENTO (cambio de tratamiento) ====================
+    // Seguimiento sin paciente precargado. Se añaden las líneas con el + de su familia.
     await page.goto(base + 'seguimiento.html', { waitUntil: 'load' });
-    await page.waitForFunction(() => !!(window.HubTools && HubTools.cimaSearch && HubTools.form), null, { timeout: 30000 });
-    await page.waitForSelector('.drug-autocomplete:has(#cambioSistemicoSelect) .drug-autocomplete__input', { state: 'attached', timeout: 15000 });
+    await page.waitForFunction(() => !!window.HubTools?.medicacionUI);
     await page.selectOption('#diagnosticoPrimario', 'espa');
-    await reveal('#btnCambiarTratamiento');
-    await page.click('#btnCambiarTratamiento');
-    await page.waitForTimeout(300);
+    await test('SEG: sin decisión global, se añade cada familia desde su botón', async () => {
+        assert.equal(await page.locator('#btnCambiarTratamiento, #btnContinuarTratamiento').count(), 0);
+        const nuevas = page.locator('#reuMedicacion [data-reu-linea="nueva"]');
+        assert.equal(await nuevas.count(), 0);
+        for (const grupo of ['sistemico', 'fame', 'biologico']) {
+            const boton = '#reuMedicacion .add-treatment-line-btn[data-type="cambio-' + grupo + '"]';
+            await reveal(boton);
+            await page.click(boton);
+        }
+        assert.equal(await nuevas.count(), 3);
+    });
 
-    await test('SEG: cada línea principal del cambio tiene selector de pauta del catálogo y «Otra pauta»', async () => {
+    await test('SEG: cada línea nueva tiene selector de pauta del catálogo y «Otra pauta»', async () => {
         const options = await catalogOptions();
         assert.ok(Array.isArray(options), 'catálogo de pautas no cargado en seguimiento');
         for (const id of ['cambioSistemicoPauta', 'cambioFamePauta', 'cambioBiologicoPauta']) {
@@ -464,7 +467,7 @@ try {
         }
     });
 
-    await test('SEG: la recogida y la fila (646) llevan la pauta del cambio en las columnas Cambio_*', async () => {
+    await test('SEG: dos prescripciones de FAME mantienen su pauta propia al reabrir la fila', async () => {
         await pickDrug('.drug-autocomplete:has(#cambioFameSelect)', 'metotrexato', 'METOTREXATO');
         await page.fill('#cambioFameDose', '20 mg');
         await page.selectOption('#cambioFamePauta', 'SEMANAL');
@@ -477,22 +480,18 @@ try {
         await page.fill(`${line} input.treatment-pauta-otro`, 'otra pauta sintetica');
 
         const datos = await page.evaluate(() => HubTools.form.recopilarDatosFormularioSeguimiento());
-        assert.deepEqual(datos.cambioFamesEntries, [
-            { farmaco: 'METOTREXATO 25 MG SINTETICO', dosis: '20 mg', pauta: 'SEMANAL', pautaOtro: '', via: '' },
-            { farmaco: 'LEFLUNOMIDA 20 MG SINTETICO', dosis: '', pauta: 'OTRO', pautaOtro: 'otra pauta sintetica', via: '' },
+        assert.deepEqual(nuevas(datos), [
+            ['FAMEs', AEMPS.metotrexato, '20 mg', 'SEMANAL', '', '', '', '91000'],
+            ['FAMEs', AEMPS.leflunomida, '', 'OTRO', 'otra pauta sintetica', '', '', '93000']
         ]);
-
         const out = await exportRow('espa', 'seguimiento', 'recopilarDatosFormularioSeguimiento');
-        assert.equal(out.ok, true, 'frontera: ' + out.code);
-        assert.equal(out.fields.length, EXPECTED_COLUMNS);
-        const expect = {
-            Cambio_FAME_Pauta_1: 'SEMANAL', Cambio_FAME_Pauta_Otro_1: '',
-            Cambio_FAME_Pauta_2: 'OTRO', Cambio_FAME_Pauta_Otro_2: 'otra pauta sintetica',
-            Cambio_FAME_Pauta_3: '', Cambio_Sistemico_Pauta_1: '', Trat_FAME_Pauta_1: '',
+        comprobarSalida(out);
+        const esperado = {
+            Medicacion_Lineas: '2', Med_1_Prescrito_Pauta: 'SEMANAL', Med_1_Prescrito_Pauta_Otro: '',
+            Med_2_Prescrito_Pauta: 'OTRO', Med_2_Prescrito_Pauta_Otro: 'otra pauta sintetica',
+            Med_3_Prescrito_Pauta: '', Med_3_Decision: ''
         };
-        for (const [header, value] of Object.entries(expect)) {
-            assert.equal(out.fields[await headerIndex(header)], value, header);
-        }
+        for (const [k, v] of Object.entries(esperado)) assert.equal(out.fila[k], v, k);
     });
 
     await test('sin errores de consola', async () => {

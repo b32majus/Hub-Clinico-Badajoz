@@ -7,9 +7,10 @@
 // - Elegir la presentación PROPONE dosis y vía (vía solo si la AEMPS da una única),
 //   editables, con la regla común (`NexusBuscadorFarmacos`); la pauta no se propone.
 // - Recogida: previo<Grupo>Entries = { farmaco, dosis, pauta, pautaOtro, via }.
-// - Excel: 27 columnas al final (619 → 646): por grupo Sistemico/FAME/Biologico y
+// - Excel: 27 columnas al final de V2 (619 → 646): por grupo Sistemico/FAME/Biologico y
 //   hueco 1..3, `Previo_<G>_Via_n`, `Previo_<G>_Pauta_n`, `Previo_<G>_Pauta_Otro_n`.
 //   Las Previo_* antiguas no se mueven. El borrador (F5) guarda vía y pauta.
+// - REU-09.1: el perfil completo conserva los previos sin convertirlos en prescripciones.
 // La AEMPS se simula con context.route. Solo datos sintéticos.
 
 import { pestanaReuma } from './lib/pestana_reuma.mjs';
@@ -236,6 +237,33 @@ async function headerIndex(name) {
     }, name);
 }
 
+// La frontera conserva su ancho propio. También se contrasta la fila que
+// realmente transporta los datos de las dos visitas en REU-09.1.
+async function verificarPrevios(tipoVisita) {
+    const out = await page.evaluate(tipo => {
+        const datos = tipo === 'primera' ? HubTools.form.recopilarDatosFormulario()
+            : HubTools.form.recopilarDatosFormularioSeguimiento();
+        const result = HubTools.reumaExportBoundary.generateLegacyRow497({ datos, pathology: 'espa', tipoVisita: tipo });
+        if (!result.ok) throw Error(result.error.message);
+        const perfil = HubTools.reumaProfile;
+        const salida = perfil.proyectarVisita('ESPA', datos, result.row);
+        if (salida.error) throw Error(salida.error);
+        const fields = salida.fila.split('\t');
+        const cab = perfil.tratamiento.cabeceras;
+        const fila = Object.fromEntries(cab.map((k, i) => [k, fields[i]]));
+        return {
+            base: result.row.split('\t'), fields, ancho: cab.length,
+            cuenta: fila.Medicacion_Lineas, prescripciones: HubTools.medicacionDatos.previas(fila)
+        };
+    }, tipoVisita);
+    assert.equal(out.base.length, EXPECTED_COLUMNS);
+    assert.equal(out.fields.length, out.ancho);
+    assert.deepEqual(out.fields.slice(0, EXPECTED_COLUMNS), out.base);
+    assert.equal(out.cuenta, '0', 'No se ha añadido ninguna prescripción hoy');
+    assert.deepEqual(out.prescripciones, [], 'Los previos no son nuevas prescripciones');
+    return out.base;
+}
+
 try {
     await page.goto(base + 'primera_visita.html', { waitUntil: 'load' });
     await page.waitForFunction(() => !!(window.HubTools && HubTools.cimaSearch && HubTools.form), null, { timeout: 30000 });
@@ -344,7 +372,7 @@ try {
         ]);
     });
 
-    await test('export: 646 columnas; las 27 de previos al final, en orden, tras Codigo_Consulta; las Previo_* antiguas no se mueven', async () => {
+    await test('base V2: 646 columnas; las 27 de previos al final, en orden, tras Codigo_Consulta; las Previo_* antiguas no se mueven', async () => {
         const list = await page.evaluate(() => HubTools.export.FINAL_V2_EXPORT_HEADERS.slice());
         assert.equal(220 + list.length, EXPECTED_COLUMNS);
         assert.deepEqual(list.slice(-27), EXPECTED_NEW_HEADERS);
@@ -354,14 +382,8 @@ try {
         assert.equal(await page.evaluate(() => HubTools.export.FINAL_V2_EXPORT_COLUMN_COUNT), EXPECTED_COLUMNS);
     });
 
-    await test('export PV: la fila (646) lleva vía y pauta de los previos en su hueco; lo que no consta, vacío', async () => {
-        const out = await page.evaluate(() => {
-            const datos = HubTools.form.recopilarDatosFormulario();
-            const result = HubTools.reumaExportBoundary.generateLegacyRow497({ datos, pathology: 'espa', tipoVisita: 'primera' });
-            return { ok: !!(result && result.ok), code: result && result.code, fields: result && result.ok ? result.row.split('\t') : [] };
-        });
-        assert.equal(out.ok, true, 'frontera: ' + out.code);
-        assert.equal(out.fields.length, EXPECTED_COLUMNS);
+    await test('export PV: vía y pauta de previos en su hueco, sin crear prescripciones', async () => {
+        const campos = await verificarPrevios('primera');
         const expect = {
             Previo_Biologico_1: 'HUMIRA 40 MG SINTETICO', Previo_Biologico_Dosis_1: '40 mg',
             Previo_Biologico_Via_1: 'SC', Previo_Biologico_Pauta_1: 'CADA_2_SEMANAS', Previo_Biologico_Pauta_Otro_1: '',
@@ -374,7 +396,7 @@ try {
         for (const [header, value] of Object.entries(expect)) {
             const i = await headerIndex(header);
             assert.ok(i >= 0, 'falta cabecera ' + header);
-            assert.equal(out.fields[i], value, header);
+            assert.equal(campos[i], value, header);
         }
     });
 
@@ -390,18 +412,12 @@ try {
         assert.match(texto, /"via":"IV"/);
     });
 
-    await test('SEG: la fila de Seguimiento también mide 646 y deja vacías las columnas de previos', async () => {
+    await test('SEG: las columnas de previos permanecen vacías en la proyección REU-09.1', async () => {
         await page.goto(base + 'seguimiento.html', { waitUntil: 'load' });
         await page.waitForFunction(() => !!(window.HubTools && HubTools.form && HubTools.reumaExportBoundary), null, { timeout: 30000 });
         await page.selectOption('#diagnosticoPrimario', 'espa');
-        const out = await page.evaluate(() => {
-            const datos = HubTools.form.recopilarDatosFormularioSeguimiento();
-            const result = HubTools.reumaExportBoundary.generateLegacyRow497({ datos, pathology: 'espa', tipoVisita: 'seguimiento' });
-            return { ok: !!(result && result.ok), code: result && result.code, fields: result && result.ok ? result.row.split('\t') : [] };
-        });
-        assert.equal(out.ok, true, 'frontera: ' + out.code);
-        assert.equal(out.fields.length, EXPECTED_COLUMNS);
-        assert.deepEqual(out.fields.slice(-27), EXPECTED_NEW_HEADERS.map(() => ''));
+        const campos = await verificarPrevios('seguimiento');
+        assert.deepEqual(campos.slice(-27), EXPECTED_NEW_HEADERS.map(() => ''));
     });
 
     await test('sin errores de consola', async () => {

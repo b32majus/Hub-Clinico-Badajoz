@@ -119,7 +119,7 @@ async function exportar() {
     await esperar();
     const fila = (await page.evaluate(() => navigator.clipboard.readText())).split('\t');
     assert.equal(fila.length,COLUMNAS_VISITA_COMPLETA);
-    return {fila:[null,...fila],nota}; // Posiciones del contrato (1–693).
+    return {fila:[null,...fila],nota}; // Posiciones del contrato desde 1.
 }
 async function caso(visita, les, completo) {
     const suf = les ? 'Les':'Sjogren';
@@ -205,6 +205,14 @@ async function caso(visita, les, completo) {
         assert.equal(await l('#'+ids[0]).inputValue(),'SI');
         assert.equal(await l('#'+ids[1]).inputValue(),'NO');
         if (les) assert.equal(await l('#tipoBrote').inputValue(),'');
+    }
+    if (!anterior) {
+        const bloque = l('#reuMedicacion [data-familia="FAMEs"]');
+        await abrir(visita === 'primera_visita' ? 'Plan Terapéutico' : 'Tratamiento y Plan', 'reuMedicacion');
+        if (visita === 'seguimiento') await bloque.locator('.add-treatment-line-btn').click();
+        await bloque.locator('.drug-autocomplete__input').fill('leflunomida');
+        await bloque.locator('.drug-autocomplete__item:visible').filter({hasText:/leflunomida/i}).first().click();
+        await bloque.getByRole('button',{name:'Inicio',exact:true}).click();
     }
     await l('#btnSolicitudFH').click();
     await esperar();

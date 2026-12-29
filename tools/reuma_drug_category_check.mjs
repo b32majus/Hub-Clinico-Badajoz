@@ -124,6 +124,15 @@ for (const [pageName, fields] of Object.entries(EXPECTED_FIELD_CATEGORIES)) {
     const html = fs.readFileSync(pageName === 'primera_visita' ? PV_FILE : SEG_FILE, 'utf8');
     fields.forEach(([fieldId, category]) => {
         record(`${pageName}: #${fieldId} declara data-drug-category="${category}"`, () => {
+            if (!fieldId.startsWith('previo') && !fieldId.startsWith('psoriasis')) {
+                // Estos seis selectores los genera el mismo componente al abrir el editor.
+                const ui = fs.readFileSync(path.join(ROOT, 'modules', 'reumaMedicacionUI.js'), 'utf8');
+                assert.ok(html.includes('id="reuMedicacion"'));
+                assert.ok(html.includes('modules/reumaMedicacionUI.js'));
+                assert.ok(ui.includes(category + ': ['));
+                assert.ok(ui.includes('createTreatmentLine(tipo(l.familia), nombres, false, l.familia)'));
+                return;
+            }
             const selectMatch = html.match(new RegExp(`<select[^>]*id="${fieldId}"[^>]*>`));
             assert.ok(selectMatch, `select #${fieldId} no encontrado`);
             assert.ok(

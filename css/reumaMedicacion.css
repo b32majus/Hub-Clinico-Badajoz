@@ -1,0 +1,143 @@
+/* REU-09.1: la estructura clínica es la misma en ambas visitas. */
+#reuMedicacion,
+#reuMedicacion .reu-med-familia,
+#reuMedicacion .reu-med-linea,
+#reuMedicacion .reu-med-detalle,
+#reuMedicacion .treatment-controls,
+#reuMedicacion .reu-med-grupo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nx-espacio-3);
+    min-inline-size: 0;
+}
+
+#reuMedicacion [hidden],
+#reuMedicacion .reu-med-aviso:empty,
+#reuMedicacion .reu-med-extras:empty,
+#reuMedicacion .nx-campo__ayuda:empty {
+    display: none;
+}
+
+#reuMedicacion .reu-med-fila,
+#reuMedicacion .reu-med-titulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--nx-espacio-3);
+    flex-wrap: wrap;
+}
+
+#reuMedicacion .reu-med-titulo {
+    justify-content: flex-start;
+}
+
+#reuMedicacion .reu-med-titulo h3 {
+    margin: 0;
+    color: var(--nx-color-modulo-texto);
+    font-size: var(--nx-texto-base);
+    font-weight: var(--nx-peso-semi);
+}
+
+#reuMedicacion .add-treatment-line-btn {
+    background: transparent;
+    border: 0;
+    font-weight: var(--nx-peso-negrita);
+    font-size: var(--nx-texto-xl);
+    color: var(--nx-color-ok);
+    cursor: pointer;
+    min-inline-size: var(--nx-control-alto-sm);
+    min-block-size: var(--nx-control-alto-sm);
+}
+
+#reuMedicacion .reu-med-agregar {
+    color: var(--nx-color-sobre-principal);
+    border-color: var(--nx-color-ok);
+    background: var(--nx-color-ok);
+    min-block-size: var(--nx-control-alto);
+}
+
+#reuMedicacion .remove-treatment-line-btn {
+    padding: var(--nx-espacio-2) var(--nx-espacio-3);
+    background: var(--nx-color-error);
+    color: var(--nx-color-sobre-principal);
+    font-size: var(--nx-texto-sm);
+    border-radius: var(--nx-radio-md);
+}
+
+#reuMedicacion .reu-med-familia + .reu-med-familia,
+#reuMedicacion .reu-med-linea + .reu-med-linea,
+#reuMedicacion .reu-med-extras:not(:empty) {
+    border-block-start: var(--nx-borde-fino) solid var(--nx-color-borde);
+    padding-block-start: var(--nx-espacio-3);
+}
+
+#reuMedicacion .reu-med-extras .reu-med-linea + .reu-med-linea {
+    margin-block-start: var(--nx-espacio-3);
+}
+
+#reuMedicacion .reu-med-receta {
+    flex: 1 1 var(--nx-ancho-dato-min);
+    overflow-wrap: anywhere;
+}
+
+#reuMedicacion .reu-med-detalle {
+    background: var(--nx-color-fondo);
+    border-radius: var(--nx-radio-md);
+    padding: var(--nx-espacio-4);
+}
+
+#reuMedicacion .reu-med-aviso {
+    font-size: var(--nx-texto-sm);
+    color: var(--nx-color-aviso);
+}
+
+#reuMedicacion .nx-etiqueta {
+    justify-self: start;
+}
+
+#reuMedicacion .reu-med-grupo {
+    gap: var(--nx-espacio-2);
+}
+
+#reuMedicacion .nx-acciones {
+    gap: var(--nx-espacio-2);
+    margin: 0;
+}
+
+#reuMedicacion .nx-boton[aria-pressed="true"] {
+    text-decoration: underline;
+    text-underline-offset: var(--nx-espacio-1);
+}
+
+#reuMedicacion .treatment-line {
+    display: block;
+    margin: 0;
+    padding: 0;
+}
+
+#reuMedicacion .treatment-controls,
+#reuMedicacion .nx-campo,
+#reuMedicacion .nx-campo__control,
+#reuMedicacion .drug-autocomplete,
+#reuMedicacion .drug-autocomplete__input {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#reuMedicacion .drug-autocomplete {
+    flex: none;
+}
+
+#reuMedicacion .drug-autocomplete__input {
+    min-block-size: var(--nx-control-alto);
+    font-size: var(--nx-texto-base);
+    border-color: var(--nx-color-tenue);
+    border-radius: var(--nx-radio-md);
+}
+
+#reuMedicacion .drug-autocomplete__item {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

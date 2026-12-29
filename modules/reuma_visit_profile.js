@@ -789,19 +789,27 @@
     const lab = Object.freeze({ medidas,hem,sed,metodos,unidadesCociente,filtrados,cotas,estadosLab,
         columnas:columnasLab,cabeceras:cabManual,validar:validarLab,fecha:fechaLab,hora:horaLab,numero,validoId });
 
+    const medicacion = typeof module !== 'undefined' && module.exports && typeof require === 'function'
+        ? require('./reumaMedicacionDatos.js') : root.HubTools?.medicacionDatos;
+    const tratamiento = medicacion && Object.freeze({
+        version: medicacion.version, cabeceras: Object.freeze([...cabManual, ...medicacion.cabeceras])
+    });
+    if (tratamiento && new Set(tratamiento.cabeceras).size !== tratamiento.cabeceras.length)
+        throw Error('Cabeceras duplicadas en tratamiento');
     const claves = new Set(campos.map(c => c.clave));
     if (claves.size !== campos.length) throw Error('Claves de visita duplicadas');
     const capacidades = Object.freeze({ lineasPorGrupo: 3, muestrasIdentificadas: false, eventosPorFarmaco: false });
     function inspeccionar(X, libro) {
         const declarada = libro.Custprops?.ReumaPerfil;
+        const salida = tratamiento?.cabeceras || cabManual;
         const incompat = 'Formato de Reuma no reconocido. Comprueba la versión y las cabeceras del libro.';
-        if (declarada != null && ![version, revision, manual].includes(declarada)) return { error: incompat };
+        if (declarada != null && ![version, revision, manual, tratamiento?.version].includes(declarada)) return { error: incompat };
         const estados = {};
         for (const hoja of hojas) {
             const ws = libro.Sheets[hoja];
             if (!ws?.['!ref']) continue;
             const rango = X.utils.decode_range(ws['!ref']);
-            if (rango.s.c || rango.s.r || rango.e.c >= cabManual.length) return { error: incompat };
+            if (rango.s.c || rango.s.r || rango.e.c >= salida.length) return { error: incompat };
             const nombres = [];
             for (let c = 0; c <= rango.e.c; c++) {
                 const celda = ws[X.utils.encode_cell({ r: 0, c })];
@@ -809,13 +817,21 @@
                 nombres.push(celda.v);
             }
             const ampliada = nombres.length === columnaSituacion.columna;
-            if (nombres.length > columnaSituacion.columna && nombres.length !== cabManual.length) return { error: incompat };
-            const exacta = nombres.every((v, i) => v === cabManual[i]);
+            const conMedicacion = tratamiento && nombres.length === salida.length;
+            if (nombres.length > columnaSituacion.columna && nombres.length !== cabManual.length && !conMedicacion)
+                return { error: incompat };
+            const exacta = nombres.every((v, i) => v === salida[i]);
             if (new Set(nombres).size !== nombres.length || !nombres.includes('ID_Paciente') ||
                 (!exacta && nombres.length >= 497)) return { error: incompat };
-            estados[hoja] = nombres.length === cabManual.length ? manual : ampliada ? revision : exacta && nombres.length === cabeceras.length ? version : 'consulta';
+            estados[hoja] = conMedicacion ? tratamiento.version : nombres.length === cabManual.length ? manual
+                : ampliada ? revision : exacta && nombres.length === cabeceras.length ? version : 'consulta';
         }
         const disponibles = Object.keys(estados);
+        if (tratamiento && disponibles.some(h => estados[h] === tratamiento.version)) {
+            if (!hojas.every(h => estados[h] === tratamiento.version) ||
+                (declarada != null && declarada !== tratamiento.version)) return { error: incompat };
+            return { version: tratamiento.version, estados };
+        }
         const completo = hojas.every(h => estados[h] === version);
         const ampliado = hojas.every(h => estados[h] === revision);
         const extendido = hojas.every(h => estados[h] === manual);
@@ -854,10 +870,16 @@
         const inicial = fila + '\t' + (datos.situacionDiagnostica || '');
         const celdas = columnasLab.map(k => datos.analiticaManual[k] ?? '');
         if (celdas.some(v => /[\t\r\n]/.test(String(v)))) return { error: 'Resultado no tabular' };
+        if (Object.hasOwn(datos, 'medicacion')) {
+            if (!medicacion) return { error: 'No se ha cargado el perfil de tratamiento. Recarga la visita.' };
+            const salida = medicacion.proyectar(datos.medicacion);
+            if (salida.error) return { error: 'No se ha copiado la fila. ' + salida.error };
+            celdas.push(...salida.celdas);
+        }
         return { fila: [inicial,...celdas].join('\t') };
     }
     const perfil = Object.freeze({ version, hojas, campos, cabeceras, capacidades, inspeccionar, leer, escribir, bloqueo,
-        revision, situaciones, columnaSituacion, manual, lab, proyectarVisita });
+        revision, situaciones, columnaSituacion, manual, lab, tratamiento, proyectarVisita });
     if (typeof module !== 'undefined' && module.exports) module.exports = perfil;
     else (root.HubTools ||= {}).reumaProfile = perfil;
 })(globalThis);

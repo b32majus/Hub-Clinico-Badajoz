@@ -258,12 +258,12 @@ function mustNotContain(haystack, needle, label, ci = true) {
 // ================= E1 — baseline/tracing pins (GREEN) =================
 record('E1.1 PV: botón Solicitud FH + include pharmacyRequest', () => {
     mustContain(PV_SRC, 'id="btnSolicitudFH"', 'primera_visita.html botón');
-    mustContain(PV_SRC, 'Solicitud FH', 'primera_visita.html copy');
+    mustContain(PV_SRC, 'Copiar comunicación a FH', 'primera_visita.html copy');
     mustContain(PV_SRC, 'modules/pharmacyRequest.js', 'primera_visita.html include');
 });
 record('E1.2 SEG: botón Solicitud FH + include pharmacyRequest', () => {
     mustContain(SEG_SRC, 'id="btnSolicitudFH"', 'seguimiento.html botón');
-    mustContain(SEG_SRC, 'Solicitud FH', 'seguimiento.html copy');
+    mustContain(SEG_SRC, 'Copiar comunicación a FH', 'seguimiento.html copy');
     mustContain(SEG_SRC, 'modules/pharmacyRequest.js', 'seguimiento.html include');
 });
 record('E1.3 handlers PV+SEG invocan HubTools.pharmacy.copyRequestToClipboard', () => {

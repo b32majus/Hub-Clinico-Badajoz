@@ -1,5 +1,13 @@
 # 04 — Añadir una columna al Excel de Reuma
 
+## Extensión de revisión REU-09.1 · #1210
+
+La [plantilla de revisión](../../data/ReumaNEXus_REU091_REVISION.xlsx) conserva las 693 posiciones y añade el recuento de líneas, observaciones y 18 grupos de 23 celdas. La fila tiene 1.109 posiciones. El profesional pega una sola vez, en A de la siguiente fila de la hoja de diagnóstico. Las cinco hojas comparten cabeceras provisionales. Este formato permite probar el formulario mientras se rediseña el libro. No usarlo para datos reales.
+
+La única definición del bloque es `modules/reumaMedicacionDatos.js`. Las claves Antes y Prescrito distinguen la pauta recibida de la resultante. Cada grupo identifica familia, decisión, adherencia, motivo, efectos y marca para Farmacia. No se serializa JSON clínico. Los campos de plan y cambio de la proyección interna anterior quedan vacíos. Los tratamientos previos recogidos en anamnesis siguen separados. La columna 624 mantiene su significado, Previo_Sistemico_Pauta_2.
+
+En la última visita, cero líneas es distinto de un recuento ausente. Una fila estructurada incoherente bloquea la exportación. La copia tampoco se permite si se excede la capacidad. Los libros de demostración previos permiten recuperar las líneas estructuradas Trat_* y, ante cambio explícito, Cambio_*. No se interpreta texto libre. No se acredita el inicio, la dispensación ni la recepción de un aviso mediante una prescripción. La prueba con SheetJS no acredita el pegado en Office.
+
 Responde a: «me piden un dato nuevo en el Excel de Reuma, ¿qué toco?».
 Fuentes: `docs/ORDEN_COLUMNAS_EXCEL_REUMA_V2.md`,
 `docs/CONTRATO_DATOS_REUMA_V2.md`, `modules/exportManager.js`,

@@ -149,7 +149,9 @@ async function rellenar(nombre) {
     await page.selectOption('#diagnosticoPrimario', 'espa');
     await abrirSecciones('#vsgValue');
     await page.fill('#vsgValue', '22');
+    if (await page.locator('#labHemograma:not([open])').count()) await page.locator('#labHemograma > summary').click();
     await page.fill('#colesterolTotal', '201');
+    if (await page.locator('#labObservaciones:not([open])').count()) await page.locator('#labObservaciones > summary').click();
     await page.fill('#otrosHallazgosAnalitica', 'hallazgo sintetico');
     await abrirSecciones('[data-nx-bloque="comorbilidad"]');
     await page.click('[data-nx-bloque="comorbilidad"] .toggle-btn[data-value="hta"]');
@@ -158,12 +160,14 @@ async function rellenar(nombre) {
     await abrirSecciones('#basfiP1');
     for (let i = 1; i <= 10; i++) await page.fill('#basfiP' + i, String(i % 10 + 1));
     await page.evaluate(() => window.HubTools.homunculus.setHomunculusData({ nad: ['mcf2-derecha'], nat: ['muneca-derecha'], dactilitis: [] }));
-    if (nombre === 'seguimiento') {
-        await abrirSecciones('#btnCambiarTratamiento');
-        await page.click('#btnCambiarTratamiento');
-    }
     await abrirSecciones(`.add-treatment-line-btn[data-type="${conf.linea}"]`);
     await page.click(`.add-treatment-line-btn[data-type="${conf.linea}"]`);
+    if (nombre === 'seguimiento') {
+        const area = page.locator('#reuMedicacion [data-familia="FAMEs"]');
+        await area.locator('.drug-autocomplete__input').fill('leflunomida');
+        await area.locator('.drug-autocomplete__item:visible').filter({hasText:/leflunomida/i}).first().click();
+        await area.getByRole('button',{name:'Inicio', exact:true}).click();
+    }
     await page.waitForTimeout(1200);
 }
 
@@ -185,13 +189,13 @@ async function visita(nombre, pagina, rec) {
         assert.deepEqual(despues, antes);
         const extra = await page.evaluate((n) => ({
             ninguna: window.NexusBloqueNinguna.estado(n),
-            cambiar: !!(document.getElementById('btnCambiarTratamiento') || { classList: { contains: () => false } }).classList.contains('active'),
+            solicitud: window.HubTools.medicacionUI.leer().lineas[0]?.fh,
             hta: document.querySelector('[data-nx-bloque="comorbilidad"] .toggle-btn[data-value="hta"]').classList.contains('active'),
             basfi: document.getElementById('basfiResult').value,
             hom: window.HubTools.homunculus.getHomunculusData()
         }), PAGINA[nombre].ninguna);
         assert.equal(extra.ninguna, 'SI', '«Ninguna» restaurado');
-        if (nombre === 'seguimiento') assert.equal(extra.cambiar, true, '«Cambiar tratamiento» restaurado (decisión de la visita)');
+        if (nombre === 'seguimiento') assert.equal(extra.solicitud, 'Inicio', 'Solicitud explícita de una prescripción restaurada');
         assert.equal(extra.hta, true, 'chip HTA restaurado');
         assert.equal(extra.basfi, '5.5', 'BASFI recalculado');
         assert.deepEqual([...extra.hom.nad], ['mcf2-derecha']);
@@ -208,7 +212,7 @@ async function visita(nombre, pagina, rec) {
 }
 
 try {
-    // N49. Recorrido de usuario, incluida lectura de la salida de 693 campos.
+    // N49. Recorrido de usuario, incluida lectura de la salida de visita completa.
     for (const [tipo, ruta] of [['primera','primera_visita.html'],['seguimiento','seguimiento.html']]) {
         await test(tipo + ' · CIP manual, F5, cancelar, rectificar y empezar de cero', async () => {
             await abrir(ruta);

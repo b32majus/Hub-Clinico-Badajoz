@@ -340,6 +340,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const patientId = current ? current.id : null;
     const patologiaParam = (current && current.patologia || '').toLowerCase();
 
+    let prescripciones = [];
     if (patientId) {
 
         const outcome = await readSeguimientoBundle(patientId);
@@ -381,11 +382,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             // value; `#fechaInicioTratamiento` is a historical start date supplied
             // by the professional, not a visit date. Filling them creates NO
             // therapeutic event and no validation.
-            const tratamientoInput = document.getElementById('tratamientoActual');
-            if (tratamientoInput) {
-                tratamientoInput.value = '';
-                tratamientoInput.removeAttribute('readonly');
-            }
             const fechaInicioInput = document.getElementById('fechaInicioTratamiento');
             if (fechaInicioInput) {
                 fechaInicioInput.value = '';
@@ -413,6 +409,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                     fechaInicioTratamiento: toIsoDateInputValue(prefillPayload.fechaInicioTratamiento)
                 };
                 HubTools.form.prefillSeguimientoForm(uiPrefillPayload);
+                const ultima = outcome.historyData?.latestVisit || getLast(outcome.historyData?.allVisits || []) || outcome.baseRecord;
+                try {
+                    prescripciones = HubTools.medicacionDatos.previas(ultima);
+                } catch {
+                    const aviso = 'No se ha podido recuperar la medicación. Revisa la última fila del libro antes de exportar.';
+                    document.getElementById('reuMedicacion').dataset.errorLectura = aviso;
+                    HubTools.utils.mostrarNotificacion(aviso, 'error');
+                }
                 var pathologyForForm = patologiaParam || prefillPayload.diagnosticoPrimario;
                 if (pathologyForForm) {
                     HubTools.form.adaptarFormulario(pathologyForForm);
@@ -429,6 +433,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             }
         }
+    }
+
+    HubTools.medicacionUI.montar(prescripciones);
+    const resumen = document.getElementById('reuPrescripciones');
+    const aviso = document.getElementById('reuMedicacion').dataset.errorLectura;
+    if (aviso || !prescripciones.length) {
+        resumen.textContent = aviso || 'Sin prescripciones estructuradas en la última visita';
+    }
+    for (const rx of prescripciones) {
+        const item = document.createElement('li');
+        item.className = 'nx-etiqueta';
+        item.textContent = HubTools.pharmacy.formatoPrescripcion(rx);
+        resumen.append(item);
     }
 
     // --- EVENTOS DE UI ---
@@ -462,44 +479,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const calcularIMC = () => HubTools.utils.calcularIMC();
         pesoInput.addEventListener('input', calcularIMC);
         tallaInput.addEventListener('input', calcularIMC);
-    }
-
-    // ==========================================
-    // BOTONES CAMBIAR TRATAMIENTO
-    // ==========================================
-    const btnContinuarTratamiento = document.getElementById('btnContinuarTratamiento');
-    const btnCambiarTratamiento = document.getElementById('btnCambiarTratamiento');
-
-    if (btnContinuarTratamiento && btnCambiarTratamiento) {
-        btnContinuarTratamiento.addEventListener('click', function () {
-            // Activar botón seleccionado
-            btnContinuarTratamiento.classList.add('active');
-            btnCambiarTratamiento.classList.remove('active');
-
-            // Mostrar sección correspondiente
-            if (HubTools.form.mostrarContinuar) {
-                HubTools.form.mostrarContinuar();
-            }
-
-            console.log('✓ Modo: Continuar tratamiento');
-        });
-
-        btnCambiarTratamiento.addEventListener('click', function () {
-            // Activar botón seleccionado
-            btnCambiarTratamiento.classList.add('active');
-            btnContinuarTratamiento.classList.remove('active');
-
-            // Mostrar sección correspondiente
-            if (HubTools.form.mostrarCambio) {
-                HubTools.form.mostrarCambio();
-            }
-
-            console.log('✓ Modo: Cambiar tratamiento');
-        });
-
-        console.log('✓ Event listeners para botones de tratamiento inicializados');
-    } else {
-        console.warn('⚠ Botones de tratamiento no encontrados');
     }
 
     const btnExportTxt = document.getElementById('btnExportarTXT');
@@ -566,7 +545,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     const datos = HubTools.form.recopilarDatosFormularioSeguimiento(); // Use seguimiento data collection
 
-                    console.log('📊 Datos recopilados (seguimiento):', datos);
 
 
 
@@ -646,7 +624,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
 
                     const datos = HubTools.form.recopilarDatosFormularioSeguimiento();
-                    console.log('📊 Datos recopilados (seguimiento):', datos);
+
 
                     const diagnostico = document.getElementById('diagnosticoPrimario').value;
                     console.log('🔍 Diagnóstico seleccionado:', diagnostico);
@@ -699,7 +677,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
 
                     const datos = HubTools.form.recopilarDatosFormularioSeguimiento();
-                    console.log('📊 Datos recopilados para FH:', datos);
+
 
                     // T22-02-C: los datos de tratamiento actual son captura de línea base y
                     // NO forman parte del contrato publicado del artefacto FH. Se pasa una

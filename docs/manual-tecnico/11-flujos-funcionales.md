@@ -1,5 +1,12 @@
 # 11 · Recorridos funcionales de Nexus
 
+## REU-09.1 · Medicación de Reuma en revisión
+
+1. En Primera visita, seleccionar la presentación en la categoría, consignar pauta y revisar dosis y vía. La línea se registra como prescripción. La fecha efectiva de inicio no se deduce. El apartado de tratamientos previos pertenece a la anamnesis.
+2. En Seguimiento, utilizar las prescripciones de la última visita. Cada línea comienza sin decisión y sin selección para FH. Mantener permite indicar adherencia. Ajustar conserva la referencia anterior y permite seleccionar otra presentación del mismo principio activo si ambos constan. Para otro tratamiento, discontinuar y añadir la nueva prescripción. Discontinuar permite registrar el motivo y los efectos adversos.
+3. Marcar Inicio o Switch en cada línea que corresponda. Si se ha discontinuado, solo aparece Notificar a FH. Usar Copiar comunicación a FH y revisar el texto. Las bajas se separan de los inicios y cambios. No hay envío, confirmación ni intervención sobre la dispensación.
+4. Copiar TXT, después la fila de Excel, guardar y reabrir el libro. Confirmar que no reaparecen bajas ni elecciones de la visita anterior. El borrador de pestaña sí restaura las elecciones del acto en curso si se acepta continuar tras F5. Consultar el [contrato de revisión](04-excel-reuma.md) y la [ficha](../ops/tramos/REU-09.1.md).
+
 > [REU-08 · Revisión de analítica](../ops/tramos/REU-08.md). Cargar la plantilla opcional y abrir Pruebas complementarias. Registrar sangre y orina con distintas fechas. Cambiar de 24 horas a cociente, comprobar el borrado del valor incompatible y elegir la unidad. Probar un límite de PCR sin convertirlo en una cifra exacta. Comparar la nota con la fila, guardar, reabrir y revisar desde el panel y el seguimiento. Vincular una muestra previa sin copiar sus resultados. V2 y REU-07 mantienen las capturas anteriores.
 
 ## Antecedentes de revisión
