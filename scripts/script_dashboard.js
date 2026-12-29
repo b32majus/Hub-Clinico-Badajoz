@@ -324,7 +324,7 @@ function buildBundleFromRead(patientId, record, history) {
         sexoPaciente: normalizedRecord.sexoPaciente || latestVisit?.sexoPaciente || '',
         diagnosticoPrimario: pathology,
         diagnostico: record.Diagnostico_Principal || record.diagnostico || getPathologyLabel(pathology),
-        prescripciones: HubTools.medicacionVigente.resumen(history.latestVisit || record),
+        prescripciones: resumenPrescripcionesDelActo(latestVisit),
         ultimaVisita: getVisitDate(latestVisit || history.latestVisit),
         fechaNacimiento: normalizedRecord.fechaNacimiento || latestVisit?.fechaNacimiento || ''
     };
@@ -380,10 +380,19 @@ function loadFromMock(patientId) {
     return { summary, history };
 }
 
-// Campo físico histórico para la tabla y su CSV. No alimenta la tarjeta vigente.
-function physicalTreatmentWitness(value) {
-    if (value === undefined || value === null) return '';
-    return String(value).trim();
+function resumenPrescripcionesDelActo(visit) {
+    const resumen = HubTools.medicacionVigente.resumen(visit);
+    const literal = String(visit?.Tratamiento_Actual ?? '').trim();
+    if (resumen.estado === 'ausente' && literal) {
+        const mensaje = 'Tratamiento histórico: ' + literal;
+        return { ...resumen, mensaje, textos: [mensaje] };
+    }
+    return resumen;
+}
+
+function tratamientoDelActo(visit) {
+    const { textos, mensaje } = resumenPrescripcionesDelActo(visit);
+    return textos.length ? textos.join(' | ') : mensaje;
 }
 
 function mostrarPrescripciones(summary) {
@@ -403,7 +412,7 @@ function mostrarPrescripciones(summary) {
     inicio.closest('li').hidden = true;
     duracion.closest('li').hidden = true;
     const etiqueta = nombre.closest('li').querySelector('strong');
-    etiqueta.textContent = 'Prescripciones vigentes';
+    etiqueta.textContent = 'Medicación del acto';
     nombre.replaceChildren();
     for (const texto of textos.length ? textos : [mensaje]) {
         const linea = document.createElement('span');
@@ -441,6 +450,7 @@ function populateDashboard() {
     // KPIs
     // ============================================
     populatePatientKPIs(latest, summary, allVisits);
+    mostrarSjogren(latest);
     HubTools.analiticaReuma?.historial(document.getElementById('labPanel'), allVisits);
 
     // ============================================
@@ -644,6 +654,54 @@ function updateStatusBadge(clinicalStatus) {
     }
 
     statusText.textContent = clinicalStatus.text;
+}
+
+function mostrarSjogren(visit) {
+    const oral = document.getElementById('sjogrenEvaOral');
+    const ocular = document.getElementById('sjogrenEvaOcular');
+    const detalle = document.getElementById('sjogrenPruebasOculares');
+    if (!oral || !ocular || !detalle) return;
+
+    const visible = isSjogrenPathology();
+    for (const [card, metric] of [[oral, 'evaSequedadOral'], [ocular, 'evaSequedadOcular']]) {
+        card.classList.toggle('hidden', !visible);
+        card.querySelector('.kpi-value').textContent = visible ? (getVisitMetric(visit, metric) ?? 'Sin datos') : '';
+    }
+    detalle.hidden = !visible;
+    detalle.classList.toggle('hidden', !visible);
+    detalle.open = false;
+
+    const lista = document.getElementById('sjogrenPruebasLista');
+    const vacio = document.getElementById('sjogrenPruebasVacio');
+    lista.replaceChildren();
+    if (visible) {
+        for (const [prueba, titulo] of [['Schirmer', 'Schirmer'], ['Tincion', 'Tinción ocular']]) {
+            for (const ojo of ['OD', 'OI']) {
+                const prefijo = 'T3_SJ_' + prueba + '_' + ojo + '_';
+                const leer = campo => String(visit[prefijo + campo] ?? '').trim();
+                const estado = leer('Estado');
+                const fecha = leer('Fecha');
+                const metodo = leer('Metodo');
+                const resultado = leer('Resultado');
+                const unidad = leer('Unidad');
+                if (![estado, fecha, metodo, resultado, unidad].some(Boolean)) continue;
+
+                const item = document.createElement('li');
+                const etiqueta = document.createElement('strong');
+                etiqueta.textContent = titulo + ' · ' + ojo;
+                const campos = [
+                    estado,
+                    fecha && 'Fecha: ' + formatDate(fecha),
+                    metodo && 'Método: ' + metodo,
+                    resultado && 'Resultado: ' + resultado + (unidad ? ' ' + unidad : ''),
+                    !resultado && unidad && 'Unidad o escala: ' + unidad
+                ].filter(Boolean);
+                item.append(etiqueta, ' · ' + campos.join(' · '));
+                lista.append(item);
+            }
+        }
+    }
+    vacio.hidden = lista.childElementCount > 0;
 }
 
 function populatePatientKPIs(latest, summary, allVisits) {
@@ -874,14 +932,10 @@ function initVisitsTable(visits) {
         evaDolor: getVisitMetric(visit, 'evaDolor'),
         pcr: getVisitMetric(visit, 'pcr'),
         pcrSinUnidad: getPcrSinUnidad(visit),
-        // Train 27: on the read route each row shows only its physical
-        // `Tratamiento_Actual` witness (never the camelCase plan alias).
-        // This shared field feeds the CSV "Tratamiento" column, so table
-        // and export stay consistent by construction. The mock demo bundle
-        // keeps the legacy mapping.
+        // Tabla y CSV comparten el texto de las prescripciones de cada acto.
         tratamiento: dashboardTreatmentSource === 'mock'
             ? (visit.tratamientoActual || visit.Tratamiento_Actual || '---')
-            : (physicalTreatmentWitness(visit.Tratamiento_Actual) || '---')
+            : tratamientoDelActo(visit)
     }));
 
     sortVisitsData('fecha', 'desc');

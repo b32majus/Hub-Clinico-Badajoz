@@ -856,7 +856,7 @@ function collectFieldsByIds(ids, reader) {
 
 function collectLesTraceabilityFields() {
     return {
-        ...collectFieldsByIds(SLEDAI_2K_ITEM_IDS, getChecked),
+        ...collectFieldsByIds(SLEDAI_2K_ITEM_IDS, id => getValue(id, 'ND')),
         ...collectFieldsByIds(SLICC_DOMAIN_IDS, id => getValue(id))
     };
 }
@@ -3323,16 +3323,8 @@ function initScoreWiring() {
 
     // --- 13. LES / SJÖGREN SCORE WIRING ---
     (function () {
-        // «Sin actividad» del bloque SLEDAI-2K (0 real, #1083). El evento burbujea
-        // desde el botón hasta el propio bloque.
-        var sledaiBloque = document.querySelector('[data-nx-bloque="sledai"]');
-        if (sledaiBloque) sledaiBloque.addEventListener('nx-bloque-ninguna', updateLesSjogrenScores);
-
-        // SLEDAI-2K checkboxes
-        var sledaiCheckboxes = document.querySelectorAll('.sledai-item');
-        sledaiCheckboxes.forEach(function (cb) {
-            cb.addEventListener('change', updateLesSjogrenScores);
-        });
+        const sledaiControles = document.querySelectorAll('.sledai-item');
+        if (sledaiControles.length) configurarSledai(sledaiControles);
 
         // SLICC domain inputs
         var sliccInputs = document.querySelectorAll('.slicc-domain');
@@ -3352,7 +3344,7 @@ function initScoreWiring() {
             sel.addEventListener('change', updateLesSjogrenScores);
         });
 
-        if (sledaiCheckboxes.length > 0 || essdaiSelectors.length > 0) {
+        if (sledaiControles.length > 0 || essdaiSelectors.length > 0) {
             debugLog('  ✓ LES/Sjögren wiring (SLEDAI-2K, SLICC, ESSPRI, ESSDAI)');
         }
     })();
@@ -3364,36 +3356,64 @@ function initScoreWiring() {
     debugLog('✅ Score wiring completado');
 }
 
+function configurarSledai(controles) {
+    const bloque = document.querySelector('[data-nx-bloque="sledai"]');
+    const boton = document.getElementById('sledaiConfirmarResto');
+    const confirmados = document.getElementById('sledaiAusenciasConfirmadas');
+    const sinActividad = () => window.NexusBloqueNinguna?.estado('sledai') === 'SI';
+    const idsConfirmados = () => confirmados.value.split(',').filter(Boolean);
+
+    function actualizar() {
+        const hayConfirmados = idsConfirmados().length > 0;
+        boton.disabled = sinActividad() || (!hayConfirmados && !Array.from(controles).some(el => !el.value));
+        boton.textContent = hayConfirmados ? 'Deshacer confirmación' : 'Confirmar resto como ausente';
+        updateLesSjogrenScores();
+    }
+
+    boton.addEventListener('click', () => {
+        const previos = idsConfirmados();
+        const deshacer = previos.length > 0;
+        const afectados = Array.from(controles).filter(el => deshacer ? previos.includes(el.id) : !el.value);
+        confirmados.value = deshacer ? '' : afectados.map(el => el.id).join(',');
+        for (const el of afectados) el.value = deshacer ? '' : 'NO';
+        afectados[0]?.dispatchEvent(new Event('change', { bubbles: true }));
+        actualizar();
+    });
+    for (const el of controles) {
+        el.addEventListener('change', event => {
+            if (event.isTrusted) confirmados.value = idsConfirmados().filter(id => id !== el.id).join(',');
+            actualizar();
+        });
+    }
+    confirmados.addEventListener('change', actualizar);
+    bloque.addEventListener('nx-bloque-ninguna', () => {
+        if (document.documentElement.classList.contains('reu-consulta')) return;
+        const activo = sinActividad();
+        for (const el of controles) {
+            if (activo || el.disabled) el.value = activo ? 'NO' : '';
+            el.disabled = activo;
+        }
+        if (activo) confirmados.value = '';
+        actualizar();
+    });
+    actualizar();
+}
+
 /**
  * Recopila datos LES/Sjögren y recalcula SLEDAI-2K, SLICC/ACR SDI, ESSPRI, ESSDAI.
  * Se dispara desde el wiring de initScoreWiring.
  */
 function updateLesSjogrenScores() {
     // --- SLEDAI-2K ---
-    var sledaiResultEl = document.getElementById('sledai2kResult');
-    if (sledaiResultEl && typeof HubTools.scores.calcularSLEDAI2K === 'function') {
-        var sledaiData = {};
-        var allSledaiIds = [
-            'sledaiSeizure', 'sledaiPsychosis', 'sledaiOrganicBrainSyndrome',
-            'sledaiVisualDisturbance', 'sledaiCranialNerveDisorder', 'sledaiLupusHeadache',
-            'sledaiCVA', 'sledaiVasculitis',
-            'sledaiArthritis', 'sledaiMyositis', 'sledaiUrinaryCasts',
-            'sledaiHematuria', 'sledaiProteinuria', 'sledaiPyuria',
-            'sledaiRash', 'sledaiAlopecia', 'sledaiMucosalUlcers',
-            'sledaiPleurisy', 'sledaiPericarditis', 'sledaiLowComplement',
-            'sledaiIncreasedDNABinding',
-            'sledaiFever', 'sledaiThrombocytopenia', 'sledaiLeukopenia'
-        ];
-        allSledaiIds.forEach(function(id) {
-            var el = document.getElementById(id);
-            sledaiData[id] = el && el.checked;
-        });
-        var sledaiVal = HubTools.scores.calcularSLEDAI2K(sledaiData);
-        // #1083: sin casillas marcadas, «Sin actividad» apunta un 0 real; sin botón, vacío.
-        if (sledaiVal === '' && window.NexusBloqueNinguna && window.NexusBloqueNinguna.estado('sledai') === 'SI') {
-            sledaiVal = 0;
-        }
-        sledaiResultEl.value = sledaiVal;
+    const sledaiResultEl = document.getElementById('sledai2kResult');
+    if (sledaiResultEl && !document.documentElement.classList.contains('reu-consulta')) {
+        const criterios = collectFieldsByIds(SLEDAI_2K_ITEM_IDS, id => getValue(id, 'ND'));
+        const revisados = Object.values(criterios).filter(estado => estado === 'SI' || estado === 'NO').length;
+        sledaiResultEl.value = revisados === SLEDAI_2K_ITEM_IDS.length
+            ? (HubTools.scores.calcularSLEDAI2K(criterios) || 0)
+            : '';
+        document.getElementById('sledaiCobertura').textContent =
+            revisados + ' de ' + SLEDAI_2K_ITEM_IDS.length + ' criterios revisados';
         HubTools.indicadores?.indiceDeDominios(sledaiResultEl, 'sledai2k');
     }
 

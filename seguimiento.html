@@ -1596,54 +1596,202 @@
                                 <h5><i class="fas fa-clipboard-list"></i> SLEDAI-2K (Índice de Actividad)</h5>
                                 <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno nx-bloque__ninguna" aria-pressed="false"><i class="fas fa-check nx-bloque__marca" aria-hidden="true"></i> Sin actividad<span class="nx-bloque__deshacer"> · deshacer</span></button>
                             </div>
-                            <p class="info-note"><i class="fas fa-info-circle"></i> Marque los ítems presentes en los últimos 10 días. Cada criterio marcado suma los puntos de su grupo.</p>
+                            <p class="info-note"><i class="fas fa-info-circle"></i> Registre los criterios de los últimos 10 días. El total se calcula cuando todos están revisados.</p>
+
+                            <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno nx-bloque__aparte" id="sledaiConfirmarResto">Confirmar resto como ausente</button>
+                            <p class="info-note" id="sledaiCobertura" role="status"></p>
 
                             <!-- Peso 8 -->
                             <h6 class="pv-peso-titulo">8 puntos por criterio</h6>
                             <div class="two-col-grid">
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiSeizure" class="sledai-item"> Convulsiones</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiPsychosis" class="sledai-item"> Psicosis</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiOrganicBrainSyndrome" class="sledai-item"> Síndrome orgánico cerebral</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiVisualDisturbance" class="sledai-item"> Alteración visual</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiCranialNerveDisorder" class="sledai-item"> Alteración pares craneales</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiLupusHeadache" class="sledai-item"> Cefalea lúpica</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiCVA" class="sledai-item"> Accidente cerebrovascular</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiVasculitis" class="sledai-item"> Vasculitis</label></div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiSeizure">Convulsiones</label>
+                                    <select id="sledaiSeizure" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiPsychosis">Psicosis</label>
+                                    <select id="sledaiPsychosis" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiOrganicBrainSyndrome">Síndrome orgánico cerebral</label>
+                                    <select id="sledaiOrganicBrainSyndrome" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiVisualDisturbance">Alteración visual</label>
+                                    <select id="sledaiVisualDisturbance" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiCranialNerveDisorder">Alteración pares craneales</label>
+                                    <select id="sledaiCranialNerveDisorder" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiLupusHeadache">Cefalea lúpica</label>
+                                    <select id="sledaiLupusHeadache" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiCVA">Accidente cerebrovascular</label>
+                                    <select id="sledaiCVA" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiVasculitis">Vasculitis</label>
+                                    <select id="sledaiVasculitis" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
                             </div>
 
                             <!-- Peso 4 -->
                             <h6 class="pv-peso-titulo">4 puntos por criterio</h6>
                             <div class="two-col-grid">
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiArthritis" class="sledai-item"> Artritis</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiMyositis" class="sledai-item"> Miositis</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiUrinaryCasts" class="sledai-item"> Cilindros urinarios</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiHematuria" class="sledai-item"> Hematuria</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiProteinuria" class="sledai-item"> Proteinuria</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiPyuria" class="sledai-item"> Piuria</label></div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiArthritis">Artritis</label>
+                                    <select id="sledaiArthritis" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiMyositis">Miositis</label>
+                                    <select id="sledaiMyositis" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiUrinaryCasts">Cilindros urinarios</label>
+                                    <select id="sledaiUrinaryCasts" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiHematuria">Hematuria</label>
+                                    <select id="sledaiHematuria" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiProteinuria">Proteinuria</label>
+                                    <select id="sledaiProteinuria" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiPyuria">Piuria</label>
+                                    <select id="sledaiPyuria" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
                             </div>
 
                             <!-- Peso 2 -->
                             <h6 class="pv-peso-titulo">2 puntos por criterio</h6>
                             <div class="two-col-grid">
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiRash" class="sledai-item"> Rash / exantema</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiAlopecia" class="sledai-item"> Alopecia</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiMucosalUlcers" class="sledai-item"> Úlceras mucosas</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiPleurisy" class="sledai-item"> Pleuritis</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiPericarditis" class="sledai-item"> Pericarditis</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiLowComplement" class="sledai-item"> Complemento bajo</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiIncreasedDNABinding" class="sledai-item"> Anti-DNA elevado</label></div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiRash">Rash / exantema</label>
+                                    <select id="sledaiRash" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiAlopecia">Alopecia</label>
+                                    <select id="sledaiAlopecia" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiMucosalUlcers">Úlceras mucosas</label>
+                                    <select id="sledaiMucosalUlcers" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiPleurisy">Pleuritis</label>
+                                    <select id="sledaiPleurisy" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiPericarditis">Pericarditis</label>
+                                    <select id="sledaiPericarditis" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiLowComplement">Complemento bajo</label>
+                                    <select id="sledaiLowComplement" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiIncreasedDNABinding">Anti-DNA elevado</label>
+                                    <select id="sledaiIncreasedDNABinding" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
                             </div>
 
                             <!-- Peso 1 -->
                             <h6 class="pv-peso-titulo">1 punto por criterio</h6>
                             <div class="two-col-grid">
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiFever" class="sledai-item"> Fiebre</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiThrombocytopenia" class="sledai-item"> Trombocitopenia</label></div>
-                                <div><label class="nx-casilla"><input type="checkbox" id="sledaiLeukopenia" class="sledai-item"> Leucopenia</label></div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiFever">Fiebre</label>
+                                    <select id="sledaiFever" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiThrombocytopenia">Trombocitopenia</label>
+                                    <select id="sledaiThrombocytopenia" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
+                                <div class="nx-campo"><label class="nx-campo__etiqueta" for="sledaiLeukopenia">Leucopenia</label>
+                                    <select id="sledaiLeukopenia" class="sledai-item nx-campo__control">
+                                        <option value="">Pendiente</option>
+                                        <option value="SI">Presente</option>
+                                        <option value="NO">Ausente</option>
+                                    </select>
+                                </div>
                             </div>
 
                             <div class="nx-campo">
                                 <label for="sledai2kResult" class="nx-campo__etiqueta">SLEDAI-2K Resultado:</label>
+                                <input type="hidden" id="sledaiAusenciasConfirmadas">
                                 <input type="text" id="sledai2kResult" readonly class="indice-resultado nx-campo__control" placeholder="Calculado automáticamente">
                             </div>
                         </div>
@@ -2424,7 +2572,7 @@
     <script src="modules/reumaAnalitica.js?v=2891d5c3ad82" defer></script>
     <script src="modules/dataManager.js?v=a15803bf17aa" defer></script>
     <script src="scripts/farmacia_codigos_patologia.js?v=d41e8d512941" defer></script>
-    <script src="modules/exportManager.js?v=8a2e57f03d75" defer></script>
+    <script src="modules/exportManager.js?v=efd4e4892934" defer></script>
     <script src="modules/reuma_export_boundary.js?v=29843ef6eaa4" defer></script>
     <script src="modules/reuma_act_contract.js?v=ec9b94fb686b" defer></script>
     <script src="modules/reuma_legacy_export_adapter.js?v=fdaea20df9c1" defer></script>
@@ -2432,7 +2580,7 @@
     <script src="modules/centroConfig.js?v=af181945_8248" defer></script>
     <script src="modules/reumaCabecera.js?v=40d204bd0248" defer></script>
     <script src="modules/reumaIndicadores.js?v=b56ea2d0738b" defer></script>
-    <script src="modules/formController.js?v=a27047435e6f" defer></script>
+    <script src="modules/formController.js?v=44e5afc1dd34" defer></script>
     <script defer src="modules/reumaLesVisita.js?v=cd7f29274a5f"></script>
     <script defer src="modules/reumaSjogrenVisita.js?v=658314b25079"></script>
     <script defer src="modules/reumaDistribucion.js?v=fe4500605cc8"></script>
@@ -2453,12 +2601,12 @@
     <script src="modules/reumaMedicacionUI.js?v=2546ee67b226" defer></script>
     <script src="modules/reumaConsultaCampos.js?v=89a4c0210ee1" defer></script>
     <script src="modules/reumaConsultaClinica.js?v=2726e680deaf" defer></script>
-    <script src="modules/reumaConsultaEscalas.js?v=172927d008a6" defer></script>
+    <script src="modules/reumaConsultaEscalas.js?v=38188fff6454" defer></script>
     <script src="modules/reumaConsulta.js?v=07525ea71f00" defer></script>
     <script src="scripts/script_seguimiento.js?v=29638f85dfef" defer></script>
     <script src="modules/bloqueNinguna.js?v=0588ba180a51" defer></script>
     <script defer src="modules/reumaIdentidad.js?v=daf95097f0ff"></script>
-    <script src="modules/reumaBorrador.js?v=77750c0524e7" defer></script>
+    <script src="modules/reumaBorrador.js?v=c67ab594727e" defer></script>
 <script type="module" src="modules/nexus/piezas/nx-ayuda.js?v=3f58a180f32f"></script>
 </body>
 
