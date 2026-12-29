@@ -27,10 +27,9 @@
  *   2  real sources -> total + category update: remission / baja / moderada /
  *      alta witnesses, with the total independently recomputed here.
  *   3  category is legible as TEXT next to the total (non-empty, expected
- *      label), and colour no longer encodes a category: the computed colour is
- *      identical for remission/low/moderate/high and is not the good/bad palette.
- *   4  a non-colour cue distinguishes the non-evaluable state: the pill uses a
- *      dashed outline when incomplete and a solid one when computed.
+ *      label). REU-09.6 comprueba contraste y color efectivos en el indicador.
+ *   4  El estado incompleto conserva un subrayado discontinuo, y la cifra
+ *      calculada se agrupa con la leyenda dentro de un borde continuo.
  *   5  export/score parity: the product's own collection API returns the exact
  *      on-screen total and the exact on-screen category text (byte-identical),
  *      for every witness.
@@ -41,12 +40,7 @@
  *   8  pathology switch: the DAPSA section is APs-only (hidden on EspA/AR,
  *      visible again on APs) and the neutral treatment survives.
  *   9  console.error === 0 and pageerror === 0 over the whole journey.
- *   10 G4-2 regression: #dapsaResult.indice-resultado (the DAPSA numeric total)
- *      has a neutral, non-green background/border and legible text at initial
- *      missing/incomplete AND at every computed category, in BOTH PV and
- *      Seguimiento; other .indice-resultado fields keep the shared style (the
- *      DAPSA override did not leak). Nonvacuity: reverting the neutral DAPSA CSS
- *      makes these computed-style assertions fail.
+ *   10 REU-09.6: los índices sin resultado no heredan el verde de actividad baja.
  *
  * Not part of `verify:nexus` (browser dependency).
  * Usage: node tools/reuma_dapsa_category_feedback_browser_check.mjs
@@ -229,7 +223,21 @@ const EXPECTED = {
   moderate: { nad: 1, nat: 1, evaDolor: 5, evaGlobal: 5, pcr: 8, total: '20.0', label: 'Actividad Moderada' },
   high: { nad: 1, nat: 1, evaDolor: 10, evaGlobal: 10, pcr: 20, total: '42.0', label: 'Actividad Alta' }
 };
-const GOOD_BAD_COLORS = ['rgb(40, 167, 69)', 'rgb(220, 53, 69)', 'rgb(255, 193, 7)'];
+// Contrato visual independiente del atributo de estado y de las reglas CSS.
+const paleta = {
+  incompleto: ['rgb(90, 98, 114)', 'rgb(238, 240, 244)'],
+  remission: ['rgb(27, 122, 62)', 'rgb(232, 245, 236)'],
+  low: ['rgb(27, 122, 62)', 'rgb(232, 245, 236)'],
+  moderate: ['rgb(156, 61, 0)', 'rgb(255, 243, 229)'],
+  high: ['rgb(144, 4, 81)', 'rgb(255, 240, 247)']
+};
+function indicadorLegible(snap, estado) {
+  const [texto, fondo] = paleta[estado];
+  return snap.unido && snap.visible && snap.resultBg === fondo
+    && snap.resultColor === texto && snap.catColor === texto
+    && contrastRatio(snap.catColor, fondo) >= 4.5
+    && contrastRatio(snap.resultColor, fondo) >= 4.5;
+}
 
 function parseRgb(str) {
   const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(str || '');
@@ -266,20 +274,27 @@ const READ_FEEDBACK = () => {
   const res = document.getElementById('dapsaResult');
   const cs = cat ? getComputedStyle(cat) : null;
   const rcs = res ? getComputedStyle(res) : null;
+  const caja = res?.closest('.reu-indice');
+  const estilo = caja && getComputedStyle(caja);
+  const borde = cat?.dataset.dapsaEstado === 'incompleto' ? cs : estilo;
   const prefix = document.querySelector('.dapsa-categoria-feedback .dapsa-categoria-prefix');
   return {
     resultValue: res ? res.value : null,
     resultReadonly: res ? res.readOnly : null,
-    resultBg: rcs ? rcs.backgroundColor : null,
-    resultBorderColor: rcs ? rcs.borderTopColor : null,
+    unido: !!caja && caja.contains(cat) && cs.backgroundColor === 'rgba(0, 0, 0, 0)'
+      && rcs.backgroundColor === 'rgba(0, 0, 0, 0)' && estilo.backgroundImage === 'none',
+    visible: !!cat?.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+      && !!res?.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+    resultBg: estilo?.backgroundColor,
+    resultBorderColor: estilo?.borderTopColor,
     resultColor: rcs ? rcs.color : null,
     catText: cat ? cat.textContent : null,
     catEstado: cat ? cat.dataset.dapsaEstado : null,
     catRole: cat ? cat.getAttribute('role') : null,
     catLive: cat ? cat.getAttribute('aria-live') : null,
     catColor: cs ? cs.color : null,
-    catBorderStyle: cs ? cs.borderTopStyle : null,
-    catBorderWidth: cs ? cs.borderTopWidth : null,
+    catBorderStyle: borde?.borderBottomStyle,
+    catBorderWidth: borde?.borderBottomWidth,
     prefixText: prefix ? prefix.textContent.trim() : null,
     sectionDisplay: (() => { const s = document.getElementById('dapsaSection'); return s ? getComputedStyle(s).display : null; })()
   };
@@ -318,7 +333,7 @@ async function journey(browser, { file, collectFn, label }) {
       isNeutralSurface(initial.resultBg, initial.resultBorderColor),
       JSON.stringify({ bg: initial.resultBg, border: initial.resultBorderColor }));
     check(`${label} initial: DAPSA numeric field text legible`,
-      contrastRatio(initial.resultColor, initial.resultBg) >= 4.5,
+      indicadorLegible(initial, 'incompleto'),
       JSON.stringify({ color: initial.resultColor, bg: initial.resultBg, contrast: contrastRatio(initial.resultColor, initial.resultBg) }));
     check(`${label} live region + explicit label present`,
       initial.catRole === 'status' && initial.catLive === 'polite' && initial.prefixText === 'Categoría:',
@@ -339,7 +354,7 @@ async function journey(browser, { file, collectFn, label }) {
     const fill = async (sel, value) => { await page.locator(sel).first().fill(value); await page.waitForTimeout(450); };
 
     // 2/3/4/5. Each witness: supported input -> total + category + parity.
-    const computedColors = [];
+    const computedColors = {};
     for (const [estado, w] of Object.entries(EXPECTED)) {
       await fill('#evaDolor', String(w.evaDolor));
       await fill('#evaGlobal', String(w.evaGlobal));
@@ -351,12 +366,10 @@ async function journey(browser, { file, collectFn, label }) {
       check(`${label} ${estado}: category reads "${w.label}" as text`,
         snap.catText === w.label && snap.catEstado === estado, JSON.stringify({ text: snap.catText, estado: snap.catEstado }));
       check(`${label} ${estado}: numeric field readonly preserved`, snap.resultReadonly === true, String(snap.resultReadonly));
-      check(`${label} ${estado}: DAPSA numeric field neutral (no green surface/border)`,
-        isNeutralSurface(snap.resultBg, snap.resultBorderColor),
-        JSON.stringify({ bg: snap.resultBg, border: snap.resultBorderColor }));
-      check(`${label} ${estado}: DAPSA numeric field text legible`,
-        contrastRatio(snap.resultColor, snap.resultBg) >= 4.5,
-        JSON.stringify({ color: snap.resultColor, bg: snap.resultBg, contrast: contrastRatio(snap.resultColor, snap.resultBg) }));
+      check(`${label} ${estado}: cifra y leyenda visibles en el mismo indicador`,
+        snap.unido && snap.visible, JSON.stringify(snap));
+      check(`${label} ${estado}: color y contraste mínimo 4,5:1`,
+        indicadorLegible(snap, estado), JSON.stringify(snap));
       check(`${label} ${estado}: non-colour cue (solid outline)`,
         snap.catBorderStyle === 'solid' && parseFloat(snap.catBorderWidth) > 0, JSON.stringify({ style: snap.catBorderStyle, width: snap.catBorderWidth }));
       // export/score parity via the product's own collection API.
@@ -367,13 +380,11 @@ async function journey(browser, { file, collectFn, label }) {
       check(`${label} ${estado}: export parity (total + category byte-identical to screen)`,
         collected.dapsaResult === snap.resultValue && collected.dapsaCategoria === snap.catText,
         JSON.stringify({ collected, screen: { r: snap.resultValue, c: snap.catText } }));
-      computedColors.push(snap.catColor);
+      computedColors[estado] = snap.catColor;
     }
 
-    // 3. colour no longer differentiates categories; not the good/bad palette.
-    const uniform = computedColors.every((c) => c === computedColors[0]);
-    check(`${label} colour is neutral/uniform across categories (no good/bad encoding)`,
-      uniform && !GOOD_BAD_COLORS.includes(computedColors[0]),
+    check(`${label} remisión y baja comparten el verde, moderada y alta se distinguen`,
+      computedColors.remission === computedColors.low && new Set(Object.values(computedColors)).size === 3,
       JSON.stringify(computedColors));
 
     // 6. missing source value -> neutral Incompleto again, no fabricated category.
@@ -389,7 +400,7 @@ async function journey(browser, { file, collectFn, label }) {
     check(`${label} missing source -> export parity (empty total, "Incompleto")`,
       missingExport.dapsaResult === '' && missingExport.dapsaCategoria === 'Incompleto', JSON.stringify(missingExport));
     check(`${label} missing source -> DAPSA numeric field neutral (no green)`,
-      isNeutralSurface(missing.resultBg, missing.resultBorderColor),
+      isNeutralSurface(missing.resultBg, missing.resultBorderColor) && indicadorLegible(missing, 'incompleto'),
       JSON.stringify({ bg: missing.resultBg, border: missing.resultBorderColor }));
 
     // 7. other indices do not receive the DAPSA-scoped class/attributes.
@@ -411,19 +422,19 @@ async function journey(browser, { file, collectFn, label }) {
     check(`${label} other indices untouched by the DAPSA-scoped feedback`,
       leaks.length === 0, JSON.stringify(leaks.length ? leaks : others));
 
-    // 7b. G4-2 scope guard: the neutral override is scoped to #dapsaResult; every
-    //     other numeric .indice-resultado field keeps the shared green style.
+    // 7b. Los otros índices vacíos también deben quedar neutros.
     const otherResultStyles = await page.evaluate(() => {
       const ids = ['basdaiResult', 'asdasCrpResult', 'asdasEsrResult', 'das28CrpResult', 'das28EsrResult', 'cdaiResult', 'sdaiResult'];
       return ids.map((id) => {
         const el = document.getElementById(id);
         if (!el) return { id, missing: true };
-        const cs = getComputedStyle(el);
-        return { id, bg: cs.backgroundColor, border: cs.borderTopColor };
+        const cs = getComputedStyle(el.closest('.reu-indice') || el);
+        return { id, bg: cs.backgroundColor, border: cs.borderTopColor, valor: el.value };
       });
     });
-    const styleLeaks = otherResultStyles.filter((o) => o.missing || o.bg !== 'rgb(232, 245, 236)' || o.border !== 'rgb(27, 122, 62)');
-    check(`${label} other .indice-resultado fields keep the shared style (DAPSA override scoped)`,
+    const styleLeaks = otherResultStyles.filter(o => o.missing ||
+      ((!o.valor || o.valor === 'Incompleto') && (!isNeutralSurface(o.bg, o.border) || o.bg !== paleta.incompleto[1])));
+    check(`${label} otros resultados vacíos o incompletos sin color de actividad`,
       styleLeaks.length === 0, JSON.stringify(styleLeaks.length ? styleLeaks : otherResultStyles));
 
     // 8. pathology switch: DAPSA remains APs-only; neutral treatment survives.
@@ -442,7 +453,7 @@ async function journey(browser, { file, collectFn, label }) {
     check(`${label} neutral treatment survives the pathology switch`,
       back.catRole === 'status' && back.catLive === 'polite'
         && back.catEstado === 'incompleto' && back.catBorderStyle === 'dashed'
-        && back.catColor === missing.catColor,
+        && back.catColor === missing.catColor && indicadorLegible(back, 'incompleto'),
       JSON.stringify(back));
 
     check(`${label} console.error=0 pageerror=0`, errs.length === 0 && perrs.length === 0,

@@ -7,27 +7,32 @@
         FAMEs: ['FAMEs', 'fame', 'Fame'],
         Biologicos: ['Biológicos', 'biologico', 'Biologico']
     };
+    const familiaLocal = 'LocalesSjogren';
+    familias[familiaLocal] = ['Productos locales para la sequedad', 'local-sjogren', 'LocalSjogren'];
+    const diagnostico = () => document.getElementById('diagnosticoPrimario');
+    const esSjogren = () => diagnostico()?.value === 'sjogren';
     const campos = ['farmaco', 'dosis', 'via', 'pauta', 'pautaOtro', 'induccion', 'registro', 'principio'];
     const receta = datos => Object.fromEntries(campos.map(k => [k, String(datos?.[k] ?? '').trim()]));
     const contenedor = () => document.getElementById('reuMedicacion');
     const primera = () => contenedor().dataset.visita === 'primera';
     const tipo = familia => (primera() ? 'plan-' : 'cambio-') + familias[familia][1];
     let lineas = [];
-    let observaciones, estado, resumen;
+    let observaciones, estado, resumen, accesoLocal;
 
-    function linea(familia, anterior = null) {
+    function linea(familia, anterior = null, finalidad = '') {
         return {
-            familia, anterior, actual: receta(anterior), decision: anterior ? '' : 'Prescribir',
+            familia, finalidad, anterior, actual: receta(anterior), decision: anterior ? '' : 'Prescribir',
             adherencia: '', motivo: '', efectos: '', detalle: '', fh: ''
         };
     }
 
     function leer() {
         // Las filas disponibles para elegir por primera vez no son prescripciones.
-        const ocupadas = lineas.filter(l => l.anterior || l.actual?.farmaco);
+        const ocupadas = lineas.filter(l => l.anterior ||
+            (l.actual?.farmaco && (esSjogren() || l.familia !== familiaLocal)));
         return {
             lineas: ocupadas.map(l => ({
-                ...l, anterior: l.anterior && { ...l.anterior }, actual: l.actual && { ...l.actual }
+                ...l, finalidad: esSjogren() ? l.finalidad : '', anterior: l.anterior && { ...l.anterior }, actual: l.actual && { ...l.actual }
             })),
             observaciones: observaciones?.value || ''
         };
@@ -51,7 +56,7 @@
     }
 
     function error() {
-        const pendiente = lineas.find(l => aviso(l));
+        const pendiente = leer().lineas.find(l => aviso(l));
         return pendiente ? familias[pendiente.familia][0] + ' · ' + aviso(pendiente) : '';
     }
 
@@ -121,7 +126,46 @@
     }
 
     // CIMA identifica la presentación. Cambiarla en un ajuste no redefine la pauta ni la dosis.
+    function editorLocal(l, alCambiar) {
+        const rx = l.actual;
+        const producto = document.createElement('select');
+        producto.dataset.noCustomSelect = 'true';
+        producto.append(new Option('Seleccionar', ''));
+        for (const nombre of hub.medicacionDatos.productosLocales) producto.append(new Option(nombre, nombre));
+        producto.value = rx.farmaco;
+        producto.disabled = Boolean(l.anterior);
+        const dosis = document.createElement('input');
+        dosis.type = 'text';
+        dosis.value = rx.dosis;
+        dosis.disabled = !rx.farmaco;
+        producto.addEventListener('change', () => {
+            if (rx.farmaco && !root.confirm('¿Cambiar el producto y borrar su dosis o frecuencia?')) {
+                producto.value = rx.farmaco;
+                return;
+            }
+            rx.farmaco = producto.value;
+            rx.dosis = dosis.value = '';
+            dosis.disabled = !rx.farmaco;
+            limpiarFinalidad(l, producto);
+            alCambiar();
+            actualizar(true);
+        });
+        dosis.addEventListener('input', () => {
+            rx.dosis = dosis.value;
+            alCambiar();
+        });
+        return nodo('div', 'nx-formulario nx-formulario--estirar',
+            campo('Producto local', producto), campo('Dosis o frecuencia', dosis));
+    }
+
+    function limpiarFinalidad(l, control) {
+        l.finalidad = '';
+        const finalidad = control.closest('[data-reu-linea]')?.querySelector('[data-finalidad-reu]');
+        if (finalidad) finalidad.value = '';
+    }
+
     function editor(l, principal, alCambiar) {
+        if (l.familia === familiaLocal) return editorLocal(l, alCambiar);
         const rx = l.actual;
         const base = familias[l.familia];
         const prefijo = primera() ? base[1] : 'cambio' + base[2];
@@ -194,7 +238,10 @@
             const farmaco = select.value === 'No' ? '' : select.value;
             const registro = String(drug?.nregistro || '');
             if (farmaco === rx.farmaco && registro === rx.registro) return;
-            if (!l.anterior) Object.assign(rx, receta());
+            if (!l.anterior) {
+                Object.assign(rx, receta());
+                limpiarFinalidad(l, entrada);
+            }
             Object.assign(rx, { farmaco, registro, principio: drug?.principio_activo || '' });
             l.fh = '';
             sincronizar();
@@ -232,7 +279,7 @@
             return grupo(titulo, lista, l[k], (valor, texto) => elegir(k, valor, texto));
         }
         function alCambiar(refrescarFH = false) {
-            if (refrescarFH) {
+            if (refrescarFH && l.familia !== familiaLocal) {
                 const baja = l.decision === 'Discontinuar';
                 farmacia.replaceChildren(opciones('fh', 'Farmacia Hospitalaria', baja ? ['Discontinuación'] : ['Inicio', 'Switch']));
                 if (!baja && !l.actual.farmaco) farmacia.querySelectorAll('button').forEach(b => { b.disabled = true; });
@@ -255,6 +302,20 @@
             fila.append(farmacia, eliminar);
             art.append(editor(l, principal, alCambiar), fila);
         }
+        const finalidad = document.createElement('select');
+        finalidad.dataset.noCustomSelect = 'true';
+        finalidad.dataset.finalidadReu = 'true';
+        finalidad.append(new Option('No consta', ''));
+        for (const valor of hub.medicacionDatos.finalidades) finalidad.append(new Option(valor, valor));
+        finalidad.value = l.finalidad || '';
+        finalidad.addEventListener('change', () => {
+            l.finalidad = finalidad.value;
+            actualizar(true);
+        });
+        const campoFinalidad = campo('Finalidad del tratamiento', finalidad);
+        campoFinalidad.dataset.reuCampoFinalidad = 'true';
+        campoFinalidad.hidden = !esSjogren();
+        art.append(campoFinalidad);
         if (l.decision === 'Mantener') {
             art.append(opciones('adherencia', 'Adherencia', ['Buena', 'Regular', 'Mala', 'No evaluada']));
         }
@@ -321,12 +382,54 @@
         }
         const bloque = contenedor().querySelector('[data-familia="' + familia + '"]');
         const posicion = lineas.filter(x => x.familia === familia && !x.anterior).indexOf(l);
-        bloque.querySelectorAll('[data-reu-linea="nueva"]')[posicion].querySelector('.drug-autocomplete__input').focus();
+        bloque.querySelectorAll('[data-reu-linea="nueva"]')[posicion].querySelector(familia === familiaLocal ? 'select' : '.drug-autocomplete__input').focus();
+    }
+
+    function mostrarHistorico(fila) {
+        const bloque = document.getElementById('reuMedHistorico') ||
+            document.getElementById('tratSintomaticoSequedad')?.closest('.collapsible-section');
+        if (!bloque) return;
+        bloque.id = 'reuMedHistorico';
+        const camposLegado = {
+            tratSintomaticoSequedad: ['Trat_Sintomatico_Sequedad', 'Tratamiento sintomático de la sequedad'],
+            tratSintomaticoSequedadDosis: ['Trat_Sintomatico_Sequedad_Dosis', 'Dosis o frecuencia del sintomático'],
+            tratInmunomodulador: ['Trat_Inmunomodulador', 'Inmunomodulador'],
+            tratInmunomoduladorDosis: ['Trat_Inmunomodulador_Dosis', 'Dosis o frecuencia del inmunomodulador']
+        };
+        bloque.querySelector('[data-reu-med-historico]')?.remove();
+        bloque.hidden = true;
+        const historico = nodo('dl', '');
+        historico.dataset.reuMedHistorico = 'true';
+        for (const [id, [clave, etiqueta]] of Object.entries(camposLegado)) {
+            document.getElementById(id)?.closest('.nx-campo').remove();
+            const valor = fila?.[clave];
+            if (valor != null && String(valor).trim())
+                historico.append(nodo('dt', '', etiqueta), nodo('dd', '', String(valor)));
+        }
+        if (!historico.childElementCount) return;
+        bloque.querySelector('.header-icon-text').textContent = 'Tratamiento Sjögren registrado en el formato anterior';
+        bloque.querySelector('.collapsible-content').append(historico);
+        bloque.hidden = false;
+    }
+
+    function adaptarPatologia() {
+        const panel = contenedor();
+        const local = panel.querySelector('[data-familia="' + familiaLocal + '"]');
+        if (!local) return;
+        const sjogren = esSjogren();
+        const mantenerPrevias = lineas.some(l => l.familia === familiaLocal && l.anterior);
+        local.hidden = !sjogren && !mantenerPrevias;
+        local.querySelector('.add-treatment-line-btn').hidden = !sjogren;
+        accesoLocal.hidden = !sjogren;
+        for (const campo of panel.querySelectorAll('[data-reu-campo-finalidad]')) campo.hidden = !sjogren;
+        for (const nueva of local.querySelectorAll('[data-reu-linea="nueva"]')) nueva.hidden = !sjogren;
+        actualizar();
     }
 
     function restaurar(datos) {
         const panel = contenedor();
         if (!panel) return;
+        mostrarHistorico(datos.historico);
         lineas = (datos.lineas || []).map(l => ({ ...l, anterior: l.anterior && receta(l.anterior), actual: l.actual && receta(l.actual) }));
         estado = nodo('span', 'nx-etiqueta');
         estado.setAttribute('role', 'status');
@@ -354,20 +457,23 @@
         agregar.setAttribute('aria-expanded', 'false');
         opciones.hidden = true;
         for (const [familia, [titulo]] of Object.entries(familias)) {
-            opciones.append(boton(titulo, () => {
+            const acceso = boton(titulo, () => {
                 opciones.hidden = true;
                 agregar.setAttribute('aria-expanded', 'false');
                 agregarLinea(familia);
-            }));
+            });
+            opciones.append(acceso);
+            if (familia === familiaLocal) accesoLocal = acceso;
         }
         panel.append(nodo('div', 'reu-med-fila', agregar, resumen), opciones,
             campo('Observaciones del tratamiento', observaciones));
-        actualizar();
+        diagnostico()?.addEventListener('change', adaptarPatologia);
+        adaptarPatologia();
     }
 
     function montar(previas = []) {
-        restaurar({ lineas: previas.map(rx => linea(rx.familia, receta(rx))) });
+        restaurar({ lineas: previas.map(rx => linea(rx.familia, receta(rx), rx.finalidad || '')) });
     }
 
-    hub.medicacionUI = Object.freeze({ montar, leer, restaurar, error });
+    hub.medicacionUI = Object.freeze({ montar, leer, restaurar, error, mostrarHistorico });
 })(window);

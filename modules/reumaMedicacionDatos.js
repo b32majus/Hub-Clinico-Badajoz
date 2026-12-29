@@ -19,12 +19,24 @@
             ({ origen, clave, columna: 'Med_' + (i + 1) + '_' + prefijo + nombre }))));
     const cabeceras = Object.freeze(['Medicacion_Lineas', 'Medicacion_Observaciones',
         ...bloques.flatMap(b => b.map(c => c.columna))]);
+    const familiaLocal = 'LocalesSjogren';
+    const productosLocales = Object.freeze(['Lágrimas artificiales', 'Saliva artificial']);
+    const finalidades = Object.freeze(['Sintomática de la sequedad', 'Inmunomoduladora', 'Otra']);
+    const cabecerasFinalidad = Object.freeze(bloques.map((_, i) => 'Med_' + (i + 1) + '_Finalidad'));
+    const columnasHistoricas = ['Trat_Sintomatico_Sequedad', 'Trat_Sintomatico_Sequedad_Dosis',
+        'Trat_Inmunomodulador', 'Trat_Inmunomodulador_Dosis'];
     const texto = v => String(v ?? '');
     const presente = v => texto(v).trim() !== '';
     const sinDato = v => /^(?:no|na|nd|n\/a|—|-)$/i.test(texto(v).trim()) || !presente(v);
     function comprobar(linea) {
         const { anterior, actual, decision, familia, fh } = linea;
-        if (!Object.hasOwn(familias, familia)) return 'Revisa la categoría del medicamento.';
+        if (familia !== familiaLocal && !Object.hasOwn(familias, familia)) return 'Revisa la categoría del medicamento.';
+        if (presente(linea.finalidad) && !finalidades.includes(linea.finalidad))
+            return 'Revisa la finalidad del tratamiento.';
+        if (familia === familiaLocal && (fh || [anterior, actual].filter(Boolean).some(rx =>
+            !productosLocales.includes(rx.farmaco) || Object.keys(receta).some(k =>
+                !['farmaco', 'dosis'].includes(k) && presente(rx[k])))))
+            return 'Revisa los datos del producto local.';
         if (!['', 'Prescribir', 'Mantener', 'Ajustar', 'Discontinuar'].includes(decision) ||
             !['', 'Inicio', 'Switch', 'Discontinuación'].includes(fh || '')) return 'Decisión o solicitud no reconocida.';
         if ((decision === 'Prescribir') !== !anterior || (decision === 'Discontinuar') !== !actual)
@@ -77,20 +89,24 @@
         }
         if (celdas.some(v => v.length > 32767)) return { error: 'Una celda de tratamiento supera el límite de Excel.' };
         while (celdas.length < cabeceras.length) celdas.push('');
-        return { celdas };
+        return { celdas, celdasFinalidad: cabecerasFinalidad.map((_, i) => escribirTexto(lineas[i]?.finalidad)) };
     }
     function leer(fila) {
         const lineas = [];
+        const historico = Object.fromEntries(columnasHistoricas.filter(k => presente(fila?.[k]))
+            .map(k => [k, fila[k]]));
+        const resultado = observaciones => Object.keys(historico).length
+            ? { lineas, observaciones, historico } : { lineas, observaciones };
         const total = fila?.Medicacion_Lineas;
         const error = 'Tratamiento incompleto. Revisa la fila de la última visita en el libro.';
         if (!presente(total)) {
-            if (fila && cabeceras.some(k => presente(fila[k]))) throw Error(error);
-            return { lineas, observaciones: '' };
+            if (fila && [...cabeceras, ...cabecerasFinalidad].some(k => presente(fila[k]))) throw Error(error);
+            return resultado('');
         }
         if (!/^\d+$/.test(total) || Number(total) > capacidad) throw Error(error);
         bloques.forEach((bloque, i) => {
             if (i >= Number(total)) {
-                if (bloque.some(c => presente(fila[c.columna]))) throw Error(error);
+                if (presente(fila[cabecerasFinalidad[i]]) || bloque.some(c => presente(fila[c.columna]))) throw Error(error);
                 return;
             }
             const linea = { anterior: {}, actual: {} };
@@ -99,10 +115,12 @@
             for (const k of ['anterior', 'actual']) {
                 if (!Object.values(linea[k]).some(presente)) linea[k] = null;
             }
+            const finalidad = leerTexto(fila[cabecerasFinalidad[i]]);
+            if (finalidad) linea.finalidad = finalidad;
             if (comprobar(linea)) throw Error(error);
             lineas.push(linea);
         });
-        return { lineas, observaciones: leerTexto(fila.Medicacion_Observaciones) };
+        return resultado(leerTexto(fila.Medicacion_Observaciones));
     }
     // Solo para lectura de la demo anterior a REU-09. No interpretar texto
     // libre, previos, ni un supuesto inicio a partir de una fecha.
@@ -131,9 +149,10 @@
         if (!fila) return [];
         const { lineas } = leer(fila);
         if (!presente(fila.Medicacion_Lineas)) return anterioresDemo(fila);
-        return lineas.filter(l => l.actual).map(l => ({ familia: l.familia, ...l.actual }));
+        return lineas.filter(l => l.actual).map(l => ({ familia: l.familia, ...l.actual, ...(l.finalidad ? { finalidad: l.finalidad } : {}) }));
     }
-    const api = Object.freeze({ version, capacidad, cabeceras, proyectar, leer, previas });
+    const api = Object.freeze({ version, capacidad, cabeceras, cabecerasFinalidad,
+        familiaLocal, productosLocales, finalidades, proyectar, leer, previas });
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else (root.HubTools ||= {}).medicacionDatos = api;
 })(globalThis);

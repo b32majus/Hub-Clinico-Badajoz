@@ -1,0 +1,22 @@
+/* REU-09.5. Las presentaciones largas deben caber dentro de cada tarjeta. */
+.quick-view-clinical-list .nx-acciones,
+#activeTreatmentName,
+#reuPrescripciones {
+    min-width: 0;
+    max-width: 100%;
+    padding-inline-start: 0;
+    margin-block: var(--nx-espacio-1);
+}
+.quick-view-clinical-list .nx-acciones > .nx-etiqueta,
+#activeTreatmentName > .nx-etiqueta,
+#reuPrescripciones > .nx-etiqueta {
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#kpiTratamientoValue {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}

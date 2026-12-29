@@ -109,7 +109,7 @@
         var normalized = normalizeRecord(row);
         return {
             id: normalized.idPaciente || row.ID || row.id,
-            nombre: normalized.nombrePaciente || row.Nombre || row.nombre
+            nombre: normalized.nombrePaciente || row.Nombre || row.nombre || ''
         };
     }
 
@@ -138,7 +138,7 @@
                 try {
                     for (var i = 0; i < rows.length; i += 1) {
                         var projected = projectRow(rows[i]);
-                        if (!projected.id || !projected.nombre) continue;
+                        if (!String(projected.id ?? "").trim()) continue;
                         patients.push(Object.freeze({ id: projected.id, nombre: projected.nombre }));
                     }
                 } catch (error) {
@@ -157,9 +157,9 @@
                 var row = rows[i];
                 var normalized = normalizeRecord(row);
                 var id = normalized.idPaciente || row.ID || row.id;
-                var nombre = normalized.nombrePaciente || row.Nombre || row.nombre;
+                var nombre = normalized.nombrePaciente || row.Nombre || row.nombre || '';
                 var diagnostico = normalized.diagnosticoPrimario || row.Diagnostico;
-                if (!id || !nombre) continue;
+                if (!id) continue;
                 var folded = foldTerm(id);
                 if (!folded) continue;
                 if (index.some(function (entry) { return foldTerm(entry.id) === folded; })) continue;
@@ -285,15 +285,14 @@
             });
         }
 
-        // Frozen membership projection (PART 4 AMENDMENT B, rule 5): the sheets hold one row
-        // per visit, so membership means "this id has at least one identity-complete row in
-        // the loaded corpus". Exactly the listPatients() id/nombre projection, no dedupe.
+        // REU-CIP. Solo un CIP presente en el libro permite consultar la historia.
+        // El nombre es opcional, también en listPatients y en el índice de búsqueda.
         function projectMemberIds(rows) {
             var ids = [];
             if (!Array.isArray(rows)) return ids;
             for (var i = 0; i < rows.length; i += 1) {
                 var projected = projectRow(rows[i]);
-                if (!projected.id || !projected.nombre) continue;
+                if (!String(projected.id ?? "").trim()) continue;
                 ids.push(projected.id);
             }
             return ids;

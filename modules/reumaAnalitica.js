@@ -121,28 +121,116 @@
     }
     function historial(destino,filas) {
         if (!destino) return;
+        destino.open = false;
         destino.replaceChildren();
-        ocultar(destino,true);
-        const titulo=nodo('summary','nx-campo__etiqueta','Analítica previa · por fecha de muestra');
+        const titulo = nodo('summary','nx-campo__etiqueta','Analítica previa');
+        titulo.prepend(nodo('i','fas fa-history'));
+        titulo.id = destino.id + '-titulo';
         destino.append(titulo);
-        for (const g of grupos) {
-            const {muestras,historicos,sinVinculo}=agrupar(filas,g);
-            if (!muestras.length && !historicos.length && !sinVinculo) continue;
-            ocultar(destino,false);
-            destino.append(nodo('h5','',g));
-            const conflicto = muestras.some(m=>m.conflicto);
-            if (conflicto || sinVinculo) destino.append(nodo('p','nx-campo__aviso','Revisar muestras discordantes o referencias sin resultado. No se resuelven por orden de carga.'));
-            const lista=nodo('ul');
-            for (const dif of diferencias(muestras)) lista.append(nodo('li','',dif));
-            if (lista.children.length) destino.append(lista);
-            for (const s of [...muestras,...historicos]) {
-                const prefijo = (s.conflicto?'Revisar discrepancia · ':'')+fechaVisible(s.fecha)+(s.hora?' '+s.hora:'')+
-                    (s.id?' · '+s.id.slice(-8):' · histórico')+(s.visita?' · visita '+fechaVisible(s.visita):'');
-                destino.append(nodo('p','nx-campo__ayuda',prefijo+' · '+s.items.map(i=>i.nombre+' '+i.literal).join(' · ')));
+        const marco = nodo('div','nx-tabla-marco reu-lab-marco');
+        marco.setAttribute('role','region');
+        marco.setAttribute('aria-labelledby',titulo.id);
+        marco.tabIndex = 0;
+        const tabla = nodo('table','nx-tabla nx-tabla--compacta reu-lab-tabla');
+        tabla.append(nodo('caption','nx-solo-lector','Resultados por parámetro y fecha de muestra'));
+        marco.append(tabla);
+        const anteriores = nodo('details','reu-lab-anteriores');
+        anteriores.append(nodo('summary','','Otras muestras'));
+        const maximo = 3;
+        let columnas = 0;
+        const bloques = [];
+        for (const grupo of grupos) {
+            const {muestras,historicos,sinVinculo} = agrupar(filas,grupo);
+            // Una fecha no identifica una muestra. Tampoco una visita sin fecha de extracción.
+            const todas = muestras.concat(historicos).sort((a,b) =>
+                (b.fecha + b.hora).localeCompare(a.fecha + a.hora));
+            const dias = new Map();
+            for (const m of todas) {
+                if (!dias.has(m.fecha)) dias.set(m.fecha,[]);
+                dias.get(m.fecha).push(m);
+            }
+            const ambiguo = m => dias.get(m.fecha).some(o =>
+                o !== m && (!o.hora || !m.hora || o.hora === m.hora));
+            const avisos = [];
+            if (muestras.some(m=>m.conflicto)) avisos.push('Hay resultados discordantes para la misma muestra.');
+            if (sinVinculo) avisos.push('Hay referencias sin resultado asociado.');
+            if (todas.some(m=>m.fecha && ambiguo(m))) avisos.push('No consta el orden de algunas muestras del mismo día.');
+            if (avisos.length) destino.append(nodo('p','nx-campo__aviso',grupo + ' · ' + avisos.join(' ')));
+            if (!todas.length) continue;
+            const visibles = todas.slice(0,maximo);
+            columnas = Math.max(columnas,visibles.length);
+            const cuerpo = nodo('tbody');
+            cuerpo.dataset.grupo = grupo;
+            const cabecera = cuerpo.insertRow();
+            const tipo = nodo('th','',grupo);
+            tipo.id = destino.id + '-' + grupo;
+            tipo.scope = 'rowgroup';
+            cabecera.append(tipo);
+            const fechas = visibles.map((m,i)=>{
+                const th = nodo('th','',m.fecha ? fechaVisible(m.fecha) : 'Sin fecha de muestra');
+                th.scope = 'col';
+                th.id = tipo.id + '-fecha-' + i;
+                const notas = [];
+                if (m.fecha && m.hora && dias.get(m.fecha).length > 1) notas.push(m.hora);
+                if (!m.fecha && m.visita) notas.push('Visita ' + fechaVisible(m.visita));
+                if (ambiguo(m)) notas.push('Muestra ' + (dias.get(m.fecha).indexOf(m) + 1));
+                if (notas.length) th.append(nodo('span','reu-lab-detalle',notas.join(' · ')));
+                if (m.conflicto) th.append(nodo('span','reu-lab-conflicto','Discordancia'));
+                cabecera.append(th);
+                return th.id;
+            });
+            const nombres = new Set(visibles.flatMap(m=>m.items.map(item=>item.nombre)));
+            for (const nombre of nombres) {
+                const fila = cuerpo.insertRow();
+                const parametro = nodo('th','',nombre);
+                parametro.id = tipo.id + '-fila-' + fila.sectionRowIndex;
+                parametro.scope = 'row';
+                fila.append(parametro);
+                const datos = visibles.map(m=>m.items.find(item=>item.nombre === nombre));
+                const ultimo = datos.findIndex(Boolean);
+                visibles.forEach((m,i)=>{
+                    const celda = nodo('td','nx-tabla__num');
+                    celda.setAttribute('headers',[tipo.id,parametro.id,fechas[i]].join(' '));
+                    const dato = datos[i];
+                    if (!dato) {
+                        celda.textContent = '—';
+                        celda.setAttribute('aria-label','Sin dato');
+                    } else if (i === ultimo && m.fecha && !m.conflicto && !ambiguo(m)) {
+                        celda.append(nodo('strong','',dato.literal));
+                    } else celda.textContent = dato.literal;
+                    fila.append(celda);
+                });
+            }
+            bloques.push(cuerpo);
+            if (todas.length > maximo) {
+                const lista = nodo('ul');
+                for (const m of todas.slice(maximo)) {
+                    const fecha = [fechaVisible(m.fecha),m.hora,m.visita && 'visita ' + fechaVisible(m.visita),
+                        m.conflicto && 'discordancia'].filter(Boolean).join(' · ');
+                    const li = nodo('li','',grupo + ' · ' + fecha + ' · ' +
+                        m.items.map(item=>item.nombre + ' ' + item.literal).join(' · '));
+                    lista.append(li);
+                }
+                anteriores.append(lista);
             }
         }
+        // Cada grupo lleva su propia cabecera de fechas, incluso si hay menos muestras de orina.
+        for (const cuerpo of bloques) {
+            const faltan = columnas + 1 - cuerpo.rows[0].cells.length;
+            if (faltan) for (const fila of cuerpo.rows) {
+                const espacio = fila.insertCell();
+                espacio.colSpan = faltan;
+                espacio.setAttribute('aria-hidden','true');
+            }
+            tabla.append(cuerpo);
+        }
+        if (columnas) destino.append(marco);
+        if (anteriores.childElementCount > 1) {
+            anteriores.addEventListener('toggle',reajustar);
+            destino.append(anteriores);
+        }
+        ocultar(destino,destino.childElementCount === 1);
     }
-
 
     function ocultar(el,estado) {
         el.hidden=estado;
@@ -184,11 +272,15 @@
     function reajustar() {
         requestAnimationFrame(()=>root.HubTools.form?.ajustarPruebas?.());
     }
+    // REU-09.2B. Los controles antiguos solo existen al releer un acto cerrado.
+    const lectura = () => document.documentElement.classList.contains('reu-consulta');
     function muestra(g) {
         const bloque=grid();
-        bloque.append(entrada(g+'_Fecha',g==='Sangre'?'Fecha de extracción':'Fecha de recogida de orina','date'),
-            entrada(g+'_Hora','Hora si consta','time'),opciones(g+'_Revisada_ID','Revisar sin repetir',[],'Sin referencia previa'));
-        ocultar(bloque.lastChild,true);
+        bloque.append(entrada(g+'_Fecha',g==='Sangre'?'Fecha de extracción':'Fecha de recogida de orina','date'));
+        if (lectura()) {
+            bloque.append(entrada(g+'_Hora','Hora si consta','time'),
+                opciones(g+'_Revisada_ID','Muestra revisada',[],'Sin referencia previa'));
+        }
         return bloque;
     }
     function grupoFlags(lista,nombre) {
@@ -216,11 +308,13 @@
         const caja = m.id ? porId(m.id).closest('.nx-campo') : entrada(m.valor,titulo);
         const original = m.id ? porId(m.id) : caja.querySelector('input');
         original.step='any';
+        caja.querySelector('label').textContent=titulo;
+        if (!lectura()) return caja;
+
         const estado=opciones(m.estado,'Resultado de '+m.nombre,
             m.grupo==='Orina'?lab.cotas:[...lab.cotas,...lab.estadosLab],'Valor exacto').querySelector('select');
         estado.setAttribute('aria-label','Tipo de resultado de '+m.nombre);
         const fila=nodo('div','nx-acciones');
-        caja.querySelector('label').textContent=titulo;
         fila.append(estado,original);
         caja.append(fila);
         if(m.id) {
@@ -229,61 +323,41 @@
             limite.hidden=true;
             fila.append(limite);
         }
-        estado.addEventListener('change',()=>{
-            const limite=esLimite(estado.value);
-            const sinCifra=lab.estadosLab.includes(estado.value);
-            if (m.id) {
-                const auxiliar=control(m.valor);
-                if (limite && !original.hidden) auxiliar.value=original.value;
-                if (!limite && original.hidden && !sinCifra) original.value=auxiliar.value;
-                auxiliar.hidden=!limite;
-                if (!limite) auxiliar.value='';
-            }
-            original.hidden=sinCifra || (!!m.id && limite);
-            if (original.hidden) original.value='';
-            original.dispatchEvent(new Event('input',{bubbles:true}));
-            if (sinCifra && m.clave==='Filtrado') control('Filtrado_Metodo').value='';
-            if (sinCifra && m.clave==='PCR') {
-                porId('pcrUnit').value='';
-                porId('pcrUnit').dispatchEvent(new Event('change',{bubbles:true}));
-            }
-            reajustar();
-        });
         return caja;
     }
     function metodo() {
         const elegido=dato('Proteinuria_Metodo');
         for (const [k,v] of [['Proteinas_24h','24 h'],['Cociente_PC','Cociente']]) {
-            const mostrar=elegido===v;
-            ocultar(control(k).closest('.nx-campo'),!mostrar);
-            if(!mostrar) {control(k).value='';control(k+'_Estado').value='';}
+            ocultar(control(k).closest('.nx-campo'),elegido!==v);
+            if(!lectura() && elegido!==v) control(k).value='';
         }
         ocultar(control('Cociente_PC_Unidad').closest('.nx-campo'),elegido!=='Cociente');
-        if(elegido!=='Cociente') control('Cociente_PC_Unidad').value='';
+        if(!lectura() && elegido!=='Cociente') control('Cociente_PC_Unidad').value='';
         reajustar();
     }
     let ultimoCip=null;
     function previo() {
-        if (!control('Acto_ID')) return;
+        if (lectura() || !control('Acto_ID')) return;
         const cip=valor('idPaciente');
         if (ultimoCip===cip) return;
         ultimoCip=cip;
         const filas=cip ? root.HubTools.data.getPatientHistory(cip).allVisits : [];
         historial(porId('labAnterior'),filas);
-        for (const g of grupos) {
-            const sel=control(g+'_Revisada_ID');
-            sel.length=1;
-            for (const m of agrupar(filas,g).muestras) if (!m.conflicto) {
-                const etiqueta=[fechaVisible(m.fecha),m.hora,m.id.slice(-8)].filter(Boolean).join(' · ');
-                sel.add(new Option(etiqueta,m.id));
-            }
-            ocultar(sel.closest('.nx-campo'),sel.length===1);
-        }
         reajustar();
     }
     function adaptar(dx) {
         const renal=porId('labRenal');
-        if(renal) renal.open=dx==='les'||dx==='sjogren';
+        if (!renal) return;
+        renal.open=dx==='les'||dx==='sjogren';
+        // Una visita anterior de otra patología puede contener proteinuria.
+        const aplica=dx==='les' || lectura();
+        const bloque=porId('labProteinuria');
+        ocultar(bloque,!aplica);
+        for (const el of bloque.querySelectorAll('input,select')) {
+            el.disabled=!aplica;
+            if (!aplica) el.value='';
+        }
+        metodo();
     }
     function recoger() {
         if (!control('Acto_ID')) return undefined;
@@ -311,11 +385,6 @@
         const error=lab.validar(a,d);
         if(error) return [error];
         if (porId('labCaptura').querySelector('input:invalid')) return ['Revisa los números y las fechas de la analítica'];
-        for(const g of grupos) {
-            const k=g+'_Revisada_ID';
-            if (a[k] && !root.HubTools.data.getPatientHistory(valor('idPaciente')).allVisits
-                .some(v=>v[g+'_ID']===a[k])) return ['Revisa la muestra y el paciente seleccionado'];
-        }
         return [];
     }
     function iniciar() {
@@ -329,7 +398,8 @@
         const previoLab=seccion('labAnterior','Analítica previa');
         ocultar(previoLab,true);
         const sangre=muestra('Sangre'), orina=muestra('Orina');
-        const primeros=grid(), segundo=grid(), funcion=grid(), proteinas=grid();
+        const primeros=lectura()?grid():sangre, segundo=grid(), funcion=grid(), proteinas=grid();
+        proteinas.id='labProteinuria';
         const unidad=porId('pcrUnit').closest('.nx-campo');
         const extras=seccion('labHemograma','Hemograma y lípidos');
         const renal=seccion('labRenal','Riñón y orina');
@@ -340,16 +410,33 @@
             if (m.clave==='PCR') primeros.append(unidad);
         }
         extras.append(segundo,grupoFlags(lab.hem,'Alteraciones informadas'));
-        funcion.append(opciones('Filtrado_Metodo','Método del filtrado si consta',lab.filtrados));
+        if (lectura()) funcion.append(opciones('Filtrado_Metodo','Método del filtrado si consta',lab.filtrados));
         proteinas.prepend(opciones('Proteinuria_Metodo','Cuantificación de proteinuria',lab.metodos));
         proteinas.append(opciones('Cociente_PC_Unidad','Unidad del cociente',lab.unidadesCociente));
         renal.append(funcion,orina,proteinas,grupoFlags(lab.sed,'Sedimento urinario'));
         const nota=porId('otrosHallazgosAnalitica').closest('.nx-campo');
-        const otros=seccion('labObservaciones','Otros hallazgos');
-        otros.append(nota);
-        apartado.replaceChildren(nodo('h5','','Analítica'),nodo('p','nx-campo__ayuda',
-            'Una muestra de sangre y una de orina por visita. Para revisar una anterior, selecciona su referencia sin copiar valores. Cada nueva recogida conserva su propia fecha.'),
-            previoLab,sangre,primeros,extras,renal,otros);
+        apartado.replaceChildren(nodo('h5','','Analítica'),previoLab,sangre);
+        if (lectura()) apartado.append(primeros);
+        apartado.append(extras,renal);
+        const decorar = () => {
+            for (const titulo of apartado.querySelectorAll('h5, details[id] > summary')) {
+                if (titulo.querySelector('i')) continue;
+                const tipo = {labAnterior:'history',labHemograma:'tint',labRenal:'vial',labObservaciones:'comment-medical'}[titulo.parentElement.id] || 'flask';
+                const icono = nodo('i','fas fa-'+tipo);
+                icono.setAttribute('aria-hidden','true');
+                titulo.prepend(icono);
+            }
+        };
+        decorar();
+        previoLab.addEventListener('toggle',decorar);
+        if (lectura()) {
+            const otros=seccion('labObservaciones','Otros hallazgos');
+            otros.append(nota);
+            apartado.append(otros);
+        } else {
+            nota.querySelector('label').textContent='Otros hallazgos';
+            apartado.append(nota);
+        }
         for(const k of ['Acto_ID','Sangre_ID','Orina_ID']) {
             const oculto=nodo('input');
             oculto.type='hidden'; oculto.id=idLab(k); oculto.value=nuevaId();
@@ -359,7 +446,6 @@
         porId('idPaciente').addEventListener('input',previo);
         porId('idPaciente').addEventListener('change',previo);
         document.addEventListener('nx-formulario-listo',previo);
-        metodo();
         adaptar(valor('diagnosticoPrimario'));
         previo();
     }

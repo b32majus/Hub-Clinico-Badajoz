@@ -101,6 +101,7 @@
     function tratamiento(f) {
         // Restaurar el acto entero, no previas(): esta última excluiría las
         // bajas y perdería las decisiones y la prescripción previa al ajuste.
+        HubTools.cribado.restaurar(f);
         const registrado = HubTools.medicacionDatos.leer(f);
         HubTools.medicacionUI.restaurar(registrado);
         // El resumen de captura «última visita» resulta ambiguo en consulta.
@@ -172,6 +173,11 @@
             tratamiento(f);
             HubTools.consultaClinica(f,dx,api);
             HubTools.consultaEscalas(f,dx,api);
+            if (dx === 'les') HubTools.lesVisita.restaurar(f);
+            if (dx === 'sjogren') {
+                HubTools.sjogrenVisita.restaurar(f);
+                HubTools.medicacionUI.mostrarHistorico?.(f);
+            }
             const cabecera = main.querySelector('.nx-cabecera');
             const etiqueta = document.createElement('span');
             etiqueta.className = 'nx-etiqueta nx-etiqueta--info';

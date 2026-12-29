@@ -277,6 +277,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let patologiaParam = (current && current.patologia || '').toLowerCase();
 
     let prescripciones = [];
+    let estadoMedicacion;
     if (patientId) {
 
         const outcome = await readSeguimientoBundle(patientId);
@@ -361,9 +362,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 };
                 HubTools.form.prefillSeguimientoForm(uiPrefillPayload);
                 const ultima = uiPrefillPayload.ultimaVisita || outcome.baseRecord;
-                try {
-                    prescripciones = HubTools.medicacionDatos.previas(ultima);
-                } catch {
+                const dxReferencia = document.getElementById('diagnosticoPrimario').value;
+                if (ultima && (ultima.pathology || ultima.diagnosticoPrimario) === dxReferencia) {
+                    if (dxReferencia === 'les') HubTools.lesVisita.previo(ultima, uiPrefillPayload.historialVisitas);
+                    if (dxReferencia === 'sjogren') HubTools.sjogrenVisita.previo(ultima);
+                }
+                const vigencia = HubTools.medicacionVigente.leer(ultima);
+                estadoMedicacion = vigencia.estado;
+                prescripciones = vigencia.lineas;
+                if (vigencia.estado === 'invalido') {
                     const aviso = 'No se ha podido recuperar la medicación. Revisa la última fila del libro antes de exportar.';
                     document.getElementById('reuMedicacion').dataset.errorLectura = aviso;
                     HubTools.utils.mostrarNotificacion(aviso, 'error');
@@ -390,12 +397,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const resumen = document.getElementById('reuPrescripciones');
     const aviso = document.getElementById('reuMedicacion').dataset.errorLectura;
     if (aviso || !prescripciones.length) {
-        resumen.textContent = aviso || 'Sin prescripciones estructuradas en la última visita';
+        resumen.textContent = aviso || (estadoMedicacion === 'vacio'
+            ? 'Sin prescripciones vigentes registradas' : 'No consta la medicación');
     }
     for (const rx of prescripciones) {
         const item = document.createElement('li');
         item.className = 'nx-etiqueta';
-        item.textContent = HubTools.pharmacy.formatoPrescripcion(rx);
+        item.textContent = HubTools.medicacionVigente.formatear(rx);
         resumen.append(item);
     }
 

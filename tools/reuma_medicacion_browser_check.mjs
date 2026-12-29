@@ -58,7 +58,7 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch({ executablePath: chromiumExecutable(), headless: true });
 const XLSX = createRequire(import.meta.url)(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
-const libro = XLSX.read(fs.readFileSync(path.join(ROOT, 'data', 'ReumaNEXus_REU091_REVISION.xlsx')));
+const libro = XLSX.read(fs.readFileSync(path.join(ROOT, 'data', 'ReumaNEXus_REU13_REVISION.xlsx')));
 const cip = 'SYN-091-029';
 const catalogo = { pruebalfa: 'PRUEBALFA', pruebabeta: 'PRUEBABETA', pruebagama: 'PRUEBAGAMA', cajabeta: 'PRUEBABETA CAJA B' };
 const errores = [];

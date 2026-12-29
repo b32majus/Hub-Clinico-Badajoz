@@ -133,7 +133,7 @@ function projectListRow(normalizer, row) {
   const normalized = normalizer.normalizeRecord(row);
   return {
     id: normalized.idPaciente || row.ID || row.id,
-    nombre: normalized.nombrePaciente || row.Nombre || row.nombre,
+    nombre: normalized.nombrePaciente || row.Nombre || row.nombre || '',
   };
 }
 
@@ -141,7 +141,7 @@ function expectedPatientList(normalizer, rows) {
   const out = [];
   for (const row of rows) {
     const { id, nombre } = projectListRow(normalizer, row);
-    if (!id || !nombre) continue;
+    if (!String(id ?? "").trim()) continue;
     out.push({ id, nombre });
   }
   return out;
@@ -152,9 +152,9 @@ function expectedIndex(normalizer, rows) {
   for (const row of rows) {
     const normalized = normalizer.normalizeRecord(row);
     const id = normalized.idPaciente || row.ID || row.id;
-    const nombre = normalized.nombrePaciente || row.Nombre || row.nombre;
+    const nombre = normalized.nombrePaciente || row.Nombre || row.nombre || '';
     const diagnostico = normalized.diagnosticoPrimario || row.Diagnostico;
-    if (!id || !nombre) continue;
+    if (!String(id ?? "").trim()) continue;
     const folded = foldTerm(id);
     if (!folded) continue;
     if (out.some((entry) => foldTerm(entry.id) === folded)) continue;
@@ -311,12 +311,19 @@ const CASES = [
       const incomplete = ctx.Port.create(delegateWith({
         allPatients: [
           { ID_Paciente: '', Nombre_Paciente: 'Sin id' },
+          { ID_Paciente: '   ', Nombre_Paciente: 'Sin CIP' },
           { ID_Paciente: 'SYN-X-001', Nombre_Paciente: '' },
           { ID_Paciente: 'SYN-X-002', Nombre_Paciente: 'Con nombre' },
         ],
+        recordById: id => ({ ID_Paciente: id }),
+        historyById: id => ({ allVisits: [{ ID_Paciente: id, Fecha_Visita: '2026-12-29' }] }),
       }));
       const skipped = await incomplete.listPatients();
-      assert.deepEqual(plain(skipped.patients), [{ id: 'SYN-X-002', nombre: 'Con nombre' }], 'rows with an empty id or nombre must be skipped');
+      assert.deepEqual(plain(skipped.patients), [{ id: 'SYN-X-001', nombre: '' }, { id: 'SYN-X-002', nombre: 'Con nombre' }], 'Only CIP is mandatory');
+      assert.equal((await incomplete.resolvePatient('SYN-X-001')).patient.nombre, '');
+      const sinNombre = await incomplete.readPatientBundle('SYN-X-001');
+      assert.equal(sinNombre.patient.history.allVisits[0].ID_Paciente, 'SYN-X-001');
+      assert.equal((await incomplete.readPatientBundle('SYN-X-999')).status, 'not_found');
     },
   },
   {

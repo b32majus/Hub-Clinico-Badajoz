@@ -8,8 +8,12 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | css/nexus_paletas.css | estadisticas.html, farmacia_estadisticas.html |
 | css/nexus_piezas.css | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | css/nexus_tokens.css | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, index.html, manage_professionals.html, nexus_home.html, primera_visita.html, reuma_index.html, seguimiento.html |
+| css/reumaAnalitica.css | dashboard_paciente.html, primera_visita.html, seguimiento.html |
 | css/reumaConsulta.css | primera_visita.html, seguimiento.html |
+| css/reumaDistribucion.css | primera_visita.html, seguimiento.html |
+| css/reumaIndicadores.css | primera_visita.html, seguimiento.html |
 | css/reumaMedicacion.css | primera_visita.html, seguimiento.html |
+| css/reumaVigencia.css | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | enfermeria/adaptador.js | enfermeria/comun.html, enfermeria/demanda.html, enfermeria/educacion.html, enfermeria/preconsulta.html, enfermeria/seguimiento.html, enfermeria/vigilancia.html |
 | enfermeria/base.css | enfermeria/comun.html, enfermeria/demanda.html, enfermeria/educacion.html, enfermeria/inicio.html, enfermeria/preconsulta.html, enfermeria/seguimiento.html, enfermeria/vigilancia.html |
 | enfermeria/comun.css | enfermeria/comun.html |
@@ -82,7 +86,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | modules/nexus/piezas/nx-shell.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/nexus/version.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, modules/nexus/piezas/nx-shell.js, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/paletaGraficos.js | estadisticas.html, farmacia_estadisticas.html |
-| modules/pharmacyRequest.js | dashboard_paciente.html, primera_visita.html, seguimiento.html |
+| modules/pharmacyRequest.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/platform/configuration-repository.js | index.html, nexus_home.html |
 | modules/platform/platform-context.js | index.html, nexus_home.html |
 | modules/prebiologicManager.js | dashboard_paciente.html, primera_visita.html, seguimiento.html |
@@ -94,11 +98,17 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | modules/reumaConsultaCampos.js | primera_visita.html, seguimiento.html |
 | modules/reumaConsultaClinica.js | primera_visita.html, seguimiento.html |
 | modules/reumaConsultaEscalas.js | primera_visita.html, seguimiento.html |
+| modules/reumaCribado.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/reumaCurrentPatient.js | dashboard_paciente.html, dashboard_search.html, primera_visita.html, reuma_index.html, seguimiento.html |
+| modules/reumaDistribucion.js | primera_visita.html, seguimiento.html |
 | modules/reumaEnCurso.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/reumaIdentidad.js | primera_visita.html, seguimiento.html |
+| modules/reumaIndicadores.js | primera_visita.html, seguimiento.html |
+| modules/reumaLesVisita.js | primera_visita.html, seguimiento.html |
 | modules/reumaMedicacionDatos.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/reumaMedicacionUI.js | primera_visita.html, seguimiento.html |
+| modules/reumaMedicacionVigente.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
+| modules/reumaSjogrenVisita.js | primera_visita.html, seguimiento.html |
 | modules/reuma_act_contract.js | primera_visita.html, seguimiento.html |
 | modules/reuma_export_boundary.js | primera_visita.html, seguimiento.html |
 | modules/reuma_legacy_export_adapter.js | primera_visita.html, seguimiento.html |
@@ -149,7 +159,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | scripts/farmacia_patient_flow_runtime.js | farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_patient_read_contract_v2.js | farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_patient_read_facade_v2.js | farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_seguimiento.html, farmacia_validacion.html |
-| scripts/farmacia_pautas_catalog.js | farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_seguimiento.html, farmacia_validacion.html, primera_visita.html, seguimiento.html |
+| scripts/farmacia_pautas_catalog.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | scripts/farmacia_prebiologico.js | farmacia_actividad_servicio.html, farmacia_index.html |
 | scripts/farmacia_primera_visita.js | farmacia_primera_visita.html |
 | scripts/farmacia_raw_excel_data_source.js | farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |

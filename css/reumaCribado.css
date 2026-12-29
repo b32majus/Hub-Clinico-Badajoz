@@ -1,0 +1,9 @@
+#reuCribado .crib-fila{display:grid;grid-template-columns:6.5rem 1fr;align-items:center;margin-block: .55rem;gap:.45rem}
+#reuCribado .crib-fila>div{display:flex;flex-wrap:wrap;gap:.35rem}
+#reuCribado h5:not(:first-child){margin-top:1.15rem}
+#reuCribado label{position:relative;margin:0;font:inherit;cursor:pointer}
+#reuCribado input{position:absolute;opacity:0;width:1px;height:1px}
+#reuCribado span{display:inline-block;padding:.38rem .72rem;border:1px solid var(--nx-color-tenue,#ccc);border-radius:2rem;font-size:.88rem;color:var(--nx-color-texto)}
+#reuCribado input:checked+span{background:#940451;border-color:#940451;color:white;font-weight:600}
+#reuCribado input:focus-visible+span{outline:2px solid #940451;outline-offset:2px}
+#reuCribado label:has(input:disabled){cursor:default}

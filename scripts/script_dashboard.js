@@ -20,14 +20,7 @@ let visitsTableState = {
     data: []
 };
 
-// Train 27 (veracidad del tratamiento actual): provenance of the
-// current-treatment witness used by presentation mapping only.
-// 'read' (default): the camelCase `tratamientoActual` may be a plan alias
-// synthesized by the normalizer from Biologico/FAME/Sistemico BEFORE the
-// read port, so only the physical `Tratamiento_Actual` column retained on
-// the visit record accredits active treatment. 'mock': the
-// MockPatients-authored camelCase summary is the unequivocal demo witness
-// and keeps the legacy mock presentation. Set by the bundle builders below.
+// REU-09.5. Las visitas del libro se muestran desde las prescripciones del acto elegido.
 let dashboardTreatmentSource = 'read';
 
 // Los colores de los gráficos salen de los tokens (--nx-*): el canvas de Chart.js
@@ -159,7 +152,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const outcome = await loadPatientBundle(patientId);
     if (outcome.status !== 'ok' || !outcome.bundle) {
-        if (outcome.status === 'not_found') {
+        if (outcome.status === 'cancelled') {
+            showEmptyState('Selecciona una visita para ver el panel.');
+        } else if (outcome.status === 'not_found') {
             showEmptyState(`No se encontró información para el ID ${patientId}.`);
         } else if (outcome.status === 'error') {
             showEmptyState(FAIL_CLOSED_ERROR);
@@ -274,7 +269,14 @@ async function loadPatientBundle(patientId) {
     }
 
     if (read && read.status === 'ok' && read.patient) {
-        const bundle = buildBundleFromRead(patientId, read.patient.record, read.patient.history);
+        const history = read.patient.history;
+        // Reutilizar la selección confirmada en Vista rápida. Un acceso directo
+        // con empate solicita la misma elección antes de pintar el Panel.
+        const seleccion = history?.allVisits?.some(f => f.Acto_ID)
+            ? await consultaVisita.precargar(patientId, history) : history;
+        if (!seleccion) return { status: 'cancelled' };
+        const referencia = seleccion.latestVisit?.Acto_ID ? seleccion.latestVisit : read.patient.record;
+        const bundle = buildBundleFromRead(patientId, referencia, seleccion);
         if (bundle) {
             console.log(' Datos obtenidos desde HubTools / Excel');
             return { status: 'ok', bundle };
@@ -308,8 +310,6 @@ function buildBundleFromRead(patientId, record, history) {
         return null;
     }
 
-    // Train 27: this bundle comes from the read port, so presentation must
-    // accredit the current treatment from the physical column only.
     dashboardTreatmentSource = 'read';
 
     const normalizedRecord = normalizeRecord(record);
@@ -324,8 +324,7 @@ function buildBundleFromRead(patientId, record, history) {
         sexoPaciente: normalizedRecord.sexoPaciente || latestVisit?.sexoPaciente || '',
         diagnosticoPrimario: pathology,
         diagnostico: record.Diagnostico_Principal || record.diagnostico || getPathologyLabel(pathology),
-        tratamientoActual: normalizedRecord.tratamientoActual || latestVisit?.tratamientoActual || '',
-        fechaInicioTratamiento: normalizedRecord.fechaInicioTratamiento || '',
+        prescripciones: HubTools.medicacionVigente.resumen(history.latestVisit || record),
         ultimaVisita: getVisitDate(latestVisit || history.latestVisit),
         fechaNacimiento: normalizedRecord.fechaNacimiento || latestVisit?.fechaNacimiento || ''
     };
@@ -381,31 +380,38 @@ function loadFromMock(patientId) {
     return { summary, history };
 }
 
-// Train 27 presentation helper (no new domain semantics): reads a physical
-// witness value retained on a normalized visit record by normalizeRecord's
-// spread. The physical key is present exactly when the raw row carried the
-// column; a literal 'No' is a recorded value, not absence. Reused for the
-// `Fecha_Inicio_Tratamiento` witness as well as the `Tratamiento_Actual`
-// witness, so the accredited actual and its start date come from the same
-// physically present row. The camelCase aliases (`tratamientoActual`,
-// `fechaInicioTratamiento`) are never consulted here because their provenance
-// (explicit value vs. plan/alias synthesis) is unproven.
+// Campo físico histórico para la tabla y su CSV. No alimenta la tarjeta vigente.
 function physicalTreatmentWitness(value) {
     if (value === undefined || value === null) return '';
     return String(value).trim();
 }
 
-// Train 27 negated-actual rule (human-authorized): a physical
-// `Tratamiento_Actual` trimmed value of exactly the case-sensitive literal
-// `No` is a recorded negation, not absence and not an accredited active
-// line. It keeps `No` as the displayed value but never accredits a start
-// date/duration (card) and never reads as active (KPI status
-// 'Sin tratamiento activo'), even when a physical
-// `Fecha_Inicio_Tratamiento` exists on the witness row. This applies only
-// to the explicit physical `Tratamiento_Actual` field; it says nothing
-// about other systemic, FAME or biological sources.
-function isNegatedTreatmentActual(value) {
-    return value === 'No';
+function mostrarPrescripciones(summary) {
+    const nombre = document.getElementById('activeTreatmentName');
+    const inicio = document.getElementById('activeTreatmentStartDate');
+    const duracion = document.getElementById('activeTreatmentDuration');
+    if (dashboardTreatmentSource === 'mock') {
+        const tratamiento = getLastItem(window.patientHistory.treatmentHistory) || {};
+        const fecha = tratamiento.startDate || summary.fechaInicioTratamiento;
+        nombre.textContent = summary.tratamientoActual || tratamiento.name || 'Sin tratamiento asignado';
+        inicio.textContent = formatDate(fecha) || 'Sin registrar';
+        duracion.textContent = calculateTreatmentDuration(fecha);
+        return;
+    }
+    const { textos, mensaje } = summary.prescripciones;
+    // El modelo actual no asocia la fecha global con ninguna línea concreta.
+    inicio.closest('li').hidden = true;
+    duracion.closest('li').hidden = true;
+    const etiqueta = nombre.closest('li').querySelector('strong');
+    etiqueta.textContent = 'Prescripciones vigentes';
+    nombre.replaceChildren();
+    for (const texto of textos.length ? textos : [mensaje]) {
+        const linea = document.createElement('span');
+        linea.className = 'nx-etiqueta';
+        linea.textContent = texto;
+        nombre.append(linea);
+    }
+    nombre.classList.add('nx-acciones');
 }
 
 function populateDashboard() {
@@ -477,34 +483,7 @@ function populateDashboard() {
         : '<li>Sin manifestaciones registradas</li>';
 
     // Tarjeta 4: Tratamiento Activo
-    // Train 27: on the read route only the physical `Tratamiento_Actual`
-    // retained on the latest visit accredits the current treatment — never
-    // the camelCase alias (possible plan alias) and never the historical
-    // treatmentHistory. Date/duration come only from the physical
-    // `Fecha_Inicio_Tratamiento` column on the SAME witness row (never the
-    // alias-resolved summary.fechaInicioTratamiento, whose provenance is
-    // unproven). A physical `Tratamiento_Actual` of exactly `No` is kept as
-    // the recorded value but is a negation, not an accredited active line:
-    // it never carries a start date or duration, even if a physical
-    // `Fecha_Inicio_Tratamiento` exists. The mock demo bundle keeps its
-    // authored presentation (authored summary name; authored history date
-    // semantics).
-    const activeTreatment = getLastItem(window.patientHistory.treatmentHistory) || {};
-    let treatmentName;
-    let treatmentStartDate;
-    if (dashboardTreatmentSource === 'mock') {
-        treatmentName = summary.tratamientoActual || activeTreatment.name || 'Sin tratamiento asignado';
-        treatmentStartDate = activeTreatment.startDate || summary.fechaInicioTratamiento;
-    } else {
-        const accreditedActual = physicalTreatmentWitness(latest.Tratamiento_Actual);
-        treatmentName = accreditedActual || 'No consta'; // A8 (#936): ausente ≠ «sin tratamiento»
-        treatmentStartDate = accreditedActual && !isNegatedTreatmentActual(accreditedActual)
-            ? (physicalTreatmentWitness(latest.Fecha_Inicio_Tratamiento) || undefined)
-            : undefined;
-    }
-    document.getElementById('activeTreatmentName').textContent = treatmentName;
-    document.getElementById('activeTreatmentStartDate').textContent = formatDate(treatmentStartDate) || 'Sin registrar';
-    document.getElementById('activeTreatmentDuration').textContent = calculateTreatmentDuration(treatmentStartDate);
+    mostrarPrescripciones(summary);
 
     // Tarjeta 5: Historial de Tratamientos
     populateTreatmentHistory();
@@ -750,37 +729,17 @@ function populatePatientKPIs(latest, summary, allVisits) {
     if (kpiPCRThreshold) kpiPCRThreshold.textContent = pcrStatus.threshold || '';
     updateKPICardClass('kpiPCR', pcrStatus.class);
 
-    // Train 27: same provenance rule as the card. On the read route an
-    // unaccredited source shows the neutral value with a never-active
-    // status; an accredited actual without an explicitly-present physical
-    // `Fecha_Inicio_Tratamiento` column keeps the pre-existing 'Activo'
-    // text (the alias-resolved summary.fechaInicioTratamiento is never
-    // consulted). A physical `Tratamiento_Actual` of exactly `No` keeps
-    // `No` as the KPI value but never reads as active: its status is the
-    // authorized 'Sin tratamiento activo', never 'Activo' and never
-    // 'Desde ...', even if a physical `Fecha_Inicio_Tratamiento` exists.
-    // The mock demo bundle keeps its authored presentation.
-    const activeTreatment = getLastItem(window.patientHistory.treatmentHistory) || {};
-    let treatmentName;
-    let treatmentStatus;
+    const valor = document.getElementById('kpiTratamientoValue');
+    const detalle = document.getElementById('kpiTratamientoStatus');
     if (dashboardTreatmentSource === 'mock') {
-        treatmentName = summary.tratamientoActual || activeTreatment.name || '---';
-        treatmentStatus = activeTreatment.startDate ? `Desde ${formatDate(activeTreatment.startDate).substring(3)}` : 'Activo';
+        const tratamiento = getLastItem(window.patientHistory.treatmentHistory) || {};
+        valor.textContent = (summary.tratamientoActual || tratamiento.name || '---').split(' ')[0];
+        detalle.textContent = tratamiento.startDate ? 'Desde ' + formatDate(tratamiento.startDate).substring(3) : 'Activo';
     } else {
-        const accreditedActual = physicalTreatmentWitness(latest.Tratamiento_Actual);
-        const accreditedStart = physicalTreatmentWitness(latest.Fecha_Inicio_Tratamiento);
-        treatmentName = accreditedActual || '---';
-        treatmentStatus = !accreditedActual
-            ? 'Sin datos'
-            : (isNegatedTreatmentActual(accreditedActual)
-                ? 'Sin tratamiento activo'
-                : (accreditedStart
-                    ? `Desde ${formatDate(accreditedStart).substring(3)}`
-                    : 'Activo'));
+        const { nombres, mensaje } = summary.prescripciones;
+        valor.textContent = nombres.length ? nombres.join('\n') : '—';
+        detalle.textContent = mensaje || (nombres.length === 1 ? 'Prescripción vigente' : 'Prescripciones vigentes');
     }
-    const shortTreatmentName = treatmentName.split(' ')[0];
-    document.getElementById('kpiTratamientoValue').textContent = shortTreatmentName;
-    document.getElementById('kpiTratamientoStatus').textContent = treatmentStatus;
 
     const visitCount = allVisits.length;
     document.getElementById('kpiVisitasValue').textContent = visitCount;
