@@ -282,12 +282,20 @@ async function runSuite(browser, label, pagePath, cfg) {
     const context = await passSupportedGate(browser);
     const page = pestanaReuma(context);
     const consoleErrors = [];
+    page.on('dialog', d => d.accept());
     const pageErrors = [];
     page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
     page.on('pageerror', (err) => pageErrors.push(String(err)));
     await page.goto(`${baseUrl}/${pagePath}`, { waitUntil: 'domcontentloaded' });
 
     try {
+        if (label === 'seguimiento') {
+            await page.waitForSelector('#reuMedicacion .add-treatment-line-btn', { state:'attached' });
+            await openAncestorCollapsibles(page, '#reuMedicacion');
+            for (const tipo of ['sistemico','fame','biologico']) {
+                await page.click('[data-type="cambio-' + tipo + '"].add-treatment-line-btn');
+            }
+        }
         await awaitCatalogReady(page, cfg.selectId);
         if (typeof cfg.prepare === 'function') await cfg.prepare(page);
 
@@ -327,7 +335,8 @@ async function runSuite(browser, label, pagePath, cfg) {
             return !!controls && !!controls.querySelector('.treatment-via-select');
         }, cfg.selectId);
         if (lineHasVia) {
-            const dosisEsperadas = dosisDeCatalogo(s1.value);
+            const dosisEsperadas = dosisDeCatalogo(s1.value).map(d => label === 'seguimiento'
+                ? d.replace(/ prednisona(?=\/|$)/i, '') : d);
             record(`${label}: la selección PROPONE la dosis de la presentación elegida (editable)`,
                 dosisEsperadas.length > 0 && dosisEsperadas.includes(doseAfterS1) && doseEnabledS1,
                 `dose='${doseAfterS1}' catálogo=${JSON.stringify(dosisEsperadas)} enabled=${doseEnabledS1} selected='${s1.value}'`);
@@ -335,12 +344,15 @@ async function runSuite(browser, label, pagePath, cfg) {
             record(`${label}: la selección no escribe dosis (campo vacío, habilitado)`, doseAfterS1 === '' && doseEnabledS1, `dose='${doseAfterS1}' enabled=${doseEnabledS1}`);
         }
 
-        // S2 — changing the selected medicine keeps an existing dose.
+        // S2 — El histórico conserva la dosis. Sustituir una prescripción nueva requiere confirmar y no arrastra la anterior.
         await page.locator(`#${cfg.doseId}`).fill('40 mg / 2 sem');
         const s2 = await selectDrug(page, cfg.selectId, cfg.query2, cfg.query2Expect);
         record(`${label}: un segundo fármaco se selecciona correctamente`, s2.ok, JSON.stringify(s2));
         const doseAfterS2 = await page.locator(`#${cfg.doseId}`).inputValue();
-        record(`${label}: cambiar de fármaco NO sobrescribe la dosis existente`, doseAfterS2 === '40 mg / 2 sem', `dose='${doseAfterS2}'`);
+        if (label === 'seguimiento') {
+            record('Tras confirmar que se retira la prescripción, la nueva no hereda dosis', doseAfterS2 !== '40 mg / 2 sem' && dosisDeCatalogo(s2.value).some(d => d.replace(/ metilprednisolona(?=\/|$)/i, '') === doseAfterS2), [doseAfterS2, dosisDeCatalogo(s2.value)]);
+            await page.fill('#' + cfg.doseId, '40 mg / 2 sem');
+        } else record('Previos conserva la dosis editada', doseAfterS2 === '40 mg / 2 sem',doseAfterS2);
 
         // The supported collection API must expose exactly the selected name
         // and the explicitly typed dose — nothing else was written.
@@ -349,8 +361,7 @@ async function runSuite(browser, label, pagePath, cfg) {
             if (fnName === 'recopilarDatosFormulario') {
                 return (datos.previoSistemicosEntries || []).map((entry) => ({ farmaco: entry.farmaco, dosis: entry.dosis }));
             }
-            const slot = datos.tratamientoData && datos.tratamientoData.cambio ? datos.tratamientoData.cambio.sistemicos : null;
-            return slot ? [{ farmaco: slot.farmaco, dosis: slot.dosis }] : [];
+        return datos.medicacion.lineas.map(l => l.actual);
         }, cfg.collectFnName);
         const collectedOk = collectedDrug.length === 1 && collectedDrug[0].farmaco.toUpperCase().includes(cfg.query2Expect) && collectedDrug[0].dosis === '40 mg / 2 sem';
         record(`${label}: la colección soportada refleja nombre + dosis explícita sin escritura lateral`, collectedOk, JSON.stringify(collectedDrug));
@@ -689,10 +700,7 @@ try {
         },
         nonDrugIds: [],
         prepare: async (page) => {
-            const opened = await openAncestorCollapsibles(page, '#btnCambiarTratamiento');
-            if (!opened) throw new Error('no se pudo abrir el bloque de tratamiento en seguimiento');
-            await page.locator('#btnCambiarTratamiento').click();
-            await page.waitForTimeout(300);
+        if (!await openAncestorCollapsibles(page, '#reuMedicacion')) throw Error('Tratamiento cerrado');
         },
     });
     await runUnavailableSuite(browser);

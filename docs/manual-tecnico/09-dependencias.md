@@ -8,6 +8,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | css/nexus_paletas.css | estadisticas.html, farmacia_estadisticas.html |
 | css/nexus_piezas.css | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | css/nexus_tokens.css | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, index.html, manage_professionals.html, nexus_home.html, primera_visita.html, reuma_index.html, seguimiento.html |
+| css/reumaMedicacion.css | primera_visita.html, seguimiento.html |
 | enfermeria/adaptador.js | enfermeria/comun.html, enfermeria/demanda.html, enfermeria/educacion.html, enfermeria/preconsulta.html, enfermeria/seguimiento.html, enfermeria/vigilancia.html |
 | enfermeria/base.css | enfermeria/comun.html, enfermeria/demanda.html, enfermeria/educacion.html, enfermeria/inicio.html, enfermeria/preconsulta.html, enfermeria/seguimiento.html, enfermeria/vigilancia.html |
 | enfermeria/comun.css | enfermeria/comun.html |
@@ -90,6 +91,8 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | modules/reumaCabecera.js | primera_visita.html, seguimiento.html |
 | modules/reumaCurrentPatient.js | dashboard_paciente.html, dashboard_search.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/reumaIdentidad.js | primera_visita.html, seguimiento.html |
+| modules/reumaMedicacionDatos.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
+| modules/reumaMedicacionUI.js | primera_visita.html, seguimiento.html |
 | modules/reuma_act_contract.js | primera_visita.html, seguimiento.html |
 | modules/reuma_export_boundary.js | primera_visita.html, seguimiento.html |
 | modules/reuma_legacy_export_adapter.js | primera_visita.html, seguimiento.html |

@@ -175,7 +175,17 @@
      * `source: 'none'` leaves the fallback decision to Farmacia. Never
      * rejects.
      */
-    function searchPresentations(query) {
+    function searchPresentations(query, opciones) {
+        // CIMA, Medicamento.pactivos. Solo Reuma pide esta identificación para
+        // comparar presentaciones. No se deduce el principio a partir del nombre.
+        function proyectar(row) {
+            var item = toPresentationRow(row);
+            if (item && opciones && opciones.incluirPrincipio === true &&
+                typeof row.pactivos === 'string' && row.pactivos.trim()) {
+                item.principio_activo = row.pactivos.trim();
+            }
+            return item;
+        }
         var q = String(query === undefined || query === null ? '' : query).trim();
         if (q.length < MIN_QUERY) {
             return Promise.resolve({ source: 'aemps', results: [] });
@@ -188,7 +198,7 @@
                     marcarEstado('directo');
                     return {
                         source: 'aemps',
-                        results: unionRows(outcomes[0].rows || [], outcomes[1].rows || [], toPresentationRow)
+                        results: unionRows(outcomes[0].rows || [], outcomes[1].rows || [], proyectar)
                     };
                 }
                 marcarEstado('respaldo');

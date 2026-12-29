@@ -46,6 +46,8 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log('✅ Eventos de tratamientos (activación/añadir) inicializados');
     }
 
+    HubTools.medicacionUI.montar();
+
     // --- EVENTO: Selector de Patología ---
     const diagnosticoSelect = document.getElementById('diagnosticoPrimario');
     if (diagnosticoSelect) {
@@ -120,7 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     const datos = HubTools.form.recopilarDatosFormulario();
-                    console.log('📊 Datos recopilados:', datos);
+
 
                     console.log('📤 Iniciando exportación TXT...');
                     HubTools.export.exportarTXT(datos);
@@ -188,7 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     const datos = HubTools.form.recopilarDatosFormulario();
-                    console.log('📊 Datos recopilados:', datos);
+
 
                     const diagnostico = document.getElementById('diagnosticoPrimario').value;
                     console.log('🔍 Diagnóstico seleccionado:', diagnostico);
@@ -256,7 +258,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     const datos = HubTools.form.recopilarDatosFormulario();
-                    console.log('📊 Datos recopilados para FH:', datos);
+
 
                     if (typeof HubTools?.pharmacy?.copyRequestToClipboard === 'function') {
                         HubTools.pharmacy.copyRequestToClipboard(datos);

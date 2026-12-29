@@ -314,6 +314,14 @@
      * la propuesta anterior (`debeAplicarPropuesta`). Pauta e inducción no se
      * tocan nunca.
      */
+    function dosisPresentacion(select, drug) {
+        const valor = propuestaTexto(drug.dosis);
+        if (!select.__reuAcepta || !drug.principio_activo) return valor;
+        const m = valor.match(/^([\d.,]+\s*(?:mg|g|mcg|µg|microgramos|UI))\s+([^/]+)(.*)$/i);
+        return m && m[2].trim().toUpperCase() === drug.principio_activo.trim().toUpperCase()
+            ? m[1] + m[3] : valor;
+    }
+
     function proponerDesdePresentacion(state, drug) {
         var controls = state.select.closest('.treatment-controls, .treatment-controls-improved');
         var buscador = window.NexusBuscadorFarmacos;
@@ -326,7 +334,7 @@
         var campos = [
             {
                 campo: controls.querySelector('.treatment-dose-input, .treatment-dose-input-improved, .dosis-input'),
-                propuesta: propuestaTexto(drug.dosis),
+                propuesta: dosisPresentacion(state.select, drug),
                 eventos: ['input', 'change']
             },
             {
@@ -350,11 +358,26 @@
         });
     }
 
+    // Las líneas de Reuma pueden rechazar una sustitución antes de tocar la receta.
+    function aceptarSeleccion(state, drug) {
+        const select = state.select;
+        if (select.__reuAcepta && !select.__reuAcepta(drug)) {
+            closeList(state);
+            syncInputToSelection(state);
+            return false;
+        }
+        select.__picked = drug;
+        return true;
+    }
+
     function applySelection(state, drug) {
         if (!drug || !drug.name) return;
         if (state.buscador) state.buscador.cancelar();
+        if (!aceptarSeleccion(state, drug)) return;
         setSelectValue(state.select, drug.name);
-        proponerDesdePresentacion(state, drug);
+        if (!state.select.__reuAcepta || (state.select.dataset.mode === 'new' && drug.nregistro)) {
+            proponerDesdePresentacion(state, drug);
+        }
         state.input.value = drug.name;
         closeList(state);
         state.input.focus();
@@ -362,6 +385,7 @@
 
     function clearSelection(state) {
         if (state.buscador) state.buscador.cancelar();
+        if (!aceptarSeleccion(state, null)) return;
         setSelectValue(state.select, 'No');
         state.input.value = '';
         closeList(state);
@@ -388,7 +412,10 @@
                     ? Promise.resolve(HubTools.catalog.ensureLoaded()).catch(function () { return null; })
                     : Promise.resolve(null);
             },
-            buscarAemps: function (texto) { return HubTools.cimaSearch.searchPresentations(texto); },
+            buscarAemps: function (texto) {
+                if (state.select.__reuAcepta) return HubTools.cimaSearch.searchPresentations(texto, { incluirPrincipio: true });
+                return HubTools.cimaSearch.searchPresentations(texto);
+            },
             clave: function (fila) { return fila && fila.nregistro ? fila.nregistro : ''; },
             nombre: function (fila) { return fila ? fila.name : ''; },
             avisoRespaldo: AVISO_RESPALDO,
@@ -554,6 +581,14 @@
         };
         select.__drugAutocompleteState = state;
         todos.push(state);
+        // Las filas se montan fuera del árbol antes de reemplazar la anterior.
+        queueMicrotask(() => {
+            todos = todos.filter(item => {
+                if (item.wrapper.isConnected) return true;
+                item.buscador?.cancelar();
+                return false;
+            });
+        });
 
         state.buscador = crearBuscador(state);
         ensureDefaultOption(select);

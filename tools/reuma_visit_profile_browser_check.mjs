@@ -103,7 +103,7 @@ async function abrir(t, campo) {
     if (await l('#'+campo).isVisible()) return;
     await l('.header-icon-text:visible').filter({hasText:t}).first().click();
 }
-async function exportar(ancho = perfil.lab.cabeceras.length) {
+async function exportar(ancho = perfil.tratamiento.cabeceras.length) {
     await page.evaluate(()=>navigator.clipboard.writeText(''));
     await l('#btnExportarTXT').click();
     await page.waitForFunction(async()=> (await navigator.clipboard.readText()).length>10).catch(async e=>{
@@ -287,9 +287,9 @@ async function probarAnalitica(n,hoja) {
     if(hoja==='LES') assert.ok(!await l('#pcrLes').isVisible());
 }
 async function comprobarPerfil(entrada) {
-    const ancho = perfil.lab.cabeceras.length;
+    const ancho = perfil.tratamiento.cabeceras.length;
     const plantilla = nombre => XLSX.read(fs.readFileSync(path.join(ROOT,'data','ReumaNEXus_'+nombre+'_REVISION.xlsx')));
-    const libro = plantilla('REU08');
+    const libro = plantilla('REU091');
     guardar(entrada === 'V2' ? wb : plantilla(entrada));
     await nuevaSesion();
     await pasarPuerta();
@@ -324,6 +324,9 @@ async function comprobarPerfil(entrada) {
                     await page.waitForFunction(()=>document.querySelector('#anaPatron').value==='Moteado');
                     assert.equal(await l('#situacionDiagnostica').inputValue(),estado);
                     assert.equal(await l('#secundarioOtro').inputValue(),'Secundario sintético');
+                    await abrir('Plan Terapéutico','fameDose');
+                    await linea('.drug-autocomplete:has(#fameSelect)');
+                    await l('#reuMedicacion [data-familia="FAMEs"]').getByRole('button',{name:'Inicio',exact:true}).click();
                     await l('#btnSolicitudFH').click();
                     await page.waitForFunction(()=>navigator.clipboard.readText().then(s=>s.includes('SOLICITUD A FARMACIA')));
                     const fh=await page.evaluate(()=>navigator.clipboard.readText());
@@ -465,13 +468,13 @@ try {
     await abrirVisita('primera_visita','Espondiloartritis','SYN-777-888');
     await abrir('Plan Terapéutico','fameDose');
     await linea('.drug-autocomplete:has(#fameSelect)');
-    for(let i=1;i<=3;i++) {
+    for(let i=1;i<=18;i++) {
         await l('[data-type="plan-fame"]').click();
-        await linea('#planFamesExtras .treatment-extra:last-child');
+        await linea('#planFamesExtras article:last-child .treatment-extra');
     }
-    await bloqueo('tres líneas por grupo');
-    assert.equal(await l('#planFamesExtras .treatment-extra').count(),3);
-    console.log('PASS formato desconocido y cuarta línea sin truncar');
+    await bloqueo('18 líneas de tratamiento');
+    assert.equal(await l('#planFamesExtras .treatment-extra').count(),18);
+    console.log('PASS formato desconocido y línea 19 sin truncar');
     await nuevaSesion();
     await pasarPuerta();
     if (!process.argv.includes('--solo-revision')) await comprobarPerfil('REU08');

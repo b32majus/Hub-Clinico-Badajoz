@@ -272,6 +272,9 @@ function loadScenario(page) {
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(SCORE_FILE, 'utf8'), sandbox, { filename: 'modules/scoreCalculators.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', 'cuestionarios.js'), 'utf8'), sandbox, { filename: 'modules/cuestionarios.js' });
+  for (const modulo of ['reumaMedicacionDatos.js', 'reumaMedicacionUI.js']) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'modules', modulo), 'utf8'), sandbox, { filename: 'modules/' + modulo });
+  }
   vm.runInContext(fs.readFileSync(FORM_FILE, 'utf8'), sandbox, { filename: 'modules/formController.js' });
   HubTools.form.initScoreWiring();
   return { doc, sandbox, consoleErrors };

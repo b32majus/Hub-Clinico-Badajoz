@@ -656,9 +656,22 @@ function inicializarCollapsibleHeightSync() {
 // VALIDACIÓN Y CÁLCULOS
 // =====================================
 
+function validarMedicacion(errores) {
+    const panel = document.getElementById('reuMedicacion');
+    if (!panel) return;
+    if (panel.dataset.errorLectura) errores.push(panel.dataset.errorLectura);
+    else if (!HubTools.medicacionUI || !HubTools.medicacionDatos || !panel.childElementCount)
+        errores.push('No se pudo cargar el tratamiento. Recarga la visita.');
+    else {
+        const error = HubTools.medicacionUI.error();
+        if (error) errores.push(error);
+    }
+}
+
 function validarFormulario() {
     const errores = HubTools.cabeceraReuma?.validar() || [];
     errores.push(...(HubTools.analiticaReuma?.validar() || []));
+    validarMedicacion(errores);
 
     if (!document.getElementById('idPaciente').value.trim()) {
         errores.push('CIP');
@@ -681,6 +694,7 @@ function validarFormulario() {
 function validarFormularioSeguimiento() {
     const errores = HubTools.cabeceraReuma?.validar() || [];
     errores.push(...(HubTools.analiticaReuma?.validar() || []));
+    validarMedicacion(errores);
 
     if (!document.getElementById('idPaciente')?.value?.trim()) {
         errores.push('CIP');
@@ -907,11 +921,6 @@ function collectTreatmentEntries(primarySelectId, primaryDoseId, extrasContainer
     return entries;
 }
 
-function getTreatmentSlot(entries, index) {
-    const item = Array.isArray(entries) ? entries[index] : null;
-    return item || { farmaco: '', dosis: '' };
-}
-
 function getHomunculusRegions() {
     return HubTools?.homunculus?.ARTICULATIONS || [];
 }
@@ -1052,6 +1061,7 @@ function inicializarEventosTratamientos() {
     // 1. Activar/Desactivar inputs de dosis según el select
     const treatmentSelects = document.querySelectorAll('.treatment-select, .tratamiento-dropdown');
     treatmentSelects.forEach(select => {
+        if (select.closest('#reuMedicacion')) return;
         const container = select.closest('.treatment-controls, .treatment-controls-improved, .treatment-line, .treatment-group');
         if (!container) return;
 
@@ -1087,6 +1097,7 @@ function inicializarEventosTratamientos() {
     // 2. Botones de agregar línea de tratamiento (+)
     const addButtons = document.querySelectorAll('.add-treatment-line-btn');
     addButtons.forEach(btn => {
+        if (btn.closest('#reuMedicacion')) return;
         if (btn.dataset.listenerAttached) return;
         btn.dataset.listenerAttached = 'true';
 
@@ -1098,23 +1109,11 @@ function inicializarEventosTratamientos() {
             if (type === 'sistemico') containerId = 'sistemicosExtras';
             else if (type === 'fame') containerId = 'famesExtras';
             else if (type === 'biologico') containerId = 'biologicosExtras';
-            else if (type === 'plan-sistemico') containerId = 'planSistemicosExtras';
-            else if (type === 'plan-fame') containerId = 'planFamesExtras';
-            else if (type === 'plan-biologico') containerId = 'planBiologicosExtras';
-            else if (type === 'cambio-sistemico') containerId = 'cambioSistemicosExtras';
-            else if (type === 'cambio-fame') containerId = 'cambioFamesExtras';
-            else if (type === 'cambio-biologico') containerId = 'cambioBiologicosExtras';
 
             let originalSelectId = '';
             if (type === 'sistemico') originalSelectId = 'previoSistemicoSelect';
             else if (type === 'fame') originalSelectId = 'previoFameSelect';
             else if (type === 'biologico') originalSelectId = 'previoBiologicoSelect';
-            else if (type === 'plan-sistemico') originalSelectId = 'sistemicoSelect';
-            else if (type === 'plan-fame') originalSelectId = 'fameSelect';
-            else if (type === 'plan-biologico') originalSelectId = 'biologicoSelect';
-            else if (type === 'cambio-sistemico') originalSelectId = 'cambioSistemicoSelect';
-            else if (type === 'cambio-fame') originalSelectId = 'cambioFameSelect';
-            else if (type === 'cambio-biologico') originalSelectId = 'cambioBiologicoSelect';
 
             const originalSelect = document.getElementById(originalSelectId);
             if (originalSelect) {
@@ -1252,46 +1251,6 @@ function createTreatmentLine(type, options, improved = false, category = '') {
     }
 
     return line;
-}
-
-function mostrarContinuar() {
-    const btnContinuarTratamiento = document.getElementById('btnContinuarTratamiento');
-    const btnCambiarTratamiento = document.getElementById('btnCambiarTratamiento');
-    const continuarTratamientoContent = document.getElementById('continuarTratamientoContent');
-    const cambiarTratamientoContent = document.getElementById('cambioTratamientoContent');
-
-    if (!continuarTratamientoContent || !cambiarTratamientoContent) return;
-
-    continuarTratamientoContent.classList.remove('conditional-field-hidden');
-    continuarTratamientoContent.style.display = 'block';
-
-    cambiarTratamientoContent.classList.add('conditional-field-hidden');
-    cambiarTratamientoContent.style.display = 'none';
-
-    if (btnContinuarTratamiento) btnContinuarTratamiento.classList.add('active');
-    if (btnCambiarTratamiento) btnCambiarTratamiento.classList.remove('active');
-
-    refreshCollapsibleHeights();
-}
-
-function mostrarCambio() {
-    const btnContinuarTratamiento = document.getElementById('btnContinuarTratamiento');
-    const btnCambiarTratamiento = document.getElementById('btnCambiarTratamiento');
-    const continuarTratamientoContent = document.getElementById('continuarTratamientoContent');
-    const cambiarTratamientoContent = document.getElementById('cambioTratamientoContent');
-
-    if (!continuarTratamientoContent || !cambiarTratamientoContent) return;
-
-    continuarTratamientoContent.classList.add('conditional-field-hidden');
-    continuarTratamientoContent.style.display = 'none';
-
-    cambiarTratamientoContent.classList.remove('conditional-field-hidden');
-    cambiarTratamientoContent.style.display = 'block';
-
-    if (btnContinuarTratamiento) btnContinuarTratamiento.classList.remove('active');
-    if (btnCambiarTratamiento) btnCambiarTratamiento.classList.add('active');
-
-    refreshCollapsibleHeights();
 }
 
 // =====================================
@@ -1625,10 +1584,6 @@ function recopilarDatosFormulario() {
     const imc = document.getElementById('imc').value;
     const ta = document.getElementById('ta').value;
 
-    const planSistemicosEntries = collectTreatmentEntries('sistemicoSelect', 'sistemicoDose', 'planSistemicosExtras', 'sistemicoPauta');
-    const planFamesEntries = collectTreatmentEntries('fameSelect', 'fameDose', 'planFamesExtras', 'famePauta');
-    const planBiologicosEntries = collectTreatmentEntries('biologicoSelect', 'biologicoDose', 'planBiologicosExtras', 'biologicoPauta');
-
     // Issue #1146: los previos se recogen como el plan (vía y pauta), sin
     // inducción (no hay select), en el mismo formato que las demás líneas.
     const previoSistemicosEntries = collectTreatmentEntries('previoSistemicoSelect', 'previoSistemicoDose', 'sistemicosExtras', 'previoSistemicoPauta');
@@ -1639,16 +1594,6 @@ function recopilarDatosFormulario() {
     const psoriasisTopicosEntries = diagnosticoPrimario === 'aps' ? collectTreatmentEntries('psoriasisTopicoSelect', 'psoriasisTopicoDose', 'psoriasisTopicosExtras') : [];
     const psoriasisFototerapiasEntries = diagnosticoPrimario === 'aps' ? collectTreatmentEntries('psoriasisFototerapiaSelect', 'psoriasisFototerapiaDose', 'psoriasisFototerapiasExtras') : [];
 
-    const sistemicoSlot1 = getTreatmentSlot(planSistemicosEntries, 0);
-    const fameSlot1 = getTreatmentSlot(planFamesEntries, 0);
-    const biologicoSlot1 = getTreatmentSlot(planBiologicosEntries, 0);
-
-    const sistemicoSelect = sistemicoSlot1.farmaco || 'No';
-    const sistemicoDose = sistemicoSlot1.dosis || '';
-    const fameSelect = fameSlot1.farmaco || 'No';
-    const fameDose = fameSlot1.dosis || '';
-    const biologicoSelect = biologicoSlot1.farmaco || 'No';
-    const biologicoDose = biologicoSlot1.dosis || '';
     const fechaProximaRevision = document.getElementById('fechaProximaRevision')?.value || '';
 
     const comentariosAdicionales = document.getElementById('comentariosAdicionales')?.value || '';
@@ -1661,9 +1606,6 @@ function recopilarDatosFormulario() {
     const homunculusNatMap = createHomunculusMap(getHomunculusRegions(), nat);
     const dactilitisMap = createHomunculusMap(getHomunculusDactylitisRegions(), dactilitis);
 
-    const tratamientoActualEditable = document.getElementById('tratamientoActualEditable')?.value || '';
-    const tratamientoActualReadonly = document.getElementById('tratamientoActual')?.value || '';
-    const tratamientoActual = tratamientoActualEditable || tratamientoActualReadonly || '';
     const fechaInicioTratamiento = document.getElementById('fechaInicioTratamiento')?.value || '';
 
     const evaGlobal = document.getElementById('evaGlobal')?.value || '';
@@ -1712,40 +1654,6 @@ function recopilarDatosFormulario() {
     const distanciaTP = document.getElementById('distanciaTP')?.value || '';
     const expansionToracica = document.getElementById('expansionToracica')?.value || '';
     const distanciaIntermaleolar = document.getElementById('distanciaIntermaleolar')?.value || '';
-
-    const continuarBtn = document.getElementById('btnContinuarTratamiento');
-    const cambiarBtn = document.getElementById('btnCambiarTratamiento');
-    let decisionTerapeutica = (continuarBtn || cambiarBtn) ? 'continuar' : '';
-    if (continuarBtn || cambiarBtn) {
-        const continuarActivo = continuarBtn?.classList.contains('active');
-        const cambiarActivo = cambiarBtn?.classList.contains('active');
-        if (cambiarActivo && !continuarActivo) {
-            decisionTerapeutica = 'cambiar';
-        }
-    }
-    const tratamientoData = {
-        continuar: {
-            adherencia: document.getElementById('adherencia')?.value || '',
-            ajusteTerapeutico: document.getElementById('ajusteTerapeutico')?.value || ''
-        },
-        cambio: {
-            motivoCambio: document.getElementById('motivoCambio')?.value || '',
-            efectosAdversos: document.getElementById('efectosAdversos')?.checked || false,
-            descripcionEfectos: document.getElementById('descripcionEfectos')?.value || '',
-            sistemicos: {
-                farmaco: document.getElementById('cambioSistemicoSelect')?.value || '',
-                dosis: document.getElementById('cambioSistemicoDose')?.value || ''
-            },
-            fames: {
-                farmaco: document.getElementById('cambioFameSelect')?.value || '',
-                dosis: document.getElementById('cambioFameDose')?.value || ''
-            },
-            biologicos: {
-                farmaco: document.getElementById('cambioBiologicoSelect')?.value || '',
-                dosis: document.getElementById('cambioBiologicoDose')?.value || ''
-            }
-        }
-    };
 
     const bloqueSelector = (bloque) => `[data-nx-bloque="${bloque}"] `;
     // Casilla oculta por patología (style display:none) = no se ofreció: undefined (ausente ≠ NO, #1062).
@@ -2042,8 +1950,7 @@ function recopilarDatosFormulario() {
         inicioSintomas, inicioPsoriasis, dolorAxial, rigidezMatutina, duracionRigidez, irradiacionNalgas, clinicaAxialPresente,
         nad, nat, dactilitis, homunculusNadMap, homunculusNatMap, dactilitisMap,
         peso, talla, imc, ta,
-        sistemicoSelect, sistemicoDose, fameSelect, fameDose, biologicoSelect, biologicoDose,
-        tratamientoActual, fechaInicioTratamiento, fechaProximaRevision,
+        fechaInicioTratamiento, fechaProximaRevision,
         evaGlobal, evaDolor, evaFatiga, rigidezMatutinaMin, dolorNocturno,
         pcr, pcrUnit, vsg, colesterolTotal, trigliceridos, otrosHallazgosAnalitica, hallazgosRadiografia, hallazgosRMN,
         basdaiP1, basdaiP2, basdaiP3, basdaiP4, basdaiP5, basdaiP6, basdaiResult,
@@ -2056,7 +1963,7 @@ function recopilarDatosFormulario() {
         sequedadOcular, sequedadOral, extraArticularAR,
         mdhaqData, rapid3Funcion, rapid3Dolor, rapid3Global, rapid3Total, rapid3Categoria,
         schober, rotacionCervical, distanciaOP, distanciaTP, expansionToracica, distanciaIntermaleolar,
-        decisionTerapeutica, tratamientoData,
+        medicacion: HubTools.medicacionUI.leer(),
         afectacionPsoriasis, extraArticular, comorbilidad, antecedentesFamiliares, toxicos, entesitis, otrasEntesitis, ninguna,
         pasiScore, bsaPercentage, psoriasisDescripcion,
         haqVestirse, haqLevantarse, haqComer, haqCaminar, haqHigiene, haqAlcanzar, haqAgarrar, haqActividades, haqTotal,
@@ -2065,7 +1972,6 @@ function recopilarDatosFormulario() {
         mdaVeredicto, mdaCriteriosCumplidos,
         dapsaResult, dapsaCategoria, dapsaNAD68, dapsaNAT66,
         dapsaEvaDolorPaciente, dapsaEvaGlobalPaciente, dapsaPCR,
-        planSistemicosEntries, planFamesEntries, planBiologicosEntries,
         previoSistemicosEntries, previoFamesEntries, previoBiologicosEntries,
         psoriasisSistemicosEntries,
         maniobrasSacroiliacas, comentariosSacroiliacas,
@@ -2203,15 +2109,6 @@ function prefillSeguimientoForm(visitData) {
         });
     }
 
-    // 6. TRATAMIENTO ACTUAL
-    if (visitData.tratamientoActual) {
-        const tratamientoInput = document.getElementById('tratamientoActualEditable');
-        if (tratamientoInput) tratamientoInput.value = visitData.tratamientoActual;
-
-        const tratamientoDisplay = document.getElementById('tratamientoActual');
-        if (tratamientoDisplay) tratamientoDisplay.value = visitData.tratamientoActual;
-    }
-
     if (visitData.fechaInicioTratamiento) {
         const fechaInput = document.getElementById('fechaInicioTratamiento');
         if (fechaInput) fechaInput.value = visitData.fechaInicioTratamiento;
@@ -2286,7 +2183,6 @@ function recopilarDatosFormularioSeguimiento() {
     // a dose, a schedule or any inferred value. The historical start date is
     // supplied by the professional, not a visit date; filling these fields
     // creates no START/SWITCH/ADD_ON event and no validation.
-    const tratamientoActual = getValue('tratamientoActual');
     const fechaInicioTratamiento = getValue('fechaInicioTratamiento');
     const fechaVisita = getValue('fechaVisita');
     const sexoPaciente = normalizeSexoPacienteValue(getValue('sexoPaciente'));
@@ -2306,21 +2202,6 @@ function recopilarDatosFormularioSeguimiento() {
     const nad = homunculusData?.nad || [];
     const nat = homunculusData?.nat || [];
     const dactilitis = homunculusData?.dactilitis || [];
-
-    const cambioSistemicosEntries = collectTreatmentEntries('cambioSistemicoSelect', 'cambioSistemicoDose', 'cambioSistemicosExtras', 'cambioSistemicoPauta');
-    const cambioFamesEntries = collectTreatmentEntries('cambioFameSelect', 'cambioFameDose', 'cambioFamesExtras', 'cambioFamePauta');
-    const cambioBiologicosEntries = collectTreatmentEntries('cambioBiologicoSelect', 'cambioBiologicoDose', 'cambioBiologicosExtras', 'cambioBiologicoPauta');
-
-    const sistemicoSlot1 = getTreatmentSlot(cambioSistemicosEntries, 0);
-    const fameSlot1 = getTreatmentSlot(cambioFamesEntries, 0);
-    const biologicoSlot1 = getTreatmentSlot(cambioBiologicosEntries, 0);
-
-    const sistemicoSelect = sistemicoSlot1.farmaco || 'No';
-    const sistemicoDose = sistemicoSlot1.dosis || '';
-    const fameSelect = fameSlot1.farmaco || 'No';
-    const fameDose = fameSlot1.dosis || '';
-    const biologicoSelect = biologicoSlot1.farmaco || 'No';
-    const biologicoDose = biologicoSlot1.dosis || '';
 
     const fechaProximaRevision = getValue('fechaProximaRevision');
     const comentariosAdicionales = getValue('comentariosAdicionales');
@@ -2465,11 +2346,6 @@ function recopilarDatosFormularioSeguimiento() {
     const dapsaEvaGlobalPaciente = getValue('dapsaEvaGlobalPaciente');
     const dapsaPCR = getValue('dapsaPCR');
 
-    let decisionTerapeutica = 'continuar';
-    if (document.getElementById('btnCambiarTratamiento')?.classList.contains('active')) {
-        decisionTerapeutica = 'cambiar';
-    }
-
     // === Campos LES ===
     const sledaiResult = getValue('sledaiResult');
     const sledai2kResult = getValue('sledai2kResult');
@@ -2574,26 +2450,11 @@ function recopilarDatosFormularioSeguimiento() {
         extraArticularAR: window.NexusBloqueNinguna ? window.NexusBloqueNinguna.estado('extraArticularAR') : ''
     };
 
-    const tratamientoData = {
-        continuar: {
-            adherencia: getValue('adherencia'),
-            ajusteTerapeutico: getValue('ajusteTerapeutico')
-        },
-        cambio: {
-            motivoCambio: getValue('motivoCambio'),
-            efectosAdversos: isChecked('efectosAdversos'),
-            descripcionEfectos: getValue('descripcionEfectos'),
-            sistemicos: { farmaco: sistemicoSelect, dosis: sistemicoDose },
-            fames: { farmaco: fameSelect, dosis: fameDose },
-            biologicos: { farmaco: biologicoSelect, dosis: biologicoDose }
-        }
-    };
-
     return {
         idPaciente, nombrePaciente, fechaVisita, sexoPaciente, fechaNacimiento, profesional,
         // T22-02: explicit preexisting-treatment baseline (optional; verbatim
         // typed values or '').
-        tratamientoActual, fechaInicioTratamiento,
+        fechaInicioTratamiento,
         diagnosticoPrimario, codigoConsulta, ...cabecera,
         analiticaManual: HubTools.analiticaReuma?.recoger(),
         peso, talla, imc, ta,
@@ -2617,9 +2478,7 @@ function recopilarDatosFormularioSeguimiento() {
         sequedadOcular, sequedadOral, extraArticularAR,
         comorbilidad, extraArticular, entesitis, otrasEntesitis, ninguna,
         mdhaqData, rapid3Funcion, rapid3Dolor, rapid3Global, rapid3Total, rapid3Categoria,
-        sistemicoSelect, sistemicoDose, fameSelect, fameDose, biologicoSelect, biologicoDose,
-        cambioSistemicosEntries, cambioFamesEntries, cambioBiologicosEntries,
-        tratamientoData, decisionTerapeutica,
+        medicacion: HubTools.medicacionUI.leer(),
         // LES
         sledaiResult, sledai2kResult, sliccAcrSdi, dosisPrednisona, broteActual, tipoBrote,
         actividadGlobalMedico, actividadGlobalPaciente,
@@ -3558,8 +3417,8 @@ if (typeof HubTools !== 'undefined' && HubTools.form) {
     HubTools.form.setupTreatmentControls = setupTreatmentControls;
     HubTools.form.createTreatmentLine = createTreatmentLine;
     HubTools.form.inicializarEventosTratamientos = inicializarEventosTratamientos;
-    HubTools.form.mostrarContinuar = mostrarContinuar;
-    HubTools.form.mostrarCambio = mostrarCambio;
+    HubTools.form.wirePautaControls = wirePautaControls;
+    HubTools.form.refreshOpenCollapsibles = refreshOpenCollapsibles;
     HubTools.form.mostrarModalTexto = mostrarModalTexto;
     HubTools.form.recopilarDatosFormulario = recopilarDatosFormulario;
     HubTools.form.recopilarDatosFormularioSeguimiento = recopilarDatosFormularioSeguimiento;

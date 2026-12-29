@@ -31,13 +31,7 @@
     var TIPO_LINEA = {
         sistemicosExtras: 'sistemico',
         famesExtras: 'fame',
-        biologicosExtras: 'biologico',
-        planSistemicosExtras: 'plan-sistemico',
-        planFamesExtras: 'plan-fame',
-        planBiologicosExtras: 'plan-biologico',
-        cambioSistemicosExtras: 'cambio-sistemico',
-        cambioFamesExtras: 'cambio-fame',
-        cambioBiologicosExtras: 'cambio-biologico'
+        biologicosExtras: 'biologico'
     };
 
     // Mientras se restaura no se guarda: un formulario a medio rellenar no debe
@@ -99,7 +93,7 @@
         var nodos = raiz.querySelectorAll('input[id], select[id], textarea[id]');
         var lista = [];
         for (var i = 0; i < nodos.length; i++) {
-            if (esControl(nodos[i]) && !fueraDelFormulario(nodos[i])) lista.push(nodos[i]);
+            if (!nodos[i].closest('#reuMedicacion') && esControl(nodos[i]) && !fueraDelFormulario(nodos[i])) lista.push(nodos[i]);
         }
         return lista;
     }
@@ -234,21 +228,6 @@
         }
     }
 
-    // Seguimiento: «Continuar» / «Cambiar tratamiento» (alimenta decisionTerapeutica y muestra el bloque de cambio).
-    function leerDecision() {
-        var cambiar = document.getElementById('btnCambiarTratamiento');
-        var continuar = document.getElementById('btnContinuarTratamiento');
-        if (cambiar && cambiar.classList.contains('active')) return 'cambiar';
-        if (continuar && continuar.classList.contains('active')) return 'continuar';
-        return '';
-    }
-
-    function restaurarDecision(decision) {
-        var id = decision === 'cambiar' ? 'btnCambiarTratamiento' : (decision === 'continuar' ? 'btnContinuarTratamiento' : '');
-        var boton = id ? document.getElementById(id) : null;
-        if (boton && !boton.classList.contains('active')) boton.click();
-    }
-
     function guardar() {
         if (window.NexusIdentidadReuma?.pendiente()) return;
         if (!document.body) return;
@@ -263,7 +242,7 @@
             biomarcadores: leerBiomarcadores(),
             ninguna: leerNinguna(),
             homunculo: leerHomunculo(),
-            decision: leerDecision(),
+            medicacion: window.HubTools.medicacionUI?.leer(),
             tratamientos: leerTratamientos()
         };
         var lista = controles();
@@ -495,6 +474,12 @@
             terminar();
             return;
         }
+        // Con paciente recuperado, resolveOnLoad ya ha pedido confirmación.
+        if (recarga && identificado && !(esSeguimiento() && activo) && !window.confirm('¿Continuar con la visita en curso? Cancelar descarta los cambios sin exportar.')) {
+            borrar();
+            terminar();
+            return;
+        }
         // 1. Diagnóstico primero: adapta el formulario (visibilidad por patología).
         var diagnostico = datos.campos ? datos.campos.diagnosticoPrimario : '';
         if (diagnostico) {
@@ -504,8 +489,8 @@
                 emitir(selectDiagnostico, 'change');
             }
         }
-        // 1b. Decisión continuar/cambiar antes de las líneas (muestra el bloque de cambio).
-        restaurarDecision(datos.decision);
+        if (datos.medicacion && !document.getElementById('reuMedicacion')?.dataset.errorLectura)
+            window.HubTools.medicacionUI?.restaurar(datos.medicacion);
         // 2. Líneas de tratamiento añadidas.
         restaurarTratamientos(datos.tratamientos);
         // 3. Resto de campos (los calculados se recalculan con sus eventos).
@@ -545,6 +530,7 @@
             suspendido = false;
             suspenderHasta = null;
         }
+        if (ev.type === 'change' && ev.target.id === 'reuMedicacion') editado = true;
         if (ev.isTrusted && ev.type !== 'click' && zona().contains(ev.target) &&
                 !fueraDelFormulario(ev.target) && esControl(ev.target)) editado = true;
         sucio = true;

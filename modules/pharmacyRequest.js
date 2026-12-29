@@ -102,16 +102,16 @@
     /**
      * Genera el bloque de cabecera de la solicitud.
      */
-    function getHeaderBlock(datos) {
+    function getHeaderBlock(datos, titulo = 'SOLICITUD A FARMACIA HOSPITALARIA') {
         var cip = getCIP(datos);
         var nombre = getField(datos, ['nombrePaciente', 'nombre', 'Nombre_Paciente'], 'N/A');
         var profesional = getField(datos, ['profesional', 'Profesional'], '');
-        var fecha = datos.fechaVisita ? formatDateES(datos.fechaVisita) : todayES();
+        var fecha = datos.fechaVisita ? formatDateES(datos.fechaVisita) : (datos.medicacion ? 'No consta' : todayES());
 
         var text = SEPARATOR + '\n';
-        text += '        SOLICITUD A FARMACIA HOSPITALARIA\n';
+        text += '        ' + titulo + '\n';
         text += SEPARATOR + '\n';
-        text += 'Fecha solicitud: ' + fecha + '\n';
+        text += (datos.medicacion ? 'Fecha de visita: ' : 'Fecha solicitud: ') + fecha + '\n';
         if (profesional) text += 'Profesional: ' + profesional + '\n';
         text += 'CIP: ' + cip + '\n';
         text += 'Paciente: ' + nombre + '\n\n';
@@ -720,6 +720,52 @@
         return text;
     }
 
+    // REU-09. El TXT y la copia a FH leen la misma presentación consignada.
+    function formatoPrescripcion(rx) {
+        const nombre = String(rx?.farmaco || '').trim();
+        if (!nombre || nombre.toLowerCase() === 'no') return '';
+        const induccion = formatInduccionConsignada(rx);
+        return [nombre, rx.dosis, formatViaConsignada(rx), formatPautaSolicitada(rx),
+            induccion && 'Inducción: ' + induccion]
+            .filter(Boolean).join(' · ').replace(/[\r\n\t]+/g, ' ');
+    }
+
+    // Las comunicaciones de baja nunca se mezclan con los medicamentos a dispensar.
+    // Una marca incompatible cancela la copia completa, sin omitir líneas en silencio.
+    function comunicacionMedicacion(datos) {
+        const solicitudes = [];
+        const bajas = [];
+        for (const linea of datos.medicacion.lineas) {
+            if (!linea.fh) continue;
+            const baja = linea.decision === 'Discontinuar';
+            const medicamento = formatoPrescripcion(baja ? linea.anterior : linea.actual);
+            if (!medicamento) return '';
+            if (baja && linea.fh === 'Discontinuación') {
+                bajas.push('- ' + medicamento);
+            } else if (!baja && ['Inicio', 'Switch'].includes(linea.fh)) {
+                solicitudes.push('- ' + linea.fh + ': ' + medicamento);
+            } else {
+                return '';
+            }
+        }
+        if (!solicitudes.length && !bajas.length) return '';
+        const titulo = !bajas.length ? 'SOLICITUD A FARMACIA HOSPITALARIA'
+            : (solicitudes.length ? 'COMUNICACIÓN A FARMACIA HOSPITALARIA' : 'AVISO A FARMACIA HOSPITALARIA');
+        let texto = getHeaderBlock(datos, titulo);
+        if (bajas.length) {
+            texto += 'AVISO DE DISCONTINUACIÓN\nSe solicita interrumpir la dispensación de los siguientes medicamentos:\n';
+            texto += bajas.join('\n') + '\n\n';
+        }
+        if (solicitudes.length) {
+            texto += 'SOLICITUD DE DISPENSACIÓN\n' + solicitudes.join('\n') + '\n\n';
+        }
+        texto += getDiagnosisBlock(datos);
+        if (solicitudes.length) {
+            texto += getActivityBlock(datos) + getComorbiditiesBlock(datos) + getPrebiologicBlock(datos);
+        }
+        return texto + SEPARATOR + '\n';
+    }
+
     // ── API Principal ─────────────────────────────────────────────
 
     /**
@@ -732,6 +778,8 @@
         if (!datos || typeof datos !== 'object') {
             return 'Error: Datos de paciente no disponibles para generar la solicitud FH.';
         }
+
+        if (datos.medicacion) return comunicacionMedicacion(datos);
 
         var text = '';
         text += getHeaderBlock(datos);
@@ -753,7 +801,9 @@
      */
     function renderRequestModal(datos) {
         var texto = generateRequestText(datos);
-        var titulo = 'Solicitud a Farmacia Hospitalaria - Copia Manual';
+        if (!texto) return false;
+        var titulo = datos.medicacion ? 'Comunicación a Farmacia Hospitalaria · Copia manual'
+            : 'Solicitud a Farmacia Hospitalaria - Copia Manual';
         var mensaje = 'No se pudo copiar automáticamente. Copie el texto manualmente:';
 
         if (typeof HubTools !== 'undefined' && HubTools.form && typeof HubTools.form.mostrarModalTexto === 'function') {
@@ -793,6 +843,12 @@
     function copyRequestToClipboard(datos) {
         var texto = generateRequestText(datos);
 
+        if (!texto) {
+            HubTools.utils?.mostrarNotificacion?.(
+                'Revisa la selección de Farmacia. Marca Inicio, Switch o Notificar a FH en los medicamentos que quieras comunicar.', 'warning');
+            return Promise.resolve(false);
+        }
+
         if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
             renderRequestModal(datos);
             return Promise.resolve(false);
@@ -801,7 +857,9 @@
         return navigator.clipboard.writeText(texto).then(function() {
             console.log('[pharmacyRequest] Solicitud FH copiada al portapapeles.');
             if (typeof HubTools !== 'undefined' && HubTools.utils && typeof HubTools.utils.mostrarNotificacion === 'function') {
-                HubTools.utils.mostrarNotificacion('Solicitud FH copiada al portapapeles.', 'success');
+                HubTools.utils.mostrarNotificacion(datos.medicacion
+                    ? 'Texto para Farmacia copiado al portapapeles. No se ha enviado.'
+                    : 'Solicitud FH copiada al portapapeles.', 'success');
             }
             return true;
         }).catch(function(err) {
@@ -819,6 +877,7 @@
     window.HubTools = window.HubTools || {};
     window.HubTools.pharmacy = window.HubTools.pharmacy || {};
 
+    window.HubTools.pharmacy.formatoPrescripcion = formatoPrescripcion;
     window.HubTools.pharmacy.generateRequestText = generateRequestText;
     window.HubTools.pharmacy.copyRequestToClipboard = copyRequestToClipboard;
     window.HubTools.pharmacy.renderRequestModal = renderRequestModal;
