@@ -1,54 +1,80 @@
-# Nexus deterministic gates
-#
-# Scope: deterministic repository checks only (Farmacia fast gates + deployment,
-# platform and Reuma acceptance checkers via stable npm scripts).
-#
-# Includes the fast browser checks (tools/ci_checks_navegador.list). The slow ones
-# run every night on the VPS. Manual QA is a separate lane.
-# Passing this suite does NOT accredit pilot or production readiness.
-
 name: Nexus deterministic gates
-
-# Un control por PR y otro después de integrar (#1208). Una rama sin PR no se
-# comprueba sola: abrir la PR, aunque sea en borrador, o lanzarlo a mano.
+run-name: ${{ github.event_name == 'pull_request' && format('NEXUS PR {0} {1}', github.event.number, github.sha) || format('NEXUS {0} {1}', github.event_name, github.sha) }}
 on:
   push:
     branches: [promueve/nexus-v4, main]
   pull_request:
   workflow_dispatch:
 
-# Una versión nueva de la misma PR cancela la comprobación de la anterior.
-# Lo integrado no se cancela nunca: cada commit tiene su propio grupo.
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
 concurrency:
   group: nexus-checks-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  deterministic-suite:
-    name: Deterministic suite
+  evidence:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/promueve/nexus-v4'
     runs-on: ubuntu-latest
+    outputs:
+      reuse: ${{ steps.compare.outputs.reuse }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- .github/workflows tools/ci_reuse.py tools/ci_runner.mjs package.json package-lock.json; then
+            proof=$(python3 tools/ci_reuse.py "$GITHUB_SHA" "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY") || proof=''
+            if [[ "$proof" == "https://github.com/$GITHUB_REPOSITORY/actions/runs/"* ]]; then
+              echo "PR verificada con base y árbol idénticos: $proof" >> "$GITHUB_STEP_SUMMARY"
+              echo "reuse=yes" >> "$GITHUB_OUTPUT"
+            fi
+          fi
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+  checks:
+    needs: evidence
+    if: ${{ !cancelled() && (needs.evidence.result != 'success' || needs.evidence.outputs.reuse != 'yes') }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [core, browser-1, browser-2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
-
-      # npm ci is required: the deployment/platform checkers use the ajv
-      # dev-dependency (present in package-lock.json).
-      - name: Install dependencies
-        run: npm ci
-
-      # Python/openpyxl: lo usan los checks que inspeccionan los Excel de plantilla
-      # (enfermeria_inicio_biologico, farmacia_excel_operativo y farmacia_excel_sintetico).
-      - name: Install openpyxl
-        run: python3 -m pip install openpyxl==3.1.5
-
-      # Navegador para los checks de tools/ci_checks_navegador.list (#1141). Misma
-      # versión que en el VPS; --no-save no toca package.json ni el lock.
-      - name: Install Playwright Chromium
+      - run: npm ci
+      - run: python3 -m pip install openpyxl==3.1.5
+      - if: matrix.group != 'core'
         run: npm install --no-save playwright@1.62.1 && npx playwright install --with-deps chromium
+      - if: matrix.group == 'core'
+        run: |
+          python3 -B tools/ci_reuse_test.py
+          NEXUS_BROWSER_GROUP=core npm run verify:nexus
+      - if: matrix.group != 'core'
+        run: NEXUS_BROWSER_GROUP=${{ matrix.group }} npm run check:navegador
 
-      - name: Deterministic suite (fast gates + deployment/platform/Reuma checks)
-        run: npm run verify:nexus
+  deterministic-suite:
+    name: Deterministic suite
+    needs: [evidence, checks]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exigir los tres grupos correctos o evidencia de la PR
+        env:
+          RESULT: ${{ needs.checks.result }}
+          PROOF: ${{ needs.evidence.result }}
+          REUSE: ${{ needs.evidence.outputs.reuse }}
+        run: |
+          if [[ "$RESULT" == success ]]; then exit 0; fi
+          [[ "$GITHUB_EVENT_NAME" == push && "$PROOF" == success && "$REUSE" == yes && "$RESULT" == skipped ]]

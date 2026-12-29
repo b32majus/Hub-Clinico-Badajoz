@@ -4,6 +4,13 @@ Status: **CURRENT LOCAL EXECUTION POLICY — Atenea C-087**
 
 This repository is a clinical product. Accepted issue/WO/spec authority and clinical safety outrank speed, aesthetics or speculative expansion. Atenea supplies execution routing; PROMueve remains product/domain authority.
 
+## Integración rápida en todos los servicios · NEXUS-CI4
+
+- Preparar una sola subida revisada. En el VPS probar únicamente el recorrido afectado, conservar evidencia de la revisión válida y ejecutar el control rápido obligatorio sobre el commit limpio. No repetir verify:nexus en local.
+- Antes de fusionar, confirmar autorización, base actualizada, SHA vigente y éxito de Deterministic suite. Revisar también los demás controles exigidos. GitHub reparte la batería en un grupo general y dos de navegador. No lanzar otra ejecución si la actual sigue en curso.
+- Tras integrar, comprobar por separado el despliegue de Pages, el SHA servido y los recursos afectados. Verificar el enlace al resultado de la PR en el resumen de Actions o esperar el control completo de respaldo si no hay equivalencia demostrable. Un despliegue correcto no sustituye al resultado de los controles.
+- Si falla, corregir la causa y repetir solo lo afectado localmente. Reservar el lanzamiento manual completo para incidencias justificadas. Registrar tiempos, resultado y evidencia en el relevo. Mantener las comprobaciones nocturnas y conservar las ramas según lo acordado.
+
 ## NEXUS-INT-01 · Coordinación de todos los hilos
 
 Antes de editar o retomar un cambio, consulta el [protocolo común](docs/ops/TRABAJO_PARALELO.md), la rama publicada y las PR. Desde el worktree ejecuta `python3 tools/nexus_paralelo.py panorama`. En el VPS también está disponible la copia operativa `../../bin/nexus_paralelo.py`. Reserva rutas y temas antes de escribir. Amplía la reserva antes de cambiar el alcance. Ejecuta `comprobar WO` antes de subir y libera solo tu propia reserva tras registrar el cierre. Los agentes de otros clones deben contrastar las PR, las fichas y el Kanban. Una reserva o un control en verde nunca conceden autorización de GitHub.
