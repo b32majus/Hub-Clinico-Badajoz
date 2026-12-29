@@ -1,0 +1,32 @@
+/* REU-09.2A. El mismo formulario, sin herramientas de escritura. */
+.reu-consulta:not(.reu-consulta-lista) .form-container,
+.reu-consulta .form-container > .nx-acciones,
+.reu-consulta .nx-campo[hidden],
+.reu-consulta .nx-bloque__deshacer,
+.reu-consulta .add-treatment-line-btn,
+.reu-consulta .remove-treatment-line-btn,
+.reu-consulta .reu-med-agregar,
+.reu-consulta #clearHomunculusBtn,
+.reu-consulta [data-familia][hidden],
+.reu-consulta #labAnterior,
+.reu-consulta #labCaptura > .nx-campo__ayuda,
+.reu-consulta .drug-autocomplete__clear { display:none !important; }
+.reu-consulta .form-container :is(input,textarea,select,button):disabled,
+.reu-consulta .form-container .custom-select.is-disabled {
+    opacity:1;
+    cursor:default;
+}
+.reu-consulta .form-container :is(input,textarea,select):disabled {
+    color:var(--nx-color-texto);
+    -webkit-text-fill-color:currentColor;
+}
+.reu-consulta .form-container [data-region-id] { cursor:default; pointer-events:none; }
+.reu-consulta .nx-cabecera { display:flex; align-items:center; justify-content:space-between; gap:var(--nx-espacio-3); }
+.reu-consulta .nx-cabecera__ruta { text-transform:none; letter-spacing:normal; }
+.reu-consulta .form-container textarea { resize:vertical; }
+/* Al bloquear el botón, la selección registrada debe seguir siendo visible. */
+.reu-consulta .form-container .nx-boton[aria-pressed="true"]:disabled {
+    background:var(--nx-color-principal);
+    border-color:var(--nx-color-principal);
+    color:var(--nx-color-sobre-principal);
+}

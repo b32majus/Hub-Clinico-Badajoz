@@ -185,7 +185,9 @@ function ultimoBiomarcador(visits, fieldName) {
     const sinDato = ['', 'nd', 'na', 'n/a', '---', 'no-analizado', 'no analizado'];
     const lista = (Array.isArray(visits) ? visits : []).filter(Boolean).map((visit) => ({
         fecha: getCanonicalField(visit, 'fechaVisita', ''),
-        valor: String(getCanonicalField(visit, fieldName, '')).trim()
+        valor: String(getCanonicalField(visit, fieldName, '')).trim(),
+        tipo: getCanonicalField(visit, 'tipoVisita', ''),
+        profesional: String(visit.Profesional ?? '').trim()
     })).filter((item) => !sinDato.includes(item.valor.toLowerCase()));
     if (typeof parseVisitDate === 'function' && typeof compareVisitDates === 'function') {
         lista.sort((a, b) => compareVisitDates(parseVisitDate(a.fecha), parseVisitDate(b.fecha), 'desc'));
@@ -198,7 +200,14 @@ function ultimoBiomarcador(visits, fieldName) {
         if (item.valor.toLowerCase() !== lista[0].valor.toLowerCase()) break;
         if (item.fecha && legible(item.fecha)) desde = item.fecha;
     }
-    return { valor: lista[0].valor, desde };
+    // «Desde» y la visita que contiene la última determinación son datos distintos.
+    // Una discrepancia el mismo día no se resuelve por la posición en el libro.
+    const ultimo = lista[0];
+    const fecha = legible(ultimo.fecha) ? ultimo.fecha : '';
+    const dia = v => typeof parseVisitDate === 'function' ? parseVisitDate(v).toDateString() : v;
+    const discordante = lista.find(item => item.valor.toLowerCase() !== ultimo.valor.toLowerCase());
+    const empate = !!discordante && dia(ultimo.fecha) === dia(discordante.fecha);
+    return { ...ultimo, fecha, desde, empate, discordante };
 }
 
 function getPatientCIP(record) {

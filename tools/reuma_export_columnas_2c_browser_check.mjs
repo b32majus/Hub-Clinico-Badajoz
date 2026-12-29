@@ -5,6 +5,7 @@
 // prebiológicos, comorbilidades hidradenitis/esteatosis y «Sin cambios». Ausente ≠ NO. SLEDAI antiguo vacío (Sil, 04-12).
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirCasoReuma } from './lib/pestana_reuma.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -101,7 +102,7 @@ async function pasarPuerta() {
 }
 async function abrir(pagina) {
     if (!puertaPasada) await pasarPuerta();
-    await page.goto(base + pagina, { waitUntil: 'load' });
+    await abrirCasoReuma(page, base + pagina);
     await page.waitForFunction(() => window.HubTools && window.HubTools.form
         && typeof window.HubTools.form.recopilarDatosFormularioSeguimiento === 'function'
         && typeof window.generarFilaCSV_APs_Seguimiento === 'function', null, { timeout: 15000 });

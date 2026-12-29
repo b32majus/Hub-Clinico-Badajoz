@@ -321,6 +321,7 @@ async function comprobarPerfil(entrada) {
                 if (n===4) {
                     await page.waitForTimeout(1250);
                     await page.reload();
+                    await page.getByRole('button',{name:'Continuar visita'}).click();
                     await page.waitForFunction(()=>document.querySelector('#anaPatron').value==='Moteado');
                     assert.equal(await l('#situacionDiagnostica').inputValue(),estado);
                     assert.equal(await l('#secundarioOtro').inputValue(),'Secundario sintético');
@@ -406,10 +407,12 @@ async function comprobarPerfil(entrada) {
     await page.waitForFunction(()=>document.querySelector('#idPaciente')?.value==='SYN-666-004');
     assert.equal(await l('#diagnosticoPrimario').inputValue(),'les');
     await l('#diagnosticoAnterior').waitFor();
-    assert.equal(await l('#situacionDiagnostica').inputValue(),'');
+    assert.equal(await l('#situacionDiagnostica').inputValue(),'En estudio');
     assert.equal(await l('#secundarioOtro').inputValue(),'Secundario sintético');
     assert.equal((await l('#diagnosticoAnterior').innerText()).includes('En estudio'),true);
-    assert.ok((await l('#anaContainer [data-previo]').innerText()).includes('1/160 · Moteado'));
+    const historico = await l('#anaContainer [data-previo]').innerText();
+    assert.match(historico,/Último resultado positivo.*27\/12\/2026/);
+    assert.doesNotMatch(historico,/1\/160|Moteado/);
     assert.ok(await l('.ana-btn.badge-unknown').evaluate(el=>el.classList.contains('active')));
     await l('#fechaVisita').fill('2026-12-27');
     {
@@ -432,7 +435,7 @@ async function comprobarPerfil(entrada) {
         assert.equal(v('Hemoglobina'),'');
     }
     assert.deepEqual([nueva[269],nueva[385]],['ND','']);
-    assert.equal(nueva[647],'');
+    assert.equal(nueva[647],'En estudio');
     await page.goto(base+'estadisticas.html');
     await page.waitForFunction(()=>document.querySelector('#kpiTotalPatients')?.textContent.trim()==='10');
     console.log('PASS perfil completo', entrada, '→ salida completa');
@@ -447,7 +450,8 @@ try {
     await abrirVisita('primera_visita','Espondiloartritis','SYN-777-888');
     assert.equal((await exportar()).fila[1],'SYN-777-888');
     await page.reload();
-    await page.waitForFunction(()=>document.querySelector('#idPaciente').value==='SYN-777-888');
+    assert.equal(await l('#idPaciente').inputValue(),'');
+    await l('#idPaciente').fill('SYN-777-888');
     guardar(wb);
     const cambio = page.waitForEvent('filechooser');
     await l('#dbStatusIndicator').click();

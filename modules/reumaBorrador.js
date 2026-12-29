@@ -18,6 +18,7 @@
 (function () {
     'use strict';
 
+    if (document.documentElement.classList.contains('reu-consulta')) return;
     var CLAVE_PRIMERA = 'HubClinico_BorradorPrimeraVisita';
     var CLAVE_SEGUIMIENTO = 'HubClinico_BorradorSeguimiento';
     var RETARDO = 300;
@@ -162,7 +163,7 @@
             var nombre = lista[i].nombre;
             if (vistos[nombre]) continue;
             vistos[nombre] = true;
-            if (window.NexusBloqueNinguna.estado(nombre) === 'SI') datos[nombre] = 'SI';
+            datos[nombre] = window.NexusBloqueNinguna.estado(nombre);
         }
         return datos;
     }
@@ -235,7 +236,7 @@
             v: 1,
             libro: window.HubTools?.data?.perfilLibro?.()?.carga,
             cip: valorCip(),
-            manual: !window.HubTools?.currentPatient?.get(),
+            manual: !esSeguimiento() || !document.getElementById('idPaciente')?.readOnly,
             campos: {},
             casillas: {},
             chips: leerChips(),
@@ -269,6 +270,7 @@
         try {
             window.sessionStorage.removeItem(clave());
         } catch (e) {}
+        window.ReumaEnCurso.proteger();
     }
 
     function leerBorrador() {
@@ -434,9 +436,11 @@
     function restaurarNinguna(ninguna) {
         if (!ninguna) return;
         if (!window.NexusBloqueNinguna || typeof window.NexusBloqueNinguna.marcar !== 'function') return;
-        var nombres = Object.keys(ninguna);
+        var nombres = listarBloques().map(b => b.nombre);
         for (var i = 0; i < nombres.length; i++) {
-            if (ninguna[nombres[i]] === 'SI') window.NexusBloqueNinguna.marcar(nombres[i], true);
+            const marcado = ninguna[nombres[i]] === 'SI';
+            if (marcado || window.NexusBloqueNinguna.estado(nombres[i]) === 'SI')
+                window.NexusBloqueNinguna.marcar(nombres[i], marcado);
         }
     }
 
@@ -454,32 +458,27 @@
             terminar();
             return;
         }
-        // Seguimiento: un borrador de otro paciente no se aplica ni se conserva.
-        // Una navegación nueva sin paciente no es una recarga de la ficha abierta.
-        const recarga = !!window.HubTools?.currentPatient?.isReload();
-        const identificado = !!String(datos.cip || '').trim();
-        const activo = window.HubTools?.currentPatient?.get();
-        if ((!identificado && (!recarga || !window.confirm('Se recargó una ficha sin CIP. ¿Recuperar los datos de esta misma visita? Cancelar los descarta.'))) ||
-            (activo && activo.id !== String(datos.cip || '').trim() && esSeguimiento()) ||
-            (!recarga && !esSeguimiento() && identificado && !window.confirm('Hay una primera visita sin terminar para el CIP ' + datos.cip + '. ¿Continuar con esa ficha? Cancelar la descarta.'))) {
-            borrar();
-            terminar();
+        const cip = String(datos.cip || '').trim();
+        if ((datos.campos?.idPaciente != null && datos.campos.idPaciente.trim() !== cip) ||
+            (esSeguimiento() && !datos.manual && cip !== valorCip().trim())) {
+            document.querySelector('main').inert = true;
+            window.alert('No se puede comprobar la identidad de la visita. Vuelve al inicio para revisar el borrador.');
+            window.location.replace('reuma_index.html');
             return;
         }
-        const manual = esSeguimiento() && !valorCip() && !window.HubTools?.currentPatient?.get()
-            && window.HubTools?.currentPatient?.isReload() && datos.manual === true;
-        if ((datos.campos?.idPaciente != null && datos.campos.idPaciente !== datos.cip) ||
-            (esSeguimiento() && !manual && String(datos.cip == null ? '' : datos.cip) !== valorCip())) {
-            borrar();
-            terminar();
-            return;
-        }
-        // Con paciente recuperado, resolveOnLoad ya ha pedido confirmación.
-        if (recarga && identificado && !(esSeguimiento() && activo) && !window.confirm('¿Continuar con la visita en curso? Cancelar descarta los cambios sin exportar.')) {
-            borrar();
-            terminar();
-            return;
-        }
+        const continuar = () => aplicar(datos);
+        const descartar = () => {
+            window.ReumaEnCurso.descartar({ clave:clave() });
+            window.location.replace(window.location.pathname);
+        };
+        const tipo = esSeguimiento() ? 'Seguimiento' : 'Primera visita';
+        const fecha = datos.campos?.fechaVisita?.split('-').reverse().join('/');
+        window.ReumaEnCurso.elegir('Tienes una visita sin terminar',
+            [cip ? 'CIP ' + cip : 'Sin CIP', tipo, fecha].filter(Boolean).join(' · '),
+            [['Continuar visita',continuar,'principal'],['Descartar borrador',descartar]], continuar);
+    }
+
+    function aplicar(datos) {
         // 1. Diagnóstico primero: adapta el formulario (visibilidad por patología).
         var diagnostico = datos.campos ? datos.campos.diagnosticoPrimario : '';
         if (diagnostico) {
@@ -508,11 +507,8 @@
         restaurarNinguna(datos.ninguna);
         guardar();
         terminar();
-        const aviso = document.createElement('p');
-        aviso.id = 'avisoRecuperacionVisita';
-        aviso.setAttribute('role', 'status');
-        aviso.textContent = 'Ficha recuperada en esta pestaña. Revisa el CIP antes de continuar. Para descartarla, pulsa «Nuevo paciente».';
-        document.getElementById('idPaciente')?.parentElement?.appendChild(aviso);
+        editado = true;
+        window.ReumaEnCurso.proteger();
     }
 
     function programar() {
@@ -524,15 +520,17 @@
     }
 
     function alInteractuar(ev) {
-        if (restaurando) return;
-        if (suspendido) {
-            if (suspenderHasta && ev === suspenderHasta) return;
-            suspendido = false;
-            suspenderHasta = null;
-        }
-        if (ev.type === 'change' && ev.target.id === 'reuMedicacion') editado = true;
-        if (ev.isTrusted && ev.type !== 'click' && zona().contains(ev.target) &&
-                !fueraDelFormulario(ev.target) && esControl(ev.target)) editado = true;
+        if (restaurando || !zona().contains(ev.target) || fueraDelFormulario(ev.target)) return;
+        const el = ev.target;
+        const seleccion = ev.type === 'click' && el.closest?.('.toggle-btn,.biomarker-badge,.nx-bloque__ninguna,[data-region-id],.add-treatment-line-btn,.remove-treatment-line-btn,#clearHomunculusBtn,.custom-select__option,.drug-autocomplete__item');
+        const cambio = ev.type !== 'click' && (el.id === 'reuMedicacion' ||
+            el.matches?.('input:not([type="hidden"]),select,textarea') && !el.readOnly && (ev.isTrusted || ev.type === 'change'));
+        if (!seleccion && !cambio) return;
+        if (suspendido && suspenderHasta && ev === suspenderHasta) return;
+        suspendido = false;
+        suspenderHasta = null;
+        editado = true;
+        window.ReumaEnCurso.proteger();
         sucio = true;
         programar();
     }

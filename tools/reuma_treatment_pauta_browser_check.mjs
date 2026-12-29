@@ -4,7 +4,7 @@
 // selección para Farmacia se comprueban en la fila de revisión REU-09.
 // Solo datos sintéticos. Se simulan las respuestas de la AEMPS.
 
-import { pestanaReuma } from './lib/pestana_reuma.mjs';
+import { abrirCasoReuma, pestanaReuma } from './lib/pestana_reuma.mjs';
 import assert from 'node:assert/strict';
 import fs, { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import os from 'node:os';
@@ -435,7 +435,7 @@ try {
     });
 
     // Seguimiento sin paciente precargado. Se añaden las líneas con el + de su familia.
-    await page.goto(base + 'seguimiento.html', { waitUntil: 'load' });
+    await abrirCasoReuma(page, base + 'seguimiento.html');
     await page.waitForFunction(() => !!window.HubTools?.medicacionUI);
     await page.selectOption('#diagnosticoPrimario', 'espa');
     await test('SEG: sin decisión global, se añade cada familia desde su botón', async () => {

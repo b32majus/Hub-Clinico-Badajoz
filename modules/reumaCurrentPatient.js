@@ -7,7 +7,7 @@
  *   - La dirección nunca lleva el CIP: las páginas navegan por el nombre
  *     del fichero y el paciente se resuelve al cargar (resolveOnLoad).
  *   - Al cambiar de paciente se borra lo del anterior (PATIENT_BOUND_KEYS).
- *   - F5 en el panel o en Seguimiento pregunta «continuar / empezar de
+ *   - F5 en el panel sin borrador pregunta «continuar / empezar de
  *     cero» (#714 tramo 2, mismo texto que Farmacia); empezar de cero
  *     olvida al paciente. El Excel cargado (hubClinicoDB*) NO se toca.
  *   - Los enlaces antiguos con ?id= se aceptan una vez, se guardan y se
@@ -55,6 +55,7 @@
     function clear() {
         try {
             sessionStorage.removeItem(KEY);
+            sessionStorage.removeItem('nexus.reuma.consulta');
         } catch (e) {}
         for (var i = 0; i < PATIENT_BOUND_KEYS.length; i++) {
             try {
@@ -66,15 +67,17 @@
     /**
      * Guarda el paciente actual. id recortado; vacío no hace nada y
      * devuelve false. Si había otro paciente, borra antes sus entradas
-     * ligadas (PATIENT_BOUND_KEYS). Devuelve true si escribió.
+     * ligadas, sin permitir cambios con una visita en curso. Devuelve true si escribió.
      */
     function set(id, patologia) {
         var trimmed = String(id === undefined || id === null ? '' : id).trim();
-        if (!trimmed) return false;
+        if (!trimmed || window.ReumaEnCurso?.admite(trimmed) === false) return false;
         try {
             var current = get();
             if (current && current.id !== trimmed) {
+                sessionStorage.removeItem('nexus.reuma.consulta');
                 for (var i = 0; i < PATIENT_BOUND_KEYS.length; i++) {
+                    if (window.ReumaEnCurso?.pendiente() && PATIENT_BOUND_KEYS[i].startsWith('HubClinico_Borrador')) continue;
                     sessionStorage.removeItem(PATIENT_BOUND_KEYS[i]);
                 }
             }
@@ -156,7 +159,13 @@
             // Un enlace con ?id= vacío: se olvida el paciente (nunca el anterior).
             // F5 con paciente: se pregunta, como en Farmacia (#714 tramo 2).
             var forget = hasUrlId && !urlId;
-            if (!forget && !urlId && isReload() && get()) {
+            const pendiente = window.ReumaEnCurso?.pendiente();
+            if (pendiente && (forget || urlId && !window.ReumaEnCurso.admite(urlId))) {
+                dropPatientParamsFromUrl(params);
+                return null;
+            }
+            if (pendiente && window.ReumaEnCurso.captura && pendiente.manual) return null;
+            if (!pendiente && !window.ReumaEnCurso?.captura && !forget && !urlId && isReload() && get()) {
                 forget = !window.confirm(RESUME_QUESTION);
             }
             if (forget) {
@@ -197,7 +206,11 @@
     function goTo(page, id, patologia) {
         // Si no se puede guardar el paciente nuevo, se olvida el anterior: la página
         // se abre vacía, nunca con otro paciente.
-        if (!set(id, patologia)) clear();
+        if (window.ReumaEnCurso?.admite(id) === false) return;
+        if (!set(id, patologia)) {
+            if (window.ReumaEnCurso?.pendiente()) return;
+            clear();
+        }
         window.location.href = page;
     }
 

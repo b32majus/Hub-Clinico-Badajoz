@@ -4,6 +4,7 @@
 // Primera visita no inventa «continuar». Ausente ≠ NO: lo que no se escribe sale vacío.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirCasoReuma } from './lib/pestana_reuma.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -100,7 +101,7 @@ async function pasarPuerta() {
 }
 async function abrir(pagina) {
     if (!puertaPasada) await pasarPuerta();
-    await page.goto(base + pagina, { waitUntil: 'load' });
+    await abrirCasoReuma(page, base + pagina);
     await page.waitForFunction(() => window.HubTools && window.HubTools.form
         && typeof window.HubTools.form.recopilarDatosFormularioSeguimiento === 'function'
         && typeof window.generarFilaCSV_Base === 'function', null, { timeout: 15000 });

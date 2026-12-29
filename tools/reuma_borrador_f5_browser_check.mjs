@@ -184,6 +184,7 @@ async function visita(nombre, pagina, rec) {
         const valor = await page.evaluate((k) => sessionStorage.getItem(k), CLAVES[nombre]);
         assert.ok(valor.includes(CIP), 'el borrador va ligado al CIP del paciente');
         await page.reload({ waitUntil: 'load' });
+        await page.getByRole('button',{name:'Continuar visita',exact:true}).click();
         await esperarFormulario();
         const despues = await recoger(rec);
         assert.deepEqual(despues, antes);
@@ -230,6 +231,7 @@ try {
             await cambiar();
             await page.waitForTimeout(450);
             await page.reload();
+            await page.getByRole('button',{name:'Continuar visita',exact:true}).click();
             await esperarFormulario();
             assert.equal(await page.inputValue('#idPaciente'),'PRUEBA-R16-A');
             assert.equal(await page.inputValue('#pcrValue'),'37');
@@ -275,30 +277,25 @@ try {
     await page.evaluate((c) => window.HubTools.currentPatient.set(c, 'espa'), CIP);
     await visita('seguimiento', 'seguimiento.html', 'recopilarDatosFormularioSeguimiento');
 
-    await test('seguimiento: cambiar de paciente borra el borrador y uno ajeno no se aplica', async () => {
+    await test('seguimiento: la ficha en curso bloquea búsquedas ajenas y protege el borrador', async () => {
         await abrirSecciones('#vsgValue');
-        await page.fill('#vsgValue', '31');
-        await page.waitForTimeout(1200);
+        await page.fill('#vsgValue','31');
+        await page.waitForTimeout(500);
         assert.ok((await almacen()).sesion.includes(CLAVES.seguimiento));
-        const ajeno = await page.evaluate((k) => sessionStorage.getItem(k), CLAVES.seguimiento);
-        await page.evaluate((c) => window.HubTools.currentPatient.set(c, 'espa'), CIP2);
-        assert.ok(!(await almacen()).sesion.includes(CLAVES.seguimiento), 'set() de otro paciente borra el borrador (PATIENT_BOUND_KEYS)');
-        await page.evaluate(([k, v]) => sessionStorage.setItem(k, v), [CLAVES.seguimiento, ajeno]);
-        await page.goto(base + 'seguimiento.html', { waitUntil: 'load' });
-        await esperarFormulario();
-        assert.equal(await page.inputValue('#idPaciente'), CIP2);
-        assert.notEqual(await page.inputValue('#vsgValue'), '31', 'el borrador de otro paciente no se aplica');
+        assert.ok(await page.locator('#patientSearch').isDisabled());
+        await page.goto(base+'reuma_index.html');
+        assert.ok(await page.locator('#patientId').isDisabled());
+        await page.getByRole('button',{name:'Volver a la visita'}).click();
+        await page.getByRole('button',{name:'Continuar visita'}).click();
+        assert.equal(await page.inputValue('#idPaciente'),CIP);
+        assert.equal(await page.inputValue('#vsgValue'),'31');
     });
-
-    await test('seguimiento: «empezar de cero» en la pregunta de F5 borra el borrador', async () => {
-        await abrirSecciones('#vsgValue');
-        await page.fill('#vsgValue', '32');
-        await page.waitForTimeout(1200);
-        respuestaF5 = 'dismiss';
-        await page.reload({ waitUntil: 'load' });
-        await page.waitForTimeout(1500);
-        respuestaF5 = 'accept';
-        assert.ok(!(await almacen()).sesion.includes(CLAVES.seguimiento), 'Cancelar = empezar de cero borra el borrador');
+    await test('seguimiento: descartar explícitamente el borrador en F5', async () => {
+        await page.reload();
+        await Promise.all([page.waitForNavigation(), page.getByRole('button',{name:'Descartar borrador',exact:true}).click()]);
+        await esperarFormulario();
+        assert.ok(!(await almacen()).sesion.includes(CLAVES.seguimiento));
+        assert.equal(await page.inputValue('#vsgValue'),'');
     });
 
     await test('exportar con éxito borra el borrador (mostrarChecklistPostExport y Nuevo paciente lo llaman)', async () => {

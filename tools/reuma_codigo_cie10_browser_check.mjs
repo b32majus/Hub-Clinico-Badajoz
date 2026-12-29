@@ -6,6 +6,7 @@
 // Una sola tabla: scripts/farmacia_codigos_patologia.js (la de Farmacia), con alias de las claves de Reuma.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirCasoReuma } from './lib/pestana_reuma.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -103,7 +104,7 @@ async function pasarPuerta() {
 }
 async function abrir(pagina) {
     if (!puertaPasada) await pasarPuerta();
-    await page.goto(base + pagina, { waitUntil: 'load' });
+    await abrirCasoReuma(page, base + pagina);
     await page.waitForFunction(() => window.HubTools && window.HubTools.form
         && typeof window.HubTools.form.recopilarDatosFormularioSeguimiento === 'function'
         && typeof window.generarFilaCSV_APs_Seguimiento === 'function', null, { timeout: 15000 });
@@ -128,12 +129,11 @@ async function elegirPatologia(p) {
         s.value = p; s.dispatchEvent(new Event('change', { bubbles: true }));
     }, p);
 }
-function textoAyuda() {
-    return page.evaluate(() => {
-        const sel = document.getElementById('diagnosticoPrimario');
-        const ayuda = sel.closest('.nx-campo').querySelector('p.nx-campo__ayuda');
-        return ayuda ? ayuda.textContent.trim() : '<sin p.nx-campo__ayuda>';
-    });
+async function textoAyuda() {
+    const ayuda = page.locator('#codigoCie10Diagnostico');
+    const texto = (await ayuda.textContent()).trim();
+    if (texto) assert.ok(await ayuda.isVisible(), 'El código debe quedar visible en la cabecera');
+    return texto;
 }
 
 try {

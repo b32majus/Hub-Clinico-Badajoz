@@ -115,8 +115,9 @@
     function prescripcion(rx) {
         const pauta = rx.pauta === 'OTRO' ? rx.pautaOtro
             : root.FarmaciaPautasCatalog?.getPautaOptions().find(o => o.value === rx.pauta)?.label || rx.pauta;
+        const induccion = rx.induccion === 'SI' ? 'Con inducción' : rx.induccion === 'NO' ? 'Sin inducción' : '';
         return nodo('div', 'reu-med-receta', nodo('strong', '', rx.farmaco),
-            nodo('div', 'nx-campo__ayuda', [rx.dosis, rx.via, pauta].filter(Boolean).join(' · ')));
+            nodo('div', 'nx-campo__ayuda', [rx.dosis, rx.via, pauta, induccion].filter(Boolean).join(' · ')));
     }
 
     // CIMA identifica la presentación. Cambiarla en un ajuste no redefine la pauta ni la dosis.

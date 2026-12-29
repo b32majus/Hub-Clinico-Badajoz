@@ -91,6 +91,7 @@ async function loadDatabaseFromFile(file, hooks) {
             hooks?.onError?.('Termina la visita y cambia el libro desde el inicio de Reuma.');
             return false;
         }
+        if (ReumaEnCurso.pendiente() && !window.confirm('¿Cambiar de libro? Si se carga el nuevo Excel, se descartará la visita sin exportar.')) return false;
         var success = await HubTools.data.loadDatabase(file);
         if (!success) {
             hooks?.onError?.(HubTools.data.errorLibro || 'Error al cargar el archivo Excel. Verifique el formato y la consola.');
@@ -99,9 +100,14 @@ async function loadDatabaseFromFile(file, hooks) {
 
         if (anterior && anterior.carga !== HubTools.data.perfilLibro?.()?.carga) {
             HubTools.currentPatient?.clear?.();
+            sessionStorage.removeItem('nexus.reuma.consulta');
+            document.getElementById('searchResults')?.classList.add('hidden');
+            quickViewMount?.overlay?.classList.add('hidden');
+            document.body.classList.remove('quick-view-open');
             for (const key of ['HubClinico_PacienteActual','HubClinico_PrebiologicoActual','HubClinico_BorradorPrimeraVisita','HubClinico_BorradorSeguimiento']) sessionStorage.removeItem(key);
         }
         document.dispatchEvent(new CustomEvent('databaseLoaded'));
+        ReumaEnCurso.proteger();
         hooks?.onSuccess?.(HubTools.data.getProfesionales().length);
         updateDbStatus();
         return true;
@@ -624,6 +630,121 @@ function navigateToDashboard(patientId, pathology) {
     goToPageWithCurrentPatient('dashboard_paciente.html', patientId, pathology || '');
 }
 
+// REU-09.2A · La revisión apunta a un acto del libro de esta pestaña.
+// No guarda una copia de la visita ni pone datos del paciente en la URL.
+const consultaVisita = (() => {
+    const clave = 'nexus.reuma.consulta';
+    const turno = () => sessionStorage.getItem('nexus.reuma.turno');
+    const carga = () => HubTools.data.perfilLibro()?.carga;
+    const activo = () => HubTools.currentPatient?.get()?.id || '';
+    const texto = v => String(v ?? '').trim();
+    const fecha = f => HubTools.reumaProfile.lab.fecha(f.Fecha_Visita);
+    const destino = f => {
+        switch (texto(f.Tipo_Visita).toLowerCase()) {
+            case 'primera visita': return 'primera_visita.html';
+            case 'seguimiento': return 'seguimiento.html';
+            default: return '';
+        }
+    };
+    function opciones(cip, filas) {
+        const lista = filas.filter(f => texto(f.ID_Paciente) === cip);
+        const ids = new Map();
+        for (const f of lista) {
+            const id = texto(f.Acto_ID);
+            ids.set(id, (ids.get(id) || 0) + 1);
+        }
+        const validas = lista.filter(f => texto(f.Acto_ID) && ids.get(texto(f.Acto_ID)) === 1 &&
+            destino(f) && fecha(f) && HubTools.reumaProfile.hojas.includes(f.pathology?.toUpperCase()) &&
+            f.diagnosticoPrimario === f.pathology).sort((a,b) => fecha(b).localeCompare(fecha(a)));
+        const ultimas = validas.filter(f => fecha(f) === fecha(validas[0]));
+        const dudosa = lista.some(f => !validas.includes(f) && (!fecha(f) || !ultimas.length || fecha(f) >= fecha(ultimas[0])));
+        return { ultimas, dudosa, validas };
+    }
+    function referencia(cip) {
+        const r = JSON.parse(sessionStorage.getItem(clave) || 'null');
+        if (!r || r.cip !== cip || cip !== activo() || !ReumaEnCurso.admite(cip) ||
+            !r.carga || carga() !== r.carga || !r.turno || turno() !== r.turno ||
+            !sessionStorage.getItem('hubSelectedProfessional')) return null;
+        return r;
+    }
+    function recordar(cip, f, llave) {
+        if (activo() !== cip || !turno() || !carga() || !ReumaEnCurso.admite(cip)) throw Error();
+        sessionStorage.setItem(clave, JSON.stringify({ llave, turno:turno(), carga:carga(), cip, acto:texto(f.Acto_ID) }));
+    }
+    function resolver() {
+        const llave = new URLSearchParams(location.search).get('consulta');
+        const r = referencia(activo());
+        if (!llave || r?.llave !== llave) return null;
+        const { ultimas, validas } = opciones(r.cip, HubTools.data.getPatientHistory(r.cip).allVisits);
+        const f = ultimas.find(f => texto(f.Acto_ID) === r.acto && location.pathname.endsWith('/' + destino(f)));
+        if (!f) return null;
+        const anteriores = validas.filter(v => v.pathology === f.pathology && fecha(v) < fecha(f));
+        return { fila:f, anteriores };
+    }
+    function ordenar(history, f, validas) {
+        return { ...history, pathology:f.pathology, latestVisit:f, allVisits:[f,...validas.filter(v => v !== f)] };
+    }
+    // El mismo acto guía el resumen, la consulta y la nueva captura. En empate nunca decide la fila.
+    function escoger(cip, history, aceptar, cancelar, desdeCaptura = false) {
+        const filas = history?.allVisits;
+        if (!carga() || !filas?.length || !filas.some(f => f.ID_Paciente != null)) return aceptar(history);
+        // Los libros antiguos sin Acto_ID conservan
+        // su precarga por fecha única, pero nunca habilitan una consulta exacta.
+        const perfil = HubTools.reumaProfile;
+        if ([perfil.version, perfil.revision, 'consulta'].includes(HubTools.data.perfilLibro()?.version) &&
+            filas.every(f => !texto(f.Acto_ID))) {
+            const ordenadas = filas.filter(f => texto(f.ID_Paciente) === cip && fecha(f))
+                .sort((a,b) => fecha(b).localeCompare(fecha(a)));
+            if (ordenadas.length === filas.length && (!ordenadas[1] || fecha(ordenadas[0]) !== fecha(ordenadas[1])))
+                return aceptar(ordenar(history, ordenadas[0], ordenadas));
+        }
+        const { ultimas, dudosa, validas } = opciones(cip, filas);
+        const fijar = f => aceptar(ordenar(history, f, validas));
+        const ref = (desdeCaptura || ReumaEnCurso.pendiente()) && referencia(cip);
+        const previa = ref && ultimas.find(f => texto(f.Acto_ID) === ref.acto);
+        if (previa) return fijar(previa);
+        if (ultimas.length === 1 && !dudosa) return fijar(ultimas[0]);
+        const opcionesActo = ultimas.map(f => [
+            [fecha(f).split('-').reverse().join('/'), f.Tipo_Visita, labelForPathology(f.pathology),
+                f.Profesional, 'Acto ' + texto(f.Acto_ID).slice(-8)].filter(Boolean).join(' · '),
+            () => fijar(f)
+        ]);
+        ReumaEnCurso.elegir(ultimas.length ? 'Elige la visita de referencia' : 'No se ha podido identificar la visita',
+            dudosa ? 'Hay registros sin fecha o sin identificación inequívoca. Revisa el libro antes de usar otro acto.'
+                : 'Hay varias visitas en la misma fecha. Selecciona la que corresponde.',
+            [...opcionesActo,['Cancelar',cancelar]],cancelar);
+    }
+    function precargar(cip, history) {
+        return new Promise(resolve => escoger(cip,history,h => {
+            if (h?.latestVisit?.Acto_ID) recordar(cip,h.latestVisit);
+            resolve(h);
+        }, () => resolve(null), true));
+    }
+    function enlazar(cip, f) {
+        const enlace = document.getElementById('quickViewUltimaLink');
+        if (!enlace) return;
+        if (!f?.Acto_ID || !carga() || !destino(f)) {
+            const nota = document.createElement('span');
+            nota.className = 'nx-campo__ayuda';
+            nota.textContent = 'Sin visita identificable en este libro.';
+            enlace.replaceWith(nota);
+            return;
+        }
+        recordar(cip, f);
+        enlace.addEventListener('click', event => {
+            event.preventDefault();
+            try {
+                const llave = crypto.getRandomValues(new Uint32Array(4)).join('-');
+                recordar(cip, f, llave);
+                location.assign(destino(f) + '?consulta=' + llave);
+            } catch {
+                window.alert('No se pudo identificar la visita. Comprueba el libro y el paciente.');
+            }
+        });
+    }
+    return Object.freeze({ enlazar, resolver, escoger, precargar });
+})();
+
 function renderQuickViewLayout(viewModel) {
     return `
         <div class="quick-view-stack">
@@ -670,10 +791,10 @@ function renderQuickViewLayout(viewModel) {
                     <h3 class="quick-view-panel-card__title">Acciones rápidas</h3>
                     <div class="quick-view-actions">
                         <a href="seguimiento.html" id="quickViewSeguimientoLink" class="action-btn green-btn quick-view-action-link">
-                            <i class="fas fa-clipboard-list" aria-hidden="true"></i> Registrar Seguimiento
+                            <i class="fas fa-clipboard-list" aria-hidden="true"></i> Registrar seguimiento
                         </a>
-                        <a href="primera_visita.html" class="action-btn turquoise-btn quick-view-action-link">
-                            <i class="fas fa-file-alt" aria-hidden="true"></i> Revisar Primera Visita
+                        <a id="quickViewUltimaLink" href="#ultimaVisita" class="action-btn turquoise-btn quick-view-action-link">
+                            <i class="fas fa-file-alt" aria-hidden="true"></i> Revisar última visita
                         </a>
                     </div>
                 </div>
@@ -812,7 +933,8 @@ function buildQuickViewModel(id, patient, historyData) {
     };
 }
 
-function showPatientResults(id) {
+function showPatientResults(id, seleccionado) {
+    if (!ReumaEnCurso.admite(id)) return;
     const quickView = ensureQuickViewElements();
     if (!quickView) {
         console.warn('showPatientResults: elementos de resultados no disponibles');
@@ -847,6 +969,13 @@ function showPatientResults(id) {
         return;
     }
 
+    if (!isNewPatient && !seleccionado && historyData?.allVisits?.length) {
+        return consultaVisita.escoger(id, historyData, h => showPatientResults(id, h), () => {});
+    }
+    if (seleccionado?.latestVisit?.Acto_ID) {
+        historyData = seleccionado;
+        patient = mapRecordToPatientSummary(seleccionado.latestVisit, seleccionado);
+    }
     const patientName = patient.nombre || 'Paciente sin nombre';
     const pathologyCode = patient.diagnosticoPrimario || historyData?.pathology || '';
 
@@ -868,7 +997,9 @@ function showPatientResults(id) {
         // #940: el paciente que muestra la vista rápida pasa a ser el actual (un enlace
         // abierto en otra pestaña no hereda a otro paciente).
         if (typeof HubTools !== 'undefined' && HubTools.currentPatient && typeof HubTools.currentPatient.set === 'function') {
-            HubTools.currentPatient.set(id, pathologyCode);
+            sessionStorage.removeItem('nexus.reuma.consulta');
+            if (!HubTools.currentPatient.set(id, pathologyCode)) return;
+            consultaVisita.enlazar(id, historyData?.latestVisit);
         }
 
         const dashboardBtn = document.getElementById('btnVerDashboardCompleto');
@@ -880,7 +1011,8 @@ function showPatientResults(id) {
         if (seguimientoLink) {
             seguimientoLink.addEventListener('click', (event) => {
                 event.preventDefault();
-                goToPageWithCurrentPatient('seguimiento.html', id, pathologyCode);
+                if (ReumaEnCurso.navegar('seguimiento.html'))
+                    goToPageWithCurrentPatient('seguimiento.html', id, pathologyCode);
             });
         }
     }
@@ -895,15 +1027,13 @@ window.resetFormDirty = window.resetFormDirty || function () { window.isFormDirt
 
 function attemptNavigation(targetUrl) {
     if (!targetUrl) return;
-    const pendiente = window.isFormDirty || window.NexusBorradorReuma?.editado?.();
-    const proceed = !pendiente || window.confirm('¿Desea salir sin guardar los cambios?');
-    if (proceed) {
-        window.location.href = targetUrl;
-    }
+    if (!ReumaEnCurso.navegar(targetUrl)) return;
+    if (window.isFormDirty && !ReumaEnCurso.pendiente() && !window.confirm('¿Desea salir sin guardar los cambios?')) return;
+    window.location.href = targetUrl;
 }
 
 window.addEventListener('beforeunload', event => {
-    if (window.isFormDirty) {
+    if (window.isFormDirty || document.getElementById('nxAvisoBorrador')) {
         event.preventDefault();
         event.returnValue = '';
     }
@@ -968,7 +1098,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Escucha en el documento: los enlaces de <nx-shell> pueden pintarse después de
     // DOMContentLoaded (módulo async; los scripts van con defer, DESIGN.md §3).
     document.addEventListener('click', function(event) {
-        var link = event.target && event.target.closest ? event.target.closest('[data-nav-link]') : null;
+        var link = event.target && event.target.closest ? event.target.closest('[data-nav-link], nx-shell a[href]') : null;
         if (!link) return;
         event.preventDefault();
         attemptNavigation(link.getAttribute('href'));

@@ -21,59 +21,6 @@ function normalizeRecord(record, extra) {
     return { ...(record || {}), ...(extra || {}) };
 }
 
-function extractManifestations(visit) {
-    if (!visit) return [];
-    const output = [];
-    if (Array.isArray(visit.manifestacionesExtra)) {
-        output.push(...visit.manifestacionesExtra);
-    }
-    if (visit.manifestacionesExtraarticulares && typeof visit.manifestacionesExtraarticulares === 'object') {
-        Object.entries(visit.manifestacionesExtraarticulares).forEach(([key, value]) => {
-            if ((value || '').toString().toUpperCase() === 'SI') {
-                output.push(key);
-            }
-        });
-    }
-    const digestiva = visit.ExtraArticular_Digestiva ?? visit.extraArticularDigestiva;
-    const uveitis = visit.ExtraArticular_Uveitis ?? visit.extraArticularUveitis;
-    const psoriasis = visit.ExtraArticular_Psoriasis ?? visit.extraArticularPsoriasis;
-    if ((digestiva || '').toString().toUpperCase() === 'SI') output.push('digestiva');
-    if ((uveitis || '').toString().toUpperCase() === 'SI') output.push('uveitis');
-    if ((psoriasis || '').toString().toUpperCase() === 'SI') output.push('psoriasis');
-    return [...new Set(output)];
-}
-
-function extractComorbidities(visit) {
-    if (!visit) return [];
-    if (Array.isArray(visit.comorbilidades)) {
-        return [...visit.comorbilidades];
-    }
-    if (visit.comorbilidades && typeof visit.comorbilidades === 'object') {
-        return Object.keys(visit.comorbilidades).filter(key => {
-            return (visit.comorbilidades[key] || '').toString().toUpperCase() === 'SI';
-        });
-    }
-
-    const mapped = [];
-    const map = [
-        ['hta', visit.Comorbilidad_HTA ?? visit.comorbilidadHTA],
-        ['dm', visit.Comorbilidad_DM ?? visit.comorbilidadDM],
-        ['dlp', visit.Comorbilidad_DLP ?? visit.comorbilidadDLP],
-        ['ecv', visit.Comorbilidad_ECV ?? visit.comorbilidadECV],
-        ['gastritis', visit.Comorbilidad_Gastritis ?? visit.comorbilidadGastritis],
-        ['obesidad', visit.Comorbilidad_Obesidad ?? visit.comorbilidadObesidad],
-        ['osteoporosis', visit.Comorbilidad_Osteoporosis ?? visit.comorbilidadOsteoporosis],
-        ['gota', visit.Comorbilidad_Gota ?? visit.comorbilidadGota]
-    ];
-    map.forEach(([key, value]) => {
-        if ((value || '').toString().toUpperCase() === 'SI') {
-            mapped.push(key);
-        }
-    });
-
-    return mapped;
-}
-
 function getMockSeguimientoBundle(patientId) {
     if (typeof window.MockPatients?.getById !== 'function') {
         return null;
@@ -171,7 +118,7 @@ function formatearReferencia(valor) {
 
 function buildPrefillPayload({ patientId, history, baseRecord, patologiaParam, source }) {
     const normalizedBaseRecord = normalizeRecord(baseRecord);
-    const latestVisit = normalizeRecord(history?.latestVisit || getLast(history?.allVisits));
+    const latestVisit = normalizeRecord(history?.latestVisit || history?.allVisits?.[0]);
     // RE-762 / D2: `#tratamientoActual` y su dato recopilado SOLO pueden provenir
     // de la clave física exacta `Tratamiento_Actual` (columna Excel retenida en el
     // spread del normalizador). El alias `tratamientoActual` del normalizador
@@ -192,20 +139,6 @@ function buildPrefillPayload({ patientId, history, baseRecord, patologiaParam, s
     const mockActual = source === 'mock' ? (baseRecord?.tratamientoActual ?? '') : '';
     const pathology = normalizePathology(patologiaParam || history?.pathology || normalizedBaseRecord.diagnosticoPrimario || normalizedBaseRecord.pathology);
 
-    // #1160: los biomarcadores no se repiten en cada visita; se trae el último
-    // registrado de todo el historial, con la fecha desde la que consta.
-    const registrado = (campo) => HubTools?.normalizer?.ultimoBiomarcador?.(history?.allVisits, campo) || null;
-    const historicos = { ANA_LES: 'Detalle ANA LES', ANA_Sjogren: 'Detalle ANA Sjögren', FR_Sjogren: 'FR Sjögren previo' };
-    const biomarcadoresRegistrados = {};
-    ['hlaB27', 'fr', 'apcc', 'ana', ...Object.keys(historicos)].forEach((campo) => {
-        const dato = registrado(campo);
-        if (!dato) return;
-        const fecha = parseVisitDate(dato.desde);
-        const etiqueta = historicos[campo] || 'Registrado';
-        biomarcadoresRegistrados[campo] = etiqueta + ': ' + dato.valor
-            + (Number.isNaN(fecha.getTime()) ? '' : ` (consta desde ${fecha.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })})`);
-    });
-
     return {
         idPaciente: patientId,
         nombrePaciente: latestVisit?.nombrePaciente || normalizedBaseRecord.nombrePaciente || normalizedBaseRecord.nombre || '',
@@ -214,7 +147,6 @@ function buildPrefillPayload({ patientId, history, baseRecord, patologiaParam, s
         primarioPrevio: latestVisit?.diagnosticoPrimario || '',
         situacionPrevia: latestVisit?.Situacion_Diagnostica || '',
         fechaPrevia: latestVisit?.fechaVisita ? formatearReferencia(latestVisit.fechaVisita) : '',
-        biomarcadoresRegistrados,
         // D3 (#763): la visita más reciente es la única fuente del ACTUAL
         // documentado; con `history.latestVisit` presente, su campo físico
         // manda aunque esté vacío (la presencia del nodo de visita, no el
@@ -240,11 +172,6 @@ function buildPrefillPayload({ patientId, history, baseRecord, patologiaParam, s
                 : ((basePhysical && basePhysical !== 'No')
                     ? (baseRecord?.Fecha_Inicio_Tratamiento || '')
                     : '')),
-        comorbilidades: extractComorbidities(latestVisit),
-        manifestacionesExtra: extractManifestations(latestVisit),
-        peso: latestVisit?.peso || normalizedBaseRecord.peso || '',
-        talla: latestVisit?.talla || normalizedBaseRecord.talla || '',
-        imc: latestVisit?.imc || normalizedBaseRecord.imc || '',
         sexoPaciente: latestVisit?.sexoPaciente || normalizedBaseRecord.sexoPaciente || '',
         fechaNacimiento: latestVisit?.fechaNacimiento || normalizedBaseRecord.fechaNacimiento || '',
         // Estado prebiológico por bloques (#445): sólo valores explícitos del
@@ -324,6 +251,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     HubTools.analiticaReuma?.iniciar();
     homunculusModule.initHomunculus?.();
     formModule.inicializarCollapsibles?.();
+    if (new URLSearchParams(location.search).has('consulta')) {
+        window.addEventListener('load', () => HubTools.consultaReuma.iniciar(), { once:true });
+        return;
+    }
     formModule.initScoreWiring?.();
 
     // --- TRATAMIENTOS: eventos de dosis y añadir línea ---
@@ -336,14 +267,31 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Paciente actual (#940): la dirección nunca lleva el CIP; se resuelve
     // una vez por carga desde HubTools.currentPatient.
+    const fechaVisita = document.getElementById('fechaVisita');
+    if (fechaVisita && !fechaVisita.value) {
+        const hoy = new Date();
+        fechaVisita.value = [hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    }
     const current = HubTools.currentPatient.resolveOnLoad();
     const patientId = current ? current.id : null;
-    const patologiaParam = (current && current.patologia || '').toLowerCase();
+    let patologiaParam = (current && current.patologia || '').toLowerCase();
 
     let prescripciones = [];
     if (patientId) {
 
         const outcome = await readSeguimientoBundle(patientId);
+        if (outcome.status === 'ok' && outcome.source === 'port' && outcome.historyData?.allVisits?.length) {
+            const historia = await consultaVisita.precargar(patientId, outcome.historyData);
+            if (!historia) {
+                location.replace('reuma_index.html');
+                return;
+            }
+            outcome.historyData = historia;
+            if (historia.latestVisit?.Acto_ID) {
+                patologiaParam = historia.latestVisit.pathology;
+                outcome.baseRecord = historia.latestVisit;
+            }
+        }
 
         if (outcome.status === 'unavailable' || outcome.status === 'error') {
             // Fail visibly and safely: an unavailable or failed read is never a demo
@@ -406,10 +354,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 // sigue siendo el testigo verbatim del Read Port.
                 const uiPrefillPayload = {
                     ...prefillPayload,
+                    historialVisitas: outcome.historyData?.allVisits || [],
+                    ultimaVisita: outcome.historyData?.latestVisit || outcome.historyData?.allVisits?.[0] || null,
+                    fechaNacimiento: HubTools.reumaProfile.lab.fecha(prefillPayload.fechaNacimiento),
                     fechaInicioTratamiento: toIsoDateInputValue(prefillPayload.fechaInicioTratamiento)
                 };
                 HubTools.form.prefillSeguimientoForm(uiPrefillPayload);
-                const ultima = outcome.historyData?.latestVisit || getLast(outcome.historyData?.allVisits || []) || outcome.baseRecord;
+                const ultima = uiPrefillPayload.ultimaVisita || outcome.baseRecord;
                 try {
                     prescripciones = HubTools.medicacionDatos.previas(ultima);
                 } catch {
@@ -462,9 +413,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.querySelectorAll('.toxic-item input[type="checkbox"]').forEach(checkbox => {
         checkbox.addEventListener('change', function () {
-            const detailsInput = this.closest('.toxic-item').querySelector('.toxic-details');
+            const detailsInput = document.getElementById(this.value + 'Desc');
             if (detailsInput) {
-                detailsInput.disabled = !this.checked;
+                detailsInput.hidden = !this.checked;
+                HubTools.form.refreshOpenCollapsibles();
                 if (!this.checked) {
                     detailsInput.value = '';
                 }

@@ -6,6 +6,7 @@
 // edad (filtro de Estadísticas) y el panel de EspA muestra edad y BASFI.
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirCasoReuma } from './lib/pestana_reuma.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -104,7 +105,7 @@ async function pasarPuerta() {
 }
 async function abrir(pagina) {
     if (!puertaPasada) await pasarPuerta();
-    await page.goto(base + pagina, { waitUntil: 'load' });
+    await abrirCasoReuma(page, base + pagina);
     await page.waitForFunction(() => window.HubTools && window.HubTools.form
         && typeof window.HubTools.form.recopilarDatosFormulario === 'function'
         && typeof window.generarFilaCSV_EspA_PrimeraVisita === 'function', null, { timeout: 15000 });
@@ -227,7 +228,7 @@ try {
     await visita('seguimiento', 'seguimiento.html');
 
     await test('lector: la edad sale de Fecha_Nacimiento (filtro de Estadísticas) y el panel de EspA enseña edad y BASFI', async () => {
-        await page.goto(base + 'estadisticas.html', { waitUntil: 'load' });
+        await abrirCasoReuma(page, base + 'estadisticas.html');
         await page.waitForFunction(() => window.HubTools && window.HubTools.data && typeof window.HubTools.data.getPoblationalData === 'function', null, { timeout: 15000 });
         const n = await page.evaluate(() => ({
             todos: window.HubTools.data.getPoblationalData({}).filteredCohort.length,

@@ -36,6 +36,11 @@ document.addEventListener('DOMContentLoaded', () => {
     HubTools.analiticaReuma?.iniciar();
         homunculusModule.initHomunculus?.();
         formModule.inicializarCollapsibles?.();
+        if (new URLSearchParams(location.search).has('consulta')) {
+            // No instalar cálculos, salidas ni eventos de captura en un acto cerrado.
+            window.addEventListener('load', () => HubTools.consultaReuma.iniciar(), { once:true });
+            return;
+        }
         formModule.initScoreWiring?.();
 
     // --- TRATAMIENTOS: eventos de dosis y añadir línea ---

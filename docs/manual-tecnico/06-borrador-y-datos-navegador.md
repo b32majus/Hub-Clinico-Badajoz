@@ -23,13 +23,10 @@ La norma para datos de paciente es **sessionStorage, nunca localStorage**.
 - Claves: `HubClinico_BorradorPrimeraVisita` y
   `HubClinico_BorradorSeguimiento`.
 - Se exige el identificador aleatorio de turno creado al elegir el profesional. Nunca se restaura con otro turno, incluso si se repite el nombre. La última edición se intenta guardar al ocultar o abandonar la página. Un error de cuota se avisa mientras la página está disponible y se intenta retirar la copia desactualizada.
-- Al recargar se recupera la ficha compatible del mismo turno. Sin CIP se pide confirmación en una recarga. Una entrada nueva sin CIP no hereda esa ficha. Al volver a Primera visita con un borrador identificado se solicita confirmación. En Seguimiento se comprueba la identidad activa. Una ficha manual identificada se puede recuperar en F5 sin paciente seleccionado si se creó en modo manual.
-- La barra consulta a `NexusBorradorReuma.editado()` antes de abandonar una visita modificada. Cancelar mantiene la pantalla. La escritura temporal del borrador y la exportación son acciones distintas.
-- Va ligado al CIP del paciente; un borrador de otro paciente no se aplica en
-  Seguimiento.
+- En [REU-09.2A](../ops/tramos/REU-09.2A.md), F5 ofrece continuar o descartar una captura pendiente compatible, incluso sin CIP. Se comprueban turno, libro e identidad según el modo de entrada. En consulta de solo lectura, F5 vuelve al mismo acto verificable.
+- `modules/reumaEnCurso.js` protege la visita en la pestaña. Con CIP se puede revisar la ficha de esa persona y volver a la visita. Sin CIP se bloquea la consulta. Cancelar un cambio de visita o de libro mantiene el borrador. El descarte requiere una decisión explícita.
 - Guarda lo que el formulario ya tiene: campos, chips, biomarcadores,
-  «Ninguna», homúnculo, líneas de tratamiento y la decisión
-  «continuar/cambiar».
+  «Ninguna», homúnculo, líneas de tratamiento y las decisiones de medicación de la visita en curso.
 - Los valores calculados y de solo lectura no se guardan: se recalculan al
   restaurar, disparando los mismos eventos que usaría el profesional.
 - No infiere, no calcula ni decide nada clínico.
@@ -50,7 +47,7 @@ En las dos visitas, `modules/reumaIdentidad.js` fija el CIP al terminar la resta
 - **Rectificar** corresponde exclusivamente a la misma persona. Mantiene la visita, retira la autorización de copia anterior, desvincula el paciente seleccionado y exige generar otra vez la nota antes de copiar la fila.
 - **Descartar y abrir ficha vacía** elimina el borrador y el contexto asociado antes de volver a la misma pantalla. Hay que introducir el CIP de la otra persona.
 
-Al cambiar estos recorridos, probar las dos visitas con el libro abierto y un dato diferenciador. Comprobar la fila física de 646 columnas, el efecto de cancelar y el de recargar durante el cambio.
+Al cambiar estos recorridos, probar las dos visitas con el libro abierto y un dato diferenciador. Comprobar la fila con la anchura del contrato de Excel cargado, el efecto de cancelar y el de recargar durante el cambio.
 
 ## 3. Qué más queda en la sesión
 
@@ -60,6 +57,7 @@ Al cambiar estos recorridos, probar las dos visitas con el libro abierto y un da
 | `promueve.fh.profesional.sesion`, `HubClinico_LibroFarmacia` | Selector y módulo común FH | Nombre declarado y libro temporal. Ambos obligatorios también en demo. |
 | `hubClinicoDB`, `hubClinicoDB_loadTime`, `hubClinicoDB_limited` | `modules/dataManager.js` | Copia de trabajo del Excel cargado en `sessionStorage`. |
 | `HubClinico_PacienteActual` | `modules/reumaCurrentPatient.js` | Paciente actual de Reuma; el CIP no va en la URL (decisión 14-11). |
+| `nexus.reuma.consulta` | `modules/reumaCurrentPatient.js` | Referencia temporal a un acto en el turno y libro activos. El enlace solo lleva una clave opaca. |
 | `HubClinico_PrebiologicoActual` | `modules/prebiologicManager.js` | Estado prebiológico del paciente actual. |
 | `promueve.fh.currentPatientPointer.v1` | `scripts/farmacia_common.js` | Puntero `{cip, patologia}` de Farmacia. |
 | `promueve.fh.currentPatientSession.v1` | `scripts/farmacia_current_patient_session.js` | Envelope de sesión tras importar el Excel. |

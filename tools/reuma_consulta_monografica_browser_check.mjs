@@ -11,6 +11,7 @@
 // - La nota TXT no cambia (no incluye el código).
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
+import { abrirCasoReuma } from './lib/pestana_reuma.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -126,7 +127,7 @@ async function esperar(page) {
         && typeof window.generarFilaCSV_EspA_PrimeraVisita === 'function', null, { timeout: 15000 });
 }
 async function abrir(page, pagina) {
-    await page.goto(base + pagina, { waitUntil: 'load' });
+    await abrirCasoReuma(page, base + pagina);
     await esperar(page);
 }
 async function estado(page) {
@@ -236,6 +237,7 @@ try {
         await page.uncheck('#consultaMonografica');
         await page.waitForTimeout(1500);
         await page.reload({ waitUntil: 'load' });
+        await page.getByRole('button', { name: 'Continuar visita', exact: true }).click();
         await esperar(page);
         await page.waitForFunction(() => document.getElementById('diagnosticoPrimario').value === 'espa', null, { timeout: 10000 });
         await page.waitForTimeout(500);
