@@ -412,7 +412,10 @@
                     ? Promise.resolve(HubTools.catalog.ensureLoaded()).catch(function () { return null; })
                     : Promise.resolve(null);
             },
-            buscarAemps: function (texto) { return HubTools.cimaSearch.searchPresentations(texto); },
+            buscarAemps: function (texto) {
+                if (state.select.__reuAcepta) return HubTools.cimaSearch.searchPresentations(texto, { incluirPrincipio: true });
+                return HubTools.cimaSearch.searchPresentations(texto);
+            },
             clave: function (fila) { return fila && fila.nregistro ? fila.nregistro : ''; },
             nombre: function (fila) { return fila ? fila.name : ''; },
             avisoRespaldo: AVISO_RESPALDO,

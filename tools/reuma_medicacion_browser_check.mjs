@@ -60,7 +60,7 @@ const browser = await chromium.launch({ executablePath: chromiumExecutable(), he
 const XLSX = createRequire(import.meta.url)(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
 const libro = XLSX.read(fs.readFileSync(path.join(ROOT, 'data', 'ReumaNEXus_REU091_REVISION.xlsx')));
 const cip = 'SYN-091-029';
-const catalogo = { pruebalfa: 'PRUEBALFA', pruebabeta: 'PRUEBABETA', pruebagama: 'PRUEBAGAMA' };
+const catalogo = { pruebalfa: 'PRUEBALFA', pruebabeta: 'PRUEBABETA', pruebagama: 'PRUEBAGAMA', cajabeta: 'PRUEBABETA CAJA B' };
 const errores = [];
 const dialogos = [];
 let page;
@@ -77,7 +77,10 @@ async function sesion() {
         const query = new URL(route.request().url()).searchParams;
         const clave = (query.get('nombre') || query.get('practiv1') || '').toLowerCase();
         const nombre = catalogo[clave];
-        const resultados = nombre ? [{ nombre, nregistro: '9900' + Object.keys(catalogo).indexOf(clave) }] : [];
+        const resultados = nombre ? [{ nombre,
+            pactivos: clave.endsWith('beta') ? 'BETAFICTICIO' : 'ALFAFICTICIO',
+            dosis: clave === 'cajabeta' ? '40 mg BETAFICTICIO' : '',
+            nregistro: '9900' + Object.keys(catalogo).indexOf(clave) }] : [];
         return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' },
             json: { resultados, totalFilas: resultados.length, pagina: 1, tamanioPagina: 25 } });
     });
@@ -179,7 +182,8 @@ try {
     assert.match(inicio, /Inicio.*PRUEBAGAMA/);
     assert.doesNotMatch(inicio, /PRUEBALFA|PRUEBABETA/);
     const nota = await copiar('btnExportarTXT');
-    for (const nombre of Object.values(catalogo)) assert.ok(nota.includes(nombre), nota);
+    for (const nombre of [catalogo.pruebalfa, catalogo.pruebabeta, catalogo.pruebagama]) assert.ok(nota.includes(nombre), nota);
+    assert.ok(!nota.includes(catalogo.cajabeta));
     const pv = await exportar();
     assert.equal(pv.Medicacion_Lineas, '3');
     assert.equal(pv.Med_3_Solicitud_FH, 'Inicio');
@@ -192,6 +196,14 @@ try {
     await boton(grupo('Sistemicos'), 'Buena').click();
     const beta = grupo('FAMEs');
     await boton(beta, 'Ajustar').click();
+    const buscar = beta.locator('.drug-autocomplete__input');
+    await buscar.fill('pruebalfa');
+    await beta.locator('.drug-autocomplete__item').filter({ hasText: catalogo.pruebalfa }).first().click();
+    assert.match(await beta.innerText(), /principio activo diferente/);
+    assert.equal(await buscar.inputValue(), 'PRUEBABETA');
+    await buscar.fill('cajabeta');
+    await beta.locator('.drug-autocomplete__item').filter({ hasText: catalogo.cajabeta }).first().click();
+    assert.equal(await buscar.inputValue(), catalogo.cajabeta);
     assert.equal(await beta.locator('.treatment-dose-input').inputValue(), '10 mg');
     assert.equal(await beta.locator('.treatment-pauta-select').inputValue(), 'SEMANAL');
     await beta.locator('.treatment-pauta-select').selectOption('CADA_2_SEMANAS');
@@ -226,6 +238,9 @@ try {
     assert.match(txt, /Ajustar.*PRUEBABETA.*Semanal.*PRUEBABETA.*Cada 2 semanas/);
     assert.match(txt, /Discontinuar.*PRUEBAGAMA.*Reacción ficticia/);
     const seg = await exportar();
+    assert.equal(seg.Med_2_Antes_Farmaco, 'PRUEBABETA');
+    assert.equal(seg.Med_2_Prescrito_Farmaco, catalogo.cajabeta);
+    assert.equal(seg.Med_2_Prescrito_Dosis, '10 mg');
     assert.equal(seg.Med_2_Antes_Pauta, 'SEMANAL');
     assert.equal(seg.Med_2_Prescrito_Pauta, 'CADA_2_SEMANAS');
     assert.equal(seg.Med_2_Motivo, 'No consta');
