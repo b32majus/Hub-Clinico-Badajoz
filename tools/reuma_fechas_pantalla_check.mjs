@@ -58,7 +58,7 @@ try {
   const c3 = { console: quiet, COLORS: { primary: '#000', highActivity: '#f00' } };
   c3.window = c3;
   vm.createContext(c3);
-  vm.runInContext(lector + '\n' + ['getVisitDate', 'getMetricLabel', 'prepareChartData'].map((n) => grab(dash, n)).join('\n') +
+  vm.runInContext(lector + '\n' + ['getVisitDate', 'getMetricLabel', 'campoIndiceConDesglose', 'esIndiceHistorico', 'prepareChartData'].map((n) => grab(dash, n)).join('\n') +
     '\nfunction getVisitMetric(v, m) { return v[m]; }\nfunction nxColor() { return \'\'; }\nconst COLORS = {};', c3);
   c3.patientHistory = { allVisits: [
     { fechaVisita: '05/03/2024', basdai: 3 },

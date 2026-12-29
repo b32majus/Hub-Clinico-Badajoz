@@ -1,5 +1,9 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · Quinta tanda
+
+[REU-INT5 · #1222](ops/tramos/REU-INT5.md). El Panel individual conserva el hueco de las visitas sin total de SDI o ESSDAI e identifica los agregados históricos sin desglose. Dos casos de nota TXT de AR actualizados. La validación no incluye Office de escritorio.
+
 ## Reuma · Cuarta tanda
 
 [REU-INT4 · #1219](ops/tramos/REU-INT4.md). SLEDAI-2K con pendientes, medicación del acto en Panel y CSV y pruebas oculares de Sjögren. Validación de interfaz para demo. Pendientes Office de escritorio y episodios R30.
