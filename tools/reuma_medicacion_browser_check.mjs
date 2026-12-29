@@ -168,6 +168,20 @@ try {
     await prescribir('Biologicos', 'pruebagama', '20 mg', 'CADA_2_SEMANAS');
     await boton(grupo('Biologicos'), 'Inicio').click();
     const capturar = async nombre => {
+        const seleccion = l('#reuMedicacion button[aria-pressed="true"]');
+        assert.equal(await seleccion.count(), nombre === 'primera' ? 1 : 7);
+        for (const activo of await seleccion.all()) {
+            await activo.hover();
+            const estilo = await activo.evaluate(el => {
+                const otro = el.parentElement.querySelector('button[aria-pressed="false"]');
+                return {
+                    decoracion: getComputedStyle(el).textDecorationLine,
+                    distinto: !otro || getComputedStyle(el).backgroundColor !== getComputedStyle(otro).backgroundColor
+                };
+            });
+            assert.equal(estilo.decoracion, 'none', await activo.innerText());
+            assert.ok(estilo.distinto, await activo.innerText());
+        }
         for (const familia of ['Sistemicos', 'FAMEs', 'Biologicos']) {
             const columna = grupo(familia);
             assert.equal(await columna.evaluate(el => el.scrollWidth <= el.clientWidth + 1),true, familia);

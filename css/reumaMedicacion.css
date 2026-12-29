@@ -104,11 +104,6 @@
     margin: 0;
 }
 
-#reuMedicacion .nx-boton[aria-pressed="true"] {
-    text-decoration: underline;
-    text-underline-offset: var(--nx-espacio-1);
-}
-
 #reuMedicacion .treatment-line {
     display: block;
     margin: 0;
