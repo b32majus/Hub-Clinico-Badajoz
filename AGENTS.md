@@ -100,6 +100,13 @@ For UI work, verify the supported interaction actually demonstrates the requeste
 
 Newly discovered debt stays separate from the requested change unless current authority explicitly includes it.
 
+### Pruebas estrictamente necesarias · norma para todos los agentes
+
+- Antes de probar, identifica el cambio, qué podría romper y la comprobación mínima que lo demostraría. Reutiliza la evidencia válida del mismo código y entorno. Si colaboran varios agentes, reparte las comprobaciones y comparte los resultados.
+- Para un cambio solo documental, revisa el contenido, los enlaces afectados y el diff. Para un cambio funcional, prueba el recorrido afectado y solo los consumidores que puedan verse alterados. Si cambia la interfaz, comprueba la interacción real. Si cambia un dato clínico, comprueba su conservación en las salidas afectadas.
+- Tras un fallo, reproduce el caso y repite solo lo afectado por la corrección. Amplía la cobertura únicamente ante un riesgo concreto o un fallo que lo justifique. Si la evidencia ya acredita el criterio de aceptación, detente.
+- Respeta los controles obligatorios de entrega. No dupliques en local la batería de GitHub ni relances una comprobación en curso. Tras publicar, verifica la versión servida y limita la prueba funcional a lo que dependa del despliegue. No repitas en Pages la revisión ya validada en Tailscale por rutina.
+
 ### Mantenimiento de Nexus
 
 - Antes de añadir una regla, localiza su implementación y quién la consume. Usa el [mapa de recursos](docs/manual-tecnico/09-dependencias.md) y contrástalo con la [matriz funcional](docs/manual-tecnico/10-mantenimiento.md). Comprueba llamadas y eventos en el código. Limita la búsqueda al cambio autorizado.
