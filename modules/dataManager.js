@@ -1592,68 +1592,16 @@ function generateRealChartData(patients, filters, activity) {
     console.log('?? Comorbidity counts:', comorbidityLabels.length, 'comorbilidades');
 
     // =====================
-    // GRFICO DE CORRELACIN (Scatter)
-    // =====================
+    // Correlación de dos mediciones de la misma visita seleccionada.
     const scatterX = filters.scatterX || 'BASDAI';
     const scatterY = filters.scatterY || 'ASDAS';
-
-    // Mapeo de nombres a columnas Excel exactas
-    const metricColumnMap = {
-        'BASDAI': 'BASDAI_Result',
-        'ASDAS': 'ASDAS_CRP_Result',
-        'HAQ': 'HAQ_Total',
-        'RAPID3': 'RAPID3_Score',
-        'DAS28_CRP': 'DAS28_CRP_Result',
-        'DAS28_ESR': 'DAS28_ESR_Result',
-        'CDAI': 'CDAI_Result',
-        'SDAI': 'SDAI_Result',
-        'EVA_Medico': 'EVA_Medico',
-        'EVA Dolor': 'EVA_Dolor',
-        'EVA_Dolor': 'EVA_Dolor',
-        'EVA Global': 'EVA_Global',
-        'EVA_Global': 'EVA_Global',
-        'PCR': 'PCR',
-        'VSG': 'VSG',
-        'PASI': 'PASI_Score',
-        'LEI': 'LEI_Score',
-        'SLEDAI-2K': 'SLEDAI_2K',
-        'SLEDAI_2K': 'SLEDAI_2K',
-        'SLICC/ACR SDI': 'SLICC_SDI',
-        'SLICC_SDI': 'SLICC_SDI',
-        'ESSPRI': 'ESSPRI_Result',
-        'ESSDAI': 'ESSDAI_Result',
-        'DAPSA': 'DAPSA',
-        'Prednisona': 'Dosis_Prednisona',
-        'EVA Sequedad Oral': 'EVA_Sequedad_Oral',
-        'EVA Sequedad Ocular': 'EVA_Sequedad_Ocular',
-        'EVA Fatiga': 'EVA_Fatiga_Sjogren',
-        'EVA Dolor Sjögren': 'EVA_Dolor_Sjogren'
-    };
-
-    const xColumn = metricColumnMap[scatterX] || scatterX;
-    const yColumn = metricColumnMap[scatterY] || scatterY;
-
-    // PCR (unidad), CDAI y SDAI (texto) no se pueden leer directos de la columna.
-    const valorCorrelacion = (p, metrica, columna) => (['PCR', 'CDAI', 'SDAI', 'EVA Dolor', 'EVA Global', 'EVA Dolor Sjögren', 'EVA_DOLOR_SJOGREN', 'EVA_GLOBAL_SJOGREN', 'EVA_FATIGA_SJOGREN'].includes(metrica)
-        ? getMetricValue(p, metrica)
-        : parseStrictNumber(p[columna]));
-
-    const correlationData = patients
-        .map(p => {
-            const xValue = valorCorrelacion(p, scatterX, xColumn);
-            const yValue = valorCorrelacion(p, scatterY, yColumn);
-            if (xValue === null || yValue === null) return null;
-            if (xValue === 0 && yValue === 0) return null; // Excluir puntos 0,0
-            return { x: xValue, y: yValue };
-        })
-        .filter(Boolean)
-        .slice(0, 100);
-
-    console.log('?? Correlation data:', correlationData.length, 'puntos para', scatterX, 'vs', scatterY);
-
-    // Si no hay datos, aadir punto placeholder
-    if (correlationData.length === 0) {
-        correlationData.push({ x: 0, y: 0 });
+    const xMetric = scatterX === 'SLEDAI-2K' ? 'SLEDAI_2K' : scatterX;
+    const yMetric = scatterY === 'SLEDAI-2K' ? 'SLEDAI_2K' : scatterY;
+    const eligiblePairs = [];
+    for (const patient of patients) {
+        const x = getMetricValue(patient, xMetric);
+        const y = getMetricValue(patient, yMetric);
+        if (Number.isFinite(x) && Number.isFinite(y)) eligiblePairs.push({ x, y });
     }
 
     return {
@@ -1674,9 +1622,10 @@ function generateRealChartData(patients, filters, activity) {
         },
         correlation: {
             datasets: [{
-                data: correlationData,
+                data: eligiblePairs,
                 label: `${scatterX} frente a ${scatterY}`
             }],
+            eligiblePairCount: eligiblePairs.length,
             xLabel: scatterX,
             yLabel: scatterY
         }

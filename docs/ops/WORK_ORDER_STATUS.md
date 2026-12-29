@@ -1,5 +1,9 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · Sexta tanda
+
+[REU-INT6 · #1224](tramos/REU-INT6.md). Correlaciones de servicio sin pares ficticios ni recorte, último ESSDAI documentado y lectura local de analíticas con revisión manual. Validación con datos sintéticos. Pendiente contrastar informes de cada centro.
+
 ## Reuma · Quinta tanda
 
 [REU-INT5 · #1222](tramos/REU-INT5.md). El Panel individual conserva el hueco de las visitas sin total de SDI o ESSDAI e identifica los agregados históricos sin desglose. Dos casos de nota TXT de AR actualizados. La validación no incluye Office de escritorio.

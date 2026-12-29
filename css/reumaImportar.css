@@ -1,0 +1,14 @@
+#labCaptura > h5 .nx-boton { margin-inline-start:auto; }
+#labCaptura > h5 { display:flex; align-items:center; gap:.55rem; }
+.reu-import { width:min(820px,90vw); max-height:85vh; padding:24px; border:0; border-radius:14px; color:#202837; box-shadow:0 12px 48px #18223740; }
+.reu-import::backdrop { background:#15192766; }
+.reu-import h3 { margin:0; font-size:1.35rem; }
+.reu-import p { margin:12px 0; line-height:1.45; }
+.reu-import [role=status],.reu-import-note { color:#8a174b; font-weight:600; }
+.reu-import textarea { width:100%; min-height:210px; margin-top:16px; }
+.reu-import-actions { display:flex; justify-content:flex-end; gap:10px; padding:12px 0 2px; position:sticky; bottom:-24px; background:white; }
+.reu-import-line { display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:16px; padding:12px 0; align-items:center; border-top:1px solid #dfe3eb; }
+.reu-import-line small { display:block; margin-top:4px; color:#495564; overflow-wrap:anywhere; }
+.reu-import-line input[type=checkbox] { width:18px; height:18px; accent-color:#96134f; vertical-align:middle; }
+.reu-import-line label { cursor:pointer; }
+.reu-import-note { grid-column:2/-1; }

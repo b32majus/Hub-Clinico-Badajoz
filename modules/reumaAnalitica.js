@@ -416,6 +416,7 @@
         renal.append(funcion,orina,proteinas,grupoFlags(lab.sed,'Sedimento urinario'));
         const nota=porId('otrosHallazgosAnalitica').closest('.nx-campo');
         apartado.replaceChildren(nodo('h5','','Analítica'),previoLab,sangre);
+        if (!lectura() && root.ReumaImportar) root.ReumaImportar(apartado,lab);
         if (lectura()) apartado.append(primeros);
         apartado.append(extras,renal);
         const decorar = () => {

@@ -174,6 +174,37 @@
         });
     }
 
+    function fechaActo(fila) {
+        return HubTools.reumaProfile.lab.fecha(fila.Fecha_Visita ?? fila.fechaVisita);
+    }
+
+    function fechaVisible(fecha) {
+        return fecha.split('-').reverse().join('/');
+    }
+
+    function essdaiDocumentado(fila) {
+        return HubTools.scores.textoIndiceRegistrado(fila, 'essdaiResult',
+            valor(fila, 'ESSDAI_Result', 'essdaiResult', 'ESSDAI'));
+    }
+
+    function ultimoEssdai(fila, fecha, historial) {
+        const cip = valor(fila, 'ID_Paciente', 'cip', 'idPaciente');
+        if (!cip || !fecha) return '';
+
+        const candidatos = historial
+            .filter(acto => valor(acto, 'ID_Paciente', 'cip', 'idPaciente') === cip
+                && valor(acto, 'pathology', 'diagnosticoPrimario') === 'sjogren')
+            .map(acto => ({ fecha: fechaActo(acto), actividad: essdaiDocumentado(acto) }))
+            .filter(acto => acto.fecha && acto.fecha < fecha && acto.actividad)
+            .sort((a, b) => b.fecha.localeCompare(a.fecha));
+        const [ultimo, siguiente] = candidatos;
+        if (!ultimo) return '';
+        if (ultimo.fecha === siguiente?.fecha) {
+            return 'Último ESSDAI documentado · Varios registros del ' + fechaVisible(ultimo.fecha);
+        }
+        return 'Último ESSDAI documentado · ' + ultimo.actividad + ' el ' + fechaVisible(ultimo.fecha);
+    }
+
     window.HubTools ||= {};
     window.HubTools.sjogrenVisita = {
         columnas: campos.map(({ clave }) => clave),
@@ -193,8 +224,8 @@
                 });
             return [...textos, ...textosPruebas(fila)].join('\n');
         },
-        previo(fila) {
-            const fecha = valor(fila, 'Fecha_Visita', 'fechaVisita') || 'Sin fecha registrada';
+        previo(fila, historial) {
+            const fecha = fechaActo(fila);
             const sintomas = [
                 ['Sequedad oral EVA', 'EVA_Sequedad_Oral', 'evaSequedadOral'],
                 ['Sequedad ocular EVA', 'EVA_Sequedad_Ocular', 'evaSequedadOcular'],
@@ -203,13 +234,17 @@
                 const dato = valor(fila, ...claves);
                 return dato ? [etiqueta + ' ' + dato] : [];
             });
-            const actividad = valor(fila, 'ESSDAI_Result', 'essdaiResult');
+            const actividad = essdaiDocumentado(fila);
             const lineas = [];
             if (sintomas.length) lineas.push('Síntomas e impacto · ' + sintomas.join(' · '));
-            if (actividad) lineas.push('Actividad sistémica · ESSDAI ' + actividad);
+            lineas.push('Actividad sistémica · ESSDAI ' + (actividad || 'sin registrar'));
+            if (!actividad) {
+                const anterior = ultimoEssdai(fila, fecha, historial);
+                if (anterior) lineas.push(anterior);
+            }
             lineas.push(...textosPruebas(fila));
             lineas.push(...historicos(fila).map(linea => 'Histórico sin desglose · ' + linea));
-            mostrar(referencia, 'Referencia de la visita previa · ' + fecha, lineas);
+            mostrar(referencia, 'Referencia de la visita previa · ' + (fecha ? fechaVisible(fecha) : 'Sin fecha registrada'), lineas);
         }
     };
 })();
