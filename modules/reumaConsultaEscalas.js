@@ -50,7 +50,10 @@
         for (const id of dominios) poner(id, valor(id));
         if (dx === 'les') {
             sincronizarBroteActual();
-            for (const id of SLEDAI_2K_ITEM_IDS) marcar(id, fila[id] === 'SI');
+            for (const id of SLEDAI_2K_ITEM_IDS) {
+                const estado = String(fila[id] ?? '').trim().toUpperCase();
+                poner(id, estado === 'SI' || estado === 'NO' ? estado : '');
+            }
             // Solo una respuesta negativa completa y un cero registrado acreditan «Sin actividad».
             const sinActividad = String(valor('SLEDAI_2K')) === '0' &&
                 SLEDAI_2K_ITEM_IDS.every(id => fila[id] === 'NO');

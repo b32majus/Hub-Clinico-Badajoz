@@ -1,5 +1,13 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · Cuarta tanda
+
+[REU-INT4 · #1219](ops/tramos/REU-INT4.md). SLEDAI-2K con pendientes, medicación del acto en Panel y CSV y pruebas oculares de Sjögren. Validación de interfaz para demo. Pendientes Office de escritorio y episodios R30.
+
+## NEXus · Controles de integración
+
+[NEXUS-CI4 · #1218](ops/tramos/NEXUS-CI4.md). Una batería por PR con navegador en paralelo. Tras integrar se exige evidencia de equivalencia o control completo.
+
 ## Reuma · Integración de las tres tandas
 
 [REU-INT3 · alcance, plantilla de revisión y comprobaciones](ops/tramos/REU-INT3.md). Integra la analítica, lecturas por CIP, cribado, indicadores, LES y Sjögren. Validación de interfaz para demo. La evolución longitudinal y las decisiones clínicas siguen abiertas.

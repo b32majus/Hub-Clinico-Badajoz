@@ -597,18 +597,11 @@ function buildCommonV2Columns(datos) {
     ];
 }
 
-// #1083: un ítem SLEDAI sin contestar es ND; con el bloque contestado (casilla o
-// «Sin actividad»), lo no marcado es NO.
 function estadoSledai(datos, id) {
-    const fuente = datos || {};
-    const marcado = (clave) => {
-        const valor = fuente[clave];
-        return valor === true || String(valor === undefined || valor === null ? '' : valor).trim().toUpperCase() === 'SI';
-    };
-    if (marcado(id)) return 'SI';
-    const contestado = (fuente.ninguna || {}).sledai === 'SI'
-        || LES_V2_HEADERS.filter((clave) => clave.indexOf('sledai') === 0).some(marcado);
-    return contestado ? 'NO' : 'ND';
+    const valor = datos?.[id];
+    if (valor === true || valor === 'SI') return 'SI';
+    if (valor === 'NO' || datos?.ninguna?.sledai === 'SI') return 'NO';
+    return 'ND';
 }
 
 function indiceExportable(datos, campo, claves, texto = false) {
@@ -2614,6 +2607,7 @@ function notaSeccionActividadLes(datos) {
     const indices = [];
     const sledai = notaIndice(notaGet(datos, ['sledai2kResult'])) || notaIndice(notaGet(datos, ['sledaiResult']));
     if (sledai) indices.push(`SLEDAI-2K ${sledai}`);
+    else if (Object.prototype.hasOwnProperty.call(datos, 'sledaiSeizure')) indices.push('SLEDAI-2K pendiente');
     const slicc = indiceExportable(datos, 'sliccSdi', ['sliccAcrSdi', 'SLICC_SDI', 'SLICC_ACR_SDI'], true);
     if (slicc) indices.push(`SLICC/ACR SDI ${slicc}`);
     if (indices.length) lineas.push(`${indices.join(' · ')}.`);

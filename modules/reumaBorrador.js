@@ -374,7 +374,7 @@
             }
             if (el.id === 'diagnosticoPrimario') continue;
             // Del formato anterior solo una marca afirmativa era inequívoca.
-            if (el.hasAttribute('data-manifestacion') && casillas[el.id] === true &&
+            if (el.matches('[data-manifestacion], .sledai-item') && casillas[el.id] === true &&
                 !Object.prototype.hasOwnProperty.call(campos, el.id)) {
                 el.value = 'SI';
                 emitir(el, 'change');

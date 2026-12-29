@@ -73,6 +73,13 @@
                 </div>
 
                 <details id="labPanel" class="nx-tarjeta hidden" hidden></details>
+                <details id="sjogrenPruebasOculares" class="nx-tarjeta hidden" hidden>
+                    <summary class="nx-tarjeta__cabecera">Pruebas oculares del acto</summary>
+                    <div class="nx-tarjeta__cuerpo">
+                        <ul id="sjogrenPruebasLista"></ul>
+                        <p id="sjogrenPruebasVacio">Sin pruebas oculares registradas por ojo en este acto.</p>
+                    </div>
+                </details>
                 <!-- KPIs del Paciente -->
                 <div class="patient-kpis" id="patientKpis">
                     <div class="kpi-card" id="kpiBASDAI">
@@ -88,6 +95,14 @@
                         <span class="kpi-label" id="kpiSecondaryMetricLabel">ASDAS</span>
                         <span class="kpi-status" id="kpiASDASStatus">---</span>
                         <span class="kpi-threshold" id="kpiASDASThreshold"></span>
+                    </div>
+                    <div class="kpi-card hidden" id="sjogrenEvaOral">
+                        <span class="kpi-value"></span>
+                        <span class="kpi-label">EVA sequedad oral</span>
+                    </div>
+                    <div class="kpi-card hidden" id="sjogrenEvaOcular">
+                        <span class="kpi-value"></span>
+                        <span class="kpi-label">EVA sequedad ocular</span>
                     </div>
                     <div class="kpi-card" id="kpiPCR">
                         <div class="kpi-icon"><i class="fas fa-vial"></i></div>
@@ -320,9 +335,9 @@
     <script src="modules/scoreCalculators.js?v=38e1b352b5eb" defer></script>
     <script src="modules/homunculus.js?v=7a350d154688" defer></script>
     <script src="scripts/farmacia_codigos_patologia.js?v=d41e8d512941" defer></script>
-    <script src="modules/exportManager.js?v=8a2e57f03d75" defer></script>
+    <script src="modules/exportManager.js?v=efd4e4892934" defer></script>
     <script defer src="modules/cuestionarios.js?v=cb4b3ae92ce7"></script>
-    <script src="modules/formController.js?v=a27047435e6f" defer></script>
+    <script src="modules/formController.js?v=44e5afc1dd34" defer></script>
     <script src="modules/profesionalesPrueba.js?v=e97d29288fa4" defer></script>
     <script src="modules/reumaMedicacionDatos.js?v=46630aef58dd" defer></script>
     <script src="modules/reumaCribado.js?v=9e9e7183d3c9" defer></script>
@@ -339,6 +354,6 @@
     <script src="modules/reumaMedicacionVigente.js?v=5b9091a98ff6" defer></script>
     <script src="script.js?v=da727bbe1bc5" defer></script>
     <script src="scripts/reuma_patient_read_port.js?v=a2e567f2ad2c" defer></script>
-    <script src="scripts/script_dashboard.js?v=d6a0c527cd28" defer></script>
+    <script src="scripts/script_dashboard.js?v=0dfd437a9ff0" defer></script>
 </body>
 </html>
