@@ -1,5 +1,13 @@
 # 11 · Recorridos funcionales de Nexus
 
+## REU-09.2A · Consulta y seguimiento de Reuma
+
+1. Cargar el libro, elegir profesional y buscar un CIP. En la vista rápida, **Revisar última visita** abre el formulario original en lectura. Si hay empate, elegir el acto. Recargar y comprobar la misma visita.
+2. En **Registrar seguimiento**, comparar los antecedentes editables con la visita de origen. Distinguir «Ninguna» de un bloque sin marcar. Comprobar la fecha de ANA o HLA-B27 cuando exista y las líneas activas sin decisión nueva.
+3. Editar un dato, abrir la ficha del mismo paciente y volver a la visita. Probar F5 y cancelar el cambio de libro. Verificar que la búsqueda de otra persona está bloqueada. Antes de ceder el puesto, usar **Terminar**.
+
+Ver [alcance y pruebas](../ops/tramos/REU-09.2A.md).
+
 ## REU-09.1 · Medicación de Reuma en revisión
 
 1. En Primera visita, seleccionar la presentación en la categoría, consignar pauta y revisar dosis y vía. La línea se registra como prescripción. La fecha efectiva de inicio no se deduce. El apartado de tratamientos previos pertenece a la anamnesis.

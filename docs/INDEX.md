@@ -1,5 +1,9 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · REU-09.2A · Revisión y continuidad de la visita
+
+[Orden #1212](ops/tramos/REU-09.2A.md) · 29-12-2026. A1–A4 validados por Sil sobre [REU-09.1](ops/tramos/REU-09.1.md) (#1211). Lectura en los dos formularios, antecedentes fechados y protección del borrador por pestaña. Analítica 09.2B y R15 siguen aparte. Consultar la [issue y su PR](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1212) y [Pages](https://github.com/b32majus/Hub-Clinico-Badajoz/deployments/github-pages) para confirmar la publicación.
+
 ## Reuma · REU-08.1 · Formulario y exportación independientes
 
 [Orden #1204](ops/tramos/REU-08.1.md) · [PR #1205](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1205). Reconciliada con Enfermería #1199 y #1207 sobre 4d67bae0. Las diez rutas muestran el formulario vigente y exportan una fila completa provisional de 693 celdas, independientemente del libro de entrada. R14 sigue abierto. Consultar la PR y Pages para el estado de publicación.
