@@ -31,8 +31,8 @@
         const ocupadas = lineas.filter(l => l.anterior ||
             (l.actual?.farmaco && (esSjogren() || l.familia !== familiaLocal)));
         return {
-            lineas: ocupadas.map(l => ({
-                ...l, finalidad: esSjogren() ? l.finalidad : '', anterior: l.anterior && { ...l.anterior }, actual: l.actual && { ...l.actual }
+            lineas: ocupadas.map(({ finalidad, ...l }) => ({
+                ...l, ...(esSjogren() && finalidad ? { finalidad } : {}), anterior: l.anterior && { ...l.anterior }, actual: l.actual && { ...l.actual }
             })),
             observaciones: observaciones?.value || ''
         };

@@ -152,19 +152,30 @@ try {
 
     await test('Seguimiento: RAPID3 se recoge por partes y sin el «0.0» de relleno', async () => {
         await abrir('seguimiento.html');
-        const r = await page.evaluate(() => {
-            const vacio = window.HubTools.form.recopilarDatosFormularioSeguimiento();
-            const sec = document.getElementById('rapid3Section');
-            if (sec) { sec.style.display = 'block'; sec.classList.remove('hidden', 'conditional-field-hidden'); }
-            const puestos = { rapid3Funcion: '2.5', rapid3Dolor: '3.0', rapid3Global: '4.5', rapid3Total: '10.0' };
-            for (const [id, v] of Object.entries(puestos)) document.getElementById(id).textContent = v;
+        const elegir = async (id, valor) => {
+            const control = page.locator('#' + id);
+            if (await control.isVisible()) return control.selectOption(valor);
+            const texto = await control.locator('option[value="' + valor + '"]').innerText();
+            await page.locator('#' + id + ' + .custom-select__trigger').click({timeout:3000});
+            await page.getByRole('option', {name:texto.trim(), exact:true}).filter({visible:true}).first().click({timeout:3000});
+        };
+        await elegir('diagnosticoPrimario','ar');
+        const cabecera = page.locator('#rapid3Section').locator('xpath=ancestor::div[contains(@class,"collapsible-section")][1]').locator('button.collapsible-header').first();
+        if (!await cabecera.evaluate(el => el.classList.contains('active'))) await cabecera.click();
+        const leer = () => page.evaluate(() => {
             const d = window.HubTools.form.recopilarDatosFormularioSeguimiento();
             const fila = window.generarFilaCSV_Base(d, 'seguimiento', 'ar');
-            return { vacio: [vacio.rapid3Funcion, vacio.rapid3Dolor, vacio.rapid3Global, vacio.rapid3Total], d: [d.rapid3Funcion, d.rapid3Dolor, d.rapid3Global, d.rapid3Total], fila: fila.slice(193, 197) };
+            return { d: [d.rapid3Funcion, d.rapid3Dolor, d.rapid3Global, d.rapid3Total], fila: fila.slice(193, 197) };
         });
-        assert.deepEqual(r.vacio.map((x) => x || ''), ['', '', '', ''], 'sin calcular debe salir vacío, no 0.0');
-        assert.deepEqual(r.d, ['2.5', '3.0', '4.5', '10.0']);
-        assert.deepEqual(r.fila, ['2.5', '3.0', '4.5', '10.0']);
+        assert.deepEqual((await leer()).d, ['', '', '', ''], 'sin calcular debe salir vacío, no 0.0');
+        await page.locator('#evaDolor').fill('3');
+        await page.locator('#evaGlobal').fill('4');
+        for (const letra of 'ABCDEFGHIJ') await elegir('mdhaq' + letra, letra === 'J' ? '0' : '1');
+        const r = await leer();
+        const esperado = ['3.0', '3.0', '4.0', '10.0'];
+        assert.deepEqual(r.d, esperado);
+        assert.deepEqual(r.fila, esperado);
+        assert.equal(await page.locator('#rapid3Total').innerText(), '10.0');
     });
 
     await test('#1160: RAPID3 con función 0 calculada sale 0.0; la categoría de relleno no', async () => {

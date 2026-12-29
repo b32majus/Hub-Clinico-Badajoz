@@ -23,6 +23,8 @@ const medicacion = {
     observaciones: 'Dato sintético\nsegunda línea\tcon tabulador'
 };
 const tipica = { analiticaManual: { Acto_ID: 'A01' }, medicacion };
+assert.deepEqual(datos.leer({Trat_Inmunomodulador:'NA', Trat_Sintomatico_Sequedad:'ND'}), { lineas: [], observaciones: '' });
+assert.deepEqual(datos.leer({Trat_Inmunomodulador:'Dato histórico'}).historico, { Trat_Inmunomodulador:'Dato histórico' });
 const origen = Array(646).fill('');
 origen[623] = 'SEMANAL';
 const fila = origen.join('\t');

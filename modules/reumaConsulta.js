@@ -176,7 +176,6 @@
             if (dx === 'les') HubTools.lesVisita.restaurar(f);
             if (dx === 'sjogren') {
                 HubTools.sjogrenVisita.restaurar(f);
-                HubTools.medicacionUI.mostrarHistorico?.(f);
             }
             const cabecera = main.querySelector('.nx-cabecera');
             const etiqueta = document.createElement('span');

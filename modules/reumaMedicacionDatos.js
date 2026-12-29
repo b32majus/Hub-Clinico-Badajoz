@@ -93,7 +93,8 @@
     }
     function leer(fila) {
         const lineas = [];
-        const historico = Object.fromEntries(columnasHistoricas.filter(k => presente(fila?.[k]))
+        const historico = Object.fromEntries(columnasHistoricas.filter(k =>
+            presente(fila?.[k]) && !/^(?:NA|ND|N\/A)$/i.test(texto(fila[k]).trim()))
             .map(k => [k, fila[k]]));
         const resultado = observaciones => Object.keys(historico).length
             ? { lineas, observaciones, historico } : { lineas, observaciones };
