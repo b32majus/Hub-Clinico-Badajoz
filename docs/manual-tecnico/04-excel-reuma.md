@@ -8,6 +8,8 @@
 
 Modificar la hoja afectada en `modules/reumaR17.js`, su proyección en `modules/r17/puente.js` y los consumidores. Mantener la huella de cada cabecera en `tools/reuma_r17_check.cjs` conforme al contrato aprobado. Una fila por acto en la hoja del diagnóstico. El pegado comienza por A en la siguiente fila libre y requiere el orden canónico. El profesional debe guardar y volver a cargar su Excel. La aplicación no escribe directamente en el archivo.
 
+[Eventos clínicos](../ops/tramos/REU-14E.md) lee únicamente «Sí» en Med_n_Efectos_Adversos y el detalle de esa línea. La fecha corresponde al acto.
+
 Para medicación, revisar `adaptador2c.js`, `motor2a.js`, `formulario.js` y `historia.js` en modules/r17. Conservar Acto_ID, Acto_Anterior_ID y Episodio_ID para la reconstrucción. No mezclar filas de perfiles distintos. El resto de este capítulo describe formatos anteriores.
 
 ## Extensión de revisión REU-09.1 · #1210

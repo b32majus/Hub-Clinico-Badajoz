@@ -298,6 +298,25 @@ const T2 = '2026-03-10';
         JSON.stringify(outcomes));
 }
 
+{
+    const { sandbox } = createEventsSandbox();
+    const visitas = [T1, T2].map((fecha, i) => ({
+        Fecha_Visita: fecha, Acto_ID: 'SYN-' + i, Cambio_Efectos_Adversos: 'Sí'
+    }));
+    const actos = visitas.map((v, i) => ({
+        id: v.Acto_ID, fecha: v.Fecha_Visita,
+        lineas: (i ? ['Sí'] : ['Sí', 'No', '', 'No consta', 'Sí']).map((efectos, n) => ({
+            efectos, episodioId: 'E' + n, farmaco: 'Demo ' + n, detalle: n ? '' : 'grave <b>texto</b>'
+        }))
+    }));
+    const ea = sandbox.HubTools.events.extractTreatmentEvents({allVisits: visitas}, null, actos)
+        .filter(e => e.type === 'adverse_event');
+    record('R17 conserva cada Sí por acto y línea sin inferir gravedad ni duplicar el campo global',
+        ea.length === 3 && new Set(ea.map(e => e.id)).size === 3 &&
+        ea.every(e => !e.metadata.severity) && ea[1].description === 'Demo 4' &&
+        ea[0].description.includes('<b>texto</b>') && ea[2].date === T2, JSON.stringify(ea));
+}
+
 const failed = results.filter((result) => !result.pass);
 if (failed.length > 0) {
     console.log('FAILED CASES:');
