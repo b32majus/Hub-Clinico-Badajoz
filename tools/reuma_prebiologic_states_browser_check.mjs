@@ -360,7 +360,8 @@ async function runCaptureSuite(browser, label, pagePath) {
         await page.fill('#idPaciente', 'SYN-R16-F5');
         await page.press('#idPaciente','Tab');
         await page.reload({waitUntil:'load'});
-        await page.waitForSelector('#avisoRecuperacionVisita');
+        await page.getByRole('button', {name:'Continuar visita', exact:true}).click();
+        await page.waitForFunction(() => document.getElementById('idPaciente')?.value === 'SYN-R16-F5');
         const recuperado = await page.evaluate(ids=>ids.map(id=>document.getElementById(id).value), BLOCK_SELECTS);
         record(label + ' F5 recupera la misma ficha identificada', await page.inputValue('#idPaciente')==='SYN-R16-F5'
             && JSON.stringify(recuperado)===JSON.stringify(['OK','NO_SOLICITADA']), JSON.stringify(recuperado));
@@ -372,12 +373,14 @@ async function runCaptureSuite(browser, label, pagePath) {
         await page.selectOption('#'+BLOCK_SELECTS[0], 'OK');
         await page.selectOption('#'+BLOCK_SELECTS[1], 'NO_SOLICITADA');
         await page.goto(`${baseUrl}/${pagePath}`, { waitUntil: 'domcontentloaded' });
+        // El borrador incluso sin CIP requiere descarte explícito en REU-19AC.
+        await Promise.all([page.waitForNavigation(), page.getByRole('button', {name:'Descartar borrador', exact:true}).click()]);
         await openAncestorCollapsibles(page, `#${BLOCK_SELECTS[0]}`);
         const afterReload = await page.evaluate((ids) => ids.map((id) => {
             const select = document.getElementById(id);
             return select ? select.value : null;
         }), BLOCK_SELECTS);
-        record(`${label}: la navegación soportada restaura el estado vacío fail-safe (sin persistencia fantasma)`,
+        record(`${label}: descartar explícitamente el borrador deja los estados vacíos (sin arrastre)`,
             JSON.stringify(afterReload) === JSON.stringify(['', '']), JSON.stringify(afterReload));
 
         record(`${label}: console.error === 0`, consoleErrors.length === 0, JSON.stringify(consoleErrors));

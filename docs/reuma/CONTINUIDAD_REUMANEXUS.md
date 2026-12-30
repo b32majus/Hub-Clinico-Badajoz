@@ -10,6 +10,10 @@
 4. Trazar el dato desde la interacción hasta su relectura. Buscar la misma capacidad en código publicado, PR y candidatos aunque haya cambiado de nombre. Identificar decisión vigente, funciones reutilizables, pruebas válidas, protecciones y trabajo residual. Si ya está resuelto, retirar el duplicado del plan.
 5. Declarar discrepancias indicando las dos fuentes y su efecto. La orden aprobada fija el alcance, el código publicado demuestra implementación y la prueba acredita solo el recorrido cubierto. Ante contradicción material, mantener el comportamiento protegido y resolver con Sil antes de cambiarlo. Todos los agentes, incluidos revisores y delegados, deben indicar qué existe, qué preservan y qué falta. Para reabrir una decisión consolidada hacen falta un motivo material y validación de Sil.
 
+## REU-21 · #1244
+
+[Tramo REU-21](../ops/tramos/REU-21.md): comunicación manual a FH y límites de coordinación Reuma/Enfermería/Preventiva/FH verificados; no se presenta como intercambio conectado. Diccionario R17: 65 unidades y 98 referencias de uso documentadas, cuatro unidades C3/C4 dependen del laboratorio. Office de escritorio no ejecutado. Pruebas AR y prebiológico actualizadas; candidato validado por Sil, consultar issue #1244 para integración/publicación.
+
 ## REU-20 · #1242
 
 [Tramo REU-20](../ops/tramos/REU-20.md): BASFI funcional en estadísticas de EspA, independiente de actividad; reconciliación de los ocho objetivos históricos de #1193/#1195 con R17/REU-18. R07/Q22 decidido por Sil: BBDD y FH admiten datos clínicos parciales, conservando guardas. Distribución estadística por índice, sin inventar categorías. Sil valida y autoriza cierre; consultar issue #1242 para integración y publicación.
@@ -74,8 +78,8 @@ Las rutas de módulos parten de [modules](../../modules/) y las de pantalla de [
 
 Mantener los identificadores del [plan LES y Sjögren](../ReumaNEXus_Plan_LES_Sjogren_R01.md) y de las fichas INT. El prefijo indica la serie. R15 de estadística y R15 de Excel son trabajos distintos.
 
-1. **Sustituido.** R29 y R30 ya están implementados en R17. No sumar las ampliaciones experimentales de R15/R16 y 7B porque duplican la captura. Revisar el [borrador #1195](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1195) por objetivos residuales, sin integrarlo automáticamente.
-2. **Pendiente.** Consultar el maestro del VPS, [épica](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/865) y planes por ID. R02 y R09 requieren formatos y unidades de centro. R03 mantiene pendiente la explotación de BASFI en estadísticas y validación profesional de escalas; R07 mínimos de AR y R10 catálogo de imagen requieren acuerdo. R08/Q23 tiene periodicidad definida y avisos en el candidato validado REU-19A/C; pendiente evaluación clínica. R06 conserva aplazada la cita administrativa. R13 sigue aplazado. R12 y R29 requieren entrega y Office reales. R16 conserva una cuestión clínica de clasificación.
+1. **Sustituido.** R29 y R30 ya están implementados en R17. No sumar las ampliaciones experimentales de R15/R16 y 7B porque duplican la captura. Los objetivos residuales de [#1195](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1195) quedaron reconciliados en REU-20; rama histórica conservada, no integrarla automáticamente.
+2. **Pendiente.** Consultar el maestro del VPS, [épica](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/865) y planes por ID. R02 y R09 requieren formatos y unidades de centro. R03 BASFI en estadísticas y R07 mínimos de AR resueltos funcionalmente en REU-20; queda validación profesional. R10 catálogo de imagen requiere acuerdo. R08/Q23 tiene periodicidad definida y avisos en el candidato validado REU-19A/C; pendiente evaluación clínica. R06 conserva aplazada la cita administrativa. R13 sigue aplazado. R12 y R29 requieren entrega y Office reales. R16 conserva una cuestión clínica de clasificación.
 3. **Arquitectura futura.** Servidor, interoperabilidad, captura remota e infraestructura configurable V5 sujetos a [arquitectura](../architecture/PROMUEVE_ARCHITECTURE_DECISION_FREEZE_20260924.md) y autorización separada.
 
 ## 7. Validación y cierre
