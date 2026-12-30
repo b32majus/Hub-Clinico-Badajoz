@@ -1,5 +1,7 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+[REU-19A/C · #1240](tramos/REU-19AC.md) · Candidato privado validado por Sil y autorizado para cierre. R03: revisada redacción BASDAI, alcance estadístico BASFI por decidir. R08/Q23: periodicidad acordada y avisos implementados. La issue acredita integración y despliegue.
+
 [REU-19B · #1238](tramos/REU-19B.md) · Sil valida el TXT de AR en primera visita y seguimiento y autoriza integración. R07/Q22 mantiene pendientes los mínimos de Excel y Farmacia. Consultar la issue para estado de publicación.
 
 [REU-18 · #1236](tramos/REU-18.md) · Sil autoriza integrar A–F. Acceso habitual probado con 100.000 visitas sintéticas. Ver la issue para el estado de la publicación y la aceptación en Office de escritorio.

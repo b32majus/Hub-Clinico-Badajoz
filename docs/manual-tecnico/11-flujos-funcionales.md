@@ -1,5 +1,9 @@
 # 11 · Recorridos funcionales de Nexus
 
+## REU-19A/C · Recorrido de consulta y recordatorios
+
+Buscar CIP, abrir ficha rápida, consultar panel o seguimiento y volver con Atrás a la ficha del mismo paciente. Si se ha registrado información, continuar el borrador protegido al regresar al formulario. La medicación vigente se diferencia de los cambios programados mediante texto y color; las salidas de visita son Historia Clínica, Estructurar BBDD y Solicitud FH. En seguimiento, los recordatorios se calculan sobre el historial cargado: actividad/PRO 6 meses, función/daño 12; ningún aviso genera una medición. [Ficha y controles](../ops/tramos/REU-19AC.md).
+
 ## Reuma · visualizadores y comunicación R17
 
 Comparar la vista rápida y el panel a fecha de hoy con Seguimiento a la misma fecha. Cada episodio conserva su inicio conocido, la fecha de ajuste y el fin, cuando constan. Una modificación prevista se identifica aparte. En el histórico manda el corte del acto. Solo las visitas ofrecen comunicación a Farmacia. Revisar la selección expresa de cada línea, los valores cero de APs y el Schirmer de cada ojo en Sjögren. [Pruebas de REU-17](../ops/tramos/REU-17.md).

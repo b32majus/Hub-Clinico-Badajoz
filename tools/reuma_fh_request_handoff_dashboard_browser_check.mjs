@@ -933,16 +933,26 @@ async function comprobarR17(browser) {
             page.setDefaultTimeout(9000);
             await page.fill('#patientId', id);
             await page.click('.nx-sugerencias__opcion[data-id="' + id + '"]:visible');
-            const rapida = page.locator('.quick-view-clinical-list .nx-etiqueta');
+            // REU-19AC: compare all rendered attributes of each clinical row,
+            // not the old long pill. Status and color are distinct from the regimen.
+            const leerFilas = locator => locator.evaluateAll(rows => rows.map(row => {
+                const text = sel => row.querySelector(sel)?.textContent.trim() || '';
+                return { nombre: text('.reu-med-nombre'), estado: text('.nx-etiqueta'),
+                    detalle: text('.reu-med-detalle'), meta: text('.reu-med-meta'),
+                    tono: row.querySelector('.nx-etiqueta--ok') ? 'ok' :
+                        row.querySelector('.nx-etiqueta--aviso') ? 'aviso' : '' };
+            }));
+            const rapida = page.locator('#quickViewMedicacion .reu-med-fila');
             await rapida.first().waitFor();
-            const lineas = await rapida.allTextContents();
+            const lineas = await leerFilas(rapida);
             await page.click('#btnVerDashboardCompleto');
-            const panel = page.locator('#activeTreatmentName li');
+            const panel = page.locator('#activeTreatmentName .reu-med-fila');
             await panel.first().waitFor();
-            const vista = await panel.allTextContents();
+            const vista = await leerFilas(panel);
             const coincide = otra => JSON.stringify(otra) === JSON.stringify(lineas);
             record(id + ' · panel y vista rápida concuerdan', coincide(vista), JSON.stringify({vista,lineas}));
-            const actual = vista.join('|');
+            record(id + ' · estado y color de cada línea', vista.every(r => r.estado === 'Vigente' ? r.tono === 'ok' : r.tono === 'aviso'), JSON.stringify(vista));
+            const actual = vista.map(r => [r.estado,r.nombre,r.detalle,r.meta].filter(Boolean).join(' · ')).join('|');
             const kpi = await page.locator('#kpiTratamientoValue').textContent();
             const filas = await page.locator('#visitsTableBody tr td:last-child').allTextContents();
             record(id + ' · tres actos sin contaminación futura', filas.length === 3 && !/Gamma|Delta/.test(filas[2]) &&
@@ -958,19 +968,20 @@ async function comprobarR17(browser) {
                     (await page.innerText('#treatmentHistory')).includes('Inicio cancelado'), actual);
             } else {
                 record(id + ' · fecha futura diferenciada de la medicación vigente',
-                    /Inicio programado · 13.01.2027 · Gamma demo · 20 mg · SC · Cada 2 semanas/.test(actual) &&
+                    vista.some(r => r.estado === 'Inicio programado' && r.nombre === 'Gamma demo' &&
+                        r.detalle === '20 mg · SC · Cada 2 semanas' && r.meta.includes('13/01/2027')) &&
                     !kpi.includes('Gamma') && !actual.includes('Beta'), actual);
                 if (id === 'R17002') {
                     record(id + ' · discontinuación y sustitución', kpi === 'Delta demo' && !actual.includes('Alfa') &&
                         filas[2].includes('Alfa demo') && (await page.innerText('#treatmentHistory')).includes('Discontinuación'), actual);
                 } else {
                     record(id + ' · entrada sin inicio inventado y fin respetado', kpi === 'Alfa demo' &&
-                        !vista[0].includes('Inicio') && filas[2].includes('Hasta 07/12/2026') && !filas[1].includes('Beta demo'), actual);
+                        !vista[0].meta.includes('Inicio') && filas[2].includes('Hasta 07/12/2026') && !filas[1].includes('Beta demo'), actual);
                 }
             }
             await page.click('#btnSeguimiento');
-            await page.locator('#reuPrescripciones li').first().waitFor();
-            const seg = await page.locator('#reuPrescripciones li').allTextContents();
+            await page.locator('#reuPrescripciones .reu-med-fila').first().waitFor();
+            const seg = await leerFilas(page.locator('#reuPrescripciones .reu-med-fila'));
             record(id + ' · seguimiento a la misma fecha sin campo global',
                 await page.locator('#fechaInicioTratamiento').count() === 0 &&
                 await page.inputValue('#idPaciente') === id && coincide(seg), JSON.stringify(seg));

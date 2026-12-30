@@ -1,6 +1,6 @@
 # PREGUNTAS ABIERTAS (27-10-2026)
 
-Reuma · IDs del maestro del VPS. [Q19 y Q20](ops/tramos/REU-INT4.md) tienen interfaz aplicada en #1221. Mantener la revisión clínica de escalas y procedencia. Siguen separados Q17–18 (MDA, BASDAI y BASFI) y Q21–23 (plan previo, mínimos de AR y avisos).
+Reuma · IDs del maestro del VPS. [Q19 y Q20](ops/tramos/REU-INT4.md) tienen interfaz aplicada en #1221. Mantener la revisión clínica de escalas y procedencia. Siguen separados Q17–18 (MDA, BASDAI y BASFI) y Q21–22 (plan previo y mínimos de AR). Q23: periodicidad decidida e implementada en [REU-19A/C](ops/tramos/REU-19AC.md); falta evaluación clínica en destino.
 
 Lo que **no se puede resolver técnicamente**: falta una fuente, una decisión clínica o del equipo. Una línea por pregunta, con quién debe responder. Los agentes no las contestan por inferencia.
 
@@ -22,7 +22,7 @@ REN-OPEN-001…008: ver `docs/architecture/TREATMENT_LIFECYCLE_ENGINE_Y_RENOVACI
 
 ## Clínicas de Reuma
 - **PCR por hospital:** valores que constan como autoridad de Sil (Badajoz mg/dL; Mérida y Cáceres mg/L). Falta contrastarlos con una fuente versionada.
-- **BASFI** · Resuelta la captura y el cálculo en EspA (ver DECISIONES, 05-12, #1075). Pendientes el alcance estadístico y la revisión de las preguntas abreviadas de BASDAI.
+- **BASFI** · Resuelta la captura y el cálculo en EspA (ver DECISIONES, 05-12, #1075). Pendiente el alcance estadístico. La redacción BASDAI fue revisada y validada para la demo en REU-19A/C; queda la validación profesional de la formulación.
 - **LES y Sjögren:** lo decide el equipo clínico.
 
 ## Etiquetas de puntuación del Quick View (hallazgo 26-10)

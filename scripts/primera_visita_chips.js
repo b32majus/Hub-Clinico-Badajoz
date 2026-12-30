@@ -31,6 +31,8 @@
         }
 
         Array.prototype.forEach.call(select.options, function (option) {
+            // El valor vacío sigue existiendo en el select, pero no es una opción clínica.
+            if (!option.value) return;
             var chip = document.createElement('button');
             chip.type = 'button';
             chip.className = 'pv-chip';
@@ -50,7 +52,7 @@
                 // Same supported path the product already uses for programmatic
                 // selection (see modules/customSelect.js): write the authority
                 // first, then publish input/change so every existing listener runs.
-                select.value = option.value;
+                select.value = select.value === option.value ? "" : option.value;
                 select.dispatchEvent(new Event('change', { bubbles: true }));
                 select.dispatchEvent(new Event('input', { bubbles: true }));
                 sync();

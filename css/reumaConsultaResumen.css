@@ -1,0 +1,9 @@
+/* Reuma: filas clínicas, no píldoras con textos largos. */
+.reu-med-lista{display:grid;gap:var(--nx-espacio-2);list-style:none;padding:0;margin:var(--nx-espacio-2) 0}
+.reu-med-fila{min-width:0;padding:var(--nx-espacio-3);border:var(--nx-borde-fino) solid var(--nx-color-borde);border-radius:var(--nx-radio-sm);background:var(--nx-color-superficie);overflow-wrap:anywhere}
+.reu-med-cab{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:var(--nx-espacio-2)}
+.reu-med-nombre{color:var(--nx-color-texto);font-weight:var(--nx-peso-semi)}
+.reu-med-detalle{margin-top:var(--nx-espacio-1);color:var(--nx-color-texto)}
+.reu-med-meta,.reu-med-vacio{color:var(--nx-color-texto-suave);font-size:var(--nx-texto-sm);margin-top:var(--nx-espacio-1)}
+.reu-recordatorios{display:grid;gap:var(--nx-espacio-2);padding:var(--nx-espacio-3);margin:var(--nx-espacio-3) 0;border:var(--nx-borde-fino) solid var(--nx-color-borde);border-radius:var(--nx-radio-sm);background:var(--nx-color-superficie-suave)}
+.reu-recordatorio-aviso{display:flex;align-items:baseline;gap:var(--nx-espacio-2);padding:var(--nx-espacio-2);background:var(--nx-color-aviso-fondo);color:var(--nx-color-aviso);border-radius:var(--nx-radio-sm);font-weight:var(--nx-peso-medio)}

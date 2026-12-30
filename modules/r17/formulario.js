@@ -14,11 +14,10 @@ const descripcion=l=>[l.farmaco,l.dosis,l.via,opcion(l),l.induccion&&'Inducción
 const periodo=l=>[l.efectiva&&'Efecto '+formato(l.efectiva),l.unidad==='INDETERMINADA'?'Duración indeterminada':
     l.cantidad&&l.cantidad+(l.unidad==='DIAS'?' días':' meses'),l.fin&&'Hasta '+formato(l.fin)].filter(Boolean).join(' · ');
 function historico(estado,box){
-    box.replaceChildren();
-    for(const l of [...estado.vigentes,...estado.programados]){
-        box.append(node('li',h.medicacionVigente.textoEpisodio(l),'nx-etiqueta'));
-    }
-    if(!box.children.length)box.textContent='Sin tratamientos vigentes ni programados en esta fecha.';
+    h.medicacionVigente.pintarResumen(box,{
+        items:[...estado.vigentes,...estado.programados].map(l=>h.medicacionVigente.vistaLinea(l)),
+        mensaje:'Sin tratamientos vigentes ni programados en esta fecha.'
+    });
 }
 let ultima=null,editor,estado,notas,restaurando=false,anteriorFecha='',anteriorHoja='';
 function origen(f){

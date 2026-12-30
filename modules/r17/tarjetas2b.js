@@ -198,7 +198,15 @@ function montar(el,{vigentes=[],programados=[],primera=false,hoja,fecha,previos=
             const b=boton(accion==='CancelarInicio'?'Cancelar inicio':accion,()=>elegir(accion));
             b.dataset.accion=accion;b.setAttribute('aria-pressed','false');acciones.append(b);
         }
-        if(libre)acciones.append(boton('Quitar',()=>{tarjeta.remove();avisar()},'t2quitar'));
+        if(libre){
+            const quitar=boton('Quitar',()=>{tarjeta.remove();avisar()},'t2quitar');
+            const icono=nodo('i','fas fa-trash-alt');icono.setAttribute('aria-hidden','true');
+            quitar.prepend(icono);quitar.setAttribute('aria-label','Quitar '+titulo.textContent.toLowerCase());
+            acciones.append(quitar);
+        } else {
+            const marca=nodo('span','nx-etiqueta '+(pendiente?'nx-etiqueta--aviso':'nx-etiqueta--ok'),pendiente?'Inicio programado':'Vigente');
+            acciones.prepend(marca);
+        }
         tarjeta.cost=()=>inicial&&decision?2:libre||decision?1:0;
         tarjeta.leer=()=>{
             if(previo)return original();
