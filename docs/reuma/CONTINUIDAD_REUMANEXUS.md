@@ -10,6 +10,10 @@
 4. Trazar el dato desde la interacción hasta su relectura. Buscar la misma capacidad en código publicado, PR y candidatos aunque haya cambiado de nombre. Identificar decisión vigente, funciones reutilizables, pruebas válidas, protecciones y trabajo residual. Si ya está resuelto, retirar el duplicado del plan.
 5. Declarar discrepancias indicando las dos fuentes y su efecto. La orden aprobada fija el alcance, el código publicado demuestra implementación y la prueba acredita solo el recorrido cubierto. Ante contradicción material, mantener el comportamiento protegido y resolver con Sil antes de cambiarlo. Todos los agentes, incluidos revisores y delegados, deben indicar qué existe, qué preservan y qué falta. Para reabrir una decisión consolidada hacen falta un motivo material y validación de Sil.
 
+## REU-19A/C · Cuestionario, recordatorios y experiencia de consulta
+
+[Ficha REU-19A/C · #1240](../ops/tramos/REU-19AC.md). Sil valida el candidato privado y autoriza el cierre. Actividad/PRO 6 meses, función/daño 12; última medición válida sin relectura completa del libro. BASDAI en ambas visitas: seis preguntas, indicador orientativo de captura por umbral 4, sin modificar la suspensión de categorías formales N22. La ficha y panel conservan el estado de cada episodio, y Atrás restaura la ficha del CIP de sesión con protección del borrador. Consulte la issue para estado de integración y publicación.
+
 ## REU-19B · TXT de historia clínica
 
 [REU-19B · #1238](../ops/tramos/REU-19B.md). En AR (primera visita y seguimiento) el TXT recoge los datos registrados o actualizados del acto aunque falten mínimos clínicos. Mantener identidad, protección de formato y medicación, cero válido y respuestas parciales sin inventar puntuaciones. Excel y solicitud FH conservan sus requisitos. R07/Q22 sigue parcialmente abierto.
@@ -67,7 +71,7 @@ Las rutas de módulos parten de [modules](../../modules/) y las de pantalla de [
 Mantener los identificadores del [plan LES y Sjögren](../ReumaNEXus_Plan_LES_Sjogren_R01.md) y de las fichas INT. El prefijo indica la serie. R15 de estadística y R15 de Excel son trabajos distintos.
 
 1. **Sustituido.** R29 y R30 ya están implementados en R17. No sumar las ampliaciones experimentales de R15/R16 y 7B porque duplican la captura. Revisar el [borrador #1195](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1195) por objetivos residuales, sin integrarlo automáticamente.
-2. **Pendiente.** Consultar el maestro del VPS, [épica](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/865) y planes por ID. R02 y R09 requieren formatos y unidades de centro. R03 redacción de las preguntas de BASDAI y posible explotación de BASFI, R07 mínimos de AR, R08 periodicidad de avisos y R10 catálogo de imagen requieren acuerdo. R06 conserva aplazada la cita administrativa. R13 sigue aplazado. R12 y R29 requieren entrega y Office reales. R16 conserva una cuestión clínica de clasificación.
+2. **Pendiente.** Consultar el maestro del VPS, [épica](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/865) y planes por ID. R02 y R09 requieren formatos y unidades de centro. R03 mantiene pendiente la explotación de BASFI en estadísticas y validación profesional de escalas; R07 mínimos de AR y R10 catálogo de imagen requieren acuerdo. R08/Q23 tiene periodicidad definida y avisos en el candidato validado REU-19A/C; pendiente evaluación clínica. R06 conserva aplazada la cita administrativa. R13 sigue aplazado. R12 y R29 requieren entrega y Office reales. R16 conserva una cuestión clínica de clasificación.
 3. **Arquitectura futura.** Servidor, interoperabilidad, captura remota e infraestructura configurable V5 sujetos a [arquitectura](../architecture/PROMUEVE_ARCHITECTURE_DECISION_FREEZE_20260924.md) y autorización separada.
 
 ## 7. Validación y cierre

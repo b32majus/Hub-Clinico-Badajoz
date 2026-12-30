@@ -1,5 +1,9 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · REU-19A/C (#1240)
+
+[Cuestionario BASDAI, recordatorios y revisión de consulta](ops/tramos/REU-19AC.md). Sil valida el candidato y autoriza integración; contrato R17 y XLSX intactos.
+
 ## Reuma · REU-19B
 
 [TXT AR completo con los datos del acto · #1238](ops/tramos/REU-19B.md). Excel y solicitud FH mantienen los mínimos anteriores.

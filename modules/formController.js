@@ -2597,7 +2597,13 @@ function initScoreWiring() {
 
     function applyScoreCategory(value, scoreType, fieldEl, categoryEl, original) {
         var parsed = parseStrictNumber(value);
-        var cat = HubTools.scores.categorizeScore(parsed, scoreType);
+        // Umbral orientativo de BASDAI (SER), solo lectura visual en captura.
+        // No crea estados formales de enfermedad ni modifica N22 en estadísticas/eventos.
+        var cat = scoreType === 'basdai' && Number.isFinite(parsed) && parsed >= 0 && parsed <= 10
+            ? (parsed < 4
+                ? { categoria: 'low', label: 'Actividad baja · < 4', color: 'var(--nx-color-ok)', backgroundColor: 'var(--nx-color-ok-fondo)' }
+                : { categoria: 'high', label: 'Actividad elevada · ≥ 4', color: 'var(--nx-color-error)', backgroundColor: 'var(--nx-color-error-fondo)' })
+            : HubTools.scores.categorizeScore(parsed, scoreType);
         if (fieldEl) {
             fieldEl.style.backgroundColor = cat.backgroundColor;
             fieldEl.style.color = cat.color;

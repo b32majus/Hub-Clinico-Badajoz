@@ -357,16 +357,10 @@ function mostrarPrescripciones(summary) {
     const nombre = document.getElementById('activeTreatmentName');
     document.getElementById('medicationTitle').textContent = window.R17Historia?.activa()
         ? 'Medicación de hoy y cambios previstos' : 'Medicación del acto';
-    const { textos, mensaje } = dashboardTreatmentSource === 'mock'
+    const medicacion = dashboardTreatmentSource === 'mock'
         ? { textos: [summary.tratamientoActual || getLastItem(window.patientHistory.treatmentHistory)?.name || 'Sin tratamiento asignado'] }
         : summary.prescripciones;
-    nombre.replaceChildren();
-    for (const texto of textos.length ? textos : [mensaje]) {
-        const linea = document.createElement('li');
-        linea.className = 'nx-etiqueta';
-        linea.textContent = texto;
-        nombre.append(linea);
-    }
+    HubTools.medicacionVigente.pintarResumen(nombre, medicacion);
 }
 
 function populateDashboard() {

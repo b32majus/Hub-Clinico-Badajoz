@@ -812,10 +812,7 @@ function renderQuickViewLayout(viewModel) {
                     <h3 class="quick-view-panel-card__title">Resumen Clínico</h3>
                     <div class="quick-view-clinical-list">
                         <div><strong>${globalThis.R17Historia?.activa() ? 'Medicación y cambios previstos a fecha de hoy' : 'Prescripciones vigentes:'}</strong>
-                            ${viewModel.prescripciones.textos.length
-                                ? '<ul class="nx-acciones">' + viewModel.prescripciones.textos.map(t =>
-                                    '<li class="nx-etiqueta">' + escapeQuickViewHtml(t) + '</li>').join('') + '</ul>'
-                                : escapeQuickViewHtml(viewModel.prescripciones.mensaje)}
+                            <ul id="quickViewMedicacion" class="reu-med-lista"></ul>
                         </div>
                         <div><strong>Evaluación global:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.evaGlobal))}</div>
                         ${['ar','espa'].includes(viewModel.pathologyCode) ? `<div><strong>${viewModel.pathologyCode === 'ar' ? 'DAS28-CRP' : 'BASDAI'}:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.pathologyCode === 'ar' ? viewModel.das28Crp : viewModel.basdai))}</div>` : ''}
@@ -1047,7 +1044,9 @@ function showPatientResults(id, seleccionado) {
     } else {
         if (searchResultsTitle) searchResultsTitle.textContent = 'Paciente Encontrado - Opciones Disponibles';
         if (searchResultsSubtitle) searchResultsSubtitle.textContent = `Mostrando datos de ${patientName} (CIP: ${id})`;
-        resultsContent.innerHTML = renderQuickViewLayout(buildQuickViewModel(id, patient, historyData));
+        const modelo = buildQuickViewModel(id, patient, historyData);
+        resultsContent.innerHTML = renderQuickViewLayout(modelo);
+        HubTools.medicacionVigente.pintarResumen(document.getElementById('quickViewMedicacion'), modelo.prescripciones);
         // #940: el paciente que muestra la vista rápida pasa a ser el actual (un enlace
         // abierto en otra pestaña no hereda a otro paciente).
         if (typeof HubTools !== 'undefined' && HubTools.currentPatient && typeof HubTools.currentPatient.set === 'function') {
@@ -1255,6 +1254,18 @@ document.addEventListener('DOMContentLoaded', function() {
             });
             centralSearch.disabled = !!ReumaEnCurso.pendiente();
         }
+    }
+
+    // Atrás/Adelante: recuperar la ficha del paciente actual sin volver a buscar
+    // ni escribir su CIP en la URL. La sesión y el borrador conservan sus guardas.
+    if (location.pathname.endsWith('/reuma_index.html')) {
+        window.addEventListener('pageshow', event => {
+            const regreso = event.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+            if (!regreso || document.getElementById('quickViewSeguimientoLink')?.getClientRects().length) return;
+            const actual = HubTools.currentPatient?.get();
+            if (actual?.id && HubTools.data.perfilLibro?.()?.carga && ReumaEnCurso.admite(actual.id))
+                showPatientResults(actual.id);
+        });
     }
 
     const busquedaLateral = ReumaEnCurso.consumirBusqueda();

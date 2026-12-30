@@ -37,18 +37,15 @@
  *      prefillSeguimientoForm) re-syncs the derived chips without any polling
  *      loop. Primera Visita has NO supported restore path (see below), so this
  *      is a lower-level contract check, NOT supported browser-interaction proof.
- *   6a real mouse: clicking every blank chip exports blank and never "no".
+ *   6a real mouse: deselecting the selected chip exports blank and never "no".
  *   6b [AUTHORITY PROPERTY] an out-of-set option value is rejected by the
  *      authority and no chip invents it.
  *   6c [AUTHORITY PROPERTY] a disabled authority renders the chips
  *      non-interactive.
  *   7  console.error === 0 and pageerror === 0 over every journey.
- *   1b G4-1 regression (real mouse clicks, computed styles): the SELECTED BLANK
- *      chip ([data-value=""][aria-pressed="true"], label "Seleccionar") must be
- *      visually NEUTRAL - no green/success surface, no greenish border, no white
- *      "active" text and NO visible checkmark - while a nonblank selected chip
- *      keeps the supported active surface (#008777) and the checkmark. Nonvacuity:
- *      reverting the blank-chip CSS makes this block fail.
+ *   1b REU-19AC: no placeholder chip. Repeating the selected chip clears the
+ *      native value and export; the selected clinical chip retains the active
+ *      surface and checkmark. The native blank option stays intact.
  *
  * SUPPORTED INTERACTION vs AUTHORITY PROPERTY
  * -------------------------------------------
@@ -59,7 +56,7 @@
  * select.value/.disabled directly inside page.evaluate purely to falsify the
  * underlying authority contract; they are NOT counted as supported
  * browser-interaction proof. Every other check (static contract, real mouse,
- * real keyboard, real pathology switch, real blank-chip clicks, real export
+ * real keyboard, real pathology switch, real chip de-selection, real export
  * reads via recopilarDatosFormulario) is exercised through supported
  * interaction.
  *
@@ -372,12 +369,12 @@ async function journey(browser, code) {
       check(`${tag} native select hidden (no orphan dropdown)`, s.selectDisplay === 'none', s.selectDisplay);
       const chipValues = s.chips.map((c) => c.value);
       const chipLabels = s.chips.map((c) => c.label);
-      check(`${tag} chip values = authored options`, JSON.stringify(chipValues) === JSON.stringify(spec.values), JSON.stringify(chipValues));
-      check(`${tag} chip labels = authored labels`, JSON.stringify(chipLabels) === JSON.stringify(spec.labels), JSON.stringify(chipLabels));
+      check(`${tag} chip values = authored options`, JSON.stringify(chipValues) === JSON.stringify(spec.values.filter(Boolean)), JSON.stringify(chipValues));
+      check(`${tag} chip labels = authored labels`, JSON.stringify(chipLabels) === JSON.stringify(spec.labels.filter((_, i) => spec.values[i])), JSON.stringify(chipLabels));
       check(`${tag} chips are semantic buttons`, s.chips.every((c) => c.tag === 'BUTTON' && c.type === 'button'), JSON.stringify(s.chips.map((c) => `${c.tag}/${c.type}`)));
     }
 
-    // 1b. G4-1 (real mouse clicks): the SELECTED BLANK chip must look neutral,
+    // 1b. G4-1 (real mouse clicks): no placeholder chip may appear,
     //     while a nonblank selected chip keeps its supported active surface/mark.
     //     The pointer is moved off the chip before reading so :hover does not
     //     mask the settled active/neutral surface.
@@ -391,21 +388,15 @@ async function journey(browser, code) {
       await page.waitForTimeout(350);
       const nb = await page.evaluate(READ_CHIP_DISPLAY, id);
       const nbChip = nb.chips.find((c) => c.value === nonblankValue);
-      await page.locator(chipSel(id, '')).click();
+      await page.locator(chipSel(id, nonblankValue)).click();
       await page.mouse.move(2, 2);
       await page.waitForTimeout(350);
       const bl = await page.evaluate(READ_CHIP_DISPLAY, id);
       const blank = bl.chips.find((c) => c.value === '');
       const exported = await page.evaluate((fid) => HubTools.form.recopilarDatosFormulario()[fid], id);
-      check(`${tag}: real click back to blank keeps select blank + label + pressed + export`,
-        bl.selectValue === '' && !!blank && blank.pressed === 'true' && blank.label === 'Seleccionar' && exported === '',
-        JSON.stringify({ selectValue: bl.selectValue, pressed: blank && blank.pressed, label: blank && blank.label, exported }));
-      check(`${tag}: no green/success surface or border on the selected blank chip`,
-        !!blank && !isGreenish(blank.bg) && blank.bg !== ACTIVE_GREEN && !isGreenish(blank.borderColor) && blank.color !== 'rgb(255, 255, 255)',
-        JSON.stringify(blank && { bg: blank.bg, borderColor: blank.borderColor, color: blank.color }));
-      check(`${tag}: no visible checkmark on the selected blank chip`,
-        !!blank && blank.markDisplay === 'none' && blank.markVisible === false,
-        JSON.stringify(blank && { markDisplay: blank.markDisplay, markVisible: blank.markVisible, markContent: blank.markContent }));
+      check(`${tag}: repeat selected chip -> blank native value and export; no placeholder or pressed chip`,
+        bl.selectValue === '' && !blank && bl.chips.every(c => c.pressed === 'false') && exported === '',
+        JSON.stringify({ selectValue: bl.selectValue, exported }));
       check(`${tag}: nonblank selected chip keeps active surface + checkmark`,
         !!nbChip && nbChip.pressed === 'true' && nbChip.bg === ACTIVE_GREEN && nbChip.markVisible === true && String(nbChip.markContent).includes('\u2713'),
         JSON.stringify(nbChip && { pressed: nbChip.pressed, bg: nbChip.bg, markVisible: nbChip.markVisible, markContent: nbChip.markContent }));
@@ -420,7 +411,7 @@ async function journey(browser, code) {
       await openAncestorCollapsibles(page, `[data-chip-group-for="${id}"]`);
       const sequence = spec.values.filter((v) => v !== '').concat(''); // values..., then blank
       for (const value of sequence) {
-        await page.locator(chipSel(id, value)).click();
+        await page.locator(chipSel(id, value || sequence[sequence.length - 2])).click();
         await page.waitForTimeout(60);
         const s = await page.evaluate(READ_FIELDS_FN, FIELD_IDS);
         const ref = s[id];
@@ -429,7 +420,7 @@ async function journey(browser, code) {
           const datos = HubTools.form.recopilarDatosFormulario();
           const pick = {}; for (const x of ids) pick[x] = datos[x]; return pick;
         }, [id]);
-        const good = ref.selectValue === value && JSON.stringify(pressed) === JSON.stringify([value]) && exported[id] === value;
+        const good = ref.selectValue === value && JSON.stringify(pressed) === JSON.stringify(value ? [value] : []) && exported[id] === value;
         if (!good) { ok = false; detail = JSON.stringify({ want: value, select: ref.selectValue, pressed, exported: exported[id] }); break; }
       }
       check(`${tag} pick every value + real return-to-blank, export parity`, ok, detail);
@@ -506,13 +497,14 @@ async function journey(browser, code) {
 
     // 6. negative witnesses.
     {
-      // 6a. SUPPORTED interaction: click every blank chip through the real mouse,
+      // 6a. SUPPORTED interaction: deselect any selected chip through the real mouse,
       //     then read the export. Blank is a real selectable state; absence is
       //     never coerced to "no".
       const tag = `${label} blank`;
       for (const id of FIELD_IDS) {
         await openAncestorCollapsibles(page, `[data-chip-group-for="${id}"]`);
-        await page.locator(chipSel(id, '')).click();
+        const selection = page.locator(`[data-chip-group-for="${id}"] .pv-chip[aria-pressed="true"]`);
+        if (await selection.count()) await selection.click();
         await page.waitForTimeout(60);
       }
       const blank = await page.evaluate((ids) => {
@@ -525,10 +517,10 @@ async function journey(browser, code) {
         }
         return { exported, pressed };
       }, FIELD_IDS);
-      const blankExportOk = FIELD_IDS.every((id) => blank.exported[id] === '' && JSON.stringify(blank.pressed[id]) === JSON.stringify(['']));
+      const blankExportOk = FIELD_IDS.every((id) => blank.exported[id] === '' && JSON.stringify(blank.pressed[id]) === JSON.stringify([]));
       const neverNo = blank.exported.rigidezMatutina !== 'no';
       const blankDetail = blankExportOk ? (neverNo ? '' : `rigidezMatutina exported ${JSON.stringify(blank.exported.rigidezMatutina)}`) : JSON.stringify(blank);
-      check(`${tag} real blank-chip click -> blank export, never "no"`, blankExportOk && neverNo, blankDetail);
+      check(`${tag} real de-selection -> blank export, never "no"`, blankExportOk && neverNo, blankDetail);
 
       // 6b. [AUTHORITY PROPERTY — NOT UI proof] an out-of-set option value can
       //     never be submitted by the UI; falsify the authority contract directly.
@@ -538,11 +530,11 @@ async function journey(browser, code) {
         select.value = 'valor-inexistente';
         return {
           value: select.value,
-          blankPressed: document.querySelector('[data-chip-group-for="dolorAxial"] .pv-chip[data-value=""]').getAttribute('aria-pressed'),
+          blankPressed: !!document.querySelector('[data-chip-group-for="dolorAxial"] .pv-chip[aria-pressed="true"]'),
           hasBogusChip: !!document.querySelector('[data-chip-group-for="dolorAxial"] .pv-chip[data-value="valor-inexistente"]')
         };
       });
-      check(`${label} [AUTHORITY PROPERTY] out-of-set value not accepted (fail closed)`, bogus.value === '' && bogus.blankPressed === 'true' && !bogus.hasBogusChip, JSON.stringify(bogus));
+      check(`${label} [AUTHORITY PROPERTY] out-of-set value not accepted (fail closed)`, bogus.value === '' && bogus.blankPressed === false && !bogus.hasBogusChip, JSON.stringify(bogus));
 
       // 6c. [AUTHORITY PROPERTY — NOT UI proof] no supported state disables these
       //     four selects in PV; falsify the disabled-mirroring contract directly.

@@ -7,6 +7,27 @@ function getLast(items) {
     return Array.isArray(items) && items.length ? items[items.length - 1] : null;
 }
 
+function obtenerContenedorRecordatoriosSeguimiento() {
+    let contenedor = document.getElementById('reuRecordatorios');
+    if (contenedor) return contenedor;
+    const seccion = document.querySelector('.patient-info-section');
+    if (!seccion) return null;
+    contenedor = document.createElement('div');
+    contenedor.id = 'reuRecordatorios';
+    contenedor.className = 'hidden';
+    contenedor.setAttribute('role', 'status');
+    contenedor.setAttribute('aria-live', 'polite');
+    const ancla = document.getElementById('prebiologicBadgeContainer');
+    if (ancla && ancla.parentElement === seccion) {
+        ancla.after(contenedor);
+    } else {
+        const titulo = seccion.querySelector('.seccion-titulo');
+        if (titulo) titulo.after(contenedor);
+        else seccion.prepend(contenedor);
+    }
+    return contenedor;
+}
+
 function normalizePathology(value) {
     if (typeof HubTools?.normalizer?.normalizePathology === 'function') {
         return HubTools.normalizer.normalizePathology(value);
@@ -278,6 +299,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let prescripciones = [];
     let estadoMedicacion;
+    let historialRecordatorios = [];
+    function actualizarRecordatoriosSeguimiento() {
+        const api = window.ReumaRecordatorios || HubTools.recordatorios;
+        const contenedor = obtenerContenedorRecordatoriosSeguimiento();
+        if (!api || !contenedor) return;
+        if (!patientId) {
+            api.pintar(contenedor, null);
+            return;
+        }
+        const dx = normalizePathology(document.getElementById('diagnosticoPrimario')?.value || patologiaParam || '');
+        const fechaCampo = api.fechaISO(document.getElementById('fechaVisita')?.value || '');
+        const resultado = api.evaluar({
+            paciente: patientId,
+            patologia: dx,
+            visitas: historialRecordatorios,
+            fechaReferencia: fechaCampo
+        });
+        api.pintar(contenedor, resultado);
+    }
     if (patientId) {
 
         const outcome = await readSeguimientoBundle(patientId);
@@ -292,6 +332,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 patologiaParam = historia.latestVisit.pathology;
                 outcome.baseRecord = historia.latestVisit;
             }
+        }
+        if (outcome.status === 'ok') {
+            historialRecordatorios = outcome.historyData?.allVisits || [];
         }
 
         if (outcome.status === 'unavailable' || outcome.status === 'error') {
@@ -393,6 +436,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    actualizarRecordatoriosSeguimiento();
+
     HubTools.medicacionUI.montar(prescripciones);
     const resumen = document.getElementById('reuPrescripciones');
     const aviso = document.getElementById('reuMedicacion').dataset.errorLectura;
@@ -411,7 +456,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const diagnosticoSelect = document.getElementById('diagnosticoPrimario');
     diagnosticoSelect?.addEventListener('change', () => {
         HubTools.form.adaptarFormulario(diagnosticoSelect.value);
+        actualizarRecordatoriosSeguimiento();
     });
+
+    const fechaVisitaInput = document.getElementById('fechaVisita');
+    fechaVisitaInput?.addEventListener('change', actualizarRecordatoriosSeguimiento);
+    fechaVisitaInput?.addEventListener('input', actualizarRecordatoriosSeguimiento);
 
     document.querySelectorAll('.toggle-btn').forEach(btn => {
         btn.addEventListener('click', function () {
@@ -664,6 +714,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // Formulario listo (#1076): el borrador se restaura tras el prefill (también sin paciente).
+    document.addEventListener('nx-formulario-listo', actualizarRecordatoriosSeguimiento);
     document.dispatchEvent(new CustomEvent('nx-formulario-listo'));
 
     console.log('✅ Seguimiento inicializado correctamente');

@@ -55,6 +55,52 @@
         return detalles.filter(Boolean).join(' · ');
     }
 
+    // Presentación compartida de solo lectura: el estado procede del motor, no del texto.
+    function vistaLinea(linea, episodios = true) {
+        const nombre = texto(linea.farmaco);
+        const estado = episodios ? texto(linea.estado) : 'Vigente';
+        const rx = formatear(linea);
+        const detalle = rx.startsWith(nombre + ' · ') ? rx.slice(nombre.length + 3) : rx === nombre ? '' : rx;
+        const fecha = dia => texto(dia).split('-').reverse().join('/');
+        const meta = [];
+        if (estado === 'Vigente' && linea.inicio) meta.push('Inicio ' + fecha(linea.inicio));
+        if (estado === 'Vigente' && linea.decision === 'Ajustar' && linea.efectiva) meta.push('Ajuste ' + fecha(linea.efectiva));
+        if (estado !== 'Vigente' && linea.efectiva) meta.push('Fecha prevista ' + fecha(linea.efectiva));
+        if (estado !== 'Baja programada') {
+            if (linea.fin) meta.push('Hasta ' + fecha(linea.fin));
+            else if (linea.unidad === 'INDETERMINADA') meta.push('Duración indeterminada');
+        }
+        return { nombre, estado, detalle, meta: meta.join(' · ') };
+    }
+
+    function pintarResumen(lista, resumen) {
+        if (!lista) return;
+        const d = lista.ownerDocument;
+        const crear = (tag, clase, valor) => {
+            const el = d.createElement(tag); el.className = clase; el.textContent = valor || ''; return el;
+        };
+        lista.classList.remove('nx-acciones');
+        lista.classList.add('reu-med-lista');
+        lista.replaceChildren();
+        const items = resumen.items || [];
+        if (!items.length) {
+            for (const t of resumen.textos?.length ? resumen.textos : [resumen.mensaje]) {
+                if (t) lista.append(crear('li', 'reu-med-vacio', t));
+            }
+            return;
+        }
+        for (const item of items) {
+            const fila = crear('li', 'reu-med-fila');
+            const cab = crear('div', 'reu-med-cab');
+            cab.append(crear('strong', 'reu-med-nombre', item.nombre));
+            if (item.estado) cab.append(crear('span', 'nx-etiqueta ' + (item.estado === 'Vigente' ? 'nx-etiqueta--ok' : 'nx-etiqueta--aviso'), item.estado));
+            fila.append(cab);
+            if (item.detalle) fila.append(crear('div', 'reu-med-detalle', item.detalle));
+            if (item.meta) fila.append(crear('div', 'reu-med-meta', item.meta));
+            lista.append(fila);
+        }
+    }
+
     function resumen(fila, fechaISO) {
         const { estado, lineas, programados } = leer(fila,fechaISO);
         const mensajes = {
@@ -63,10 +109,11 @@
             vacio: 'Sin prescripciones vigentes registradas'
         };
         const textos = programados ? [...lineas, ...programados].map(textoEpisodio) : lineas.map(formatear);
-        return { estado, nombres: lineas.map(l => texto(l.farmaco)), textos, mensaje: mensajes[estado] || '' };
+        const items = [...lineas, ...(programados || [])].map(l => vistaLinea(l, !!programados));
+        return { estado, nombres: lineas.map(l => texto(l.farmaco)), textos, items, mensaje: mensajes[estado] || '' };
     }
 
-    const api = Object.freeze({ leer, formatear, textoEpisodio, resumen });
+    const api = Object.freeze({ leer, formatear, textoEpisodio, resumen, vistaLinea, pintarResumen });
     if (node) module.exports = api;
     else (root.HubTools ||= {}).medicacionVigente = api;
 })(globalThis);

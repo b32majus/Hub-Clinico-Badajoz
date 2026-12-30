@@ -9,7 +9,8 @@
 .t2med .t2btn{cursor:pointer;background:white;font:600 13px system-ui;color:#095f59;padding:8px 11px;border:1px solid #bad5d2;border-radius:8px}
 .t2med .t2btn:hover{background:#e8f6f3}
 .t2med .t2primario,.t2med .t2btn[aria-pressed=true]{color:white;background:#08786d;border-color:#08786d}
-.t2med .t2quitar{color:#994035;border:0}
+.t2med .t2quitar{color:var(--nx-color-error);border-color:var(--nx-color-error);background:var(--nx-color-error-fondo);display:inline-flex;align-items:center;gap:var(--nx-espacio-2)}
+.t2med .t2quitar:hover{background:var(--nx-color-error);color:white}
 .t2med .t2grid{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
 .t2med .t2campo{min-width:0;display:grid;align-content:start;gap:4px;font:600 12px system-ui;color:#426070}
 .t2med .t2zona[inert]{opacity:.66}

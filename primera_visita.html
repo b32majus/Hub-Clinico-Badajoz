@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="css/nexus_tokens.css?v=0e00e952b4fa">
     <link rel="stylesheet" href="css/nexus_base.css?v=0e00e952b4fa">
     <link rel="stylesheet" href="css/nexus_piezas.css?v=8d1e848e7ef3">
+    <link rel="stylesheet" href="css/reumaConsultaResumen.css?v=7cffde9e80c1">
     <link rel="modulepreload" href="modules/nexus/piezas/nx-shell.js?v=46cde2cc4440">
     <link rel="modulepreload" href="modules/nexus/menus.js?v=5e410346_7591">
     <link rel="modulepreload" href="modules/nexus/version.js?v=6cead872620f">
@@ -28,7 +29,7 @@
     <link rel="stylesheet" href="css/reumaVigencia.css?v=a8d52c0940b8">
     <link rel="stylesheet" href="css/reumaIndicadores.css?v=0d35dd5e852b">
     <link rel="stylesheet" href="css/reumaDistribucion.css?v=7a66f5c88af0">
-    <link rel="stylesheet" href="modules/r17/tarjetas2b.css?v=0cd813ec43b8">
+    <link rel="stylesheet" href="modules/r17/tarjetas2b.css?v=a22b3c1f8ceb">
     <link rel="stylesheet" href="modules/r17/ajustes.css?v=348276_500a80">
     <link rel="stylesheet" href="css/reumaArt03.css?v=ba447a84b8b6">
 </head>
@@ -1121,27 +1122,27 @@
                                 Index)</h5>
                             <div class="nx-formulario">
                                 <div class="nx-campo">
-                                    <label class="nx-campo__etiqueta" for="basdaiP1">P1: Fatiga (0-10):</label>
+                                    <label class="nx-campo__etiqueta" for="basdaiP1">P1. En la última semana, ¿cuánta fatiga (cansancio) ha sentido en conjunto? (0-10):</label>
                                     <input class="nx-campo__control" type="number" id="basdaiP1" min="0" max="10" step="0.1">
                                 </div>
                                 <div class="nx-campo">
-                                    <label class="nx-campo__etiqueta" for="basdaiP2">P2: Dolor Axial (0-10):</label>
+                                    <label class="nx-campo__etiqueta" for="basdaiP2">P2. En la última semana, ¿cuánto dolor ha tenido en el cuello, la espalda o las caderas en conjunto? (0-10):</label>
                                     <input class="nx-campo__control" type="number" id="basdaiP2" min="0" max="10" step="0.1">
                                 </div>
                                 <div class="nx-campo">
-                                    <label class="nx-campo__etiqueta" for="basdaiP3">P3: Dolor Articular Periférico (0-10):</label>
+                                    <label class="nx-campo__etiqueta" for="basdaiP3">P3. En la última semana, ¿cuánto dolor o hinchazón ha tenido en las demás articulaciones (distintas del cuello, la espalda y las caderas)? (0-10):</label>
                                     <input class="nx-campo__control" type="number" id="basdaiP3" min="0" max="10" step="0.1">
                                 </div>
                                 <div class="nx-campo">
-                                    <label class="nx-campo__etiqueta" for="basdaiP4">P4: Dolor Entesítico (0-10):</label>
+                                    <label class="nx-campo__etiqueta" for="basdaiP4">P4. En la última semana, ¿cuánta molestia ha sentido en zonas sensibles al tacto o a la presión? (0-10):</label>
                                     <input class="nx-campo__control" type="number" id="basdaiP4" min="0" max="10" step="0.1">
                                 </div>
                                 <div class="nx-campo">
-                                    <label class="nx-campo__etiqueta" for="basdaiP5">P5: Rigidez Matutina - Nivel (0-10):</label>
+                                    <label class="nx-campo__etiqueta" for="basdaiP5">P5. En la última semana, ¿qué intensidad ha tenido su rigidez matutina al despertarse? (0-10):</label>
                                     <input class="nx-campo__control" type="number" id="basdaiP5" min="0" max="10" step="0.1">
                                 </div>
                                 <div class="nx-campo">
-                                    <label class="nx-campo__etiqueta" for="basdaiP6">P6: Rigidez Matutina - Duración (horas):</label>
+                                    <label class="nx-campo__etiqueta" for="basdaiP6">P6. En la última semana, ¿cuánto tiempo ha durado su rigidez matutina desde que se despierta? (horas):</label>
                                     <input class="nx-campo__control" type="number" id="basdaiP6" min="0" step="0.1">
                                 </div>
                             </div>
@@ -2602,15 +2603,14 @@
                 </div>
 
                 <div class="nx-acciones">
-                    <button id="btnExportarTXT" class="action-btn primary-btn"><i class="fas fa-file-alt"></i> Convertir
-                        TXT (Historia Clínica)</button>
+                    <button id="btnExportarTXT" class="action-btn primary-btn"><i class="fas fa-file-alt"></i> Historia Clínica</button>
                     <button id="btnEstructurarCSV" class="action-btn success-btn"><i class="fas fa-file-csv"></i>
-                        Estructurar CSV (Excel)</button>
+                        Estructurar BBDD</button>
+                    <button type="button" id="btnSolicitudFH" class="action-btn primary-btn" title="Copiar selección para Farmacia Hospitalaria">
+                        <i class="fas fa-file-prescription"></i> Solicitud FH
+                    </button>
                     <button id="btnNuevoPaciente" class="action-btn warning-btn"><i class="fas fa-user-plus"></i> Nuevo
                         Paciente</button>
-                    <button type="button" id="btnSolicitudFH" class="action-btn primary-btn" title="Copiar selección para Farmacia Hospitalaria">
-                        <i class="fas fa-file-prescription"></i> Copiar comunicación a FH
-                    </button>
                 </div>
             </div>
         </main>
@@ -2655,7 +2655,7 @@
     <script src="modules/centroConfig.js?v=af181945_8248" defer></script>
     <script src="modules/reumaCabecera.js?v=40d204bd0248" defer></script>
     <script src="modules/reumaIndicadores.js?v=b56ea2d0738b" defer></script>
-    <script src="modules/formController.js?v=4ed21f4aa9c8" defer></script>
+    <script src="modules/formController.js?v=16aad6bdba04" defer></script>
     <script defer src="modules/reumaLesVisita.js?v=cd7f29274a5f"></script>
     <script defer src="modules/reumaSjogrenVisita.js?v=453a277b771b"></script>
     <script defer src="modules/reumaDistribucion.js?v=fe4500605cc8"></script>
@@ -2670,11 +2670,11 @@
     <!-- Scripts globales y coordinadores -->
     <script src="modules/buscadorPacientes.js?v=fdbc669f8a1d" defer></script>
     <script src="modules/reumaEnCurso.js?v=292094_268e0f" defer></script>
-    <script src="modules/reumaMedicacionVigente.js?v=313b6c3636d9" defer></script>
-    <script src="script.js?v=1b202ab0179f" defer></script>
-    <script src="modules/r17/tarjetas2b.js?v=2f6bb41708fa" defer></script>
+    <script src="modules/reumaMedicacionVigente.js?v=d950f7d26a04" defer></script>
+    <script src="script.js?v=afa76c32fd90" defer></script>
+    <script src="modules/r17/tarjetas2b.js?v=1785f39c02bb" defer></script>
     <script src="modules/reumaMedicacionUI.js?v=2546ee67b226" defer></script>
-    <script src="modules/r17/formulario.js?v=885bc636b7be" defer></script>
+    <script src="modules/r17/formulario.js?v=302f7dd0581e" defer></script>
     <script src="modules/r17/clinica.js?v=aef01f7e29ad" defer></script>
     <script src="modules/reumaConsultaCampos.js?v=89a4c0210ee1" defer></script>
     <script src="modules/reumaConsultaClinica.js?v=0891e35dd13a" defer></script>
@@ -2687,11 +2687,11 @@
          irradiacionNalgas, maniobrasSacroiliacas). The original <select class="nx-campo__control"> stays the
          single data authority (value + input/change events). The chips are a
          derived view built from the select's own options, so values, order,
-         labels and the blank/Seleccionar option are preserved exactly; blank
+         labels are preserved for clinical options. The blank option stays in the native select; repeat the selected chip to clear. Blank
          never becomes "no". Programmatic restores/hydration still re-sync without
          any new polling loop. These four selects opt out of the shared decorator
          via data-no-custom-select="true" (no change to modules/customSelect.js). -->
-    <script src="scripts/primera_visita_chips.js?v=b2da173f0434" defer></script>
+    <script src="scripts/primera_visita_chips.js?v=70278219e817" defer></script>
     <script src="modules/bloqueNinguna.js?v=0588ba180a51" defer></script>
     <script defer src="modules/reumaCurrentPatient.js?v=d70ad8997653"></script>
     <script defer src="modules/reumaIdentidad.js?v=daf95097f0ff"></script>
