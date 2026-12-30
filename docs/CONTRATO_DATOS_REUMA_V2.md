@@ -223,3 +223,21 @@ Regla por índice:
 | Históricos | Se conserva el literal antiguo. No se deriva una fecha, muestra, método ni un resultado de textos, de otro campo o del estado prebiológico. |
 
 **Límite de revisión.** Se admite una nueva muestra de cada tipo por acto o la referencia a una anterior de ese tipo. La interfaz avisa del límite y bloquea mezclar una referencia con una captura nueva del mismo tipo. Revisar la discrepancia en origen. Quedan fuera múltiples muestras del mismo tipo en un acto, conciliación de correcciones, intervalos del laboratorio, importación automática (#1048) y la migración de libros. Antes de pilotar falta validar el pegado con Excel de escritorio y el modelo definitivo.
+
+
+## Objetivos históricos de #1193 y #1195 · reconciliación REU-20 (candidato)
+
+El borrador [#1195](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1195) parte de V2 y no debe integrarse sin reconciliación. Se mantienen los ocho objetivos, sin incorporar sus columnas propuestas ni reabrir decisiones de R17. El [formato vigente](manual-tecnico/04-excel-reuma.md) para demo es R17; V2 permanece como antecedente. No se propone migrar libros antiguos.
+
+| Objetivo | Estado en R17/REU-18 | Residual |
+|---|---|---|
+| Modelo de tratamientos | Absorbido: 18 posiciones compartidas, 9 previas, episodios y fechas efectivas; [REU-INT17](ops/tramos/REU-INT17.md), [REU-17](ops/tramos/REU-17.md). | Validación clínica externa, no adoptar duplicado R09. |
+| Almacenamiento y recuperación | Una fila por acto, reconstrucción por episodio y fecha; R17. | Office de escritorio y revisión externa; el detalle adicional R09 no se adopta sin necesidad material. |
+| Separación por patologías | Decisión aplicada: cinco cabeceras R17 específicas (652/802/661/692/679). | Validar uso clínico, no rediseñar cabeceras sin motivo. |
+| Diccionario centralizado | [Generador reproducible](../tools/reuma_diccionario_r17.cjs): 1.069 claves y 3.486 posiciones. | Contrastar 67 unidades y 98 usos específicos con fuentes clínicas y centro. |
+| Exportador común | Frontera exportManager, puente y adaptador R17; una fila y un pegado. | Office de escritorio; no migración V2. |
+| Lector optimizado | REU-18: consulta individual y agregación de última visita por persona/patología; ensayo sintético de 100.000 visitas. | Rendimiento en puestos reales, no repetir benchmark sin cambios. |
+| Pruebas de conservación | [REU-15](ops/tramos/REU-15.md), controles R17 y REU-18; evidencia válida de las diez rutas. | Validación Office/centro; repetir solo recorridos afectados. |
+| Preservación del original | Columnas explícitas; ceros, huecos, procedimientos y episodios diferenciados conforme al contrato actual. | Verificar pegado y tipos en Office real. |
+
+El borrador #1195 y la issue #1193 se conservan hasta el cierre autorizado de la reconciliación. La propuesta histórica de 27 posiciones, los conteos V2 y nuevas columnas de detalle no forman parte del contrato R17. No se declaran validados el piloto, los formatos de centro ni la validación externa.

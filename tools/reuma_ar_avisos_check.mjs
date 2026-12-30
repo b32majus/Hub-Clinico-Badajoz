@@ -56,6 +56,11 @@ if (m) {
   ok(JSON.stringify(run({ ...base, ...sinCdai })) === JSON.stringify(['CDAI (AR)']), 'A4 sin el campo CDAI en la página debe avisar de CDAI');
 }
 
+// REU-20: las tres salidas explícitas admiten mediciones clínicas ausentes.
+for (const [file, name] of [['scripts/script_primera_visita.js','validarFormulario'],['scripts/script_seguimiento.js','validarFormularioSeguimiento']]) {
+  const calls = [...rd(file).matchAll(new RegExp('HubTools\\.form\\.' + name + '\\(([^)]*)\\)', 'g'))];
+  ok(calls.length === 3 && calls.every(c => /omitirValidacionAR:\s*true/.test(c[1])), file + ': TXT, BBDD y FH omiten solo los mínimos AR');
+}
 // Caché.
 for (const f of ['primera_visita.html', 'seguimiento.html', 'dashboard_paciente.html', 'estadisticas.html']) {
   checkScript(f, 'modules/formController.js');

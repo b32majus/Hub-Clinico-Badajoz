@@ -1151,6 +1151,7 @@ function getAgeValue(record) {
 
 const METRIC_FIELDS = {
     BASDAI: 'basdaiResult',
+    BASFI: 'basfiResult',
     ASDAS: 'asdasCrpResult',
     DAS28_CRP: 'das28CrpResult',
     DAS28_ESR: 'das28EsrResult',
@@ -1186,6 +1187,7 @@ function resolveMetricKey(metricLabel) {
 function identificarMetrica(metricLabel) {
     const normalized = normalizeString(metricLabel).replace(/\s+/g, '');
     if (normalized === 'basdai') return 'BASDAI';
+    if (normalized === 'basfi') return 'BASFI';
     if (normalized === 'asdas') return 'ASDAS';
     if (normalized.includes('das28') && normalized.includes('crp')) return 'DAS28_CRP';
     if (normalized.includes('das28') && (normalized.includes('esr') || normalized.includes('vsg'))) return 'DAS28_ESR';
@@ -1225,6 +1227,12 @@ function getMetricValue(record, metricLabel) {
     }
     // #1160: la PCR se compara siempre en mg/L; sin unidad no cuenta.
     if (key === 'PCR') return HubTools.normalizer.pcrEnMgL(record);
+    // REU-20: BASFI es solo EspA y puntúa de 0 a 10; ausente no es cero.
+    if (key === 'BASFI') {
+        if (HubTools.normalizer.normalizePathology(diagnosis || '') !== 'espa') return null;
+        const value = HubTools.normalizer.cohortScore(record, 'basfiResult');
+        return value !== null && value >= 0 && value <= 10 ? value : null;
+    }
     if (typeof METRIC_FIELDS[key] === 'string') return HubTools.normalizer.cohortScore(record, METRIC_FIELDS[key]);
     return getNumericFieldValue(record, METRIC_FIELDS[key]);
 }
@@ -1478,6 +1486,21 @@ const COHORT_SCALES = {
     SJOGREN: ['ESSDAI', 'ESSPRI']
 };
 
+// Intervalos exclusivamente numéricos, no categorías clínicas.
+const BASFI_INTERVALS = ['0–<2', '2–<4', '4–<6', '6–<8', '8–10'];
+function numericScoreDistribution(key, values) {
+    if (!values.length) return null;
+    const max = key === 'BASDAI' ? 10 : key === 'HAQ' ? 3 : Math.max(5, Math.ceil(values.reduce((m, v) => Math.max(m, v), 0) / 5) * 5);
+    const step = max / 5;
+    const labels = Array.from({length: 5}, (_, i) => {
+        const a = Number((i * step).toFixed(2)), b = Number(((i + 1) * step).toFixed(2));
+        return a + (i === 4 ? '–' : '–<') + b;
+    });
+    const data = [0, 0, 0, 0, 0];
+    for (const v of values) if (v >= 0 && v <= max) data[Math.min(4, Math.floor(v / step))]++;
+    return { labels, data };
+}
+
 function summarizeCohortScale(key, values) {
     const n = values.length;
     const labels = cohortActivityBands(key)?.labels || ['Remisión', 'Baja Actividad', 'Moderada Actividad', 'Alta Actividad'];
@@ -1501,6 +1524,7 @@ function summarizeCohortScale(key, values) {
         activity: {
             activityLabel: key,
             labels: classified ? labels.slice(start) : [],
+            distribution: classified ? null : numericScoreDistribution(key, values),
             datasets: [{ data: classified ? counts.slice(start) : [] }]
         }
     };
@@ -1515,8 +1539,10 @@ function calculateRealKPIs(patients, pathologyFilter = 'Todos') {
     const order = COHORT_SCALES[selectedPathology] || Object.values(COHORT_SCALES).flat();
     const observations = Object.fromEntries(order.map(key => [key, []]));
 
+    const basfiCounts = [0, 0, 0, 0, 0];
     const metricsAcc = {
         BASDAI: { sum: 0, count: 0 },
+        BASFI: { sum: 0, count: 0 },
         ASDAS: { sum: 0, count: 0 },
         HAQ: { sum: 0, count: 0 },
         RAPID3: { sum: 0, count: 0 },
@@ -1586,6 +1612,9 @@ function calculateRealKPIs(patients, pathologyFilter = 'Todos') {
         pushMetric('EVA_DOLOR_SJOGREN', evaDolorSjogren);
         pushMetric('EVA_GLOBAL_SJOGREN', getMetricValue(p, 'EVA_GLOBAL_SJOGREN'));
         pushMetric('BSA', bsa);
+        const basfi = getMetricValue(p, 'BASFI');
+        pushMetric('BASFI', basfi);
+        if (basfi !== null) basfiCounts[Math.min(4, Math.floor(basfi / 2))]++;
 
         // Una visita puede contribuir a varias escalas, una sola vez a cada una.
         for (const key of COHORT_SCALES[effectivePathology] || []) {
@@ -1619,6 +1648,7 @@ function calculateRealKPIs(patients, pathologyFilter = 'Todos') {
         scales,
         biologicPercent: total ? Math.round((biologicCount / total) * 100) : null,
         metrics,
+        basfiDistribution: { labels: BASFI_INTERVALS, data: basfiCounts },
         metricCounts: Object.fromEntries(Object.entries(metricsAcc).map(([key, acc]) => [key, acc.count]))
     };
 }

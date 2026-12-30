@@ -10,6 +10,10 @@
 4. Trazar el dato desde la interacción hasta su relectura. Buscar la misma capacidad en código publicado, PR y candidatos aunque haya cambiado de nombre. Identificar decisión vigente, funciones reutilizables, pruebas válidas, protecciones y trabajo residual. Si ya está resuelto, retirar el duplicado del plan.
 5. Declarar discrepancias indicando las dos fuentes y su efecto. La orden aprobada fija el alcance, el código publicado demuestra implementación y la prueba acredita solo el recorrido cubierto. Ante contradicción material, mantener el comportamiento protegido y resolver con Sil antes de cambiarlo. Todos los agentes, incluidos revisores y delegados, deben indicar qué existe, qué preservan y qué falta. Para reabrir una decisión consolidada hacen falta un motivo material y validación de Sil.
 
+## REU-20 · #1242
+
+[Tramo REU-20](../ops/tramos/REU-20.md): BASFI funcional en estadísticas de EspA, independiente de actividad; reconciliación de los ocho objetivos históricos de #1193/#1195 con R17/REU-18. R07/Q22 decidido por Sil: BBDD y FH admiten datos clínicos parciales, conservando guardas. Distribución estadística por índice, sin inventar categorías. Sil valida y autoriza cierre; consultar issue #1242 para integración y publicación.
+
 ## REU-19A/C · Cuestionario, recordatorios y experiencia de consulta
 
 [Ficha REU-19A/C · #1240](../ops/tramos/REU-19AC.md). Sil valida el candidato privado y autoriza el cierre. Actividad/PRO 6 meses, función/daño 12; última medición válida sin relectura completa del libro. BASDAI en ambas visitas: seis preguntas, indicador orientativo de captura por umbral 4, sin modificar la suspensión de categorías formales N22. La ficha y panel conservan el estado de cada episodio, y Atrás restaura la ficha del CIP de sesión con protección del borrador. Consulte la issue para estado de integración y publicación.
