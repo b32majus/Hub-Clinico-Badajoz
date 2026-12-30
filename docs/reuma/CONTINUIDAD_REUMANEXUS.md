@@ -10,6 +10,10 @@
 4. Trazar el dato desde la interacción hasta su relectura. Buscar la misma capacidad en código publicado, PR y candidatos aunque haya cambiado de nombre. Identificar decisión vigente, funciones reutilizables, pruebas válidas, protecciones y trabajo residual. Si ya está resuelto, retirar el duplicado del plan.
 5. Declarar discrepancias indicando las dos fuentes y su efecto. La orden aprobada fija el alcance, el código publicado demuestra implementación y la prueba acredita solo el recorrido cubierto. Ante contradicción material, mantener el comportamiento protegido y resolver con Sil antes de cambiarlo. Todos los agentes, incluidos revisores y delegados, deben indicar qué existe, qué preservan y qué falta. Para reabrir una decisión consolidada hacen falta un motivo material y validación de Sil.
 
+## REU-18 · lectura de libros R17
+
+[REU-18 · #1236](../ops/tramos/REU-18.md). Entrar por reuma_index.html. Preservar el control de profesional, el rechazo sin truncar, el índice de CIP exacto, la consulta de todos los episodios de la persona seleccionada y el filtro por última visita de cada persona y patología. El lector especializado y la ruta compatible conservan las cinco cabeceras. No sustituir el libro vigente hasta validar la nueva carga. La copia temporal pertenece a la pestaña. Terminar debe liberarla. Los ensayos de capacidad de la etapa A quedan superados por F para ese conjunto sintético. Revalidar en Office antes de piloto.
+
 ## REU-17 · decisiones protegidas
 
 [REU-17 · #1234](../ops/tramos/REU-17.md). Sil validó A–D. Mantener la comunicación manual a FH solo en las visitas. APs conserva PASI, BSA, LEI y HAQ. Schirmer distingue ojo, fecha, método y unidad. El panel identifica escalas en AR y APs y permite seleccionar PCR y VSG en Sjögren. Vista rápida, panel y Seguimiento comparten textoEpisodio. Evitar fechas globales en R17 y preservar el corte de cada acto. Sin migración.

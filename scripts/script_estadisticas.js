@@ -139,6 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
     addEventListeners();
     bindFiltersPanelResize();
 
+    let cargaMostrada = HubTools.data?.perfilLibro?.()?.carga;
     // Intentar cargar el dashboard inmediatamente
     updateDashboard();
     syncFiltersPanelHeight();
@@ -146,6 +147,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // También escuchar el evento de base de datos cargada para cuando
     // la inicialización desde sessionStorage ocurra después
     window.addEventListener('databaseLoaded', () => {
+        const carga = HubTools.data?.perfilLibro?.()?.carga;
+        if (carga && carga === cargaMostrada) return;
+        cargaMostrada = carga;
         console.log('📊 Evento databaseLoaded recibido, actualizando dashboard...');
         poblarFiltroFarmacos();
         updateDashboard();

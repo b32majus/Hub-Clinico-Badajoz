@@ -58,17 +58,38 @@
         return false;
     }
 
-    function deepCopy(value) {
+    // La caché R17 congela la última visita de cada paciente. Compartir solo
+    // filas planas e inmutables: congelar un contenedor no protege sus hijos.
+    // La comprobación no retiene filas cuando se cambia de libro.
+    var immutableRows = new WeakSet();
+
+    function copyCohortRow(row) {
+        if (!row || typeof row !== 'object') return row;
+        if (immutableRows.has(row)) return row;
+        if (!Object.isFrozen(row) || Object.getPrototypeOf(row) !== Object.prototype) return deepCopy(row);
+        var keys = Reflect.ownKeys(row);
+        for (var i = 0; i < keys.length; i += 1) {
+            var field = Object.getOwnPropertyDescriptor(row, keys[i]);
+            if (typeof keys[i] !== 'string' || !field.enumerable || !('value' in field) ||
+                (field.value !== null && typeof field.value === 'object') || typeof field.value === 'function') {
+                return deepCopy(row);
+            }
+        }
+        immutableRows.add(row);
+        return row;
+    }
+
+    function deepCopy(value, cohort) {
         if (value === null || typeof value !== 'object') return value;
         if (Array.isArray(value)) {
             var list = new Array(value.length);
-            for (var i = 0; i < value.length; i += 1) list[i] = deepCopy(value[i]);
+            for (var i = 0; i < value.length; i += 1) list[i] = value === cohort ? copyCohortRow(value[i]) : deepCopy(value[i]);
             return list;
         }
         if (value instanceof Date) return new Date(value.getTime());
         var copy = {};
         var keys = Object.keys(value);
-        for (var k = 0; k < keys.length; k += 1) copy[keys[k]] = deepCopy(value[keys[k]]);
+        for (var k = 0; k < keys.length; k += 1) copy[keys[k]] = deepCopy(value[keys[k]], cohort);
         return copy;
     }
 
@@ -109,7 +130,7 @@
                     resolve(unavailable());
                     return;
                 }
-                resolve(Object.freeze({ status: 'ok', payload: deepCopy(payload) }));
+                resolve(Object.freeze({ status: 'ok', payload: deepCopy(payload, payload.filteredCohort) }));
             });
         }
 

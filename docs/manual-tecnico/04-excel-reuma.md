@@ -2,6 +2,14 @@
 
 Antes de cambiar una clave, consultar la [continuidad de ReumaNEXus](../reuma/CONTINUIDAD_REUMANEXUS.md) y comprobar todos los consumidores.
 
+## Apertura y conservación · REU-18
+
+La portada habitual conserva la entrada por libro y profesional. Para libros de 1 MiB o más, abre la sesión de volumen. También recurre a ella si la representación compacta inicial de R17 no cabe. Este umbral selecciona un lector, no limita el tamaño admitido. Las plantillas pequeñas conservan la carga directa. La sesión de volumen requiere un navegador de escritorio actual y la aplicación servida por HTTP o HTTPS.
+
+El lector comprueba los datos del libro y reparte las hojas entre un máximo de tres workers. Los formatos XML que no admite pasan íntegros a SheetJS. La sesión temporal comprimida tiene un máximo de 4 MiB. Si no cabe, comprobar el aviso y no recortar la historia. Al recargar se reconstruyen los índices. El archivo se guarda fuera de la aplicación. Tras una nueva visita, pegar, guardar y seleccionar de nuevo el libro actualizado. Terminar cierra la sesión.
+
+El [generador del diccionario](../../tools/reuma_diccionario_r17.cjs) se ejecuta con Node desde la raíz y escribe JSON por salida estándar. Contrasta las cabeceras de plantilla y demo e indica tipo, unidad documentada, origen y referencias en código. Una referencia no acredita visibilidad ni interpretación clínica. Mantener el texto original de DAPSA_Categoria. Ver [evidencia y límites](../ops/tramos/REU-18.md).
+
 ## Perfil R17 · referencia actual de la demo
 
 [Plantilla](../../data/ReumaNEXus_R17.xlsx) · [Ejemplo sintético](../../data/ReumaNEXus_R17_DEMO.xlsx) · [Integración](../ops/tramos/REU-INT17.md)

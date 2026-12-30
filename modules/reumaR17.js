@@ -174,22 +174,22 @@
     }
     const cabeceras = Object.freeze(Object.fromEntries(hojas.map(h=>[h, esquema(h)])));
 
+    const esFecha = /(?:^|_)Fecha(?:_|$)|_Fin_Previsto$/;
+    function fechaCivil(X, sistema1904, valor) {
+        if (valor instanceof Date && Number.isFinite(valor.getTime())) {
+            return [valor.getFullYear(), valor.getMonth() + 1, valor.getDate()]
+                .map((n, i) => String(n).padStart(i ? 2 : 4, '0')).join('-');
+        }
+        if (typeof valor !== 'number') return valor; // Mantener la precisión de las fechas parciales.
+        if (!Number.isInteger(valor) || (!sistema1904 && (valor === 0 || valor === 60))) return null;
+        const d = X.SSF.parse_date_code(valor, { date1904: sistema1904 });
+        return d && d.d ? [d.y, d.m, d.d].map((n, i) => String(n).padStart(i ? 2 : 4, '0')).join('-') : null;
+    }
     // Leer con SheetJS en modo disperso y con cellFormula activo (valores por defecto).
     // El orden físico puede variar en lectura. Para pegar se necesita el canónico.
-    function inspeccionar(X, libro) {
+    function inspeccionar(X, libro, { disperso = false } = {}) {
         const filas = {}, orden = {}, canonico = {};
         const sistema1904 = libro?.Workbook?.WBProps?.date1904 === true;
-        const esFecha = /(?:^|_)Fecha(?:_|$)|_Fin_Previsto$/;
-        function fechaCivil(valor) {
-            if (valor instanceof Date && Number.isFinite(valor.getTime())) {
-                return [valor.getFullYear(), valor.getMonth() + 1, valor.getDate()]
-                    .map((n, i) => String(n).padStart(i ? 2 : 4, '0')).join('-');
-            }
-            if (typeof valor !== 'number') return valor; // Mantener la precisión de las fechas parciales.
-            if (!Number.isInteger(valor) || (!sistema1904 && (valor === 0 || valor === 60))) return null;
-            const d = X.SSF.parse_date_code(valor, { date1904: sistema1904 });
-            return d && d.d ? [d.y, d.m, d.d].map((n, i) => String(n).padStart(i ? 2 : 4, '0')).join('-') : null;
-        }
         for (const hoja of hojas) {
             const ws = libro?.Sheets?.[hoja];
             const fallo = detalle => ({ error: 'R17 · ' + hoja + ' · ' + detalle });
@@ -200,7 +200,7 @@
             const nombres = [];
             for (let c = 0; c < campos.length; c++) {
                 const ref = X.utils.encode_cell({ r: 0, c });
-                const celda = ws[ref];
+                const celda = Array.isArray(ws) ? ws[0]?.[c] : ws[ref];
                 if (!celda || celda.f != null || celda.F != null || celda.t === 'e' || !admitidos.has(celda.v))
                     return fallo('Cabecera ausente o incorrecta en ' + ref + '.');
                 if (vistos.has(celda.v)) return fallo('Cabecera duplicada en ' + ref + '.');
@@ -211,18 +211,31 @@
             canonico[hoja] = campos.every((campo, i) => campo === nombres[i]);
             // Iterar solo celdas reales evita recorrer filas vacías por formato de Excel.
             const porFila = new Map();
-            for (const ref of Object.keys(ws)) {
-                if (!/^[A-Z]+[1-9]\d*$/.test(ref)) continue;
-                const celda = ws[ref];
+            function* celdas() {
+                if (Array.isArray(ws)) {
+                    for (let r = 0; r < ws.length; r++) {
+                        const fila = ws[r];
+                        if (!fila) continue;
+                        for (const col of Object.keys(fila)) yield [r, Number(col), fila[col]];
+                        ws[r] = null; // Solo para lectura densa, en el worker dedicado.
+                    }
+                } else {
+                    for (const ref of Object.keys(ws)) {
+                        if (!/^[A-Z]+[1-9]\d*$/.test(ref)) continue;
+                        const { r, c } = X.utils.decode_cell(ref);
+                        yield [r, c, ws[ref]];
+                    }
+                }
+            }
+            for (const [r, c, celda] of celdas()) {
                 if (celda.f != null || celda.F != null || celda.t === 'e')
-                    return fallo('Fórmula o error de Excel en ' + ref + '.');
+                    return fallo('Fórmula o error de Excel en ' + X.utils.encode_cell({r,c}) + '.');
                 if (celda.v == null || celda.v === '') continue;
-                const { r, c } = X.utils.decode_cell(ref);
-                if (c >= campos.length) return fallo('Columna adicional en ' + ref + '.');
+                if (c >= campos.length) return fallo('Columna adicional en ' + X.utils.encode_cell({r,c}) + '.');
                 if (r === 0) continue;
                 const campo = nombres[c];
-                const valor = esFecha.test(campo) ? fechaCivil(celda.v) : celda.v;
-                if (valor == null || typeof valor === 'object') return fallo('Dato inválido en ' + ref + '.');
+                const valor = esFecha.test(campo) ? fechaCivil(X, sistema1904, celda.v) : celda.v;
+                if (valor == null || typeof valor === 'object') return fallo('Dato inválido en ' + X.utils.encode_cell({r,c}) + '.');
                 if (!porFila.has(r)) porFila.set(r, {});
                 porFila.get(r)[campo] = valor;
             }
@@ -231,6 +244,7 @@
                 const datos = porFila.get(r);
                 if (typeof datos.ID_Paciente !== 'string' || !datos.ID_Paciente.trim())
                     return fallo('El CIP debe ser texto no vacío en la fila ' + (r + 1) + '.');
+                if (disperso) { filas[hoja].push(datos); continue; }
                 const fila = {};
                 for (const campo of campos) fila[campo] = datos[campo] ?? '';
                 filas[hoja].push(fila);
@@ -290,7 +304,7 @@
             throw Error('Revisa el orden de las columnas antes de pegar en '+hoja+'.');
         return exportar(hoja, datos);
     }
-    const api = Object.freeze({version, hojas, cabeceras, art03Extra, art03Columnas, crearLibro, inspeccionar, exportar, paraPegado});
+    const api = Object.freeze({version, hojas, cabeceras, art03Extra, art03Columnas, crearLibro, inspeccionar, esFecha, fechaCivil, exportar, paraPegado});
     if (typeof module!=='undefined' && module.exports) module.exports=api;
     else (root.HubTools ||= {}).reumaR17=api;
 })(globalThis);
