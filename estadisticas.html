@@ -20,7 +20,8 @@
     <link rel="modulepreload" href="modules/nexus/avisos.js?v=6e8839986b88">
     <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=3fb39ce7ceba">
     <link rel="stylesheet" href="style.css?v=b3f646493ab9">
-    <link rel="stylesheet" href="style_estadisticas.css?v=693bf14c5374">
+    <link rel="stylesheet" href="style_estadisticas.css?v=c9b8e36b460b">
+    <link rel="stylesheet" href="css/reumaInforme.css?v=52b28b57afe5">
     <link rel="stylesheet" href="css/reumaVigencia.css?v=a8d52c0940b8">
 </head>
 
@@ -62,6 +63,9 @@
                         <option value="viridis">Viridis</option>
                     </select>
                 </div>
+                <button type="button" class="nx-boton nx-boton--secundario" id="informeBtn">
+                    <i class="fas fa-file-lines" aria-hidden="true"></i> Informe de servicio
+                </button>
             </header>
 
             <!-- Panel de Filtros Rediseñado -->
@@ -331,40 +335,24 @@
                 </div>
             </section>
 
-            <div id="kpiScaleField" hidden>
-                <label for="kpiScale" class="nx-campo__etiqueta">Escala del resumen y del gráfico de actividad</label>
-                <select id="kpiScale" class="select-field" aria-describedby="kpiActivityCoverage"></select>
+            <nx-pestanas class="nx-pestanas perspectivas" id="perspectivas">
+            <div class="nx-pestanas__lista" role="tablist" aria-label="Perspectiva de las estadísticas">
+                <button type="button" role="tab" class="nx-pestanas__pestana" id="perspectivaClinica" aria-selected="true">Resultados clínicos</button>
+                <button type="button" role="tab" class="nx-pestanas__pestana" id="perspectivaAsistencial" aria-selected="false" tabindex="-1">Seguimiento asistencial</button>
             </div>
-            <p class="nx-cifra__etiqueta" id="kpiActivityCoverage" aria-live="polite"></p>
-            <p class="nx-cifra__etiqueta" id="kpiScaleNotice" aria-live="polite"></p>
+            <div role="tabpanel" class="nx-pestanas__panel perspectiva" id="panelClinico" aria-labelledby="perspectivaClinica" tabindex="0">
+            <div id="indicadoresFijos" class="indicadores" aria-live="polite"></div>
+
             <section class="nx-cifras" id="kpisPanel" role="region" aria-label="Resumen de la cohorte">
                 <div class="nx-cifra">
                     <p class="nx-cifra__etiqueta">Total Pacientes</p>
                     <p class="nx-cifra__valor" id="kpiTotalPatients">0</p>
                 </div>
                 <div class="nx-cifra">
-                    <p class="nx-cifra__etiqueta" id="kpiRemissionLabel">En Remisión</p>
-                    <p class="nx-cifra__valor" id="kpiRemissionPercent">—</p>
-                </div>
-                <div class="nx-cifra">
-                    <p class="nx-cifra__etiqueta" id="kpiHighActivityLabel">Alta Actividad</p>
-                    <p class="nx-cifra__valor" id="kpiHighActivityPercent">—</p>
-                </div>
-                <div class="nx-cifra">
                     <p class="nx-cifra__etiqueta">Tto. Biológico</p>
                     <p class="nx-cifra__valor" id="kpiBiologicPercent">0%</p>
                 </div>
-                <div class="nx-cifra">
-                    <p class="nx-cifra__etiqueta" id="kpiActivityLabel">Actividad media</p>
-                    <p class="nx-cifra__valor" id="kpiAvgActivity">—</p>
-                </div>
-                <div class="nx-cifra" id="kpiAsdasCard" style="display: none;">
-                    <p class="nx-cifra__etiqueta">ASDAS Medio</p>
-                    <p class="nx-cifra__valor" id="kpiAvgAsdas">-</p>
-                </div>
-                <!-- Métricas adicionales por patología -->
-                <div class="additional-metrics-container" id="additionalMetrics"></div>
-            </section>
+</section>
 
             <!-- Capacidad funcional: BASFI solo EspA, sin categorías de actividad -->
             <section class="nx-tarjeta basfi-panel" id="basfiPanel" aria-labelledby="basfiTitle" hidden>
@@ -400,11 +388,39 @@
                 <div class="nx-tarjeta chart-card">
                     <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo" id="activityChartTitle">Actividad</h2></header>
                     <div class="nx-tarjeta__cuerpo">
+                    <div id="kpiScaleField" hidden>
+                <label for="kpiScale" class="nx-campo__etiqueta">Escala del resumen y del gráfico de actividad</label>
+                <select id="kpiScale" class="select-field" aria-describedby="kpiActivityCoverage"></select>
+            </div>
+            <p class="nx-cifra__etiqueta" id="kpiActivityCoverage" aria-live="polite"></p>
+            <p class="nx-cifra__etiqueta" id="kpiScaleNotice" aria-live="polite"></p>
+                    <p class="nx-campo__ayuda" id="activitySinDato"></p>
                     <div class="chart-container">
                         <canvas id="activityDonutChart"></canvas>
                         <canvas id="activityDistributionChart" hidden></canvas>
                     </div>
                     <ul id="activityBreakdown" class="activity-breakdown" aria-label="Distribución de pacientes"></ul>
+                    <div class="nx-cifras escala-resumen">
+                <div class="nx-cifra">
+                    <p class="nx-cifra__etiqueta" id="kpiRemissionLabel">En Remisión</p>
+                    <p class="nx-cifra__valor" id="kpiRemissionPercent">—</p>
+                </div>
+                <div class="nx-cifra">
+                    <p class="nx-cifra__etiqueta" id="kpiHighActivityLabel">Alta Actividad</p>
+                    <p class="nx-cifra__valor" id="kpiHighActivityPercent">—</p>
+                </div>
+                <div class="nx-cifra">
+                    <p class="nx-cifra__etiqueta" id="kpiActivityLabel">Actividad media</p>
+                    <p class="nx-cifra__valor" id="kpiAvgActivity">—</p>
+                </div>
+                <div class="nx-cifra" id="kpiAsdasCard" style="display: none;">
+                    <p class="nx-cifra__etiqueta">ASDAS Medio</p>
+                    <p class="nx-cifra__valor" id="kpiAvgAsdas">-</p>
+                </div>
+                <!-- Métricas adicionales por patología -->
+                <div class="additional-metrics-container" id="additionalMetrics"></div>
+            </div>
+                    <button type="button" class="nx-boton nx-boton--secundario" id="pngActividad"><i class="fas fa-image" aria-hidden="true"></i> Descargar gráfico (PNG)</button>
                 </div></div>
                 <div class="nx-tarjeta chart-card">
                     <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo">Distribución de Tratamientos</h2></header>
@@ -434,6 +450,33 @@
                         <canvas id="correlationScatterChart"></canvas>
                     </div>
                 </div></div>
+            </section>
+
+            <section class="nx-tarjeta evolucion-panel" id="evolucionPanel" aria-labelledby="evolucionTitulo">
+                <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo" id="evolucionTitulo">Evolución en el periodo</h2></header>
+                <div class="nx-campo evolucion-panel__selector">
+                    <label class="nx-campo__etiqueta" for="evolucionInstrumento">Instrumento</label>
+                    <select class="nx-campo__control" id="evolucionInstrumento" disabled></select>
+                </div>
+                <p class="nx-campo__ayuda" id="evolucionEstado" aria-live="polite"></p>
+                <div id="evolucionResultado" hidden>
+                    <div class="chart-container"><canvas id="evolucionChart" role="img" aria-label="Media por intervalo; las cifras están en la tabla siguiente"></canvas></div>
+                    <div class="responsive-table-container evolucion-panel__tabla">
+                        <table class="nx-tabla" id="evolucionTabla">
+                            <caption class="nx-solo-lector">Media y pacientes con medición válida por intervalo</caption>
+                            <thead><tr><th scope="col">Intervalo</th><th scope="col">Pacientes</th><th scope="col">Media</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <h3 class="evolucion-panel__subtitulo">Primera y última medición de las mismas personas</h3>
+                    <div class="nx-cifras">
+                        <div class="nx-cifra"><p class="nx-cifra__etiqueta">Media inicial</p><p class="nx-cifra__valor" id="pareadaInicial">—</p></div>
+                        <div class="nx-cifra"><p class="nx-cifra__etiqueta">Media final</p><p class="nx-cifra__valor" id="pareadaFinal">—</p></div>
+                        <div class="nx-cifra"><p class="nx-cifra__etiqueta">Pacientes comparables</p><p class="nx-cifra__valor" id="pareadaN">—</p></div>
+                    </div>
+                    <button type="button" class="nx-boton nx-boton--secundario" id="pngEvolucion"><i class="fas fa-image" aria-hidden="true"></i> Descargar gráfico (PNG)</button>
+                    <p class="nx-campo__ayuda">La serie por intervalos cambia de composición; la comparación usa las mismas personas. No indica mejoría clínica ni causalidad.</p>
+                </div>
             </section>
 
             <!-- Tabla de Pacientes Mejorada -->
@@ -476,6 +519,19 @@
                     </div>
                 </div>
             </section>
+            </div>
+            <div role="tabpanel" class="nx-pestanas__panel perspectiva" id="panelAsistencial" aria-labelledby="perspectivaAsistencial" tabindex="0" hidden>
+                <p class="nx-campo__ayuda" id="seguimientoNota"></p>
+                <div id="seguimientoResultado"></div>
+            </div>
+            </nx-pestanas>
+            <section id="informeVista" class="informe-vista" aria-label="Informe de servicio" hidden>
+                <div class="informe-vista__acciones">
+                    <button type="button" class="nx-boton nx-boton--principal" id="informeImprimir"><i class="fas fa-print" aria-hidden="true"></i> Imprimir o guardar PDF</button>
+                    <button type="button" class="nx-boton nx-boton--secundario" id="informeCerrar">Volver a estadísticas</button>
+                </div>
+                <div id="informeContenido"></div>
+            </section>
         </main>
     </div>
 
@@ -505,7 +561,7 @@
     <script src="modules/r17/puente.js?v=bbce14ab286a" defer></script>
     <script src="modules/reuma_visit_profile.js?v=8529fe005ccd" defer></script>
     <script src="modules/reumaSesion.js?v=fe62c0782199" defer></script>
-    <script src="modules/dataManager.js?v=4583d17ffb0b" defer></script>
+    <script src="modules/dataManager.js?v=08d39a2b8a75" defer></script>
 
     <!-- Scripts globales y coordinadores -->
     <script src="modules/buscadorPacientes.js?v=fdbc669f8a1d" defer></script>
@@ -514,8 +570,13 @@
     <script src="modules/pharmacyRequest.js?v=8d2d36e5684e" defer></script>
     <script src="modules/reumaMedicacionVigente.js?v=d950f7d26a04" defer></script>
     <script src="script.js?v=afa76c32fd90" defer></script>
+    <script src="modules/reumaRecordatorios.js?v=ce442059b616" defer></script>
+    <script src="modules/reumaEvolucion.js?v=14dd0cf93ec8" defer></script>
+    <script src="modules/reumaCobertura.js?v=6594c679d6a9" defer></script>
+    <script src="modules/reumaGraficoPng.js?v=ee9550b4c4f3" defer></script>
+    <script src="modules/reumaInforme.js?v=6542d262c3d1" defer></script>
     <script src="scripts/reuma_population_read_port.js?v=399b6df17644" defer></script>
-    <script src="scripts/script_estadisticas.js?v=22be400163f1" defer></script>
+    <script src="scripts/script_estadisticas.js?v=aeb32ca5fac7" defer></script>
 </body>
 
 </html>

@@ -25,7 +25,7 @@ async function run(reverse) {
         assert.equal(await page.inputValue('#kpiScale'), key);
         assert.equal(await text('kpiActivityLabel'), 'Media de ' + key.replaceAll('_', '-'));
         assert.equal(await text('kpiAvgActivity'), avg);
-        assert.equal(await text('kpiActivityCoverage'), (['SLICC_SDI', 'BASDAI', 'HAQ'].includes(key) ? key.replaceAll('_', '-') + ' registrado en ' : 'Actividad evaluable en ') + n + ' de ' + await text('kpiTotalPatients') + ' pacientes');
+        assert.equal(await text('kpiActivityCoverage'), (['SLICC_SDI', 'BASDAI', 'HAQ', 'ESSPRI', 'RAPID3', 'SLEDAI_2K'].includes(key) ? key.replaceAll('_', '-') + ' registrado en ' : 'Actividad evaluable en ') + n + ' de ' + await text('kpiTotalPatients') + ' pacientes');
         assert.equal(await text('kpiRemissionPercent'), remission);
         assert.equal(await text('kpiHighActivityPercent'), high);
         const chart = await page.evaluate(() => {
@@ -66,7 +66,8 @@ async function run(reverse) {
         assert.match(await text('additionalMetrics'), /ESSDAI0\.0 · n = 1ESSPRI8\.0 · n = 1/);
         const change = key => page.selectOption('#kpiScale', key);
         await change('ESSPRI');
-        await check('ESSPRI', 1, '8.0', '0.0%', '100.0%', [0, 0, 0, 1]);
+        // REU-22D: PRO y SLEDAI-2K sin categorías de actividad ni remisión.
+        await check('ESSPRI', 1, '8.0', 'No evaluable', 'No evaluable', []);
         await choose('AR');
         await check('DAS28_CRP', 1, '2.0', '100.0%', '0.0%', [1, 0, 0, 0]);
         await change('CDAI');
@@ -76,13 +77,13 @@ async function run(reverse) {
         await change('SDAI');
         await check('SDAI', 1, '8.0', '0.0%', '0.0%', [0, 1, 0, 0]);
         await change('RAPID3');
-        await check('RAPID3', 1, '8.0', '0.0%', '0.0%', [0, 0, 1, 0]);
+        await check('RAPID3', 1, '8.0', 'No evaluable', 'No evaluable', []);
         await choose('APS');
         await check('DAPSA', 1, '2.0', '100.0%', '0.0%', [1, 0, 0, 0]);
         await change('HAQ');
         await check('HAQ', 1, '1.0', 'No evaluable', 'No evaluable', []);
         await choose('LES');
-        await check('SLEDAI_2K', 1, '6.0', '0.0%', '0.0%', [0, 1, 0, 0]);
+        await check('SLEDAI_2K', 1, '6.0', 'No evaluable', 'No evaluable', []);
         await change('SLICC_SDI');
         await check('SLICC_SDI', 1, '3.0', 'No evaluable', 'No evaluable', []);
         await choose('ESPA');

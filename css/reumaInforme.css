@@ -1,0 +1,143 @@
+/* REU-22 · Informe de servicio de Reumatología. Piezas nx-* y tokens --nx-*.
+ * Impresión: solo sale el informe cuando body lleva nx-imprimiendo-informe. */
+
+@layer modulo {
+  .nx-informe {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nx-espacio-5);
+    color: var(--nx-color-texto);
+    font-family: var(--nx-fuente);
+  }
+
+  .nx-informe__cabecera {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nx-informe__cabecera-datos {
+    margin-block: var(--nx-espacio-2);
+  }
+
+  .nx-informe__filtros,
+  .nx-informe__limites {
+    margin: 0;
+    padding-inline-start: var(--nx-espacio-4);
+  }
+
+  .nx-informe__disponibilidad {
+    margin: 0;
+    padding: var(--nx-espacio-2) var(--nx-espacio-3);
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-md);
+    background: var(--nx-color-superficie-suave);
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-sm);
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .nx-informe__disponibilidad--ok {
+    border-color: var(--nx-color-ok-borde);
+    background: var(--nx-color-ok-fondo);
+    color: var(--nx-color-ok);
+  }
+
+  .nx-informe__disponibilidad--aviso {
+    border-color: var(--nx-color-aviso-borde);
+    background: var(--nx-color-aviso-fondo);
+    color: var(--nx-color-aviso);
+  }
+
+  .nx-informe__disponibilidad--error {
+    border-color: var(--nx-color-error-borde);
+    background: var(--nx-color-error-fondo);
+    color: var(--nx-color-error);
+  }
+
+  .nx-informe__seccion {
+    gap: var(--nx-espacio-3);
+  }
+
+  .nx-informe__cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nx-espacio-4);
+  }
+
+  .nx-informe__texto,
+  .nx-informe__meta,
+  .nx-informe__nota,
+  .nx-cifra__detalle {
+    margin: 0;
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-sm);
+    max-inline-size: var(--nx-ancho-lectura);
+  }
+
+  .nx-informe__bloque {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nx-espacio-2);
+  }
+
+  .nx-informe__bloque + .nx-informe__bloque {
+    padding-block-start: var(--nx-espacio-4);
+    border-block-start: var(--nx-borde-fino) solid var(--nx-color-borde);
+  }
+
+  .nx-informe__subtitulo {
+    margin: 0;
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-lg);
+    font-weight: var(--nx-peso-semi);
+    line-height: var(--nx-interlineado-titulo);
+  }
+
+  h4.nx-informe__subtitulo {
+    font-size: var(--nx-texto-base);
+  }
+
+  .nx-informe__pareada {
+    margin: 0;
+  }
+}
+
+@media print {
+  .nx-informe {
+    display: none !important;
+  }
+
+  body.nx-imprimiendo-informe * {
+    visibility: hidden;
+  }
+
+  body.nx-imprimiendo-informe .nx-informe,
+  body.nx-imprimiendo-informe .nx-informe * {
+    visibility: visible;
+  }
+
+  body.nx-imprimiendo-informe .nx-informe {
+    display: flex !important;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 100%;
+    gap: var(--nx-espacio-4);
+    background: var(--nx-color-superficie);
+    color: var(--nx-color-texto);
+  }
+
+  body.nx-imprimiendo-informe .nx-informe .nx-tarjeta {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  body.nx-imprimiendo-informe .nx-informe .nx-tabla-marco {
+    overflow: visible;
+    break-inside: avoid;
+  }
+
+  body.nx-imprimiendo-informe .nx-informe .nx-tabla thead th {
+    position: static;
+  }
+}

@@ -155,3 +155,6 @@ reuma_lectura_18_check.cjs
 reuma_recordatorios_check.cjs
 
 reuma_estadisticas_basfi_check.cjs
+reuma_evolucion_check.cjs
+reuma_cobertura_check.cjs
+reuma_informe_check.cjs

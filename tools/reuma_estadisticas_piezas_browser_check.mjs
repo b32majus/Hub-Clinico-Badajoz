@@ -82,8 +82,8 @@ page.on('pageerror', (error) => consoleErrors.push(String(error)));
 try {
     // Estado visible de las pestañas: [data-tab de la elegida, paneles visibles, aria-selected, tabindex]
     const estado = () => page.evaluate(() => {
-        const tabs = [...document.querySelectorAll('nx-pestanas [role="tab"]')];
-        const paneles = [...document.querySelectorAll('nx-pestanas [role="tabpanel"]')];
+        const tabs = [...document.querySelectorAll('.filters-panel nx-pestanas [role="tab"]')];
+        const paneles = [...document.querySelectorAll('.filters-panel nx-pestanas [role="tabpanel"]')];
         return {
             elegida: tabs.filter((t) => t.getAttribute('aria-selected') === 'true').map((t) => t.dataset.tab),
             visibles: paneles.filter((p) => !p.hidden && getComputedStyle(p).display !== 'none').map((p) => p.id),
@@ -110,7 +110,7 @@ try {
 
     await test('E2 una sola nx-pestanas en el panel de filtros, con 5 pestañas y 5 paneles enlazados', async () => {
         const r = await page.evaluate(() => {
-            const np = [...document.querySelectorAll('nx-pestanas')];
+            const np = [...document.querySelectorAll('.filters-panel nx-pestanas')];
             const el = np[0];
             if (!el) return { n: 0 };
             const lista = el.querySelector('.nx-pestanas__lista[role="tablist"]');
@@ -198,10 +198,10 @@ try {
         assert.deepEqual(r.mal, [], 'filtros sin nx-campo / nx-campo__etiqueta / nx-campo__control (en el input)');
     });
 
-    await test('E7 cifras: nx-cifras con 6 nx-cifra (etiqueta + valor), ids conservados, sin icono ni tendencia', async () => {
+    await test('E7 cifras: resumen de cohorte y de escala con 6 nx-cifra (etiqueta + valor), ids conservados, sin icono ni tendencia', async () => {
         const r = await page.evaluate((ids) => {
             const panel = document.getElementById('kpisPanel');
-            const cifras = panel ? [...panel.querySelectorAll(':scope > .nx-cifra')] : [];
+            const cifras = panel ? [...panel.querySelectorAll(':scope > .nx-cifra'), ...document.querySelectorAll('.escala-resumen > .nx-cifra')] : [];
             return {
                 panel: !!panel && panel.classList.contains('nx-cifras') && panel.getAttribute('role') === 'region' && !!panel.getAttribute('aria-label'),
                 n: cifras.length,

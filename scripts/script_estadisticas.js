@@ -137,6 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initializeDatePresets();
     initializeTableControls();
     addEventListeners();
+    iniciarPerspectivas();
     bindFiltersPanelResize();
 
     let cargaMostrada = HubTools.data?.perfilLibro?.()?.carga;
@@ -672,6 +673,8 @@ async function readEstadisticasPopulation(filters) {
 // A missing/failed population read is never a valid empty cohort: the table keeps a
 // distinct fail-safe message, the KPIs drop to a placeholder and the charts are cleared.
 function renderPopulationFailSafe(status) {
+    actualizarPerspectivas(null, getActiveFilters(), status);
+    renderIndicadores(null);
     currentCohort = [];
     filteredCohort = [];
     currentPage = 1;
@@ -765,7 +768,9 @@ async function updateDashboard() {
     const activity = updateKPIs(data.kpis);
     renderBasfiPanel(data.kpis, filters, currentCohort.length);
     renderCharts(data.chartData, activity);
+    renderIndicadores(data.kpis);
     renderTablePage();
+    actualizarPerspectivas(data, filters);
 
     console.log('✅ Dashboard actualizado:', currentCohort.length, 'pacientes');
 }
@@ -785,7 +790,8 @@ function updateKPIs(kpis) {
         const name = scale.activityLabel;
         const option = document.createElement('option');
         option.value = name;
-        option.textContent = (name === 'ASDAS' ? 'ASDAS-CRP' : name.replaceAll('_', '-')) + ' · n = ' + scale.activityCount;
+        const grupo = (kpis.indicadores?.length > 1) ? kpis.indicadores.find(g => (ESCALAS_DE[g.hoja] || []).includes(name)) : null;
+        option.textContent = (grupo ? grupo.patologia + ' · ' : '') + (name === 'ASDAS' ? 'ASDAS-CRP' : name.replaceAll('_', '-')) + ' · n = ' + scale.activityCount;
         selector.appendChild(option);
     }
     selector.value = selected.activityLabel || '';
@@ -797,8 +803,18 @@ function updateKPIs(kpis) {
         const name = key === 'ASDAS' ? 'ASDAS-CRP' : key.replaceAll('_', '-');
         const unavailable = n ? 'No evaluable' : 'Sin datos';
         const reason = HubTools.data?.cohortClassificationNotice?.(key) || '';
-        document.getElementById('kpiRemissionLabel').textContent = key === 'ASDAS' ? HubTools.dashboard.activityCutoffs.asdas.bands.labels[0] : 'En Remisión';
+        document.getElementById('kpiRemissionLabel').textContent = key === 'ASDAS' ? HubTools.dashboard.activityCutoffs.asdas.bands.labels[0]
+            : key === 'DAPSA' ? 'Remisión articular' : 'En Remisión';
         document.getElementById('kpiHighActivityLabel').textContent = key === 'ASDAS' ? HubTools.dashboard.activityCutoffs.asdas.bands.labels[3] : 'Alta Actividad';
+        // Sin clasificación válida (o sin esa categoría) no se enseña un hueco de categoría.
+        for (const [id, valor] of [['kpiRemissionPercent', scale.remissionPercent], ['kpiHighActivityPercent', scale.highActivityPercent]]) {
+            const caja = document.getElementById(id).parentElement;
+            if (caja) caja.hidden = !Number.isFinite(valor);
+        }
+        const total = kpis.totalPatients || 0;
+        document.getElementById('activitySinDato').textContent = n
+            ? 'Sin dato de ' + name + ': ' + (total - n) + ' de ' + total
+            : 'Sin datos' + (name ? ' de ' + name : '') + ': 0 de ' + total + ' pacientes.';
         document.getElementById('kpiScaleNotice').textContent = reason;
         document.getElementById('kpiRemissionPercent').textContent = percent(scale.remissionPercent, unavailable);
         document.getElementById('kpiHighActivityPercent').textContent = percent(scale.highActivityPercent, unavailable);
@@ -999,6 +1015,55 @@ function renderScoreChart(canvasId, distribution) {
     });
 }
 
+// === INDICADORES FIJOS (REU-22D) ===
+const ESCALAS_DE = { ESPA: ['BASDAI', 'ASDAS'], APS: ['DAPSA', 'HAQ'], AR: ['DAS28_CRP', 'DAS28_ESR', 'CDAI', 'SDAI', 'RAPID3'],
+    LES: ['SLEDAI_2K', 'SLICC_SDI'], SJOGREN: ['ESSDAI', 'ESSPRI'] };
+
+// Texto único para pantalla e informe.
+function textoIndicador(t) {
+    const coma = v => v.toFixed(1).replace('.', ',');
+    const cobertura = t.n + ' de ' + t.total + ' con dato'
+        + (t.total ? ' (cobertura ' + coma(t.n * 100 / t.total) + ' %)' : '') + ' · sin dato ' + t.sinDato;
+    if (!t.n) return { valor: 'Sin datos', detalle: cobertura };
+    if (t.tipo === 'proporcion') {
+        return { valor: coma(t.cumplen * 100 / t.n) + ' %', detalle: t.cumplen + ' de ' + t.n + ' · ' + cobertura };
+    }
+    const estado = t.cumplen === null ? '' : ' · aceptable ' + t.cumplen + ' de ' + t.n + ' (' + coma(t.cumplen * 100 / t.n) + ' %)';
+    return { valor: coma(t.media), detalle: cobertura + estado };
+}
+
+function renderIndicadores(kpis) {
+    const caja = document.getElementById('indicadoresFijos');
+    if (!caja?.replaceChildren) return;
+    caja.replaceChildren(...(kpis?.indicadores || []).map(grupo => {
+        const seccion = document.createElement('section');
+        seccion.className = 'indicadores__grupo';
+        const titulo = document.createElement('h2');
+        titulo.className = 'indicadores__titulo';
+        titulo.textContent = grupo.patologia + ' · ' + grupo.pacientes + (grupo.pacientes === 1 ? ' paciente' : ' pacientes') + ' · última visita';
+        const rejilla = document.createElement('div');
+        rejilla.className = 'nx-cifras';
+        for (const t of grupo.tarjetas) {
+            const texto = textoIndicador(t);
+            const tarjeta = document.createElement('div');
+            tarjeta.className = 'nx-cifra';
+            tarjeta.dataset.indicador = grupo.hoja + ':' + t.clave;
+            for (const [clase, contenido] of [['nx-cifra__etiqueta', t.titulo], ['nx-cifra__valor', texto.valor],
+                ['indicadores__detalle', texto.detalle], ['indicadores__detalle', t.criterio]]) {
+                if (!contenido) continue;
+                const p = document.createElement('p');
+                p.className = clase;
+                p.textContent = contenido;
+                tarjeta.appendChild(p);
+            }
+            rejilla.appendChild(tarjeta);
+        }
+        seccion.appendChild(titulo);
+        seccion.appendChild(rejilla);
+        return seccion;
+    }));
+}
+
 // === RENDERIZAR GRÁFICOS ===
 function renderCharts(chartData, activity) {
     console.log('📊 renderCharts llamado con:', chartData);
@@ -1037,6 +1102,12 @@ function renderActivityDonutChart(canvasId, data) {
     const donut = document.getElementById(canvasId);
     const numeric = !total && !!data?.distribution;
     if (donut && histogram) donut.hidden = numeric || !total;
+    // Sin datos no queda un hueco vacío; con ellos, altura fija para ver las cifras.
+    const marco = donut?.parentElement;
+    if (marco?.classList) {
+        marco.classList.add('escala-grafico');
+        marco.hidden = !total && !numeric;
+    }
     if (histogram) renderScoreChart('activityDistributionChart', numeric ? data.distribution : null);
     if (breakdown) {
         breakdown.replaceChildren();
@@ -1070,6 +1141,7 @@ function renderActivityDonutChart(canvasId, data) {
             }]
         },
         options: {
+            maintainAspectRatio: false,
             cutout: '70%',
             plugins: {
                 legend: {
@@ -1472,4 +1544,283 @@ function bindFiltersPanelResize() {
     window.addEventListener('resize', debounce(syncFiltersPanelHeight, 150));
 }
 
+// === REU-22 · PERSPECTIVAS E INFORME ===
+// Los agregados salen de ReumaEvolucion y ReumaCobertura. Aquí solo se piden y
+// se pintan. Nada histórico se calcula hasta mostrarlo.
+const CLAVE_PATOLOGIA = { ESPA: 'espa', APS: 'aps', AR: 'ar', LES: 'les', SJOGREN: 'sjogren' };
+let vista = { data: null, filters: {}, estado: 'unavailable', cache: new Map() };
 
+const conComa = valor => valor.toFixed(1).replace('.', ',');
+
+function decimal(valor, def) {
+    if (!Number.isFinite(valor)) return 'Sin datos';
+    if (def?.tipo === 'booleano') return (valor * 100).toFixed(1) + ' %';
+    return valor.toFixed(2).replace(/\.?0+$/, '') || '0';
+}
+
+function memo(clave, calcular) {
+    if (!vista.cache.has(clave)) vista.cache.set(clave, calcular());
+    return vista.cache.get(clave);
+}
+
+function evolucionDe(patologia, instrumentoId) {
+    const def = window.ReumaEvolucion.instrumentos(patologia).find(item => item.id === instrumentoId);
+    if (!def) return null;
+    return memo('evolucion:' + patologia + ':' + instrumentoId, () => {
+        const acumulado = window.ReumaEvolucion.crear(def, { desde: vista.filters.dateFrom || '', hasta: vista.filters.dateTo || '' });
+        const personas = currentCohort.filter(p => CLAVE_PATOLOGIA[p.pathology] === patologia);
+        HubTools.data.recorrerVisitasCohorte(personas, def.claves, (cip, filas) => acumulado.paciente(filas));
+        return acumulado.resultado();
+    });
+}
+
+function seguimientoPorPatologia() {
+    return memo('seguimiento', () => Object.entries(CLAVE_PATOLOGIA).flatMap(([hoja, patologia]) => {
+        const personas = currentCohort.filter(p => p.pathology === hoja);
+        if (!personas.length) return [];
+        const acumulado = window.ReumaCobertura.crear(patologia, window.ReumaRecordatorios.hoy());
+        HubTools.data.recorrerVisitasCohorte(personas, window.ReumaCobertura.claves(patologia),
+            (cip, filas) => acumulado.paciente(cip, filas));
+        return [acumulado.resultado()];
+    }));
+}
+
+function actualizarPerspectivas(data, filters, estado) {
+    vista = { data, filters, estado: data ? 'ok' : estado, cache: new Map() };
+    // Si un módulo de las perspectivas no cargó, el resumen de siempre sigue funcionando.
+    if (!window.ReumaEvolucion || !window.ReumaCobertura) return;
+    cerrarInforme();
+    document.getElementById('informeBtn').disabled = !data;
+    prepararInstrumentos();
+    renderEvolucion();
+    renderSeguimiento();
+}
+
+function prepararInstrumentos() {
+    const select = document.getElementById('evolucionInstrumento');
+    const patologia = CLAVE_PATOLOGIA[vista.filters.pathology];
+    const anterior = select.value;
+    select.replaceChildren();
+    const lista = vista.data && patologia ? window.ReumaEvolucion.instrumentos(patologia) : [];
+    if (lista.length) select.add(new Option('Elegir instrumento', ''));
+    for (const item of lista) select.add(new Option(item.nombre, item.id));
+    select.value = lista.some(item => item.id === anterior) ? anterior : '';
+    select.disabled = !lista.length;
+}
+
+function renderEvolucion() {
+    const estado = document.getElementById('evolucionEstado');
+    const caja = document.getElementById('evolucionResultado');
+    const patologia = CLAVE_PATOLOGIA[vista.filters.pathology];
+    const id = document.getElementById('evolucionInstrumento').value;
+    chartInstances.evolucionChart?.destroy();
+    delete chartInstances.evolucionChart;
+    caja.hidden = true;
+    if (!vista.data) { estado.textContent = vista.estado === 'error' ? POPULATION_ERROR_COPY : POPULATION_UNAVAILABLE_COPY; return; }
+    if (!patologia) { estado.textContent = 'Elige una patología en los filtros para ver la evolución.'; return; }
+    if (!id) { estado.textContent = 'Elige un instrumento para calcular su evolución.'; return; }
+    const r = evolucionDe(patologia, id);
+    if (!r?.pacientes) { estado.textContent = 'No hay pacientes con estos filtros.'; return; }
+    if (!r.conMedicion) { estado.textContent = 'Sin mediciones válidas de este instrumento en el periodo.'; return; }
+    const unidad = r.instrumento.tipo === 'booleano' ? '% que cumple' : r.instrumento.unidad || 'puntos';
+    estado.textContent = r.instrumento.nombre + ' (' + unidad + ') · ' + formatDate(r.periodo.desde) + ' – ' + formatDate(r.periodo.hasta)
+        + ' · por ' + r.intervalo + ' · con medición ' + r.conMedicion + ' de ' + r.pacientes + ' pacientes';
+    caja.hidden = false;
+    const tbody = document.querySelector('#evolucionTabla tbody');
+    tbody.replaceChildren(...r.puntos.map(punto => {
+        const fila = document.createElement('tr');
+        for (const texto of [punto.etiqueta, String(punto.n), punto.n ? decimal(punto.media, r.instrumento) : 'Sin mediciones']) {
+            const celda = document.createElement('td');
+            celda.textContent = texto;
+            fila.appendChild(celda);
+        }
+        return fila;
+    }));
+    document.getElementById('pareadaInicial').textContent = decimal(r.pareada.mediaInicial, r.instrumento);
+    document.getElementById('pareadaFinal').textContent = decimal(r.pareada.mediaFinal, r.instrumento);
+    document.getElementById('pareadaN').textContent = r.pareada.n + ' de ' + r.pareada.elegibles;
+    const factor = r.instrumento.tipo === 'booleano' ? 100 : 1;
+    const ctx = document.getElementById('evolucionChart').getContext?.('2d');
+    if (!ctx) return;
+    chartInstances.evolucionChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: r.puntos.map(p => p.etiqueta),
+            datasets: [{ label: r.instrumento.nombre, data: r.puntos.map(p => p.n ? p.media * factor : null),
+                borderColor: COLORS.primary, backgroundColor: COLORS.primary, spanGaps: false, pointRadius: 4 }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: {
+                afterLabel: c => r.puntos[c.dataIndex].n + ' pacientes'
+            } } },
+            scales: { y: { beginAtZero: true, title: { display: true, text: unidad } } }
+        }
+    });
+}
+
+function renderSeguimiento() {
+    const nota = document.getElementById('seguimientoNota');
+    const caja = document.getElementById('seguimientoResultado');
+    caja.replaceChildren();
+    nota.textContent = '';
+    if (document.getElementById('panelAsistencial').hidden) return;
+    if (!vista.data) { nota.textContent = vista.estado === 'error' ? POPULATION_ERROR_COPY : POPULATION_UNAVAILABLE_COPY; return; }
+    const resultados = seguimientoPorPatologia();
+    if (!resultados.length) { nota.textContent = 'No hay pacientes con estos filtros.'; return; }
+    nota.textContent = 'Estado a fecha de hoy (' + formatDate(window.ReumaRecordatorios.hoy()) + '), también si filtras por fechas: los filtros solo eligen a las personas.';
+    for (const r of resultados) {
+        const tarjeta = document.createElement('section');
+        tarjeta.className = 'nx-tarjeta';
+        const envoltura = document.createElement('div');
+        envoltura.className = 'responsive-table-container';
+        const tabla = document.createElement('table');
+        tabla.className = 'nx-tabla';
+        const titulo = tabla.createCaption();
+        titulo.textContent = r.patologiaTexto + ' · ' + r.elegibles + (r.elegibles === 1 ? ' paciente' : ' pacientes');
+        const cabecera = tabla.createTHead().insertRow();
+        for (const texto of ['Instrumento', 'Plazo', 'Actualizado', 'Vencido', 'Sin medición', 'Historial insuficiente', 'Con datos no evaluables', 'Cobertura']) {
+            const th = document.createElement('th');
+            th.scope = 'col';
+            th.textContent = texto;
+            cabecera.appendChild(th);
+        }
+        const cuerpo = tabla.createTBody();
+        for (const i of r.instrumentos) {
+            const fila = cuerpo.insertRow();
+            const th = document.createElement('th');
+            th.scope = 'row';
+            th.textContent = i.nombre;
+            fila.appendChild(th);
+            for (const texto of [i.plazoMeses + ' meses', i.actualizado, i.vencido, i.sinMedicion, i.historialInsuficiente,
+                i.noEvaluable, i.cobertura === null ? 'Sin datos' : i.cobertura.toFixed(1) + ' %']) {
+                fila.insertCell().textContent = String(texto);
+            }
+        }
+        envoltura.appendChild(tabla);
+        tarjeta.appendChild(envoltura);
+        caja.appendChild(tarjeta);
+    }
+}
+
+// Texto visible de cada filtro activo: los mismos chips que ve la persona.
+function filtrosDelInforme() {
+    return [...document.querySelectorAll('#activeFiltersChips .filter-chip')].map(chip => {
+        const [etiqueta, ...resto] = chip.textContent.trim().split(':');
+        return { etiqueta: etiqueta.trim(), valor: resto.join(':').replace(/\s+/g, ' ').trim() };
+    });
+}
+
+function modeloInforme() {
+    const kpis = vista.data.kpis || {};
+    const total = currentCohort.length;
+    const resumen = [];
+    if (Number.isFinite(kpis.biologicPercent)) {
+        resumen.push({ etiqueta: 'En tratamiento biológico', valor: conComa(kpis.biologicPercent) + ' %', detalle: 'sobre ' + total + ' pacientes' });
+    } else {
+        resumen.push({ etiqueta: 'En tratamiento biológico', valor: 'Sin datos', detalle: 'sobre ' + total + ' pacientes' });
+    }
+    const patologia = CLAVE_PATOLOGIA[vista.filters.pathology];
+    const instrumento = document.getElementById('evolucionInstrumento').value;
+    const evolucion = patologia && instrumento ? evolucionDe(patologia, instrumento) : null;
+    const tratamiento = vista.data.chartData?.treatment;
+    const select = document.getElementById('filterPathology');
+    return {
+        generado: window.ReumaRecordatorios.hoy(),
+        patologia: patologia ? select.selectedOptions[0].textContent : 'Todas',
+        periodo: { desde: vista.filters.dateFrom || '', hasta: vista.filters.dateTo || '' },
+        filtros: filtrosDelInforme(),
+        criterio: 'Una ficha por persona y patología. Los filtros se aplican sobre su última visita; la tendencia usa las mediciones de esas personas dentro del periodo.'
+            + (evolucion ? '' : ' Para incluir la tendencia, elige patología e instrumento.'),
+        disponibilidad: vista.estado,
+        pacientes: total,
+        resumen,
+        indicadores: (kpis.indicadores || []).map(g => ({ patologia: g.patologia, pacientes: g.pacientes,
+            tarjetas: g.tarjetas.map(t => ({ titulo: t.titulo, criterio: t.criterio, ...textoIndicador(t) })) })),
+        evolucion: evolucion ? [{ patologia: select.selectedOptions[0].textContent, ...evolucion }] : [],
+        tratamientos: { etiquetas: tratamiento?.labels || [], valores: tratamiento?.datasets?.[0]?.data || [], unidad: 'pacientes' },
+        seguimiento: seguimientoPorPatologia()
+    };
+}
+
+function abrirInforme() {
+    if (!vista.data) return;
+    window.ReumaInforme.pintar(document.getElementById('informeContenido'), modeloInforme());
+    document.getElementById('informeVista').hidden = false;
+    document.getElementById('perspectivas').hidden = true;
+    document.body.classList.add('nx-imprimiendo-informe');
+    document.getElementById('informeVista').scrollIntoView();
+    document.getElementById('informeImprimir').focus();
+}
+
+function cerrarInforme() {
+    const caja = document.getElementById('informeVista');
+    if (!caja || !document.body.classList?.contains('nx-imprimiendo-informe')) return;
+    caja.hidden = true;
+    document.getElementById('perspectivas').hidden = false;
+    document.body.classList.remove('nx-imprimiendo-informe');
+    document.getElementById('informeContenido').replaceChildren();
+}
+
+function contextoPng(extra) {
+    const filtros = filtrosDelInforme().map(f => f.etiqueta + ': ' + f.valor).join(' · ') || 'Sin filtros';
+    const desde = vista.filters.dateFrom, hasta = vista.filters.dateTo;
+    const periodo = desde || hasta ? (desde ? 'desde ' + formatDate(desde) : '') + (hasta ? ' hasta ' + formatDate(hasta) : '') : 'sin filtro de fechas';
+    return ['Periodo: ' + periodo.trim(), 'Filtros: ' + filtros, ...extra, 'ReumaNEXus · datos agregados sin identificadores · ' + formatDate(window.ReumaRecordatorios.hoy())];
+}
+
+function descargarActividad() {
+    const chart = chartInstances.activityDistributionChart || chartInstances.activityDonutChart;
+    const scale = (vista.data?.kpis?.scales || []).find(s => s.activityLabel === document.getElementById('kpiScale').value) || vista.data?.kpis?.scales?.[0];
+    if (!scale) return;
+    const numerica = !scale.activity.datasets?.[0]?.data?.reduce((a, b) => a + b, 0);
+    const etiquetas = numerica ? scale.activity.distribution?.labels : scale.activity.labels;
+    const valores = numerica ? scale.activity.distribution?.data : scale.activity.datasets[0].data;
+    if (!etiquetas || !chart) return;
+    const colores = [COLORS.remission, COLORS.lowActivity, COLORS.moderate, COLORS.highActivity];
+    if (scale.activityLabel === 'ESSDAI') colores.shift();
+    const total = currentCohort.length, n = scale.activityCount;
+    window.ReumaGraficoPng.descargar({
+        titulo: document.getElementById('activityChartTitle').textContent + ' (última visita)',
+        lineas: contextoPng([n + ' con dato de ' + total + ' pacientes · sin dato ' + (total - n)]),
+        tipo: numerica ? 'bar' : 'doughnut',
+        etiquetas,
+        valores,
+        textos: valores.map(v => v + ' · ' + (v * 100 / n).toFixed(1).replace('.', ',') + ' %'),
+        colores: numerica ? valores.map(() => COLORS.primary) : colores,
+        nombre: 'reuma-' + scale.activityLabel
+    });
+}
+
+function descargarEvolucion() {
+    const patologia = CLAVE_PATOLOGIA[vista.filters.pathology];
+    const id = document.getElementById('evolucionInstrumento').value;
+    const r = patologia && id ? evolucionDe(patologia, id) : null;
+    if (!r?.conMedicion) return;
+    const factor = r.instrumento.tipo === 'booleano' ? 100 : 1;
+    window.ReumaGraficoPng.descargar({
+        titulo: r.instrumento.nombre + ' · media por ' + r.intervalo + (factor === 100 ? ' (% que cumple)' : ''),
+        lineas: contextoPng(['Mediciones del ' + formatDate(r.periodo.desde) + ' al ' + formatDate(r.periodo.hasta)
+            + ' · con medición ' + r.conMedicion + ' de ' + r.pacientes + ' pacientes',
+            'Primera y última (mismas ' + r.pareada.n + ' personas): ' + decimal(r.pareada.mediaInicial, r.instrumento).replace('.', ',') + ' → ' + decimal(r.pareada.mediaFinal, r.instrumento).replace('.', ',')]),
+        tipo: 'line',
+        etiquetas: r.puntos.map(p => p.etiqueta),
+        valores: r.puntos.map(p => p.n ? p.media * factor : null),
+        textos: r.puntos.map(p => p.n ? (p.media * factor).toFixed(1).replace('.', ',') + ' (n=' + p.n + ')' : 'sin dato'),
+        colores: [COLORS.primary],
+        nombre: 'reuma-evolucion-' + r.instrumento.id
+    });
+}
+
+function iniciarPerspectivas() {
+    document.getElementById('pngActividad')?.addEventListener('click', descargarActividad);
+    document.getElementById('pngEvolucion')?.addEventListener('click', descargarEvolucion);
+    document.getElementById('perspectivas').addEventListener('nx-cambio', renderSeguimiento);
+    document.getElementById('evolucionInstrumento').addEventListener('change', renderEvolucion);
+    document.getElementById('informeBtn').addEventListener('click', abrirInforme);
+    document.getElementById('informeImprimir').addEventListener('click', () => window.print());
+    document.getElementById('informeCerrar').addEventListener('click', () => {
+        cerrarInforme();
+        document.getElementById('informeBtn').focus();
+    });
+}

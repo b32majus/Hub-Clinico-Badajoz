@@ -55,7 +55,21 @@
             for (let i = 0; i < campos.length; i++) fila[campos[i]] = valores[datos[i + 1]];
             return fila;
         }
-        return { db, porCip, leer, visitas: (hoja, cip) => (indices.get(hoja)?.get(cip) || []).map(leer) };
+        // REU-22: solo las columnas pedidas, sin reconstruir la fila ancha.
+        const selecciones = new WeakMap();
+        function proyectar(hoja, cip, columnas) {
+            let porPatron = selecciones.get(columnas);
+            if (!porPatron) selecciones.set(columnas, porPatron = new Map());
+            return (indices.get(hoja)?.get(cip) || []).map(ref => {
+                const { campos, valores, datos } = detalles.get(ref);
+                let pares = porPatron.get(campos);
+                if (!pares) porPatron.set(campos, pares = campos.flatMap((c, i) => columnas.has(c) ? [[c, i + 1]] : []));
+                const fila = {};
+                for (const [campo, i] of pares) fila[campo] = valores[datos[i]];
+                return fila;
+            });
+        }
+        return { db, porCip, leer, proyectar, visitas: (hoja, cip) => (indices.get(hoja)?.get(cip) || []).map(leer) };
     }
     // Solo se interpretan en la página los descriptores pequeños del libro.
     // La relación del libro decide qué fichero corresponde a cada patología.

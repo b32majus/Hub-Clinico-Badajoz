@@ -1052,3 +1052,21 @@
 .activity-breakdown__dot { width: .65rem; height: .65rem; border-radius: 50%; }
 .activity-breakdown strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
 #activityDonutChart[hidden], #activityDistributionChart[hidden], #basfiChart[hidden] { display: none !important; }
+
+/* REU-22 · perspectivas y evolución */
+.perspectiva:not([hidden]) { display: flex; flex-direction: column; gap: var(--spacing-lg); }
+.perspectivas[hidden] { display: none; }
+.evolucion-panel__selector { max-width: 22rem; }
+.evolucion-panel .chart-container { height: 16rem; }
+.evolucion-panel__tabla { max-height: 18rem; overflow: auto; }
+.evolucion-panel__subtitulo { font-size: 1rem; margin: var(--spacing-lg) 0 var(--spacing-sm); }
+.informe-vista__acciones { display: flex; gap: var(--spacing-sm); margin-bottom: var(--spacing-md); }
+
+/* REU-22D · indicadores fijos y escala explorada */
+.indicadores, .indicadores__grupo { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+.indicadores__titulo { font-size: 1rem; margin: var(--spacing-sm) 0 0; }
+.indicadores__detalle { margin: 0; font-size: var(--nx-texto-sm); color: var(--nx-color-texto-suave); }
+.escala-resumen { margin-block: var(--spacing-md); }
+.escala-resumen [hidden] { display: none; }
+.chart-container.escala-grafico { height: 15rem; min-height: 0; }
+.chart-container.escala-grafico[hidden] { display: none; }
