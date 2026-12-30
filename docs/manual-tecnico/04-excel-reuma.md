@@ -1,5 +1,13 @@
 # 04 — Añadir una columna al Excel de Reuma
 
+## Perfil R17 · referencia actual de la demo
+
+[Plantilla](../../data/ReumaNEXus_R17.xlsx) · [Ejemplo sintético](../../data/ReumaNEXus_R17_DEMO.xlsx) · [Integración](../ops/tramos/REU-INT17.md)
+
+Modificar la hoja afectada en `modules/reumaR17.js`, su proyección en `modules/r17/puente.js` y los consumidores. Mantener la huella de cada cabecera en `tools/reuma_r17_check.cjs` conforme al contrato aprobado. Una fila por acto en la hoja del diagnóstico. El pegado comienza por A en la siguiente fila libre y requiere el orden canónico. El profesional debe guardar y volver a cargar su Excel. La aplicación no escribe directamente en el archivo.
+
+Para medicación, revisar `adaptador2c.js`, `motor2a.js`, `formulario.js` y `historia.js` en modules/r17. Conservar Acto_ID, Acto_Anterior_ID y Episodio_ID para la reconstrucción. No mezclar filas de perfiles distintos. El resto de este capítulo describe formatos anteriores.
+
 ## Extensión de revisión REU-09.1 · #1210
 
 La [plantilla de revisión](../../data/ReumaNEXus_REU091_REVISION.xlsx) conserva las 693 posiciones y añade el recuento de líneas, observaciones y 18 grupos de 23 celdas. La fila tiene 1.109 posiciones. El profesional pega una sola vez, en A de la siguiente fila de la hoja de diagnóstico. Las cinco hojas comparten cabeceras provisionales. Este formato permite probar el formulario mientras se rediseña el libro. No usarlo para datos reales.

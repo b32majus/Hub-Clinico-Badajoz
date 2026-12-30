@@ -88,9 +88,22 @@ let scoreElements;
 // FUNCIONES DEL HOMÚNCULO
 // =====================================
 
+function recuentoR17(mode) {
+    const n = markedRegions[mode].size;
+    return !window.R17Historia?.activa() || n || document.getElementById(mode + 'Negativo')?.checked ? n : '';
+}
 function updateScores() {
     for (const mode in markedRegions) {
-        scoreElements[mode].textContent = markedRegions[mode].size;
+        if (mode === 'dactilitis') scoreElements[mode].textContent = markedRegions[mode].size;
+        else {
+            const negativo = document.getElementById(mode + 'Negativo');
+            if (negativo) {
+                negativo.disabled = markedRegions[mode].size > 0;
+                if (negativo.disabled) negativo.checked = false;
+            }
+            const n = recuentoR17(mode);
+            scoreElements[mode].textContent = n === '' ? '—' : n;
+        }
     }
 
     const doubleMarked = [...markedRegions.nad].filter(regionId => markedRegions.nat.has(regionId));
@@ -128,8 +141,8 @@ function updateASDASFromHomunculus() {
     const asdasNAT = document.getElementById('asdasNAT');
 
     if (asdasNAD && asdasNAT) {
-        asdasNAD.value = markedRegions.nad.size;
-        asdasNAT.value = markedRegions.nat.size;
+        asdasNAD.value = recuentoR17('nad');
+        asdasNAT.value = recuentoR17('nat');
 
         // Intentar llamar a calcularASDAS si existe (solo en seguimiento)
         if (typeof window.calcularASDASLocal === 'function') {
@@ -162,8 +175,8 @@ function updateDAS28FromHomunculus() {
 
     if (das28NAD && das28NAT) {
         const { nad28, nat28 } = getDAS28JointCounts();
-        das28NAD.value = nad28;
-        das28NAT.value = nat28;
+        das28NAD.value = recuentoR17('nad') === '' ? '' : nad28;
+        das28NAT.value = recuentoR17('nat') === '' ? '' : nat28;
 
         // Recalcular DAS28/CDAI/SDAI si existe la función
         if (typeof window.calcularDAS28Local === 'function') {
@@ -219,6 +232,10 @@ function setActiveMode(mode) {
 }
 
 function clearHomunculusInternal() {
+    for (const id of ['nadNegativo','natNegativo']) {
+        const c = document.getElementById(id);
+        if(c) c.checked = false;
+    }
     for (const mode in markedRegions) {
         markedRegions[mode].clear();
     }
@@ -280,6 +297,7 @@ function initHomunculus() {
         dactilitis: document.getElementById('dactilitisScore')
     };
 
+    window.R17Clinica?.iniciar(updateScores);
     // Configurar event listeners
     setupEventListeners();
 
@@ -290,6 +308,8 @@ function initHomunculus() {
 
 function getHomunculusData() {
     return {
+        nadNegativo: !!document.getElementById('nadNegativo')?.checked,
+        natNegativo: !!document.getElementById('natNegativo')?.checked,
         nad: Array.from(markedRegions.nad),
         nat: Array.from(markedRegions.nat),
         dactilitis: Array.from(markedRegions.dactilitis)
@@ -305,6 +325,10 @@ function clearHomunculus() {
 }
 
 function setHomunculusData(data) {
+    for(const id of ['nadNegativo','natNegativo']) {
+        const c = document.getElementById(id);
+        if (c && id in data) c.checked = data[id] === true;
+    }
     if (data.nad) {
         markedRegions.nad = new Set(data.nad);
     }

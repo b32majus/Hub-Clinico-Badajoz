@@ -1,0 +1,11 @@
+# REU-INT17 · Reuma R17 · #1226
+
+Sil autoriza consolidar T1–T3, actualizar el maestro en el VPS y publicar una vez tras controles favorables. Base promueve/nexus-v4 8651900e3286ed5aa85ee76013d7ebc9a696c852 verificada en GitHub y VPS. Rama feat/reu-int17-301226 separada del candidato antiguo REU-09, cuyos cambios locales y reserva se conservan. Turno de integración y publicación de REU-R17-T3. Contrastar las versiones de las cinco hojas y usar los módulos de T2 y la conexión revisada en T3. Ocultar el contador y presentar fechas españolas sin cambiar Mantener. Verificar recorrido APs, TXT, Excel, relectura y controles de PR. Sin cambios en otros servicios, ART-03 ni piloto. Commit y push de una sola rama, PR en borrador, fusión tras CI, conservar rama y comprobar Pages. Revertir por PR inversa, conservar por separado los libros de cada versión.
+
+## Entrega para demo
+
+- T1. [Contrato y libros](../../manual-tecnico/04-excel-reuma.md). AR 652, APs 724, EspA 661, LES 692, Sjögren 679. Comprobadas las cinco huellas, la ida y vuelta de 10 actos y los rechazos de orden y datos incoherentes.
+- T2. 18 decisiones compartidas y nueve previos. Sin decisión continúa la vigencia definida. Mantener registra una decisión y permite indicar adherencia. Ajustar permite conservar o cambiar duración. El inicio programado admite cancelación. Prueba sintética de 20 actos en cinco hojas con fechas, límites y episodios.
+- T3. Integración en formularios, vista rápida y panel. Sin cambios recupera la referencia anterior. En APs, NAD68 y NAT66 explícitos independientes del dibujo de 28. Chromium sobre el candidato final con R17002, sin contador, inicio 13/01/2027, Mantener y Cancelar inicio en TXT y 724 columnas. Relectura de primera visita con ajuste 10 a 15 mg y duración de siete días en la revisión privada.
+- Solo datos sintéticos. Pendientes Office de escritorio con libros de centro, homúnculo ampliado y validación de piloto. Límite de revisión de 4 MiB de datos serializados en sesión. El perfil de demostración anterior conserva su circuito separado. Sin migración.
+- [Issue y seguimiento](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1226). La propuesta documental #1195 no se integra aquí.

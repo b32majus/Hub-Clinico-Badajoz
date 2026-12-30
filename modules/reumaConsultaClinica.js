@@ -10,6 +10,8 @@
         const regiones = (ids, prefijo) => ids.filter(id =>
             si(fila[prefijo + id.replace(/^dactilitis-/, '').replace(/-/g, '_')]));
         h.setHomunculusData({
+            nadNegativo: String(fila.NAD_Total) === '0',
+            natNegativo: String(fila.NAT_Total) === '0',
             nad: regiones(h.ARTICULATIONS, 'NAD_'),
             nat: regiones(h.ARTICULATIONS, 'NAT_'),
             dactilitis: regiones(h.DACTILITIS, 'DACT_')
@@ -83,7 +85,7 @@
             for (const [id, clave] of Object.entries(mapa)) api.poner(id, fila[clave]);
         };
         if (dx !== 'espa') cuestionarios(fila, api);
-        if (dx !== 'ar' || api.seguimiento) {
+        if (dx !== 'ar' || (!window.R17Historia?.activa() && api.seguimiento)) {
             bloqueCasillas(fila, 'entesitis', 'input[name="entesitis"]', el => nombreColumna('Entesitis_', el.value));
             api.poner('otrasEntesitis', fila.Otras_Entesitis);
         }
@@ -119,7 +121,7 @@
             for (let n = 1; n <= 10; n++) api.poner('basfiP' + n, fila['BASFI_P' + n]);
             campos({
                 basdaiResult:'BASDAI_Result', basfiResult:'BASFI_Result', asdasDolorEspalda:'ASDAS_Dolor_Espalda',
-                asdasDuracionRigidez:'ASDAS_Duracion_Rigidez', asdasEvaGlobal:'ASDAS_EVA_Global',
+                asdasDuracionRigidez:'ASDAS_Duracion_Rigidez', asdasEvaGlobal:window.R17Historia?.activa()?'EVA_Global':'ASDAS_EVA_Global',
                 asdasCrpResult:'ASDAS_CRP_Result', asdasEsrResult:'ASDAS_ESR_Result', asdasNAD:'NAD_Total',
                 asdasNAT:'NAT_Total', asdasPCR:'PCR', asdasVSG:'VSG'
             });
@@ -143,8 +145,8 @@
                 reponerResultados({ puntuacionCASPAR:'CASPAR_Puntuacion', resultadoCASPAR:'CASPAR_Resultado' }, fila);
             }
             campos({
-                dapsaNAD68:'DAPSA_NAD68', dapsaNAT66:'DAPSA_NAT66', dapsaEvaDolorPaciente:'DAPSA_EVA_Dolor_Paciente',
-                dapsaEvaGlobalPaciente:'DAPSA_EVA_Global_Paciente', dapsaPCR:'DAPSA_PCR', dapsaResult:'DAPSA_Result',
+                dapsaNAD68:'DAPSA_NAD68', dapsaNAT66:'DAPSA_NAT66', dapsaEvaDolorPaciente:window.R17Historia?.activa()?'EVA_Dolor':'DAPSA_EVA_Dolor_Paciente',
+                dapsaEvaGlobalPaciente:window.R17Historia?.activa()?'EVA_Global':'DAPSA_EVA_Global_Paciente', dapsaPCR:'DAPSA_PCR', dapsaResult:'DAPSA_Result',
                 dapsaCategoria:'DAPSA_Categoria', mdaNAT:'MDA_NAT', mdaNAD:'MDA_NAD', mdaPsoriasis:'MDA_PASI',
                 mdaEvaDolor:'MDA_Dolor', mdaEvaGlobal:'MDA_Global', mdaHAQ:'MDA_HAQ', mdaLEI:'MDA_Entesitis',
                 mdaCumplidos:'MDA_Criterios_Cumplidos'

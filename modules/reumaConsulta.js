@@ -102,6 +102,11 @@
         // Restaurar el acto entero, no previas(): esta última excluiría las
         // bajas y perdería las decisiones y la prescripción previa al ajuste.
         HubTools.cribado.restaurar(f);
+        if (window.R17Historia?.activa()) {
+            if (seguimiento) porId('reuPrescripciones').closest('.nx-campo').hidden=true;
+            HubTools.medicacionUI.consultar(f);
+            return;
+        }
         const registrado = HubTools.medicacionDatos.leer(f);
         HubTools.medicacionUI.restaurar(registrado);
         // El resumen de captura «última visita» resulta ambiguo en consulta.

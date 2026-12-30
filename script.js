@@ -284,6 +284,7 @@ function initSessionGate() {
         showSelectStep();
     }
 
+    window.r17CargarDemo = file => loadDatabaseFromFile(file,{onSuccess:showSelectStep,onError:message=>alert(message)});
     if (gateLoadBtn && gateExcelInput) {
         gateLoadBtn.addEventListener('click', function() {
             gateExcelInput.value = '';
@@ -570,7 +571,7 @@ function mapRecordToPatientSummary(record, history) {
         nombre,
         diagnostico: record.Diagnostico_Principal || record.diagnostico || labelForPathology(pathologyCode),
         diagnosticoPrimario: pathologyCode || normalizedRecord.diagnosticoPrimario,
-        prescripciones: HubTools.medicacionVigente.resumen(historyData?.latestVisit || record),
+        prescripciones: HubTools.medicacionVigente.resumen(historyData?.latestVisit || record, window.R17Historia?.activa() ? R17Historia.dia() : undefined),
         ultimaVisita: coalesce(normalizedRecord.fechaVisita, latestVisit?.fechaVisita),
         evaGlobal: coalesce(normalizedRecord.evaGlobal, latestVisit?.evaGlobal),
         evaDolor: coalesce(normalizedRecord.evaDolor, latestVisit?.evaDolor),
@@ -653,6 +654,16 @@ const consultaVisita = (() => {
         const validas = lista.filter(f => texto(f.Acto_ID) && ids.get(texto(f.Acto_ID)) === 1 &&
             destino(f) && fecha(f) && HubTools.reumaProfile.hojas.includes(f.pathology?.toUpperCase()) &&
             f.diagnosticoPrimario === f.pathology).sort((a,b) => fecha(b).localeCompare(fecha(a)));
+        if (window.R17Historia?.activa()) {
+            try {
+                if (validas.length !== lista.length) throw Error('Actos inválidos');
+                const cadenas = [...new Set(validas.map(f=>f.pathology))].map(dx =>
+                    R17Historia.cadena(validas.filter(f=>f.pathology===dx)).reverse());
+                return {ultimas:cadenas.map(c=>c[0]), validas:cadenas.flat(), dudosa:false};
+            } catch (e) {
+                return {ultimas:[], validas, dudosa:true};
+            }
+        }
         const ultimas = validas.filter(f => fecha(f) === fecha(validas[0]));
         const dudosa = lista.some(f => !validas.includes(f) && (!fecha(f) || !ultimas.length || fecha(f) >= fecha(ultimas[0])));
         return { ultimas, dudosa, validas };
@@ -673,12 +684,18 @@ const consultaVisita = (() => {
         const r = referencia(activo());
         if (!llave || r?.llave !== llave) return null;
         const { ultimas, validas } = opciones(r.cip, HubTools.data.getPatientHistory(r.cip).allVisits);
-        const f = ultimas.find(f => texto(f.Acto_ID) === r.acto && location.pathname.endsWith('/' + destino(f)));
+        const r17 = window.R17Historia?.activa();
+        const f = (r17 ? validas : ultimas).find(f => texto(f.Acto_ID) === r.acto && location.pathname.endsWith('/' + destino(f)));
         if (!f) return null;
-        const anteriores = validas.filter(v => v.pathology === f.pathology && fecha(v) < fecha(f));
+        const anteriores = r17 ? validas.slice(validas.indexOf(f)+1).filter(v=>v.pathology===f.pathology)
+            : validas.filter(v => v.pathology === f.pathology && fecha(v) < fecha(f));
         return { fila:f, anteriores };
     }
     function ordenar(history, f, validas) {
+        if (window.R17Historia?.activa()) {
+            const allVisits = validas.filter(v=>v.pathology===f.pathology);
+            return { ...history, pathology:f.pathology, latestVisit:f, allVisits, firstVisit:allVisits.at(-1) };
+        }
         return { ...history, pathology:f.pathology, latestVisit:f, allVisits:[f,...validas.filter(v => v !== f)] };
     }
     // El mismo acto guía el resumen, la consulta y la nueva captura. En empate nunca decide la fila.
@@ -708,7 +725,7 @@ const consultaVisita = (() => {
         ]);
         ReumaEnCurso.elegir(ultimas.length ? 'Elige la visita de referencia' : 'No se ha podido identificar la visita',
             dudosa ? 'Hay registros sin fecha o sin identificación inequívoca. Revisa el libro antes de usar otro acto.'
-                : 'Hay varias visitas en la misma fecha. Selecciona la que corresponde.',
+                : window.R17Historia?.activa() ? 'Elige la patología del seguimiento.' : 'Hay varias visitas en la misma fecha. Selecciona la que corresponde.',
             [...opcionesActo,['Cancelar',cancelar]],cancelar);
     }
     function precargar(cip, history) {
@@ -728,12 +745,32 @@ const consultaVisita = (() => {
             return;
         }
         recordar(cip, f);
+        function abrir(fila) {
+            const llave = crypto.getRandomValues(new Uint32Array(4)).join('-');
+            recordar(cip, fila, llave);
+            location.assign(destino(fila) + '?consulta=' + llave);
+        }
+        if (window.R17Historia?.activa()) {
+            const lista=opciones(cip,HubTools.data.getPatientHistory(cip).allVisits).validas.filter(v=>v.pathology===f.pathology);
+            if (lista.length>1) {
+                const anterior=enlace.cloneNode(false);
+                anterior.id='quickViewHistoricoR17';
+                anterior.textContent='Revisar otra visita';
+                anterior.addEventListener('click',event=>{
+                    event.preventDefault();
+                    const opciones=lista.slice(1).map(v=>[
+                        [fecha(v).split('-').reverse().join('/'),v.Tipo_Visita,v.Profesional,'Acto '+texto(v.Acto_ID).slice(-8)].filter(Boolean).join(' · '),
+                        ()=>abrir(v)
+                    ]);
+                    ReumaEnCurso.elegir('Visitas anteriores','La consulta es de solo lectura. El siguiente seguimiento partirá de la última visita.',[...opciones,['Cancelar',()=>{}]],()=>{});
+                });
+                enlace.after(anterior);
+            }
+        }
         enlace.addEventListener('click', event => {
             event.preventDefault();
             try {
-                const llave = crypto.getRandomValues(new Uint32Array(4)).join('-');
-                recordar(cip, f, llave);
-                location.assign(destino(f) + '?consulta=' + llave);
+                abrir(f);
             } catch {
                 window.alert('No se pudo identificar la visita. Comprueba el libro y el paciente.');
             }
@@ -765,17 +802,22 @@ function renderQuickViewLayout(viewModel) {
                 <div class="patient-info-card quick-view-panel-card">
                     <h3 class="quick-view-panel-card__title">Resumen Clínico</h3>
                     <div class="quick-view-clinical-list">
-                        <div><strong>Prescripciones vigentes:</strong>
+                        <div><strong>${window.R17Historia?.activa() ? 'Medicación y cambios previstos a fecha de hoy' : 'Prescripciones vigentes:'}</strong>
                             ${viewModel.prescripciones.textos.length
                                 ? '<ul class="nx-acciones">' + viewModel.prescripciones.textos.map(t =>
                                     '<li class="nx-etiqueta">' + escapeQuickViewHtml(t) + '</li>').join('') + '</ul>'
                                 : escapeQuickViewHtml(viewModel.prescripciones.mensaje)}
                         </div>
                         <div><strong>Evaluación global:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.evaGlobal))}</div>
-                        <div><strong>${viewModel.pathologyCode === 'ar' ? 'DAS28-CRP' : 'BASDAI'}:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.pathologyCode === 'ar' ? viewModel.das28Crp : viewModel.basdai))}</div>
+                        ${['ar','espa'].includes(viewModel.pathologyCode) ? `<div><strong>${viewModel.pathologyCode === 'ar' ? 'DAS28-CRP' : 'BASDAI'}:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.pathologyCode === 'ar' ? viewModel.das28Crp : viewModel.basdai))}</div>` : ''}
+                        ${window.R17Historia?.activa() ? `
+                        <div><strong>Prebiológico · Analítica:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.analitica))}</div>
+                        <div><strong>Prebiológico · Medicina Preventiva:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.preventiva))}</div>
+                        ` : `
                         <div><strong>Estado prebiológico:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.prebiologicStatus))}</div>
                         <div><strong>Validación prebiológica:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.prebiologicValidationDate))}</div>
                         <div><strong>Listo para biológico:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.biologicReadiness))}</div>
+                        `}
                     </div>
                 </div>
 
@@ -928,6 +970,8 @@ function buildQuickViewModel(id, patient, historyData) {
         basdai: patient.basdai,
         das28Crp: patient.das28Crp,
         scoresHTML: buildQuickViewScores(patient),
+        analitica: historyData?.latestVisit?.Estado_Prebiologico_Analitica,
+        preventiva: historyData?.latestVisit?.Estado_Prebiologico_Medicina_Preventiva,
         prebiologicStatus: prebioStatus,
         prebiologicValidationDate: prebioDate,
         biologicReadiness: toBiologicReadiness(prebio.status || 'NO_EVALUADO')

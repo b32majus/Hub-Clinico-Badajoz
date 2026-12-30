@@ -324,7 +324,7 @@ function buildBundleFromRead(patientId, record, history) {
         sexoPaciente: normalizedRecord.sexoPaciente || latestVisit?.sexoPaciente || '',
         diagnosticoPrimario: pathology,
         diagnostico: record.Diagnostico_Principal || record.diagnostico || getPathologyLabel(pathology),
-        prescripciones: resumenPrescripcionesDelActo(latestVisit),
+        prescripciones: resumenPrescripcionesDelActo(latestVisit, window.R17Historia?.activa() ? R17Historia.dia() : undefined),
         ultimaVisita: getVisitDate(latestVisit || history.latestVisit),
         fechaNacimiento: normalizedRecord.fechaNacimiento || latestVisit?.fechaNacimiento || ''
     };
@@ -332,6 +332,7 @@ function buildBundleFromRead(patientId, record, history) {
     const builtHistory = {
         ...history,
         allVisits: normalizedVisits,
+        treatmentHistory: window.R17Historia?.activa() ? R17Historia.cronologia(latestVisit) : history.treatmentHistory,
         latestVisit: latestVisit || history.latestVisit,
         firstVisit: firstVisit || history.firstVisit,
         pathology: pathology || history.pathology || ''
@@ -380,8 +381,8 @@ function loadFromMock(patientId) {
     return { summary, history };
 }
 
-function resumenPrescripcionesDelActo(visit) {
-    const resumen = HubTools.medicacionVigente.resumen(visit);
+function resumenPrescripcionesDelActo(visit,fechaISO) {
+    const resumen = HubTools.medicacionVigente.resumen(visit,fechaISO);
     const literal = String(visit?.Tratamiento_Actual ?? '').trim();
     if (resumen.estado === 'ausente' && literal) {
         const mensaje = 'Tratamiento histórico: ' + literal;
@@ -412,7 +413,7 @@ function mostrarPrescripciones(summary) {
     inicio.closest('li').hidden = true;
     duracion.closest('li').hidden = true;
     const etiqueta = nombre.closest('li').querySelector('strong');
-    etiqueta.textContent = 'Medicación del acto';
+    etiqueta.textContent = window.R17Historia?.activa() ? 'Medicación y cambios previstos a fecha de hoy' : 'Medicación del acto';
     nombre.replaceChildren();
     for (const texto of textos.length ? textos : [mensaje]) {
         const linea = document.createElement('span');
@@ -1345,6 +1346,13 @@ function collectManifestations(visit) {
     return Array.from(labels);
 }
 
+// R17 representa la decisión documentada en el acto. No etiquetar una cancelación como inicio.
+function anotacionesTratamiento(labels, options) {
+    const lista = window.patientHistory.treatmentHistory || [];
+    const eventos = window.R17Historia?.activa() ? lista.map(e =>
+        ({...e, name:[e.accion,e.name].filter(Boolean).join(' · ')})) : lista;
+    return HubTools.events.buildTreatmentDrugAnnotations(eventos, labels, options);
+}
 function populateTreatmentHistory() {
     var container = document.getElementById('treatmentHistory');
     if (!container) return;
@@ -1382,7 +1390,7 @@ function populateTreatmentHistory() {
         var isSuspended = status === 'suspendido' || status === 'suspended';
         var isExplicitActive = status === 'activo' || status === 'active';
         var statusClass = isSuspended ? 'status-suspended' : (isExplicitActive ? 'status-active' : '');
-        var statusLabel = isSuspended ? 'Suspendido' : (isExplicitActive ? 'Activo' : 'Registrado');
+        var statusLabel = treatment.accion ? escapeHtml(treatment.accion) : isSuspended ? 'Suspendido' : (isExplicitActive ? 'Activo' : 'Registrado');
 
         html += '<div class="treatment-item ' + statusClass + '">';
         html += '<div class="treatment-item__fila">';
@@ -1562,7 +1570,7 @@ function initActivityChart() {
     }
 
     const treatmentAnnotations = (typeof HubTools !== 'undefined' && HubTools.events && HubTools.events.buildTreatmentDrugAnnotations)
-        ? HubTools.events.buildTreatmentDrugAnnotations(window.patientHistory.treatmentHistory || [], chartData.labels, { maxVisible: 8 })
+        ? anotacionesTratamiento(chartData.labels, { maxVisible: 8 })
         : {};
     const eventAnnotations = getEventAnnotations(chartData.labels);
     const cutoffAnnotations = getCutoffAnnotations(primaryMetric, secondaryMetric, window.currentPathology);
@@ -1673,7 +1681,7 @@ function updateActivityChart() {
             delete window.activityChartInstance.options.scales.y1;
         }
         const treatmentAnnotations = (typeof HubTools !== 'undefined' && HubTools.events && HubTools.events.buildTreatmentDrugAnnotations)
-            ? HubTools.events.buildTreatmentDrugAnnotations(window.patientHistory.treatmentHistory || [], chartData.labels, { maxVisible: 8 })
+            ? anotacionesTratamiento(chartData.labels, { maxVisible: 8 })
             : {};
         const eventAnnotations = getEventAnnotations(chartData.labels);
         const cutoffAnnotations = getCutoffAnnotations(primaryMetric, secondaryMetric, window.currentPathology);
@@ -1742,7 +1750,7 @@ function initPROChart() {
     }
 
     const treatmentAnnotations = (typeof HubTools !== 'undefined' && HubTools.events && HubTools.events.buildTreatmentDrugAnnotations)
-        ? HubTools.events.buildTreatmentDrugAnnotations(window.patientHistory.treatmentHistory || [], chartData.labels, { maxVisible: 6 })
+        ? anotacionesTratamiento(chartData.labels, { maxVisible: 6 })
         : {};
     const eventAnnotations = getEventAnnotations(chartData.labels);
 
@@ -1852,7 +1860,7 @@ function updatePROChart() {
             delete window.proChartInstance.options.scales.y1;
         }
         const treatmentAnnotations = (typeof HubTools !== 'undefined' && HubTools.events && HubTools.events.buildTreatmentDrugAnnotations)
-            ? HubTools.events.buildTreatmentDrugAnnotations(window.patientHistory.treatmentHistory || [], chartData.labels, { maxVisible: 6 })
+            ? anotacionesTratamiento(chartData.labels, { maxVisible: 6 })
             : {};
         const eventAnnotations = getEventAnnotations(chartData.labels);
         window.proChartInstance.options.plugins.annotation.annotations = { ...treatmentAnnotations, ...eventAnnotations };

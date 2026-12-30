@@ -367,7 +367,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     if (dxReferencia === 'les') HubTools.lesVisita.previo(ultima, uiPrefillPayload.historialVisitas);
                     if (dxReferencia === 'sjogren') HubTools.sjogrenVisita.previo(ultima, uiPrefillPayload.historialVisitas);
                 }
-                const vigencia = HubTools.medicacionVigente.leer(ultima);
+                const vigencia = window.R17Historia?.activa() ? HubTools.medicacionUI.origen(ultima) : HubTools.medicacionVigente.leer(ultima);
                 estadoMedicacion = vigencia.estado;
                 prescripciones = vigencia.lineas;
                 if (vigencia.estado === 'invalido') {
@@ -396,7 +396,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     HubTools.medicacionUI.montar(prescripciones);
     const resumen = document.getElementById('reuPrescripciones');
     const aviso = document.getElementById('reuMedicacion').dataset.errorLectura;
-    if (aviso || !prescripciones.length) {
+    if (!window.R17Historia?.activa() && (aviso || !prescripciones.length)) {
         resumen.textContent = aviso || (estadoMedicacion === 'vacio'
             ? 'Sin prescripciones vigentes registradas' : 'No consta la medicación');
     }
