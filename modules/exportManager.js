@@ -1639,6 +1639,14 @@ function entregarFilaProyectadaCSV(csvData, hojaExcel, diagnosticoNormalizado, t
  * @param {string} diagnostico - Diagnóstico principal ('espa', 'aps')
  */
 function filaCompletaReuma(datos, hoja, fila) {
+    if (HubTools.data?.perfilLibro?.()?.version === 'reuma-r17') {
+        try { return R17Puente.proyectar(datos,hoja,fila); }
+        catch(e) {
+            document.getElementById('postExportChecklist')?.remove();
+            notifyTxtGateBlock('No se ha generado la fila R17. '+e.message);
+            return null;
+        }
+    }
     if (typeof document === 'undefined' || !document.documentElement) return fila;
     const salida = HubTools.reumaProfile?.proyectarVisita(hoja, datos, fila);
     if (salida?.fila) return salida.fila;
@@ -2244,11 +2252,20 @@ function notaSeccionExploracion(datos, ctx) {
         if (textoLista) return notaConPunto(`${etiqueta}: ${notaNumero(String(cuenta))} — ${textoLista}`);
         return `${etiqueta}: ${notaNumero(String(cuenta))}.`;
     };
+    if(datos.medicacion?.r17) {
+        for(const [modo,lista,rotulo,total] of [['nad',nadLista,'Dolorosas',datos.dapsaNAD68],['nat',natLista,'Tumefactas',datos.dapsaNAT66]]){
+            if(ctx.aps && total!=null && String(total).trim()!=='')
+                lineas.push(rotulo+' ('+(modo==='nad'?'NAD68':'NAT66')+'): '+total+'.');
+            if(lista.length||document.getElementById(modo+'Negativo')?.checked)
+                lineas.push(notaConPunto(rotulo+' ('+modo.toUpperCase()+'28): '+lista.length+(lista.length?' — '+notaListaArticulaciones(lista):'')));
+        }
+    } else {
     const nadLinea = lineaRecuento(`Dolorosas (${etiquetaNad})`, nadCuenta, nadLista);
     if (nadLinea) lineas.push(nadLinea);
     const natLinea = lineaRecuento(`Tumefactas (${etiquetaNat})`, natCuenta, natLista);
     if (natLinea) lineas.push(natLinea);
 
+    }
     if ((ctx.espa || ctx.aps) && Array.isArray(datos.dactilitis) && datos.dactilitis.length) {
         const dactilitis = notaListaDactilitis(datos.dactilitis);
         if (dactilitis) lineas.push(notaConPunto(`Dactilitis: ${dactilitis.join(', ')}`));
@@ -2706,6 +2723,7 @@ function notaPlanAnterior(datos) {
 }
 
 function notaDecisionesMedicacion(medicacion) {
+    if (medicacion.r17) return HubTools.medicacionUI.nota(medicacion);
     const lineas = [];
     const formato = HubTools.pharmacy.formatoPrescripcion;
     for (const linea of medicacion.lineas) {

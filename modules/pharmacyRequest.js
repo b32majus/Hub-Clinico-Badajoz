@@ -738,8 +738,10 @@
         for (const linea of datos.medicacion.lineas) {
             if (!linea.fh) continue;
             const baja = linea.decision === 'Discontinuar';
-            const medicamento = formatoPrescripcion(baja ? linea.anterior : linea.actual);
-            if (!medicamento) return '';
+            const rx = formatoPrescripcion(baja ? linea.anterior : linea.actual);
+            if (!rx) return '';
+            const periodo = datos.medicacion.r17 && globalThis.HubTools.medicacionUI.periodo?.(linea);
+            const medicamento = periodo ? rx + ' · ' + periodo : rx;
             if (baja && linea.fh === 'Discontinuación') {
                 bajas.push('- ' + medicamento);
             } else if (!baja && ['Inicio', 'Switch'].includes(linea.fh)) {

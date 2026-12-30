@@ -282,15 +282,21 @@ async function loadDatabase(file) {
             await window.NexusExcel.cargar();
         }
         const workbook = XLSX.read(data);
+        const contrato = HubTools.reumaR17;
+        const esR17 = contrato && contrato.hojas.some(h => Object.values(workbook.Sheets[h] || {})
+            .some(c => c?.v === 'Acto_Anterior_ID' || c?.v === 'Med_1_Fecha_Efectiva'));
+        let filasR17;
 
         const dbData = {};
         if (HubTools.reumaProfile) {
-            const perfil = HubTools.reumaProfile.inspeccionar(XLSX, workbook);
+            const perfil = esR17 ? HubTools.reumaR17.inspeccionar(XLSX,workbook) : HubTools.reumaProfile.inspeccionar(XLSX, workbook);
             if (perfil.error) {
                 HubTools.data.errorLibro = perfil.error;
                 return false;
             }
-            dbData.__reumaLibro = { ...perfil, carga: crypto.getRandomValues(new Uint32Array(4)).join('-') };
+            if(esR17) filasR17 = perfil.filas;
+            const meta = esR17 ? {version: contrato.version, canonico:perfil.canonico} : perfil;
+            dbData.__reumaLibro = { ...meta, carga: crypto.getRandomValues(new Uint32Array(4)).join('-') };
         }
 
         // Verificar que las hojas clínicas esperadas existen
@@ -309,7 +315,7 @@ async function loadDatabase(file) {
         // Itera sobre las hojas de datos de pacientes y profesionales
         ['ESPA', 'APS', 'AR', 'LES', 'SJOGREN', 'Profesionales'].forEach(sheetName => {
             if (workbook.Sheets[sheetName]) {
-                let sheetData = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
+                let sheetData = filasR17?.[sheetName] ?? XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
                 if (sheetName === 'Profesionales') {
                     sheetData = sheetData.map(row => {
                         // ============================================================
@@ -350,6 +356,7 @@ async function loadDatabase(file) {
 
         // 3b. Validar cabeceras críticas de las hojas clínicas
         var allMissing = {};
+        if(!esR17)
         ['ESPA', 'APS', 'AR', 'LES', 'SJOGREN'].forEach(function(sheet) {
             if (workbook.Sheets[sheet]) {
                 var headerMatrix = XLSX.utils.sheet_to_json(workbook.Sheets[sheet], { header: 1, range: 0, blankrows: false });
@@ -387,6 +394,10 @@ async function loadDatabase(file) {
         }
 
         // 5. Actualiza el estado global de la aplicación.
+        if(esR17 && new Blob([JSON.stringify(dbData)]).size>4096*1024) {
+            HubTools.data.errorLibro='Libro demasiado grande para una revisión completa. Usa solo casos sintéticos.';
+            return false;
+        }
         appState.db = dbData;
         appState.isLoaded = true;
         appState.lastLoadedTime = Date.now();

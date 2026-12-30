@@ -177,6 +177,7 @@ function adaptarFormulario(diagnostico) {
             break;
     }
 
+    window.R17Clinica?.adaptar(diagnostico);
     // Recalcular alturas de secciones colapsables abiertas
     refreshOpenCollapsibles();
 
@@ -297,7 +298,7 @@ function mostrarElementosAR() {
         'valoracionClinicaARSegSection',
         'das28CrpSection', 'das28EsrSection', 'evaMedicoSection',
         'cdaiSection', 'sdaiSection',
-        'entesitisTitle', 'entesitisSection',
+        ...(!window.R17Historia?.activa() ? ['entesitisTitle', 'entesitisSection'] : []),
         'haqSection', 'rapid3Section'
     ];
     elementosAR.forEach(id => showElement(id, 'block'));
@@ -672,6 +673,7 @@ function validarFormulario() {
     const errores = HubTools.cabeceraReuma?.validar() || [];
     errores.push(...(HubTools.analiticaReuma?.validar() || []));
     validarMedicacion(errores);
+    errores.push(...(window.R17Clinica?.validar() || []));
 
     if (!document.getElementById('idPaciente').value.trim()) {
         errores.push('CIP');
@@ -695,6 +697,7 @@ function validarFormularioSeguimiento() {
     const errores = HubTools.cabeceraReuma?.validar() || [];
     errores.push(...(HubTools.analiticaReuma?.validar() || []));
     validarMedicacion(errores);
+    errores.push(...(window.R17Clinica?.validar() || []));
 
     if (!document.getElementById('idPaciente')?.value?.trim()) {
         errores.push('CIP');
@@ -1985,7 +1988,7 @@ const columnasAntecedentes = Object.freeze({
         gota: 'Comorbilidad_Gota', hidradenitis: 'Comorbilidad_Hidradenitis', esteatosis: 'Comorbilidad_Esteatosis'
     },
     extraArticular: { digestiva: 'ExtraArticular_Digestiva', uveitis: 'ExtraArticular_Uveitis', psoriasis: 'ExtraArticular_Psoriasis' },
-    antecedentesFamiliares: { psoriasis: 'AF_Psoriasis', artritis: 'AF_Artritis', eii: 'AF_EII', uveitis: 'AF_Uveitis' },
+    antecedentesFamiliares: { psoriasis: 'AF_Psoriasis', get artritis() { return window.R17Historia?.activa() ? 'AF_Espondiloartritis' : 'AF_Artritis'; }, eii: 'AF_EII', uveitis: 'AF_Uveitis' },
     toxicos: { tabaco: 'Toxico_Tabaco', alcohol: 'Toxico_Alcohol', drogas: 'Toxico_Drogas' },
     extraArticularAR: {
         'pulmonar-niu': 'ExtraAR_Pulmonar_NIU', 'pulmonar-nine': 'ExtraAR_Pulmonar_NINE',
@@ -2030,12 +2033,17 @@ function mostrarReferenciaPrevia(contenedor, fecha, valores) {
 function precargarAntecedentes({ ultimaVisita, historialVisitas = [], diagnosticoPrimario }) {
     const fecha = fila => HubTools.reumaProfile.lab.fecha(fila.Fecha_Visita ?? fila.fechaVisita);
     const dia = fecha(ultimaVisita);
-    // El historial del puerto está ordenado del más reciente al más antiguo.
-    // Una fila empatada no se toma por anterior al acto elegido.
-    const anteriores = historialVisitas.filter(f => {
+    // R17 conserva el orden por vínculo incluso con dos actos en un día.
+    // Sin cadena identificable solo valen las fechas estrictamente anteriores.
+    let anteriores = historialVisitas.filter(f => {
         const d = fecha(f);
         return d && d < dia && (!f.diagnosticoPrimario || f.diagnosticoPrimario === diagnosticoPrimario);
     });
+    if(window.R17Historia?.activa() && ultimaVisita.Acto_ID) {
+        const porActo = new Map(historialVisitas.map(f=>[f.Acto_ID,f]));
+        anteriores = window.R17Historia.actos(ultimaVisita).slice(0,-1).reverse()
+            .map(a=>porActo.get(a.id)).filter(Boolean);
+    }
     for (const [nombre, columnas] of Object.entries(columnasAntecedentes)) {
         if (nombre === 'extraArticularAR' && diagnosticoPrimario !== 'ar') continue;
         const bloque = document.querySelector(`[data-nx-bloque="${nombre}"]`);
@@ -2080,6 +2088,7 @@ function precargarAntecedentes({ ultimaVisita, historialVisitas = [], diagnostic
         const texto = marcas.flatMap((v, i) => v === 'SI' ? [entradas[i].texto] : []);
         if (previa && marcas.every(v => v === 'NO')) texto.push('Ninguna');
         mostrarReferenciaPrevia(bloque, previa && fecha(previa), texto);
+        window.R17Clinica?.vincular(nombre, bloque, entradas, previa ? marcas : valores);
     }
     // Las constantes se consultan con su fecha sin copiarlas como resultado de hoy.
     const constantes = [['Peso', 'peso', ' kg'], ['Talla', 'talla', ' cm'], ['IMC', 'imc', ''], ['TA', 'ta', ' mmHg']];
@@ -2604,8 +2613,7 @@ function initScoreWiring() {
 
     function syncDapsaSourceFields() {
         var mappings = [
-            ['dapsaNAD68', 'asdasNAD'],
-            ['dapsaNAT66', 'asdasNAT'],
+            ...(!window.R17Historia?.activa() ? [['dapsaNAD68', 'asdasNAD'], ['dapsaNAT66', 'asdasNAT']] : []),
             ['dapsaEvaDolorPaciente', 'evaDolor'],
             ['dapsaEvaGlobalPaciente', 'evaGlobal'],
             ['dapsaPCR', 'pcrValue']
@@ -3011,8 +3019,8 @@ function initScoreWiring() {
         var leiVal = leerLeiExplorado();
 
         var datos = {
-            nat: getFormValue('asdasNAT'),
-            nad: getFormValue('asdasNAD'),
+            nat: getFormValue(window.R17Historia?.activa() ? 'dapsaNAT66' : 'asdasNAT'),
+            nad: getFormValue(window.R17Historia?.activa() ? 'dapsaNAD68' : 'asdasNAD'),
             pasiValue: getFormValue('pasiValue'),
             bsaValue: getFormValue('bsaValue'),
             lei: leiVal,
@@ -3147,6 +3155,12 @@ function initScoreWiring() {
     debugLog('  ✓ PASI/BSA → MDA wiring');
 
     window.calcularDAPSALocal = recalcularDAPSA;
+    for (const id of ['dapsaNAD68','dapsaNAT66']) {
+        document.getElementById(id)?.addEventListener('input', () => {
+            recalcularDAPSA();
+            recalcularMDA();
+        });
+    }
     debugLog('  ✓ DAPSA wiring + calcularDAPSALocal');
 
     // --- 8. AUTO-CÁLCULO RAPID3 (MDHAQ 10 preguntas) ---

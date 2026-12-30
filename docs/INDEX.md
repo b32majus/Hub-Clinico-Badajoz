@@ -1,5 +1,9 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · Integración R17
+
+[REU-INT17 · #1226](ops/tramos/REU-INT17.md) · Cinco cabeceras, medicación por episodio, consulta de actos anteriores y formularios. Para la demo actual usar el Excel R17. Los formatos de las tandas previas son antecedentes. Estado de publicación en la [issue](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1226).
+
 ## Reuma · Sexta tanda
 
 [REU-INT6 · #1224](ops/tramos/REU-INT6.md). Correlaciones de servicio sin pares ficticios ni recorte, último ESSDAI documentado y lectura local de analíticas con revisión manual. Validación con datos sintéticos. Pendiente contrastar informes de cada centro.

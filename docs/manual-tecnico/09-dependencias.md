@@ -92,6 +92,15 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | modules/platform/platform-context.js | index.html, nexus_home.html |
 | modules/prebiologicManager.js | dashboard_paciente.html, primera_visita.html, seguimiento.html |
 | modules/profesionalesPrueba.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
+| modules/r17/adaptador2c.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
+| modules/r17/ajustes.css | primera_visita.html, seguimiento.html |
+| modules/r17/clinica.js | primera_visita.html, seguimiento.html |
+| modules/r17/formulario.js | primera_visita.html, seguimiento.html |
+| modules/r17/historia.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
+| modules/r17/motor2a.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
+| modules/r17/puente.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
+| modules/r17/tarjetas2b.css | primera_visita.html, seguimiento.html |
+| modules/r17/tarjetas2b.js | primera_visita.html, seguimiento.html |
 | modules/reumaAnalitica.js | dashboard_paciente.html, primera_visita.html, seguimiento.html |
 | modules/reumaBorrador.js | primera_visita.html, seguimiento.html |
 | modules/reumaCabecera.js | primera_visita.html, seguimiento.html |
@@ -111,6 +120,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | modules/reumaMedicacionDatos.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/reumaMedicacionUI.js | primera_visita.html, seguimiento.html |
 | modules/reumaMedicacionVigente.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
+| modules/reumaR17.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/reumaSjogrenVisita.js | primera_visita.html, seguimiento.html |
 | modules/reuma_act_contract.js | primera_visita.html, seguimiento.html |
 | modules/reuma_export_boundary.js | primera_visita.html, seguimiento.html |

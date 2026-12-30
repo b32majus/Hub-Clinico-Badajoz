@@ -104,11 +104,11 @@ Recuento de ficheros (generado):
 | Carpeta | Ficheros |
 |---|---|
 | `scripts/` | 77 |
-| `modules/` (solo la raíz) | 61 |
+| `modules/` (solo la raíz) | 62 |
 | `modules/nexus/` | 10 |
 | `css/` | 12 |
-| `tools/` | 470 |
-| `docs/` | 326 |
+| `tools/` | 472 |
+| `docs/` | 327 |
 | `schemas/` | 10 |
 <!-- mapa:recuentos:fin -->
 
