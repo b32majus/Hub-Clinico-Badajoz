@@ -33,17 +33,6 @@
  * - Verificar que los datos históricos sigan siendo compatibles
  */
 
-const HOMUNCULUS_ARTICULATIONS = [
-    'hombro-derecho', 'hombro-izquierdo', 'codo-derecho', 'codo-izquierdo',
-    'muneca-derecha', 'muneca-izquierda', 'cadera-derecha', 'cadera-izquierda',
-    'rodilla-derecha', 'rodilla-izquierda', 'tobillo-derecho', 'tobillo-izquierdo',
-    'mcf1-derecha', 'mcf2-derecha', 'mcf3-derecha', 'mcf4-derecha', 'mcf5-derecha',
-    'mcf1-izquierda', 'mcf2-izquierda', 'mcf3-izquierda', 'mcf4-izquierda', 'mcf5-izquierda',
-    'ifp1-derecha', 'ifp2-derecha', 'ifp3-derecha', 'ifp4-derecha', 'ifp5-derecha',
-    'ifp1-izquierda', 'ifp2-izquierda', 'ifp3-izquierda', 'ifp4-izquierda', 'ifp5-izquierda',
-    // Añadir más articulaciones según el SVG (mantener lista actualizada)
-];
-
 const HOMUNCULUS_DACTILITIS = [
     'dactilitis-dedo1-mano-derecha', 'dactilitis-dedo2-mano-derecha', 'dactilitis-dedo3-mano-derecha', 'dactilitis-dedo4-mano-derecha', 'dactilitis-dedo5-mano-derecha',
     'dactilitis-dedo1-mano-izquierda', 'dactilitis-dedo2-mano-izquierda', 'dactilitis-dedo3-mano-izquierda', 'dactilitis-dedo4-mano-izquierda', 'dactilitis-dedo5-mano-izquierda',
@@ -68,6 +57,12 @@ const DAS28_ARTICULATIONS = [
     'ifp1-izquierda', 'ifp2-izquierda', 'ifp3-izquierda', 'ifp4-izquierda', 'ifp5-izquierda',
 ];
 
+// Las mismas claves identifican las zonas del SVG, el borrador y la hoja de APs.
+const HOMUNCULUS_ARTICULATIONS = [
+    ...DAS28_ARTICULATIONS,
+    ...(window.Art03?.extra || window.HubTools?.reumaR17?.art03Extra || [])
+];
+
 // =====================================
 // VARIABLES GLOBALES DEL HOMÚNCULO
 // =====================================
@@ -88,6 +83,32 @@ let scoreElements;
 // FUNCIONES DEL HOMÚNCULO
 // =====================================
 
+let mapaAmpliado = false;
+function admiteRegion(id, mode) {
+    if (mode === 'dactilitis') return HOMUNCULUS_DACTILITIS.includes(id);
+    if (!mapaAmpliado) return DAS28_ARTICULATIONS.includes(id);
+    return HOMUNCULUS_ARTICULATIONS.includes(id) && !(mode === 'nat' && id.startsWith('cadera-'));
+}
+
+function adaptarHomunculo(dx) {
+    const ampliado = dx === 'aps' && !!window.R17Historia?.activa();
+    window.Art03?.actualizar(ampliado ? 'aps' : (dx === 'aps' ? '' : dx), activeMode);
+    if (ampliado === mapaAmpliado) return;
+    mapaAmpliado = ampliado;
+    // Un cero del examen de 28 no acredita una exploración de 68/66, ni viceversa.
+    for (const mode of ['nad','nat']) {
+        const c = document.getElementById(mode + 'Negativo');
+        if (c) c.checked = false;
+        for (const id of markedRegions[mode]) {
+            if (!admiteRegion(id, mode)) markedRegions[mode].delete(id);
+        }
+    }
+    if (bodyRegions && scoreElements) {
+        applyRegionClasses();
+        updateScores();
+    }
+}
+
 function recuentoR17(mode) {
     const n = markedRegions[mode].size;
     return !window.R17Historia?.activa() || n || document.getElementById(mode + 'Negativo')?.checked ? n : '';
@@ -103,6 +124,10 @@ function updateScores() {
             }
             const n = recuentoR17(mode);
             scoreElements[mode].textContent = n === '' ? '—' : n;
+            if (window.R17Historia?.activa()) {
+                const campo = document.getElementById(mode === 'nad' ? 'dapsaNAD68' : 'dapsaNAT66');
+                if (campo) campo.value = mapaAmpliado ? n : '';
+            }
         }
     }
 
@@ -223,6 +248,7 @@ function applyRegionClasses() {
 
 function setActiveMode(mode) {
     activeMode = mode;
+    window.Art03?.actualizar(undefined, mode);
 
     homunculusModeBtns.forEach(btn => {
         btn.classList.toggle('active', btn.dataset.mode === mode);
@@ -264,6 +290,7 @@ function setupEventListeners() {
             if (activeMode === 'dactilitis' && regionType !== 'dactylitis') return;
             if ((activeMode === 'nad' || activeMode === 'nat') && regionType !== 'articulation') return;
 
+            if (!admiteRegion(regionId, activeMode)) return;
             if (markedRegions[activeMode].has(regionId)) {
                 markedRegions[activeMode].delete(regionId);
             } else {
@@ -298,6 +325,7 @@ function initHomunculus() {
     };
 
     window.R17Clinica?.iniciar(updateScores);
+    adaptarHomunculo(document.getElementById('diagnosticoPrimario')?.value || '');
     // Configurar event listeners
     setupEventListeners();
 
@@ -330,10 +358,10 @@ function setHomunculusData(data) {
         if (c && id in data) c.checked = data[id] === true;
     }
     if (data.nad) {
-        markedRegions.nad = new Set(data.nad);
+        markedRegions.nad = new Set(data.nad.filter(id => admiteRegion(id, 'nad')));
     }
     if (data.nat) {
-        markedRegions.nat = new Set(data.nat);
+        markedRegions.nat = new Set(data.nat.filter(id => admiteRegion(id, 'nat')));
     }
     if (data.dactilitis) {
         markedRegions.dactilitis = new Set(data.dactilitis);
@@ -350,6 +378,7 @@ function setHomunculusData(data) {
 // Exponer funciones al namespace global HubTools
 if (typeof HubTools !== 'undefined') {
     HubTools.homunculus.initHomunculus = initHomunculus;
+    HubTools.homunculus.adaptar = adaptarHomunculo;
     HubTools.homunculus.getHomunculusData = getHomunculusData;
     HubTools.homunculus.clearHomunculus = clearHomunculus;
     HubTools.homunculus.setHomunculusData = setHomunculusData;

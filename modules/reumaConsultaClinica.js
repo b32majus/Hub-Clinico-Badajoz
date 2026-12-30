@@ -5,19 +5,22 @@
 
     function si(v) { return String(v ?? '').trim().toUpperCase() === 'SI'; }
 
-    function restaurarArticulaciones(fila, api) {
+    function restaurarArticulaciones(fila, api, dx) {
+        const completo = dx === 'aps' && window.R17Historia?.activa();
+        const nad = completo ? 'DAPSA_NAD68' : 'NAD_Total';
+        const nat = completo ? 'DAPSA_NAT66' : 'NAT_Total';
         const h = HubTools.homunculus;
         const regiones = (ids, prefijo) => ids.filter(id =>
             si(fila[prefijo + id.replace(/^dactilitis-/, '').replace(/-/g, '_')]));
         h.setHomunculusData({
-            nadNegativo: String(fila.NAD_Total) === '0',
-            natNegativo: String(fila.NAT_Total) === '0',
+            nadNegativo: String(fila[nad]) === '0',
+            natNegativo: String(fila[nat]) === '0',
             nad: regiones(h.ARTICULATIONS, 'NAD_'),
             nat: regiones(h.ARTICULATIONS, 'NAT_'),
             dactilitis: regiones(h.DACTILITIS, 'DACT_')
         });
         // El SVG inicializa sus recuentos en 0. No mostrar un cero por ausencia.
-        for (const [id, columna] of [['nadScore','NAD_Total'], ['natScore','NAT_Total'], ['dactilitisScore','Dactilitis_Total']]) {
+        for (const [id, columna] of [['nadScore',nad], ['natScore',nat], ['dactilitisScore','Dactilitis_Total']]) {
             document.getElementById(id).textContent = api.dato(fila[columna]) ? fila[columna] : '—';
         }
     }
@@ -78,7 +81,7 @@
     }
 
     HubTools.consultaClinica = function (fila, dx, api) {
-        restaurarArticulaciones(fila, api);
+        restaurarArticulaciones(fila, api, dx);
         api.marcar('dolorNocturno', fila.Dolor_Nocturno);
         if (!['ar', 'aps', 'espa'].includes(dx)) return;
         const campos = mapa => {

@@ -1,0 +1,43 @@
+/* ART-03 · El mapa ocupa la fila completa en los dos formularios. */
+.exploration-section:has(#humanBodySvg){flex-direction:column;gap:14px}
+.exploration-section:has(#humanBodySvg) > *{flex:0 0 auto;min-width:0;width:100%;box-sizing:border-box}
+.exploration-section .homunculus-container{background:var(--nx-color-superficie);padding:16px 20px;overflow:visible}
+.art-cab,.art-linea{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.art-cab{margin:0 0 12px}
+.art-cab h4{margin:0;font-size:18px}
+.art-limpiar{color:var(--nx-color-texto-suave);font:inherit;font-weight:600;font-size:13px;border:0;background:transparent;cursor:pointer;padding:6px}
+.art-limpiar:hover{color:var(--nx-color-error);text-decoration:underline}
+.homunculus-container .homunculus-controls{display:flex;margin:0;padding:0;gap:8px;box-shadow:none;background:none;border:0;font-size:14px}
+.homunculus-controls .homunculus-mode-btn{--art:var(--nx-color-nad);display:flex;flex:1 1 0;justify-content:flex-start;align-items:center;gap:8px;padding:9px 13px;border-radius:9px;font-size:14px;font-weight:600}
+.homunculus-controls .mode-nat{--art:var(--nx-color-nat)}
+.homunculus-controls .mode-dactilitis{--art:var(--nx-color-dactilitis)}
+.homunculus-container .homunculus-controls .homunculus-mode-btn{border:1px solid var(--nx-color-borde);color:var(--nx-color-texto);background:var(--nx-color-superficie);box-shadow:none}
+.homunculus-container .homunculus-controls .homunculus-mode-btn:is(.active,:hover){border-color:color-mix(in srgb,var(--art) 80%,var(--nx-color-texto));background:color-mix(in srgb,var(--art) 12%,white);box-shadow:inset 0 -2px var(--art)}
+.homunculus-controls .homunculus-mode-btn i{background:var(--art);height:11px;width:11px;display:inline-block;border-radius:50%}
+.homunculus-controls small{font-weight:500;opacity:.8}
+.homunculus-controls strong{margin-left:auto;font-size:18px}
+.art-linea{height:31px;color:var(--nx-color-texto-suave);font-size:13px}
+.art-ayuda{font-weight:600}
+#doubleMarkInfo:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;background:repeating-linear-gradient(45deg,var(--nx-color-nad) 0 4px,var(--nx-color-nat) 4px 8px)}
+.homunculus-container .homunculus-svg-wrapper{width:100%;height:auto;max-width:920px;margin:0 auto 15px;box-sizing:border-box;padding:0;background:radial-gradient(ellipse at center,#e8f2f7,#f8fbfd 62%,#fff);overflow:hidden}
+.homunculus-svg-wrapper #humanBodySvg{position:static;width:100%;height:auto;display:block;aspect-ratio:920/620}
+.art-anatomia,.art-titulo,.art-num{pointer-events:none}
+.art-titulo{font-size:17px;font-weight:650;fill:#274860}
+.art-num{font-size:13px;font-weight:650;fill:#516f84}
+.art-piel{fill:url(#artPiel);stroke:#85a6b9;stroke-width:1.55}
+.art-pliegue{fill:none;stroke:#678ea5;opacity:.43;stroke-linecap:round;stroke-width:1.4}
+.art-tendon{fill:none;stroke:white;stroke-width:9;stroke-linecap:round;opacity:.49}
+#humanBodySvg .body-region{stroke:#3e738a;fill:#fafdff;stroke-width:2;filter:drop-shadow(0 1px 2px #29486030);transition:fill .1s,opacity .12s}
+#humanBodySvg .body-region.marked-nad{fill:var(--nx-color-nad);stroke:#98620e}
+#humanBodySvg .body-region.marked-nat{fill:var(--nx-color-nat);stroke:var(--nx-color-nat)}
+#humanBodySvg .body-region.marked-dactilitis{fill:var(--nx-color-dactilitis);stroke:var(--nx-color-dactilitis)}
+#humanBodySvg .body-region.double-marked-nad-nat{stroke:var(--nx-color-texto);stroke-width:1.8}
+#humanBodySvg .body-region[aria-disabled=true]{pointer-events:none;opacity:.32}
+#humanBodySvg .body-region[aria-disabled=true]:is(.marked-nad,.marked-nat,.marked-dactilitis){opacity:.82}
+#humanBodySvg .body-region[aria-disabled=false]:is(:hover,:focus-visible){stroke:#103855;stroke-width:3.3;filter:drop-shadow(0 0 4px #236c98ac);outline:none}
+.homunculus-container:not([data-dx="aps"]):not([data-dx="espa"]) .art-foot{display:none}
+.homunculus-container:not([data-modo=dactilitis]) [data-type=dactylitis]:not(.marked-dactilitis){visibility:hidden}
+.homunculus-container[data-modo=nat] .art-hip:not(.marked-nad){visibility:hidden}
+.exploration-section #metrologiaSection{flex:0 0 auto}
+
+.homunculus-container .homunculus-scores+div:has(#nadNegativo){font-size:13px;margin:9px 0 0!important;align-items:center}

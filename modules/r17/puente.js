@@ -16,6 +16,8 @@
         const extras={};
         for(const n of R.cabeceras[hoja]){
             if(reservadas.has(n)||/^(Med|Previo)_/.test(n))continue;
+            // Las marcas ampliadas se proyectan directamente en R17Clinica.completar.
+            if(hoja==='APS' && R.art03Columnas.includes(n)){ extras[n]=''; continue; }
             const valor=origen[n==='AF_Espondiloartritis'?'AF_Artritis':n];
             if(valor===undefined)throw Error('No se encuentra el origen de '+n);
             extras[n]=['NA','ND','---','N/A'].includes(valor)?'':valor;
