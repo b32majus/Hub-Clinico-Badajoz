@@ -824,6 +824,38 @@ function countUnreadableVisitDates(dbData) {
     return count;
 }
 
+// REU-22. Una pasada por las personas de la cohorte filtrada, con solo las
+// columnas pedidas. No retiene filas: el llamante agrega y descarta.
+function recorrerVisitasCohorte(cohorte, claves, porPersona) {
+    const columnas = new Set([...claves, 'Fecha_Visita', 'fechaVisita']);
+    const compacta = !!sesionR17?.actual && sesionR17.actual.db === appState.db;
+    const indices = new Map();
+    const idDe = f => String(f.ID_Paciente || f.idPaciente || f.CIP || f.ID || f._id || '');
+    const filasDe = (hoja, cip) => {
+        if (compacta) return sesionR17.actual.proyectar(hoja, cip, columnas);
+        if (!indices.has(hoja)) {
+            const indice = new Map();
+            for (const fila of appState.db?.[hoja] || []) {
+                const id = idDe(fila);
+                if (!indice.has(id)) indice.set(id, []);
+                indice.get(id).push(fila);
+            }
+            indices.set(hoja, indice);
+        }
+        return (indices.get(hoja).get(cip) || []).map(fila => {
+            const corta = {};
+            for (const c of columnas) if (fila[c] !== undefined) corta[c] = fila[c];
+            return corta;
+        });
+    };
+    for (const persona of cohorte) {
+        const hoja = persona.pathology, cip = idDe(persona);
+        const filas = cip ? filasDe(hoja, cip) : [];
+        for (const fila of filas) { fila.ID_Paciente = cip; fila.pathology = hoja; }
+        porPersona(cip, filas, hoja);
+    }
+}
+
 function getPatientIdentityKey(record, fallbackPathology) {
     var pathology = normalizeString(
         (record && (record.pathology || record.Diagnostico_Primario || record.diagnosticoPrimario)) ||
@@ -1176,7 +1208,8 @@ const METRIC_FIELDS = {
     EVA_SEQUEDAD_OCULAR: ['EVA_Sequedad_Ocular', 'evaSequedadOcular'],
     EVA_FATIGA_SJOGREN: ['EVA_Fatiga_Sjogren', 'evaFatigaSjogren'],
     EVA_GLOBAL_SJOGREN: ['EVA_Global_Sjogren', 'evaGlobalSjogren'],
-    EVA_DOLOR_SJOGREN: ['EVA_Dolor_Sjogren', 'evaDolorSjogren']
+    EVA_DOLOR_SJOGREN: ['EVA_Dolor_Sjogren', 'evaDolorSjogren'],
+    EVA_FATIGA_LES: ['EVA_Fatiga_LES', 'evaFatigaLes']
 };
 
 const nombresMetricas = new Map();
@@ -1200,6 +1233,7 @@ function identificarMetrica(metricLabel) {
     if (normalized === 'vsg') return 'VSG';
     if (normalized === 'evadolor') return 'EVA_DOLOR';
     if (normalized === 'evaglobal') return 'EVA_GLOBAL';
+    if (normalized === 'eva_fatiga_les') return 'EVA_FATIGA_LES';
     if (normalized === 'sledai2k' || normalized === 'sledai_2k' || normalized === 'sledai') return 'SLEDAI_2K';
     if (normalized.includes('slicc')) return 'SLICC_SDI';
     if (normalized === 'esspri') return 'ESSPRI';
@@ -1244,21 +1278,23 @@ function cohortClassificationNotice(label) {
     const key = resolveMetricKey(label);
     if (key === 'BASDAI') return 'BASDAI se muestra como puntuación. No se asignan las cuatro categorías de actividad.';
     if (key === 'HAQ') return 'HAQ-DI mide la limitación funcional. No se usa para clasificar la actividad ni la remisión.';
+    // REU-22D. PRO, analítica y dosis no son actividad inflamatoria; SLEDAI-2K
+    // no define remisión (DORIS/LLDAS exigen más criterios que la puntuación).
+    if (key === 'RAPID3') return 'RAPID3 es un resultado referido por el paciente. Se muestra como puntuación.';
+    if (key === 'ESSPRI') return 'ESSPRI recoge síntomas referidos. Se muestra como puntuación, no como actividad.';
+    if (key === 'SLEDAI_2K') return 'SLEDAI-2K mide actividad. La puntuación sola no define remisión ni DORIS/LLDAS.';
+    if (key === 'SLICC_SDI') return 'SLICC/ACR SDI mide daño acumulado. No clasifica actividad.';
+    if (key === 'PCR' || key === 'VSG') return key + ' es un dato analítico. No clasifica actividad clínica.';
+    if (key === 'PREDNISONA') return 'La dosis de prednisona no clasifica actividad.';
     return '';
 }
 
 const ACTIVITY_THRESHOLDS = {
     CDAI: { remission: 2.8, low: 10, moderate: 22 },
     SDAI: { remission: 3.3, low: 11, moderate: 26 },
-    RAPID3: { remission: 3, low: 6, moderate: 12 },
-    PCR: { remission: 5, low: 10, moderate: 20 },
-    VSG: { remission: 20, low: 40, moderate: 60 },
-    SLEDAI_2K: { remission: 2, low: 6, moderate: 12 },
-    ESSPRI: { remission: 3, low: 5, moderate: 7 },
     ESSDAI: { remission: 5, low: 14, moderate: 14 },
     DAPSA: { remission: 4, low: 14, moderate: 28 },
-    PASI: { remission: 3, low: 10, moderate: 20 },
-    PREDNISONA: { remission: 5, low: 10, moderate: 20 }
+    PASI: { remission: 3, low: 10, moderate: 20 }
 };
 
 function cohortActivityBands(key) {
@@ -1530,6 +1566,57 @@ function summarizeCohortScale(key, values) {
     };
 }
 
+// REU-22D. Indicadores fijos por patología (decisión de Sil, 30-12): no
+// dependen del selector exploratorio ni sustituyen un índice por otro. El
+// porcentaje se calcula sobre quienes tienen valor válido; la ausencia, aparte.
+const INDICADORES_FIJOS = {
+    AR: ['AR', [
+        { clave: 'CDAI', titulo: 'Remisión según CDAI', criterio: 'CDAI ≤ 2,8', cumple: v => getActivityBucket('CDAI', v) === 'Remisión' },
+        { clave: 'RAPID3', titulo: 'RAPID3 medio (PRO)' }
+    ]],
+    APS: ['APs', [
+        { clave: 'DAPSA', titulo: 'Remisión articular (DAPSA)', criterio: 'DAPSA ≤ 4', cumple: v => getActivityBucket('DAPSA', v) === 'Remisión' },
+        { clave: 'MDA', titulo: 'Mínima actividad (MDA)', criterio: 'Cumple MDA según el registro', cumple: v => v === true,
+            leer: p => normalizeYesNo(normalizeString(getFieldValue(p, ['MDA_Cumple', 'mdaCumple'])).normalize('NFD').replace(/[\u0300-\u036f]/g, '')) },
+        { clave: 'RAPID3', titulo: 'RAPID3 medio (PRO)' }
+    ]],
+    ESPA: ['EspA', [
+        { clave: 'ASDAS', titulo: 'Enfermedad inactiva (ASDAS-PCR)', criterio: 'ASDAS-PCR < 1,3',
+            cumple: v => getActivityBucket('ASDAS', v) === cohortActivityBands('ASDAS').labels[0] },
+        { clave: 'BASFI', titulo: 'BASFI medio (PRO, función)' }
+    ]],
+    LES: ['LES', [
+        { clave: 'SLEDAI_2K', titulo: 'Actividad SLEDAI-2K media' },
+        { clave: 'EVA_FATIGA_LES', titulo: 'Fatiga EVA media (PRO)',
+            leer: p => { const v = getNumericFieldValue(p, METRIC_FIELDS.EVA_FATIGA_LES); return v !== null && v >= 0 && v <= 10 ? v : null; } }
+    ]],
+    SJOGREN: ['Sjögren', [
+        { clave: 'ESSDAI', titulo: 'Baja actividad sistémica (ESSDAI)', criterio: 'ESSDAI < 5', cumple: v => getActivityBucket('ESSDAI', v) === 'Baja Actividad' },
+        // Estado sintomático aceptable: Seror 2016, doi:10.1136/annrheumdis-2014-206008.
+        { clave: 'ESSPRI', titulo: 'ESSPRI medio (PRO)', criterio: 'Estado sintomático aceptable: ESSPRI < 5', aceptable: v => v < 5 }
+    ]]
+};
+
+function indicadoresCohorte(patients, selected) {
+    return Object.entries(INDICADORES_FIJOS).flatMap(([hoja, [patologia, definiciones]]) => {
+        const grupo = patients.filter(p => String(p.pathology || '').toUpperCase() === hoja);
+        if (!grupo.length && selected !== hoja) return [];
+        const tarjetas = definiciones.map(def => {
+            const valores = grupo.map(p => def.leer ? def.leer(p) : getMetricValue(p, def.clave))
+                .filter(v => v === true || v === false || (Number.isFinite(v) && v >= 0));
+            const n = valores.length;
+            const cuenta = regla => valores.filter(regla).length;
+            return {
+                clave: def.clave, titulo: def.titulo, criterio: def.criterio || '',
+                tipo: def.cumple ? 'proporcion' : 'media', n, total: grupo.length, sinDato: grupo.length - n,
+                cumplen: def.cumple ? cuenta(def.cumple) : def.aceptable ? cuenta(def.aceptable) : null,
+                media: !def.cumple && n ? valores.reduce((a, b) => a + b, 0) / n : null
+            };
+        });
+        return [{ hoja, patologia, pacientes: grupo.length, tarjetas }];
+    });
+}
+
 function calculateRealKPIs(patients, pathologyFilter = 'Todos') {
     const total = patients.length;
     const selectedPathology = pathologyFilter && pathologyFilter !== 'Todos'
@@ -1646,6 +1733,7 @@ function calculateRealKPIs(patients, pathologyFilter = 'Todos') {
         totalPatients: total,
         ...primary,
         scales,
+        indicadores: indicadoresCohorte(patients, selectedPathology),
         biologicPercent: total ? Math.round((biologicCount / total) * 100) : null,
         metrics,
         basfiDistribution: { labels: BASFI_INTERVALS, data: basfiCounts },
@@ -1980,6 +2068,7 @@ if (typeof HubTools !== 'undefined') {
 
     HubTools.data.cohortClassificationNotice = cohortClassificationNotice;
     HubTools.data.getPoblationalData = getPoblationalData;
+    HubTools.data.recorrerVisitasCohorte = recorrerVisitasCohorte;
 
     HubTools.data.getTreatmentFilterOptions = getTreatmentFilterOptions;
 

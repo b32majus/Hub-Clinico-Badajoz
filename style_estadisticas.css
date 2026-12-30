@@ -1045,10 +1045,196 @@
 .empty-state__texto { color: var(--nx-color-texto-suave); }
 }
 
-/* REU-20: distribución visible, también sin pasar el ratón. */
+@layer modulo { /* REU-20: distribución visible, también sin pasar el ratón. */
 .activity-breakdown { list-style: none; padding: 0; margin: .75rem 0 0; display: grid; gap: .45rem; }
 .activity-breakdown:empty { display: none; }
 .activity-breakdown li { display: grid; grid-template-columns: .7rem minmax(0, 1fr) auto; align-items: center; gap: .6rem; }
 .activity-breakdown__dot { width: .65rem; height: .65rem; border-radius: 50%; }
 .activity-breakdown strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
 #activityDonutChart[hidden], #activityDistributionChart[hidden], #basfiChart[hidden] { display: none !important; }
+
+/* REU-22 · perspectivas y evolución */
+.perspectiva:not([hidden]) { display: flex; flex-direction: column; gap: var(--spacing-lg); }
+.perspectivas[hidden] { display: none; }
+.evolucion-panel__selector { max-width: 22rem; }
+.evolucion-panel .chart-container { height: 16rem; }
+.evolucion-panel__tabla { max-height: 18rem; overflow: auto; }
+.evolucion-panel__subtitulo { font-size: 1rem; margin: var(--spacing-lg) 0 var(--spacing-sm); }
+.informe-vista__acciones { display: flex; gap: var(--spacing-sm); margin-bottom: var(--spacing-md); }
+
+/* REU-22D · indicadores fijos y escala explorada */
+.indicadores, .indicadores__grupo { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+.indicadores__titulo { font-size: 1rem; margin: var(--spacing-sm) 0 0; }
+.indicadores__detalle { margin: 0; font-size: var(--nx-texto-sm); color: var(--nx-color-texto-suave); }
+.escala-resumen { margin-block: var(--spacing-md); }
+.escala-resumen [hidden] { display: none; }
+.chart-container.escala-grafico { height: 15rem; min-height: 0; }
+.chart-container.escala-grafico[hidden] { display: none; }
+
+}
+@layer modulo {
+.dashboard-poblacional.nx-marco__contenido{gap:var(--nx-espacio-4);padding-block:var(--nx-espacio-5)}
+.dashboard-poblacional>*{flex-shrink:0}
+.dashboard-poblacional .filters-panel{display:grid;grid-template-columns:1fr auto;align-items:center;box-shadow:none;background:var(--nx-color-superficie);border-radius:var(--nx-radio-md)}
+.eleccion,.collapsible-header,.indicadores__titulo{display:flex;align-items:center;gap:var(--nx-espacio-3)}
+.eleccion{padding:var(--nx-espacio-2) var(--nx-espacio-4)}
+.eleccion select{width:auto;max-width:100%}
+.filters-panel .collapsible-header{padding:var(--nx-espacio-2) var(--nx-espacio-4);background:none;color:var(--nx-color-principal)}
+.filters-panel .collapsible-content,.filters-panel .active-filters-bar{grid-column:1/-1}
+.filters-panel .active-filters-bar{padding:var(--nx-espacio-2) var(--nx-espacio-4);margin:0;border:0;border-top:var(--nx-borde-fino) solid var(--nx-color-borde)}
+.filters-panel .filtros-titulo{font-size:var(--nx-texto-sm)}
+.resumen{display:grid;grid-template-columns:2fr 1fr;gap:var(--nx-espacio-3);align-items:stretch}
+.resumen:has(.indicadores__grupo:nth-child(2)){grid-template-columns:1fr}
+.resumen:has(.indicadores__grupo:nth-child(2)) #kpisPanel{grid-row:1;display:flex;gap:var(--nx-espacio-5);align-items:center}
+.resumen:has(.indicadores__grupo:nth-child(2)) #kpisPanel .nx-cifra{display:flex;align-items:baseline;gap:var(--nx-espacio-2);background:none;border:none;padding:0}
+.resumen:has(.indicadores__grupo:nth-child(2)) #kpisPanel .nx-cifra__valor{font-size:var(--nx-texto-xl)}
+.indicadores__grupo:only-child .indicadores__titulo{position:absolute;clip-path:inset(50%);overflow:hidden}
+.indicadores__grupo:only-child .nx-cifras{height:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--nx-ancho-cifra-min)),1fr))}
+.indicadores .nx-cifra{position:relative;padding:var(--nx-espacio-4);border-top:var(--nx-borde-fino) solid var(--nx-color-modulo-borde)}
+.indicadores .nx-cifra i{position:absolute;right:var(--nx-espacio-4);top:var(--nx-espacio-4);color:var(--nx-color-modulo-texto)}
+.indicadores .nx-cifra__etiqueta{padding-right:var(--nx-espacio-5);font-weight:var(--nx-peso-semi);color:var(--nx-color-texto)}
+.indicadores .nx-cifra__valor{margin-block:var(--nx-espacio-2);color:var(--nx-color-principal)}
+.indicadores__detalle{font-variant-numeric:tabular-nums}
+.indicadores__detalle.extra{font-size:var(--nx-texto-sm)}
+.resumen #kpisPanel{display:grid;grid-template-columns:1fr;gap:var(--nx-espacio-2)}
+#kpisPanel .nx-cifra{display:flex;align-items:center;justify-content:space-between;gap:var(--nx-espacio-3)}
+#kpisPanel .nx-cifra__valor{font-size:var(--nx-texto-xl);margin:0}
+.indicadores:has(.indicadores__grupo:nth-child(2)){gap:0;border:var(--nx-borde-fino) solid var(--nx-color-borde);border-radius:var(--nx-radio-md);background:var(--nx-color-superficie)}
+.indicadores__grupo:not(:only-child){display:grid;grid-template-columns:1fr 5fr;align-items:center;padding:var(--nx-espacio-3) var(--nx-espacio-4)}
+.indicadores__grupo+.indicadores__grupo{border-top:var(--nx-borde-fino) solid var(--nx-color-borde)}
+.indicadores__grupo:not(:only-child) .indicadores__titulo{flex-direction:column;align-items:flex-start;gap:var(--nx-espacio-1);margin:0;color:var(--nx-color-texto-suave);font-size:var(--nx-texto-sm);font-weight:normal}
+.indicadores__titulo button{border:none;background:none;padding:0;min-height:auto;color:var(--nx-color-modulo-texto);font-size:var(--nx-texto-base)}
+.indicadores__grupo:not(:only-child) .nx-cifras{grid-template-columns:repeat(3,minmax(0,1fr))}
+.indicadores__grupo:not(:only-child) .nx-cifra{padding:0 var(--nx-espacio-3);border:0;border-left:var(--nx-borde-fino) solid var(--nx-color-borde);border-radius:0}
+.indicadores__grupo:not(:only-child) .nx-cifra i{display:none}
+.indicadores__grupo:not(:only-child) .nx-cifra__valor{font-size:var(--nx-texto-xl);margin:0}
+.indicadores__grupo:not(:only-child) .indicadores__detalle{font-size:var(--nx-texto-sm)}
+.dashboard-visuals-panel{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--nx-espacio-4)}
+.dashboard-visuals-panel>.nx-tarjeta{min-width:0;min-height:0;padding:var(--nx-espacio-5);box-shadow:none;gap:var(--nx-espacio-3)}
+.dashboard-visuals-panel .nx-tarjeta__cuerpo{min-width:0}
+.distribucion{display:grid;grid-template-columns:2fr 3fr;gap:var(--nx-espacio-4);align-items:center;margin-block:var(--nx-espacio-4)}
+.distribucion:has(#activityDistributionChart:not([hidden])){grid-template-columns:1fr}
+.distribucion .escala-grafico{min-width:0;height:auto;aspect-ratio:1}
+.distribucion:has(#activityDistributionChart:not([hidden])) .escala-grafico{aspect-ratio:2}
+.centro:not([hidden]){position:absolute;inset:0;display:grid;align-content:center;justify-items:center;pointer-events:none;color:var(--nx-color-texto-suave);font-size:var(--nx-texto-sm)}
+.centro strong{font-size:var(--nx-texto-xl);color:var(--nx-color-texto)}
+.activity-breakdown{margin:0;gap:var(--nx-espacio-3);font-size:var(--nx-texto-sm)}
+.activity-breakdown li{padding-block-end:var(--nx-espacio-2);border-bottom:var(--nx-borde-fino) solid var(--nx-color-borde)}
+.escala-resumen{display:flex;flex-wrap:wrap;gap:var(--nx-espacio-4);border-block:var(--nx-borde-fino) solid var(--nx-color-borde);padding-block:var(--nx-espacio-3)}
+.escala-resumen .nx-cifra{padding:0;border:0;flex:1}
+.escala-resumen .nx-cifra__valor,.evolucion-panel .nx-cifra__valor{font-size:var(--nx-texto-lg)}
+#activitySinDato,#kpiActivityCoverage{display:inline;font-size:var(--nx-texto-sm);color:var(--nx-color-texto-suave)}
+#activitySinDato:not(:empty)::before{content:' · '}
+#kpiScaleNotice:empty{display:none}
+#kpiScaleField{margin-bottom:var(--nx-espacio-2)}
+#kpiScaleField[hidden]{display:none}
+.evolucion-panel__selector{max-width:none}
+.detalle summary{cursor:pointer;color:var(--nx-color-principal);font-size:var(--nx-texto-sm);font-weight:var(--nx-peso-semi)}
+#pngEvolucion{margin-block:var(--nx-espacio-3)}
+#seguimientoResultado{display:grid;gap:var(--nx-espacio-4)}
+#seguimientoResultado progress{accent-color:var(--nx-color-principal);max-width:45%;margin-right:var(--nx-espacio-2);height:var(--nx-espacio-3)}
+#seguimientoResultado td:last-child{width:18%;text-align:right;font-weight:var(--nx-peso-semi)}
+#seguimientoResultado td{font-variant-numeric:tabular-nums}
+#seguimientoResultado caption{color:var(--nx-color-modulo-texto)}
+.ausente{color:var(--nx-color-texto-suave)}
+.nx-informe .nx-informe__disponibilidad--ok{background:none;border:0;padding:0;color:var(--nx-color-texto-suave)}
+.nx-informe .nx-informe__cabecera-datos{font-size:var(--nx-texto-sm)}
+.nx-informe .nx-tarjeta{box-shadow:none}
+@media(max-width:64em){.dashboard-visuals-panel,.resumen,.indicadores__grupo:not(:only-child){grid-template-columns:1fr}.resumen #kpisPanel{grid-template-columns:1fr 1fr}.indicadores__grupo:not(:only-child) .indicadores__titulo{flex-direction:row;align-items:center}}
+@media(max-width:40em){.indicadores__grupo:not(:only-child) .nx-cifras,.dashboard-poblacional .filters-panel,.resumen #kpisPanel,.distribucion{grid-template-columns:1fr}.eleccion,.resumen #kpisPanel{flex-wrap:wrap}}
+}
+@layer modulo{
+.dashboard-poblacional>.nx-cabecera{margin:0;align-items:center;padding-bottom:var(--nx-espacio-3)}
+.dashboard-poblacional>.nx-cabecera>div:first-child{margin-right:auto}
+.dashboard-poblacional>.nx-cabecera .nx-cabecera__texto{font-size:var(--nx-texto-sm);margin:0}
+#activeFiltersBar:has(.filter-chip:only-child [data-filter="pathology"]){display:none!important}
+.filters-panel:has(.filter-chip:only-child [data-filter="pathology"]) #filtersCountBadge{display:none!important}
+.resumen{grid-template-columns:3fr 1fr}
+.resumen:has(.indicadores__grupo:only-child) #kpisPanel .nx-cifra{align-items:flex-start;justify-content:center;flex-direction:column;gap:var(--nx-espacio-1)}
+.indicadores__grupo:only-child .nx-cifra{display:grid;grid-template-columns:1fr auto;align-content:start;column-gap:var(--nx-espacio-2)}
+.indicadores__grupo:only-child .nx-cifra>*{grid-column:1/-1}
+.indicadores__grupo:only-child .nx-cifra .indicadores__detalle:last-child:not(.extra){color:var(--nx-color-texto-suave)}
+.indicadores__grupo:not(:only-child) .nx-cifra{display:grid;grid-template-columns:1fr auto;align-content:start;column-gap:var(--nx-espacio-2)}
+.indicadores__grupo:not(:only-child) .nx-cifra .indicadores__detalle{grid-column:1/-1}
+.indicadores__grupo:not(:only-child) .nx-cifra__etiqueta{padding:0}
+.indicadores__grupo:not(:only-child) .nx-cifra__valor{white-space:nowrap}
+.indicadores__grupo:not(:only-child) .nx-cifras{grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--nx-ancho-cifra-min)),1fr))}
+.indicadores__grupo:not(:only-child) .nx-cifra .extra{display:none}
+.indicadores__grupo:not(:only-child) .nx-cifra .indicadores__detalle:last-child:not(.extra){font-size:var(--nx-texto-sm)}
+.indicadores__grupo:not(:only-child) .indicadores__titulo button:hover{text-decoration:underline}
+.distribucion .escala-grafico{width:100%;height:auto;min-width:0;overflow:hidden;align-self:center}
+.distribucion .escala-grafico canvas{position:absolute;inset:0;max-width:100%;max-height:100%}
+.distribucion{grid-template-columns:minmax(0, 2fr) minmax(0, 3fr)}
+.distribucion li{font-size:var(--nx-texto-sm);gap:var(--nx-espacio-2)}
+.evolucion-panel .chart-container{height:calc(var(--nx-espacio-5) * 10)}
+.dashboard-visuals-panel .nx-tarjeta:has(.ausente:not([hidden])){background:var(--nx-color-superficie-suave)}
+.dashboard-visuals-panel .nx-tarjeta:has(.ausente:not([hidden]))+.chart-card{grid-column:1;grid-row:2}
+.dashboard-visuals-panel .nx-tarjeta:has(.ausente:not([hidden])){grid-column:1/-1;grid-row:3;display:flex;flex-direction:row;align-items:center}
+#seguimientoResultado td:nth-child(2){white-space:nowrap}
+#seguimientoResultado progress{appearance:none;border:0;height:var(--nx-espacio-2);background:var(--nx-color-superficie-suave)}
+#seguimientoResultado progress::-webkit-progress-bar{background:var(--nx-color-superficie-suave)}
+#seguimientoResultado progress::-webkit-progress-value{background:var(--nx-color-principal)}
+@media(max-width:64em){.resumen{grid-template-columns:1fr}.dashboard-visuals-panel .nx-tarjeta:has(.ausente:not([hidden]))+.chart-card{grid-row:auto}}
+@media(max-width:40em){.distribucion{grid-template-columns:1fr}}
+}
+@layer modulo{
+.indicadores__grupo:only-child .nx-cifra .nx-cifra__etiqueta{padding-right:var(--nx-espacio-5);min-height:calc(var(--nx-texto-sm) * 1.5)}
+.indicadores__grupo:only-child .nx-cifras:has(>:nth-child(3)) .nx-cifra__etiqueta{min-height:calc(var(--nx-texto-sm) * 3);padding-right:var(--nx-espacio-5)}
+.indicadores__grupo:only-child .nx-cifra i{right:var(--nx-espacio-3)}
+.indicadores__grupo:only-child .nx-cifra .extra{font-size:var(--nx-texto-sm)}
+.escala-resumen .nx-cifra:has(#kpiRemissionPercent),.escala-resumen .nx-cifra:has(#kpiHighActivityPercent){display:none}
+#additionalMetrics{box-shadow:none;padding:0;border:none;gap:var(--nx-espacio-2)}
+.indicadores__grupo:not(:only-child) .nx-cifras{grid-template-columns:repeat(2,minmax(0,1fr))}
+.indicadores__grupo:not(:only-child) .nx-cifra:nth-child(3){grid-column:1;grid-row:2}
+.indicadores__grupo:not(:only-child) .nx-cifra .extra{display:block;color:var(--nx-color-texto-suave)}
+.indicadores__grupo:not(:only-child) .nx-cifra .indicadores__detalle:last-child:not(.extra){display:none}
+.indicadores__grupo:not(:only-child) .indicadores__titulo button{white-space:nowrap}
+.indicadores__grupo:not(:only-child) .nx-cifra__valor{font-size:var(--nx-texto-2xl)}
+.indicadores__grupo:not(:only-child) .nx-cifra{align-items:baseline}
+.indicadores__grupo:not(:only-child) .nx-cifra .indicadores__detalle{grid-column:1/-1}
+.indicadores__grupo:not(:only-child) .nx-cifra .extra{font-size:var(--nx-texto-sm)}
+@media(max-width:40em){.indicadores__grupo:not(:only-child) .nx-cifras{grid-template-columns:1fr}}
+}
+@layer modulo{
+/* REU-22F · medicación vigente, comorbilidades, correlación y tabla */
+.dashboard-poblacional .kpi-biologic-detail{display:block;font-size:var(--nx-texto-sm);font-weight:normal;color:var(--nx-color-texto-suave)}
+#innovadoresPanel .nx-tarjeta__cuerpo,#familiaPanel .nx-tarjeta__cuerpo,#comorbilidadPanel .nx-tarjeta__cuerpo,#correlacionPanel .nx-tarjeta__cuerpo{display:grid;gap:var(--nx-espacio-3);min-width:0}
+.dashboard-poblacional #innovadoresPanel .nx-campo__ayuda,.dashboard-poblacional #familiaPanel .nx-campo__ayuda,.dashboard-poblacional #comorbilidadPanel .nx-campo__ayuda,.dashboard-poblacional #correlacionPanel .nx-campo__ayuda,.dashboard-poblacional .export-table-panel .nx-campo__ayuda{margin:0;color:var(--nx-color-texto-suave);font-size:var(--nx-texto-sm)}
+.dashboard-poblacional #innovadoresEstado:empty,.dashboard-poblacional #familiaEstado:empty,.dashboard-poblacional #comorbilidadEstado:empty,.dashboard-poblacional #familiaLocales:empty,.dashboard-poblacional #innovadoresCobertura:empty,.dashboard-poblacional #comorbilidadCobertura:empty,.dashboard-poblacional #cohortTableSummary:empty{margin:0}
+.dashboard-poblacional .med-grafico{height:auto;min-height:0;flex:none}
+.dashboard-poblacional .med-grafico[data-filas="1"]{height:4.5rem}
+.dashboard-poblacional .med-grafico[data-filas="2"]{height:6rem}
+.dashboard-poblacional .med-grafico[data-filas="3"]{height:7.5rem}
+.dashboard-poblacional .med-grafico[data-filas="4"]{height:9rem}
+.dashboard-poblacional .med-grafico[data-filas="5"]{height:10.5rem}
+.dashboard-poblacional .med-grafico[data-filas="6"]{height:12rem}
+.dashboard-poblacional .med-grafico[data-filas="7"]{height:13.5rem}
+.dashboard-poblacional .med-grafico[data-filas="8"]{height:15rem}
+.dashboard-poblacional .med-grafico[data-filas="9"]{height:16.5rem}
+.dashboard-poblacional .med-grafico[data-filas="10"]{height:18rem}
+.dashboard-poblacional #innovadoresPlot[hidden],.dashboard-poblacional #comorbilidadPlot[hidden],.dashboard-poblacional #familiaDistribucion[hidden],.dashboard-poblacional #familiaDonutMarco[hidden],.dashboard-poblacional #correlationPlot[hidden]{display:none !important}
+.dashboard-poblacional #familiaDistribucion{grid-template-columns:minmax(0,2fr) minmax(0,3fr);margin-block:0}
+.dashboard-poblacional #familiaDonutMarco{width:100%;height:auto;min-height:0;aspect-ratio:1;min-width:0;overflow:hidden;align-self:center;position:relative}
+.dashboard-poblacional #familiaDonutMarco canvas{position:absolute;inset:0;max-width:100%;max-height:100%}
+.dashboard-poblacional #familiaBreakdown{margin:0;gap:var(--nx-espacio-3);font-size:var(--nx-texto-sm)}
+.dashboard-poblacional #familiaBreakdown li{padding-block-end:var(--nx-espacio-2);border-bottom:var(--nx-borde-fino) solid var(--nx-color-borde);gap:var(--nx-espacio-2)}
+.dashboard-poblacional .correlation-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--nx-espacio-4);align-items:end;padding:0;margin:0;background:none;border-radius:0}
+.dashboard-poblacional .correlation-controls .nx-campo{min-width:0}
+.dashboard-poblacional .correlation-controls .nx-campo__control{width:100%}
+.dashboard-poblacional #correlationPlot{height:15.625rem;min-height:0;flex:none}
+.dashboard-poblacional #correlationPlot canvas{max-width:100%;max-height:100%}
+.dashboard-poblacional #correlationStatus{margin:0}
+.dashboard-poblacional .export-table-panel{display:grid;gap:var(--nx-espacio-3);padding:var(--nx-espacio-5);border:var(--nx-borde-fino) solid var(--nx-color-borde);border-radius:var(--nx-radio-lg);background:var(--nx-color-superficie);box-shadow:none;overflow:visible;min-width:0}
+.dashboard-poblacional .export-table-panel .table-header{padding:0;margin:0;border:0;background:none;flex-wrap:nowrap;gap:var(--nx-espacio-3)}
+.dashboard-poblacional .export-table-panel .table-header .nx-tarjeta__titulo{margin:0}
+.dashboard-poblacional .export-table-panel .table-controls{margin-left:auto}
+.dashboard-poblacional .export-table-panel .responsive-table-container{overflow-x:auto;max-width:100%}
+.dashboard-poblacional #cohortTable{width:100%;border-collapse:collapse;font-size:var(--nx-texto-sm)}
+.dashboard-poblacional #cohortTable th,.dashboard-poblacional #cohortTable td{padding:var(--nx-espacio-3);border-bottom:var(--nx-borde-fino) solid var(--nx-color-borde);vertical-align:top;text-align:left}
+.dashboard-poblacional #cohortTable thead th{background:var(--nx-color-superficie-suave);color:var(--nx-color-texto);font-weight:var(--nx-peso-semi);position:static}
+.dashboard-poblacional #cohortTable th:nth-child(4),.dashboard-poblacional #cohortTable td:nth-child(4){white-space:nowrap}
+.dashboard-poblacional #cohortTable td:nth-child(6){white-space:normal;overflow-wrap:anywhere;min-width:8rem}
+.dashboard-poblacional .export-table-panel .table-pagination{padding:0;border:0;background:none}
+@media(max-width:64em){.dashboard-poblacional #familiaDistribucion{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+@media(max-width:40em){.dashboard-poblacional .correlation-controls{grid-template-columns:1fr}.dashboard-poblacional #familiaDistribucion{grid-template-columns:1fr}}
+}

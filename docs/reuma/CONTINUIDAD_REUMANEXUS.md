@@ -10,6 +10,10 @@
 4. Trazar el dato desde la interacción hasta su relectura. Buscar la misma capacidad en código publicado, PR y candidatos aunque haya cambiado de nombre. Identificar decisión vigente, funciones reutilizables, pruebas válidas, protecciones y trabajo residual. Si ya está resuelto, retirar el duplicado del plan.
 5. Declarar discrepancias indicando las dos fuentes y su efecto. La orden aprobada fija el alcance, el código publicado demuestra implementación y la prueba acredita solo el recorrido cubierto. Ante contradicción material, mantener el comportamiento protegido y resolver con Sil antes de cambiarlo. Todos los agentes, incluidos revisores y delegados, deben indicar qué existe, qué preservan y qué falta. Para reabrir una decisión consolidada hacen falta un motivo material y validación de Sil.
 
+## REU-22–22F · #1246
+
+[Tramo REU-22](../ops/tramos/REU-22.md): Estadísticas de resultados y seguimiento, informe agregado, indicadores fijos y exportación PNG. Medicación vigente a hoy mediante motor R17 compartido: una ficha por fármaco, familia registrada, innovadores = familia Biológicos; donut por prescripciones, no por pacientes. No consta/no evaluable distintos de cero evaluable. KPI, gráficos, informe y tabla comparten agregado; CSV mantiene campos registrados. XLSX intactos. Sil valida y autoriza cierre; consultar issue para despliegue.
+
 ## REU-21 · #1244
 
 [Tramo REU-21](../ops/tramos/REU-21.md): comunicación manual a FH y límites de coordinación Reuma/Enfermería/Preventiva/FH verificados; no se presenta como intercambio conectado. Diccionario R17: 65 unidades y 98 referencias de uso documentadas, cuatro unidades C3/C4 dependen del laboratorio. Office de escritorio no ejecutado. Pruebas AR y prebiológico actualizadas; candidato validado por Sil, consultar issue #1244 para integración/publicación.
