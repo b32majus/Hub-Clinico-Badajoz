@@ -2064,6 +2064,10 @@ function notaSeccionDiagnostico(datos, ctx) {
     if (situacion) lineas.push('Situación diagnóstica: ' + notaConPunto(situacion));
     const fecha = notaFecha(notaGet(datos, ['fechaDiagnostico', 'Fecha_Diagnostico']));
     if (fecha) lineas.push(`Fecha de diagnóstico: ${fecha}.`);
+    if (ctx.ar) {
+        const codigoConsulta = notaCrudo(notaGet(datos, ['codigoConsulta'])).trim();
+        if (codigoConsulta) lineas.push(notaConPunto(`Consulta monográfica (código ${codigoConsulta})`));
+    }
     return lineas;
 }
 
@@ -2139,13 +2143,34 @@ function notaSeccionAnamnesis(datos, ctx) {
         }
     }
 
-    const minutos = notaPositivo(notaGet(datos, ['rigidezMatutinaAR']))
-        || notaPositivo(notaGet(datos, ['duracionRigidez']))
-        || notaPositivo(notaGet(datos, ['rigidezMatutinaMin']));
-    if (minutos) {
-        hechos.push(`Rigidez matutina: ${minutos} min.`);
-    } else if (notaCrudo(notaGet(datos, ['rigidezMatutina'])).trim().toLowerCase() === 'si') {
-        hechos.push('Rigidez matutina: sí.');
+    if (ctx.ar) {
+        const rigidezAR = notaIndice(notaGet(datos, ['rigidezMatutinaAR']));
+        const rigidezMin = notaIndice(notaGet(datos, ['rigidezMatutinaMin']));
+        const duracionRigidez = notaPositivo(notaGet(datos, ['duracionRigidez']));
+        const numero = (valor) => {
+            const n = Number(String(valor).replace(',', '.'));
+            return Number.isFinite(n) ? n : null;
+        };
+        if (rigidezAR && rigidezMin && numero(rigidezAR) !== numero(rigidezMin)) {
+            hechos.push(`Rigidez matutina AR: ${rigidezAR} min · Rigidez matutina: ${rigidezMin} min.`);
+        } else if (rigidezAR) {
+            hechos.push(`Rigidez matutina: ${rigidezAR} min.`);
+        } else {
+            const minutos = duracionRigidez || rigidezMin;
+            if (minutos) hechos.push(`Rigidez matutina: ${minutos} min.`);
+            else if (notaCrudo(notaGet(datos, ['rigidezMatutina'])).trim().toLowerCase() === 'si') {
+                hechos.push('Rigidez matutina: sí.');
+            }
+        }
+    } else {
+        const minutos = notaPositivo(notaGet(datos, ['rigidezMatutinaAR']))
+            || notaPositivo(notaGet(datos, ['duracionRigidez']))
+            || notaPositivo(notaGet(datos, ['rigidezMatutinaMin']));
+        if (minutos) {
+            hechos.push(`Rigidez matutina: ${minutos} min.`);
+        } else if (notaCrudo(notaGet(datos, ['rigidezMatutina'])).trim().toLowerCase() === 'si') {
+            hechos.push('Rigidez matutina: sí.');
+        }
     }
     if (notaCrudo(notaGet(datos, ['dolorNocturno'])).trim().toUpperCase() === 'SI') {
         hechos.push('Dolor nocturno: sí.');
@@ -2520,17 +2545,99 @@ function notaLineaRapid3(datos) {
     return categoria ? `${total} (${categoria})` : total;
 }
 
+const NOTA_HAQ_CATEGORIAS = [
+    ['haqVestirse', 'Vestirse y Arreglarse'],
+    ['haqLevantarse', 'Levantarse'],
+    ['haqComer', 'Comer'],
+    ['haqCaminar', 'Caminar'],
+    ['haqHigiene', 'Higiene Personal'],
+    ['haqAlcanzar', 'Alcanzar Objetos'],
+    ['haqAgarrar', 'Agarrar y Abrir Objetos'],
+    ['haqActividades', 'Actividades Cotidianas']
+];
+
+const NOTA_ACR_OPCIONES = [
+    ['acrArticulaciones', {
+        '0': '1 articulación grande (0 puntos)',
+        '1': '2-10 articulaciones grandes (1 punto)',
+        '2': '1-3 articulaciones pequeñas ± grandes (2 puntos)',
+        '3': '4-10 articulaciones pequeñas ± grandes (3 puntos)',
+        '5': '>10 articulaciones (al menos 1 pequeña) (5 puntos)'
+    }],
+    ['acrSerologia', {
+        '0': 'FR negativo Y Anti-CCP negativo (0 puntos)',
+        '2': 'FR positivo bajo O Anti-CCP positivo bajo (2 puntos)',
+        '3': 'FR positivo alto O Anti-CCP positivo alto (3 puntos)'
+    }],
+    ['acrReactantes', {
+        '0': 'PCR normal Y VSG normal (0 puntos)',
+        '1': 'PCR anormal O VSG anormal (1 punto)'
+    }],
+    ['acrDuracion', {
+        '0': '<6 semanas (0 puntos)',
+        '1': '≥6 semanas (1 punto)'
+    }]
+];
+
+function notaLineaHaqRespuestas(datos) {
+    const ayudas = Array.isArray(datos.haqAyudas)
+        ? datos.haqAyudas.map((valor) => String(valor).trim())
+        : [];
+    const partes = [];
+    NOTA_HAQ_CATEGORIAS.forEach(([clave, nombre], indice) => {
+        const puntuacion = notaIndice(notaGet(datos, [clave]));
+        const usaAyudas = ayudas.includes(String(indice + 1));
+        if (!puntuacion && !usaAyudas) return;
+        if (puntuacion && usaAyudas) partes.push(`${nombre} ${puntuacion} (usa ayudas)`);
+        else if (puntuacion) partes.push(`${nombre} ${puntuacion}`);
+        else partes.push(`${nombre} (usa ayudas)`);
+    });
+    if (!partes.length) return '';
+    const total = notaIndice(notaGet(datos, ['haqTotal']));
+    const prefijo = total ? 'HAQ respuestas' : 'HAQ incompleto (sin índice)';
+    return notaConPunto(`${prefijo}: ${partes.join(' · ')}`);
+}
+
+function notaLineaMdhaqRespuestas(datos) {
+    const mdhaqData = datos.mdhaqData || {};
+    const items = globalThis.NexusCuestionarios?.mdhaq?.items || [];
+    const partes = [];
+    items.forEach((item) => {
+        const clave = `mdhaq${String(item.item).toUpperCase()}`;
+        const valor = notaIndice(notaGet(mdhaqData, [clave]));
+        if (!valor) return;
+        partes.push(`${item.texto}: ${valor}`);
+    });
+    if (!partes.length) return '';
+    const rapid3 = notaIndice(notaGet(datos, ['rapid3Total']));
+    const prefijo = rapid3 ? 'MDHAQ respuestas' : 'MDHAQ incompleto (sin RAPID3)';
+    return notaConPunto(`${prefijo}: ${partes.join('; ')}`);
+}
+
+function notaCriteriosAcrElegidos(datos) {
+    const partes = [];
+    NOTA_ACR_OPCIONES.forEach(([clave, opciones]) => {
+        const valor = notaCrudo(notaGet(datos, [clave])).trim();
+        if (valor && opciones[valor]) partes.push(opciones[valor]);
+    });
+    return partes.join(' · ');
+}
+
 function notaSeccionActividadAr(datos, ctx) {
     const lineas = [];
     const indices = [];
+    const nadLista = Array.isArray(datos.nad) ? datos.nad : [];
+    const natLista = Array.isArray(datos.nat) ? datos.nat : [];
+    const sinArticulaciones = !nadLista.length && !natLista.length && !datos.nadNegativo && !datos.natNegativo;
+    const avisoSinArticulaciones = sinArticulaciones ? ' (sin articulaciones marcadas)' : '';
     const das28Crp = notaIndice(notaGet(datos, ['das28CrpResult']));
-    if (das28Crp) indices.push(`DAS28-PCR ${das28Crp} (${notaCategoriaDas28(notaGet(datos, ['das28CrpResult']))})`);
+    if (das28Crp) indices.push(`DAS28-PCR ${das28Crp} (${notaCategoriaDas28(notaGet(datos, ['das28CrpResult']))})${avisoSinArticulaciones}`);
     const das28Esr = notaIndice(notaGet(datos, ['das28EsrResult']));
-    if (das28Esr) indices.push(`DAS28-VSG ${das28Esr} (${notaCategoriaDas28(notaGet(datos, ['das28EsrResult']))})`);
+    if (das28Esr) indices.push(`DAS28-VSG ${das28Esr} (${notaCategoriaDas28(notaGet(datos, ['das28EsrResult']))})${avisoSinArticulaciones}`);
     const cdai = notaIndiceConCategoria(notaGet(datos, ['cdaiResult']));
-    if (cdai) indices.push(`CDAI ${cdai}`);
+    if (cdai) indices.push(`CDAI ${cdai}${avisoSinArticulaciones}`);
     const sdai = notaIndiceConCategoria(notaGet(datos, ['sdaiResult']));
-    if (sdai) indices.push(`SDAI ${sdai}`);
+    if (sdai) indices.push(`SDAI ${sdai}${avisoSinArticulaciones}`);
     if (indices.length) lineas.push(`${indices.join(' · ')}.`);
 
     const funcion = [];
@@ -2539,17 +2646,25 @@ function notaSeccionActividadAr(datos, ctx) {
     const rapid3 = notaLineaRapid3(datos);
     if (rapid3) funcion.push(`RAPID3 ${rapid3}`);
     if (funcion.length) lineas.push(`${funcion.join(' · ')}.`);
+    const haqRespuestas = notaLineaHaqRespuestas(datos);
+    if (haqRespuestas) lineas.push(haqRespuestas);
+    const mdhaqRespuestas = notaLineaMdhaqRespuestas(datos);
+    if (mdhaqRespuestas) lineas.push(mdhaqRespuestas);
 
     const eva = notaLineaEva(datos, true);
     if (eva) lineas.push(eva);
 
     if (ctx.visita === 'primera') {
         const total = notaIndice(notaGet(datos, ['acrTotalResult']));
+        const elegidos = notaCriteriosAcrElegidos(datos);
         if (total) {
             const texto = notaTextoAcr(notaGet(datos, ['acrResultadoTexto']));
             lineas.push(texto
                 ? `Criterios ACR/EULAR 2010: ${total} (${texto}).`
                 : `Criterios ACR/EULAR 2010: ${total}.`);
+            if (elegidos) lineas.push(notaConPunto(`Criterios ACR/EULAR 2010 elegidos: ${elegidos}`));
+        } else if (elegidos) {
+            lineas.push(notaConPunto(`Criterios ACR/EULAR 2010 incompletos (sin puntuación): ${elegidos}`));
         }
     }
     return lineas;

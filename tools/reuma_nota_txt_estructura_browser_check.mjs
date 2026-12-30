@@ -217,6 +217,20 @@ async function registrarAnaliticaYPrescripcion(vsg = '') {
     await familia.getByRole('button', { name: 'Inicio', exact: true }).click();
 }
 
+async function desplegar(campo) {
+    for (const seccion of await campo.locator('xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " collapsible-section ")]').all()) {
+        const cabecera = seccion.locator(':scope > .collapsible-header');
+        if (!await cabecera.evaluate((el) => el.classList.contains('active'))) await cabecera.click();
+    }
+}
+// waitForFunction no espera promesas: se sondea el portapapeles desde Node.
+async function esperarTxt() {
+    for (let i = 0; i < 50; i++) {
+        if ((await page.evaluate(() => navigator.clipboard.readText())).startsWith('REUMATOLOGÍA')) return;
+        await page.waitForTimeout(100);
+    }
+    assert.fail('el TXT no se copió: ' + await page.evaluate(() => document.body.innerText.match(/Faltan campos obligatorios[^\n]*/)?.[0] || 'sin aviso'));
+}
 function reglas(texto, visita, patologia, etiqueta) {
     const ctx = `${etiqueta}: `;
     assert.ok(typeof texto === 'string' && texto.length > 0, ctx + 'nota vacía');
@@ -346,6 +360,7 @@ try {
             'HAQ 0,75 · RAPID3 6,6 (moderada).',
             'EVA global paciente 3,3 · EVA dolor 3,3 · EVA médico 2.',
             'Criterios ACR/EULAR 2010: 7 (clasifica como AR definida).',
+            'Criterios ACR/EULAR 2010 elegidos: >10 articulaciones (al menos 1 pequeña) (5 puntos).',
             '',
             'TRATAMIENTO',
             'Previo: FAME: Metotrexato 15 mg semanal.',
@@ -478,6 +493,92 @@ try {
         for (const frag of ['Decisión: cambiar tratamiento', 'Motivo del cambio: ineficacia', 'Efectos adversos: náuseas', 'Nuevo: biológico: Adalimumab 40 mg cada 14 días',
             'Analítica: correcta', 'Medicina preventiva: no solicitada', 'Observaciones: Pendiente vacuna.']) assert.ok(r.texto.includes(frag), `falta «${frag}»\n${r.texto}`);
     });
+
+    // 7) REU-19B: TXT de AR con lo recogido aunque falten datos o índices. Recorrido por los botones reales.
+    // Excel (CSV) y solicitud FH conservan sus requisitos; identidad y fecha siguen siendo obligatorias.
+    for (const visita of Object.keys(VISITAS)) {
+        await test(`${visita} AR: REU-19B TXT con datos incompletos`, async () => {
+            await abrir(VISITAS[visita], 'ar');
+            const escribir = async (selector, valor) => { const c = page.locator(selector); await desplegar(c); await c.fill(valor); };
+            const elegir = (selector, valor) => page.evaluate(([sel, v]) => {
+                const c = document.querySelector(sel);
+                c.value = v;
+                c.dispatchEvent(new Event('input', { bubbles: true }));
+                c.dispatchEvent(new Event('change', { bubbles: true }));
+            }, [selector, valor]); // los <select> van vestidos por custom-select
+            const marcar = async (selector) => { const c = page.locator(selector).first(); await desplegar(c); await c.check(); };
+            await escribir('#idPaciente', 'SYN-19B-001');
+            await escribir('#fechaVisita', '2026-11-20');
+            await escribir('#evaGlobal', '0');
+            await escribir('#evaMedico', '4');
+            await escribir(visita === 'primera' ? '#rigidezMatutinaAR' : '#rigidezMatutinaARSeg', '0');
+            if (visita === 'seguimiento') await escribir('#rigidezMatutinaMin', '30');
+            await elegir('.haq-score[data-category="1"]', '0');
+            await elegir('.haq-score[data-category="2"]', '1');
+            await marcar('.haq-aid[data-category="2"]');
+            await marcar('.haq-aid[data-category="7"]');
+            await elegir('#mdhaqA', '0');
+            await elegir('#mdhaqC', '2');
+            if (visita === 'primera') await elegir('#acrDuracion', '1');
+            await escribir('#comentariosAdicionales', 'Comentario sintético 19B');
+            await escribir('#reuMedicacion textarea.nx-campo__control', 'Observación de tratamiento 19B');
+
+            await page.evaluate(() => navigator.clipboard.writeText(''));
+            await page.click('#btnExportarTXT');
+            await esperarTxt();
+            const texto = await page.evaluate(() => navigator.clipboard.readText());
+            reglas(texto, visita, 'ar', visita + ' 19B');
+            const esperado = [
+                'EVA global paciente 0', 'EVA médico 4',
+                'HAQ incompleto (sin índice)', 'Vestirse y Arreglarse 0', 'Levantarse 1 (usa ayudas)', 'Agarrar y Abrir Objetos (usa ayudas)',
+                'MDHAQ incompleto (sin RAPID3)', 'a. ¿Vestirse solo/a', ': 0', 'c. ¿Levantar un vaso', ': 2',
+                'Comentario sintético 19B', 'Observación de tratamiento 19B'
+            ];
+            for (const frag of esperado) assert.ok(texto.toLowerCase().includes(frag.toLowerCase()), `falta «${frag}»\n${texto}`);
+            assert.ok(texto.includes(visita === 'primera' ? 'Rigidez matutina: 0 min.' : 'Rigidez matutina AR: 0 min'), 'rigidez cero\n' + texto);
+            if (visita === 'seguimiento') assert.ok(texto.includes('30 min'), 'la otra rigidez registrada también\n' + texto);
+            if (visita === 'primera') {
+                assert.ok(texto.includes('Criterios ACR/EULAR 2010 incompletos (sin puntuación)') && texto.includes('≥6 semanas'), 'ACR parcial\n' + texto);
+            }
+            assert.ok(!/DAS28|SDAI|HAQ \d|RAPID3 \d|PCR|VSG|\bANA\b/.test(texto), 'sin índices ni mediciones que no constan\n' + texto);
+            assert.ok(/CDAI 4,0 \(baja\) \(sin articulaciones marcadas\)/.test(texto), 'CDAI declara que no hay articulaciones marcadas\n' + texto);
+
+            // Con HAQ y RAPID3 calculados salen el total y las respuestas registradas.
+            await escribir('#evaDolor', '2');
+            for (let i = 3; i <= 8; i++) await elegir(`.haq-score[data-category="${i}"]`, '1');
+            for (const letra of 'BDEFGHIJ') await elegir('#mdhaq' + letra, '1');
+            await page.evaluate(() => navigator.clipboard.writeText(''));
+            await page.click('#btnExportarTXT');
+            await esperarTxt();
+            const completo = await page.evaluate(() => navigator.clipboard.readText());
+            for (const patron of [/HAQ \d,\d\d/, /RAPID3 \d/, /Vestirse y Arreglarse 0/, /Levantarse 1 \(usa ayudas\)/, /a\. ¿Vestirse solo\/a[^;\n]*: 0/, /j\. ¿Participar[^;\n]*: 1/]) {
+                assert.match(completo, patron, completo);
+            }
+            assert.ok(!/incompleto \(sin (índice|RAPID3)\)/i.test(completo), 'con total no se anuncia incompleto\n' + completo);
+
+            // Excel y FH: mismos requisitos que antes.
+            for (const boton of ['#btnEstructurarCSV', '#btnSolicitudFH']) {
+                await page.evaluate(() => {
+                    navigator.clipboard.writeText('');
+                    window.__avisos = [];
+                    const original = window.__notificarOriginal || (window.__notificarOriginal = HubTools.utils.mostrarNotificacion);
+                    HubTools.utils.mostrarNotificacion = (m, t) => { window.__avisos.push(m); return original(m, t); };
+                });
+                await page.click(boton);
+                await page.waitForFunction(() => window.__avisos.length > 0, null, { timeout: 5000 });
+                const aviso = await page.evaluate(() => window.__avisos.join(' | '));
+                assert.match(aviso, /Faltan campos obligatorios:.*DAS28-PCR.*ANA/, `${boton}: ${aviso}`);
+                assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '', boton + ' no copia nada');
+            }
+
+            // Sin CIP no hay TXT.
+            await escribir('#idPaciente', '');
+            await page.evaluate(() => navigator.clipboard.writeText(''));
+            await page.click('#btnExportarTXT');
+            await page.waitForTimeout(400);
+            assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '', 'sin CIP no se copia');
+        });
+    }
 
     await test('sin errores de consola', async () => {
         assert.deepEqual(consoleErrors, []);

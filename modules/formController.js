@@ -670,7 +670,7 @@ function validarMedicacion(errores) {
     }
 }
 
-function validarFormulario() {
+function validarFormulario(opciones) {
     const errores = HubTools.cabeceraReuma?.validar() || [];
     errores.push(...(HubTools.analiticaReuma?.validar() || []));
     validarMedicacion(errores);
@@ -687,14 +687,14 @@ function validarFormulario() {
     }
 
     const diagnostico = (document.getElementById('diagnosticoPrimario')?.value || '').toLowerCase();
-    if (diagnostico === 'ar') {
+    if (diagnostico === 'ar' && !(opciones && opciones.omitirValidacionAR)) {
         errores.push(...validarCamposAR(false, HubTools.analiticaReuma?.recoger()));
     }
 
     return errores;
 }
 
-function validarFormularioSeguimiento() {
+function validarFormularioSeguimiento(opciones) {
     const errores = HubTools.cabeceraReuma?.validar() || [];
     errores.push(...(HubTools.analiticaReuma?.validar() || []));
     validarMedicacion(errores);
@@ -711,7 +711,7 @@ function validarFormularioSeguimiento() {
     }
 
     const diagnostico = (document.getElementById('diagnosticoPrimario')?.value || '').toLowerCase();
-    if (diagnostico === 'ar') {
+    if (diagnostico === 'ar' && !(opciones && opciones.omitirValidacionAR)) {
         errores.push(...validarCamposAR(true, HubTools.analiticaReuma?.recoger()));
     }
 
@@ -1912,7 +1912,7 @@ function recopilarDatosFormulario() {
         diagnosticoPrimario, codigoConsulta, ...cabecera,
         analiticaManual: HubTools.analiticaReuma?.recoger(),
         inicioSintomas, inicioPsoriasis, dolorAxial, rigidezMatutina, duracionRigidez, irradiacionNalgas, clinicaAxialPresente,
-        nad, nat, dactilitis, homunculusNadMap, homunculusNatMap, dactilitisMap,
+        nad, nat, nadNegativo: homunculusData.nadNegativo, natNegativo: homunculusData.natNegativo, dactilitis, homunculusNadMap, homunculusNatMap, dactilitisMap,
         peso, talla, imc, ta,
         fechaInicioTratamiento, fechaProximaRevision,
         evaGlobal, evaDolor, evaFatiga, rigidezMatutinaMin, dolorNocturno,
@@ -2504,7 +2504,7 @@ function recopilarDatosFormularioSeguimiento() {
         diagnosticoPrimario, codigoConsulta, ...cabecera,
         analiticaManual: HubTools.analiticaReuma?.recoger(),
         peso, talla, imc, ta,
-        nad, nat, dactilitis,
+        nad, nat, nadNegativo: !!homunculusData?.nadNegativo, natNegativo: !!homunculusData?.natNegativo, dactilitis,
         evaGlobal, evaDolor, evaFatiga, rigidezMatutinaMin, dolorNocturno, pcr, pcrUnit, vsg, colesterolTotal, trigliceridos,
         otrosHallazgosAnalitica, hallazgosRadiografia, hallazgosRMN,
         basdaiP1, basdaiP2, basdaiP3, basdaiP4, basdaiP5, basdaiP6, basdaiResult,
