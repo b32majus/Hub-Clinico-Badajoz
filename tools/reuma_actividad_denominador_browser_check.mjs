@@ -7,8 +7,13 @@ const XLSX = createRequire(import.meta.url)('../vendor/sheetjs/xlsx.full.min.js'
 const { browser, server, base, page, consoleErrors } = await abrirPruebaFarmacia();
 page.setDefaultTimeout(7500);
 async function choose(id, value) {
-    await page.locator('#' + id + ' + button').click();
-    await page.locator('.custom-select__option[data-value="' + value + '"]:visible').click();
+    const button = page.locator('#' + id + ' + button');
+    if (await button.isVisible()) {
+        await button.click();
+        await page.locator('.custom-select__option[data-value="' + value + '"]:visible').click();
+    } else {
+        await page.locator('#' + id).selectOption(value);
+    }
 }
 async function check(total, valid, avg, remission, high) {
     await page.waitForFunction(count => document.querySelector('#kpiTotalPatients').textContent === String(count), total);
@@ -40,11 +45,11 @@ try {
     await page.click('#pestana-demograficos');
     await choose('filterPathology', 'SJOGREN');
     // ESSDAI conserva su cero. El clasificador no define remisión para esta escala.
-    await check(2, 1, '0.0', 'No evaluable', '0.0%');
+    await check(2, 1, '0,0', 'No evaluable', '0,0 %');
     await choose('filterSex', 'F');
     await check(1, 0, 'Sin datos', 'Sin datos', 'Sin datos');
     await choose('filterSex', 'M');
-    await check(1, 1, '0.0', 'No evaluable', '0.0%');
+    await check(1, 1, '0,0', 'No evaluable', '0,0 %');
     await page.fill('#filterAgeFrom', '110');
     await page.press('#filterAgeFrom', 'Tab');
     await check(0, 0, 'Sin datos', 'Sin datos', 'Sin datos');

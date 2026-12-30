@@ -92,7 +92,15 @@ for (const [f, src] of [['modules/dataManager.js', dm], ['scripts/script_estadis
 }
 ok(/Tratamiento_Actual \|\| 'No consta'/.test(dm), 'C2 dataManager (gráfico de tratamientos) usa «No consta»');
 ok(/_tratamiento: canonicalVisit\?\.tratamientoActual \|\| visit\.Tratamiento_Actual \|\| ''/.test(dm), 'C3 dataManager _tratamiento queda vacío si falta el dato');
-ok(/patient\.Tratamiento_Actual \|\| 'No consta'/.test(est), 'C4 script_estadisticas usa «No consta»');
+const medicacion = rd('modules/reumaEstadisticasMedicacion.js');
+ok(/const TEXTO_NO_CONSTA = 'No consta'/.test(medicacion) &&
+   /resultadoNoEvaluable\('sinHistorial', TEXTO_NO_CONSTA\)/.test(medicacion) &&
+   /resultadoNoEvaluable\('ausente', TEXTO_NO_CONSTA\)/.test(medicacion),
+   'C4a medicación vigente: historial ausente o sin episodios se muestra como No consta');
+ok(/medicacionFichas\.get\(patient\)/.test(est) &&
+   /tratamiento: medicacion \? medicacion\.texto : 'No evaluable'/.test(est) &&
+   !/patient\.Tratamiento_Actual\s*\|\|/.test(est),
+   'C4b Estadísticas consume el resultado vigente sin sustituir el dato ausente por tratamiento histórico');
 
 // ── D. Prebiológico ──────────────────────────────────────────────────
 const store = new Map();

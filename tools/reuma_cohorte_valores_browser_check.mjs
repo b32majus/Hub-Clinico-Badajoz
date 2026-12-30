@@ -32,8 +32,13 @@ const id = (sheet, i) => 'SYN-' + sheet + '-00' + i;
 const text = key => page.textContent('#' + key);
 const count = n => page.waitForFunction(value => document.getElementById('kpiTotalPatients').textContent === String(value), n);
 async function choose(field, value) {
-    await page.click('#' + field + ' + button');
-    await page.click('.custom-select__option[data-value="' + value + '"]:visible');
+    const button = page.locator('#' + field + ' + button');
+    if (await button.isVisible()) {
+        await button.click();
+        await page.locator('.custom-select__option[data-value="' + value + '"]:visible').click();
+    } else {
+        await page.locator('#' + field).selectOption(value);
+    }
 }
 async function download(sheets) {
     const [file] = await Promise.all([page.waitForEvent('download'), page.click('#exportCohortBtn')]);
@@ -115,6 +120,12 @@ try {
     await table('LES', ['SLEDAI-2K 0.0', 'SLICC/ACR SDI 0.0 (histórico sin desglose verificable)', 'N/A']);
     await table('SJOGREN', ['ESSDAI 0.0 (histórico sin desglose verificable)', 'ESSPRI 0.0', 'N/A']);
     await table('AR', ['CDAI 0.0']);
+    // La barra de filtros adicionales se muestra al combinar patología y edad.
+    await page.fill('#filterAgeFrom', '18');
+    await page.press('#filterAgeFrom', 'Tab');
+    await count(1);
+    await page.selectOption('#kpiScale', 'CDAI');
+    assert.equal(await page.inputValue('#kpiScale'), 'CDAI');
     await page.click('#clearAllFiltersBtn');
     await count(16);
     // Limpiar los filtros conserva la escala independiente del resumen si aún tiene datos.

@@ -15,8 +15,13 @@ const cases = {
 };
 const text = key => page.textContent('#' + key);
 async function choose(field, value) {
-    await page.click('#' + field + ' + button');
-    await page.click('.custom-select__option[data-value="' + value + '"]:visible');
+    const button = page.locator('#' + field + ' + button');
+    if (await button.isVisible()) {
+        await button.click();
+        await page.locator('.custom-select__option[data-value="' + value + '"]:visible').click();
+    } else {
+        await page.locator('#' + field).selectOption(value);
+    }
 }
 async function openPatient(cip) {
     await page.goto(base + 'dashboard_search.html');
