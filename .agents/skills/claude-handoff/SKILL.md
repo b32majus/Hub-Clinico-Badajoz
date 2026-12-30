@@ -16,3 +16,5 @@ Do not duplicate content already captured in other artifacts (specs, plans, ADRs
 Redact any sensitive information, such as API keys, passwords, or personally identifiable information, since the summary becomes the agent's prompt.
 
 If the user passed arguments, treat them as a description of what the next session will focus on and tailor the summary accordingly.
+
+For tasks affecting ReumaNEXus, include `docs/reuma/CONTINUIDAD_REUMANEXUS.md`, the applicable work order, reusable evidence and open discrepancies. Require the recipient to follow sections 1 and 7. Handoff does not grant additional execution permissions.

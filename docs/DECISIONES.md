@@ -1,5 +1,7 @@
 # DECISIONES — registro único (27-10-2026)
 
+30/12/2026 · Reuma, demo · [R17 y episodios, #1227](ops/tramos/REU-INT17.md) · [APs 68/66, #1229](ops/tramos/REU-ART03.md) · [Efectos adversos, #1231](ops/tramos/REU-14E.md). Sin aceptación institucional implícita.
+
 Una línea por decisión: fecha, qué se decidió, fuente y estado. Esto es un **índice**: la fuente manda. Las decisiones históricas se listan sin valorar si siguen vigentes salvo que la propia fuente lo diga (ver `docs/MAPA.md`).
 
 Estados: **VIGENTE**, **SUSTITUIDA** (con por qué), **HISTÓRICA** (contexto de su época), **DIFERIDA**.

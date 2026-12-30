@@ -1,5 +1,9 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · punto de entrada
+
+Lectura obligatoria para agentes de Reuma · [continuidad de ReumaNEXus](reuma/CONTINUIDAD_REUMANEXUS.md). [Perfil R17](manual-tecnico/04-excel-reuma.md) y [evidencia de REU-15](ops/tramos/REU-15.md). Las menciones a formatos anteriores y a estados de ramas de revisión documentan su fecha.
+
 ## Reuma · REU-14E
 
 [Efectos adversos por línea R17 · #1230](ops/tramos/REU-14E.md). El panel muestra la fecha del acto y el detalle si consta.

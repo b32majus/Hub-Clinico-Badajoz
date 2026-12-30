@@ -1,5 +1,9 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · continuidad y entrega
+
+[REU-16 · #1232](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1232) establece la [continuidad de ReumaNEXus](../reuma/CONTINUIDAD_REUMANEXUS.md). REU-14E publicada en #1231. REU-14 conserva la verificación por destino de la solicitud a Farmacia, versiones y series. [REU-15](tramos/REU-15.md) demostrada en diez rutas de demo. Office de escritorio y aceptación clínica pendientes. Consultar la issue para el estado de despliegue y sincronización.
+
 ## Reuma · REU-14E
 
 [Efectos adversos por línea R17 · #1230](tramos/REU-14E.md). El panel muestra la fecha del acto y el detalle si consta.
