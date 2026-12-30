@@ -10,6 +10,10 @@
 4. Trazar el dato desde la interacción hasta su relectura. Buscar la misma capacidad en código publicado, PR y candidatos aunque haya cambiado de nombre. Identificar decisión vigente, funciones reutilizables, pruebas válidas, protecciones y trabajo residual. Si ya está resuelto, retirar el duplicado del plan.
 5. Declarar discrepancias indicando las dos fuentes y su efecto. La orden aprobada fija el alcance, el código publicado demuestra implementación y la prueba acredita solo el recorrido cubierto. Ante contradicción material, mantener el comportamiento protegido y resolver con Sil antes de cambiarlo. Todos los agentes, incluidos revisores y delegados, deben indicar qué existe, qué preservan y qué falta. Para reabrir una decisión consolidada hacen falta un motivo material y validación de Sil.
 
+## REU-17 · decisiones protegidas
+
+[REU-17 · #1234](../ops/tramos/REU-17.md). Sil validó A–D. Mantener la comunicación manual a FH solo en las visitas. APs conserva PASI, BSA, LEI y HAQ. Schirmer distingue ojo, fecha, método y unidad. El panel identifica escalas en AR y APs y permite seleccionar PCR y VSG en Sjögren. Vista rápida, panel y Seguimiento comparten textoEpisodio. Evitar fechas globales en R17 y preservar el corte de cada acto. Sin migración.
+
 ## 2. Para qué sirve y hasta dónde llega
 
 Seguimiento de personas con AR, APs, EspA, LES y Sjögren. Primera visita y seguimiento comparten identidad, datos clínicos, prescripción y salidas. La consulta de un acto cerrado, el resumen vigente y la estadística de servicio responden a preguntas distintas. V4 funciona localmente en escritorio. La demo publicada se limita a datos sintéticos. Faltan Office de escritorio, revisión profesional, formatos y aceptación institucional por centro. Servidor, captura remota e interoperabilidad pertenecen a la evolución futura.
@@ -55,7 +59,7 @@ Las rutas de módulos parten de [modules](../../modules/) y las de pantalla de [
 Mantener los identificadores del [plan LES y Sjögren](../ReumaNEXus_Plan_LES_Sjogren_R01.md) y de las fichas INT. El prefijo indica la serie. R15 de estadística y R15 de Excel son trabajos distintos.
 
 1. **Sustituido.** R29 y R30 ya están implementados en R17. No sumar las ampliaciones experimentales de R15/R16 y 7B porque duplican la captura. Revisar el [borrador #1195](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/1195) por objetivos residuales, sin integrarlo automáticamente.
-2. **Pendiente.** Consultar el maestro del VPS, [épica](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/865) y planes por ID. R02 y R09 requieren formatos y unidades de centro. R03 alcance de BASFI, R07 mínimos de AR, R08 periodicidad de avisos y R10 catálogo de imagen requieren acuerdo. R06 y R13 aplazados. R12 y R29 requieren entrega y Office reales. R16 conserva una cuestión clínica de clasificación.
+2. **Pendiente.** Consultar el maestro del VPS, [épica](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/865) y planes por ID. R02 y R09 requieren formatos y unidades de centro. R03 redacción de las preguntas de BASDAI y posible explotación de BASFI, R07 mínimos de AR, R08 periodicidad de avisos y R10 catálogo de imagen requieren acuerdo. R06 conserva aplazada la cita administrativa. R13 sigue aplazado. R12 y R29 requieren entrega y Office reales. R16 conserva una cuestión clínica de clasificación.
 3. **Arquitectura futura.** Servidor, interoperabilidad, captura remota e infraestructura configurable V5 sujetos a [arquitectura](../architecture/PROMUEVE_ARCHITECTURE_DECISION_FREEZE_20260924.md) y autorización separada.
 
 ## 7. Validación y cierre

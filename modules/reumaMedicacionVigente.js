@@ -34,8 +34,25 @@
         // Con el catálogo cargado, reutilizar la misma etiqueta que el editor.
         const formato = root.HubTools?.pharmacy?.formatoPrescripcion;
         if (formato) return formato(linea);
-        const pauta = linea.pauta === 'OTRO' ? linea.pautaOtro : linea.pauta;
-        return [linea.farmaco, linea.dosis, pauta].map(texto).filter(Boolean).join(' · ');
+        const pauta = linea.pauta === 'OTRO' ? linea.pautaOtro :
+            root.FarmaciaPautasCatalog?.getPautaByCodigo(linea.pauta)?.pauta_label || linea.pauta;
+        const induccion = { SI: 'Inducción: Sí', NO: 'Inducción: No' }[linea.induccion];
+        return [linea.farmaco, linea.dosis, linea.via, pauta, induccion].map(texto).filter(Boolean).join(' · ');
+    }
+
+    // El motor ya distingue inicio del episodio, fecha del ajuste y vigencia al corte.
+    function textoEpisodio(linea) {
+        const fecha = dia => dia.split('-').reverse().join('/');
+        const vigente = linea.estado === 'Vigente';
+        const detalles = [vigente ? 'Vigente' : linea.estado + ' · ' + fecha(linea.efectiva), formatear(linea)];
+        if (vigente && linea.inicio) detalles.push('Inicio ' + fecha(linea.inicio));
+        if (vigente && linea.decision === 'Ajustar' && linea.efectiva)
+            detalles.push('Ajuste ' + fecha(linea.efectiva));
+        if (linea.estado !== 'Baja programada') {
+            if (linea.fin) detalles.push('Hasta ' + fecha(linea.fin));
+            else if (linea.unidad === 'INDETERMINADA') detalles.push('Duración indeterminada');
+        }
+        return detalles.filter(Boolean).join(' · ');
     }
 
     function resumen(fila, fechaISO) {
@@ -45,14 +62,11 @@
             invalido: 'Revisa la medicación de esta visita',
             vacio: 'Sin prescripciones vigentes registradas'
         };
-        const fecha = d=>d.split('-').reverse().join('/');
-        const textos = lineas.map(l=>[formatear(l),l.fin && 'Hasta '+fecha(l.fin),
-            l.unidad==='INDETERMINADA' && '∞ Indeterminada'].filter(Boolean).join(' · '));
-        for (const l of programados || []) textos.push(l.estado+' · '+fecha(l.efectiva)+' · '+formatear(l));
+        const textos = programados ? [...lineas, ...programados].map(textoEpisodio) : lineas.map(formatear);
         return { estado, nombres: lineas.map(l => texto(l.farmaco)), textos, mensaje: mensajes[estado] || '' };
     }
 
-    const api = Object.freeze({ leer, formatear, resumen });
+    const api = Object.freeze({ leer, formatear, textoEpisodio, resumen });
     if (node) module.exports = api;
     else (root.HubTools ||= {}).medicacionVigente = api;
 })(globalThis);

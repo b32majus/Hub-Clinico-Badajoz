@@ -45,7 +45,7 @@
  *           copyRequestToClipboard -> renderRequestModal -> shared modal):
  *           reject+false (truthful failure) then reject+true (recovery).
  *   C12     Solicitud FH on Seguimiento: reject+false (truthful failure).
- *   C13     Solicitud FH on the Dashboard consumer
+ *   C13     Dashboard without Solicitud FH
  *           (dashboard_paciente.html): reject+false (truthful failure).
  *   C14a    REPEATED/RAPID attempts: two fast Copiar clicks with both copy
  *           paths failing — no false success, modal stays open, full text.
@@ -1208,27 +1208,14 @@ try {
     }
 
     // =====================================================================
-    // C13 — Solicitud FH on the Dashboard consumer: truthful failure
-    // (reject+FALSE) through the same shared modal seam.
-    // =====================================================================
+    // C13 — Solo las visitas ofrecen comunicación a Farmacia.
     {
-        const label = 'C13 Solicitud FH on Dashboard (reject + execCommand FALSE):';
-        caseHeader('C13 — dashboard_paciente.html: real #btnSolicitudFH -> FH manual modal; truthful Copiar failure');
-        const { context, page, entry } = await openJourneyPage(browser, origin, `/${PAGE_DASHBOARD}?id=SYN-DASH-900`);
+        const label = 'C13 Panel longitudinal';
+        caseHeader(label);
+        const { context, page, entry } = await openJourneyPage(browser, origin, '/dashboard_paciente.html?id=SYN-DASH-900');
         try {
-            await openAncestorCollapsibles(page, '#btnSolicitudFH');
-            await page.click('#btnSolicitudFH');
-            await page.waitForSelector('#textoModalContainer .texto-modal__title', { timeout: 10000 });
-            await page.waitForTimeout(400);
-            const before = await readModalState(page);
-            recordJourney(label, before, 'SYN-DASH-900', FH_MODAL_TITLE_TOKEN);
-            await snap(page, 't3_c13_dashboard_fh_modal_open');
-            await armRejectThenFalse(page);
-            const after = await observeAfterCopyClick(page);
-            record(`${label} truthful contract: writeText attempted twice; NO '${SUCCESS_CLAIM_TEXT}' claim; modal open with the byte-identical FULL FH request text and honest failure feedback`,
-                after.writeAttempts === 2 && after.successClaimVisible === false
-                    && after.modalCount === 1 && after.text === before.text && after.failureFeedbackVisible === true,
-                `writeAttempts=${after.writeAttempts} successClaimVisible=${after.successClaimVisible} modalCount=${after.modalCount} preserved=${after.text === before.text} failureFeedbackVisible=${after.failureFeedbackVisible}`);
+            await page.locator('#btnSeguimiento').waitFor({ state: 'visible' });
+            record(label, await page.locator('#btnSolicitudFH').count() === 0, 'Sin solicitud desde el panel');
             recordErrorClassificationAll(label, entry);
         } finally {
             await context.close();

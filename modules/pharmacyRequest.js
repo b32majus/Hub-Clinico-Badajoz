@@ -205,22 +205,22 @@
         } else if (pathology === 'aps') {
             // Artritis Psoriásica
             var dapsa = getField(datos, ['dapsaResult', 'dapsa', 'DAPSA', 'DAPSA_Result'], '');
-            var pasi = getField(datos, ['pasiResult', 'pasi', 'PASI', 'PASI_Result', 'PASI_Score'], '');
-            var bsa = getField(datos, ['bsaResult', 'bsa', 'BSA', 'BSA_Result', 'BSA_Percentage'], '');
-            var lei = getField(datos, ['leiResult', 'lei', 'LEI', 'LEI_Score'], '');
-            var haq = getField(datos, ['haqResult', 'haq', 'HAQ', 'HAQ_Total'], '');
+            var pasi = getField(datos, ['pasiScore', 'pasiResult', 'pasi', 'PASI', 'PASI_Result', 'PASI_Score'], '');
+            var bsa = getField(datos, ['bsaPercentage', 'bsaResult', 'bsa', 'BSA', 'BSA_Result', 'BSA_Percentage'], '');
+            var lei = getField(datos, ['leiScore', 'leiResult', 'lei', 'LEI', 'LEI_Score'], '');
+            var haq = getField(datos, ['haqTotal', 'haqResult', 'haq', 'HAQ', 'HAQ_Total'], '');
             var rapid3Aps = getField(datos, ['rapid3Total', 'rapid3Score', 'rapid3Result', 'RAPID3', 'RAPID3_Score'], '');
             var pcr = getField(datos, ['pcr', 'PCR', 'pcrValue'], '');
             var vsg = getField(datos, ['vsg', 'VSG', 'vsgValue'], '');
-            if (dapsa) text += '- DAPSA: ' + dapsa + '\n';
-            if (pasi) text += '- PASI: ' + pasi + '\n';
-            if (bsa) text += '- BSA: ' + bsa + '\n';
-            if (lei) text += '- LEI: ' + lei + '\n';
-            if (haq) text += '- HAQ: ' + haq + '\n';
-            if (rapid3Aps) text += '- RAPID3: ' + rapid3Aps + '\n';
-            if (pcr) text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
-            if (vsg) text += '- VSG: ' + vsg + ' mm/h\n';
-            if (!dapsa && !pasi && !bsa && !lei && !haq && !rapid3Aps && !laboratorio.length && !pcr && !vsg) {
+            if (dapsa !== '') text += '- DAPSA: ' + dapsa + '\n';
+            if (pasi !== '') text += '- PASI: ' + pasi + '\n';
+            if (bsa !== '') text += '- BSA: ' + bsa + '\n';
+            if (lei !== '') text += '- LEI: ' + lei + '\n';
+            if (haq !== '') text += '- HAQ: ' + haq + '\n';
+            if (rapid3Aps !== '') text += '- RAPID3: ' + rapid3Aps + '\n';
+            if (pcr !== '') text += '- PCR: ' + pcr + ' ' + unidadPcr(datos) + '\n';
+            if (vsg !== '') text += '- VSG: ' + vsg + ' mm/h\n';
+            if (!laboratorio.length && [dapsa, pasi, bsa, lei, haq, rapid3Aps, pcr, vsg].every(value => value === '')) {
                 text += '(Sin datos de actividad registrados)\n';
             }
 
@@ -285,7 +285,9 @@
             var schirmer = getField(datos, ['testSchirmer'], '');
             if (antiRo) text += '- Anti-Ro: ' + antiRo + '\n';
             if (antiLa) text += '- Anti-La: ' + antiLa + '\n';
-            if (schirmer) text += '- Test Schirmer: ' + schirmer + '\n';
+            const ojos = datos.detalleReuma && HubTools.sjogrenVisita?.schirmer?.(datos.detalleReuma);
+            if (ojos?.length) text += ojos.map(linea => '- ' + linea + '\n').join('');
+            else if (schirmer !== '') text += '- Test Schirmer: ' + schirmer + '\n';
             text += resumenMedidas(datos, pathology);
 
         } else {
