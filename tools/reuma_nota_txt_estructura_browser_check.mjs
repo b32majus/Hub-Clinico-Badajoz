@@ -70,30 +70,36 @@ async function test(name, fn) {
 }
 
 const browser = await chromium.launch({ executablePath: chromiumExecutable(), headless: true });
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-const page = await context.newPage();
-page.on('dialog', (dialog) => dialog.accept());
 const consoleErrors = [];
-page.on('console', (message) => { if (message.type() === 'error' && message.text().indexOf('Failed to load resource') === -1) consoleErrors.push(message.text()); });
-page.on('pageerror', (error) => consoleErrors.push(String(error)));
-
-
-
+let context, page;
+async function iniciarPagina() {
+    context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    page = await context.newPage();
+    page.on('dialog', dialog => dialog.accept());
+    page.on('console', message => { if (message.type() === 'error' && !message.text().includes('Failed to load resource')) consoleErrors.push(message.text()); });
+    page.on('pageerror', error => consoleErrors.push(String(error)));
+    await page.addInitScript(() => document.addEventListener('nx-formulario-listo', () => {
+        window.__formularioPreparado = true;
+    }, { once: true }));
+}
+await iniciarPagina();
 
 // Issue #1068: nota TXT de Reuma con estructura de informe (maqueta aprobada por Sil 05-12).
 // Genera notas reales con el recolector de cada pantalla (variantes a=casi vacío, b=todo relleno y chips pulsados,
 // c=«Ninguna»/«Sin cambios» pulsados) y afirma las reglas; además compara con la maqueta (AR primera) y un
 // seguimiento AR palabra por palabra. Solo datos sintéticos.
 
+const R17 = createRequire(import.meta.url)(path.join(ROOT, 'modules/reumaR17.js'));
 const XLSX = createRequire(import.meta.url)(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
-const workbookPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reuma-nota-')), 'reuma_nota_sintetico.xlsx');
+let workbookPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reuma-nota-')), 'reuma_nota_sintetico.xlsx');
 {
     const wb = XLSX.utils.book_new();
     for (const hoja of ['ESPA', 'APS', 'AR', 'LES', 'SJOGREN']) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ ID_Paciente: 'SYN-000-000' }]), hoja);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' }]), 'Profesionales');
     fs.writeFileSync(workbookPath, XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }));
 }
+const workbookR17 = path.join(ROOT, 'data', 'ReumaNEXus_R17_DEMO.xlsx');
 let puertaPasada = false;
 async function pasarPuerta() {
     await page.goto(base + 'reuma_index.html', { waitUntil: 'load' });
@@ -105,9 +111,15 @@ async function pasarPuerta() {
     await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
     puertaPasada = true;
 }
-await page.addInitScript(() => document.addEventListener('nx-formulario-listo', () => {
-    window.__formularioPreparado = true;
-}, { once: true }));
+// Se conserva la fixture de los casos históricos no afectados. Los casos
+// de salida R17 usan el libro de demo canónico en un contexto aislado.
+async function usarR17() {
+    if (workbookPath === workbookR17) return;
+    await context.close();
+    await iniciarPagina();
+    workbookPath = workbookR17;
+    puertaPasada = false;
+}
 async function abrir(pagina, patologia) {
     if (!puertaPasada) await pasarPuerta();
     // Cada nota parte de un formulario limpio: sin el borrador que deja la nota anterior (#1076).
@@ -498,6 +510,7 @@ try {
     // Excel (CSV) y solicitud FH conservan sus requisitos; identidad y fecha siguen siendo obligatorias.
     for (const visita of Object.keys(VISITAS)) {
         await test(`${visita} AR: REU-19B TXT con datos incompletos`, async () => {
+            await usarR17();
             await abrir(VISITAS[visita], 'ar');
             const escribir = async (selector, valor) => { const c = page.locator(selector); await desplegar(c); await c.fill(valor); };
             const elegir = (selector, valor) => page.evaluate(([sel, v]) => {
@@ -521,7 +534,7 @@ try {
             await elegir('#mdhaqC', '2');
             if (visita === 'primera') await elegir('#acrDuracion', '1');
             await escribir('#comentariosAdicionales', 'Comentario sintético 19B');
-            await escribir('#reuMedicacion textarea.nx-campo__control', 'Observación de tratamiento 19B');
+            await escribir('#reuMedicacion > label input.nx-campo__control', 'Observación de tratamiento 19B');
 
             await page.evaluate(() => navigator.clipboard.writeText(''));
             await page.click('#btnExportarTXT');
@@ -541,7 +554,7 @@ try {
                 assert.ok(texto.includes('Criterios ACR/EULAR 2010 incompletos (sin puntuación)') && texto.includes('≥6 semanas'), 'ACR parcial\n' + texto);
             }
             assert.ok(!/DAS28|SDAI|HAQ \d|RAPID3 \d|PCR|VSG|\bANA\b/.test(texto), 'sin índices ni mediciones que no constan\n' + texto);
-            assert.ok(/CDAI 4,0 \(baja\) \(sin articulaciones marcadas\)/.test(texto), 'CDAI declara que no hay articulaciones marcadas\n' + texto);
+            assert.ok(!/CDAI\s+\d/.test(texto), 'CDAI queda vacío si no hay recuentos articulares registrados\n' + texto);
 
             // Con HAQ y RAPID3 calculados salen el total y las respuestas registradas.
             await escribir('#evaDolor', '2');
@@ -556,20 +569,27 @@ try {
             }
             assert.ok(!/incompleto \(sin (índice|RAPID3)\)/i.test(completo), 'con total no se anuncia incompleto\n' + completo);
 
-            // Excel y FH: mismos requisitos que antes.
-            for (const boton of ['#btnEstructurarCSV', '#btnSolicitudFH']) {
-                await page.evaluate(() => {
-                    navigator.clipboard.writeText('');
-                    window.__avisos = [];
-                    const original = window.__notificarOriginal || (window.__notificarOriginal = HubTools.utils.mostrarNotificacion);
-                    HubTools.utils.mostrarNotificacion = (m, t) => { window.__avisos.push(m); return original(m, t); };
-                });
-                await page.click(boton);
-                await page.waitForFunction(() => window.__avisos.length > 0, null, { timeout: 5000 });
-                const aviso = await page.evaluate(() => window.__avisos.join(' | '));
-                assert.match(aviso, /Faltan campos obligatorios:.*DAS28-PCR.*ANA/, `${boton}: ${aviso}`);
-                assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '', boton + ' no copia nada');
+            // REU-20: AR admite datos clínicos parciales. Sin una selección FH
+            // expresa no se copia solicitud; la fila R17 sí puede estructurarse.
+            await page.evaluate(async () => {
+                await navigator.clipboard.writeText('');
+                window.__avisos = [];
+                const original = window.__notificarOriginal || (window.__notificarOriginal = HubTools.utils.mostrarNotificacion);
+                HubTools.utils.mostrarNotificacion = (m, t) => { window.__avisos.push(m); return original(m, t); };
+            });
+            await page.click('#btnSolicitudFH');
+            await page.waitForFunction(() => window.__avisos.some(m => /Revisa la selección de Farmacia/.test(m)));
+            assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '', 'sin selección FH no copia');
+            assert.ok(!(await page.evaluate(() => window.__avisos.join(' | '))).includes('Faltan campos obligatorios'));
+            await page.click('#btnEstructurarCSV');
+            await page.waitForSelector('#postExportChecklist');
+            const fila = (await page.evaluate(() => navigator.clipboard.readText())).split('\t');
+            assert.equal(fila.length, R17.cabeceras.AR.length, 'ancho canónico AR R17');
+            assert.equal(fila[R17.cabeceras.AR.indexOf('ID_Paciente')], 'SYN-19B-001');
+            for (const k of ['DAS28_CRP_Result', 'DAS28_ESR_Result', 'SDAI_Result', 'CDAI_Result']) {
+                assert.equal(fila[R17.cabeceras.AR.indexOf(k)], '', k + ' ausente se conserva vacío');
             }
+            await page.locator('#postExportChecklist .post-export-checklist__dismiss').click();
 
             // Sin CIP no hay TXT.
             await escribir('#idPaciente', '');

@@ -1,5 +1,9 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+[REU-22–22F · #1246](tramos/REU-22.md) · Validado por Sil; gráficos, tabla, KPI e informe de medicación vigente coherentes. QA navegador y PDF sintético de 3 páginas; XLSX intactos. La issue acredita integración y despliegue.
+
+[REU-21 · #1244](tramos/REU-21.md) · Candidato validado por Sil y autorizado para cierre. Diccionario R17 enriquecido y pruebas dirigidas corregidas; F05/F08/C01/F16/F17 pendientes de validación interprofesional y Office. La issue acredita integración y despliegue.
+
 [REU-20 · #1242](tramos/REU-20.md) · A desarrollado y probado en demo sintética; B mínimos acordados e implementados en candidato; C objetivos reconciliados en contrato histórico. Validado por Sil; la issue acredita integración y publicación.
 
 

@@ -8,7 +8,7 @@ La portada habitual conserva la entrada por libro y profesional. Para libros de 
 
 El lector comprueba los datos del libro y reparte las hojas entre un máximo de tres workers. Los formatos XML que no admite pasan íntegros a SheetJS. La sesión temporal comprimida tiene un máximo de 4 MiB. Si no cabe, comprobar el aviso y no recortar la historia. Al recargar se reconstruyen los índices. El archivo se guarda fuera de la aplicación. Tras una nueva visita, pegar, guardar y seleccionar de nuevo el libro actualizado. Terminar cierra la sesión.
 
-El [generador del diccionario](../../tools/reuma_diccionario_r17.cjs) se ejecuta con Node desde la raíz y escribe JSON por salida estándar. Contrasta las cabeceras de plantilla y demo e indica tipo, unidad documentada, origen y referencias en código. Una referencia no acredita visibilidad ni interpretación clínica. Mantener el texto original de DAPSA_Categoria. Ver [evidencia y límites](../ops/tramos/REU-18.md).
+El [generador del diccionario](../../tools/reuma_diccionario_r17.cjs) se ejecuta con Node desde la raíz y escribe JSON por salida estándar. Contrasta las cabeceras de plantilla y demo e indica tipo, unidad documentada, origen y referencias en código. Una referencia no acredita visibilidad ni interpretación clínica. REU-21 incorpora 65 unidades y referencias de uso para 98 claves; mantiene pendientes C3/C4, incluidos los campos de Sjögren, según laboratorio. Las referencias nuevas se localizan por contenido al generar el JSON; no sustituyen la comprobación funcional. Ver [REU-21](../ops/tramos/REU-21.md). Mantener el texto original de DAPSA_Categoria. Ver [evidencia y límites](../ops/tramos/REU-18.md).
 
 ## Perfil R17 · referencia actual de la demo
 
