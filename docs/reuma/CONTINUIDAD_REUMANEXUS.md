@@ -10,6 +10,10 @@
 4. Trazar el dato desde la interacción hasta su relectura. Buscar la misma capacidad en código publicado, PR y candidatos aunque haya cambiado de nombre. Identificar decisión vigente, funciones reutilizables, pruebas válidas, protecciones y trabajo residual. Si ya está resuelto, retirar el duplicado del plan.
 5. Declarar discrepancias indicando las dos fuentes y su efecto. La orden aprobada fija el alcance, el código publicado demuestra implementación y la prueba acredita solo el recorrido cubierto. Ante contradicción material, mantener el comportamiento protegido y resolver con Sil antes de cambiarlo. Todos los agentes, incluidos revisores y delegados, deben indicar qué existe, qué preservan y qué falta. Para reabrir una decisión consolidada hacen falta un motivo material y validación de Sil.
 
+## REU-19B · TXT de historia clínica
+
+[REU-19B · #1238](../ops/tramos/REU-19B.md). En AR (primera visita y seguimiento) el TXT recoge los datos registrados o actualizados del acto aunque falten mínimos clínicos. Mantener identidad, protección de formato y medicación, cero válido y respuestas parciales sin inventar puntuaciones. Excel y solicitud FH conservan sus requisitos. R07/Q22 sigue parcialmente abierto.
+
 ## REU-18 · lectura de libros R17
 
 [REU-18 · #1236](../ops/tramos/REU-18.md). Entrar por reuma_index.html. Preservar el control de profesional, el rechazo sin truncar, el índice de CIP exacto, la consulta de todos los episodios de la persona seleccionada y el filtro por última visita de cada persona y patología. El lector especializado y la ruta compatible conservan las cinco cabeceras. No sustituir el libro vigente hasta validar la nueva carga. La copia temporal pertenece a la pestaña. Terminar debe liberarla. Los ensayos de capacidad de la etapa A quedan superados por F para ese conjunto sintético. Revalidar en Office antes de piloto.

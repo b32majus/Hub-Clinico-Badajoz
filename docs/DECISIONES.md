@@ -1,6 +1,6 @@
 # DECISIONES — registro único (27-10-2026)
 
-30/12/2026 · [REU-19B](ops/tramos/REU-19B.md), candidato privado. Sil acuerda que el TXT de historia clínica recoge toda la información registrada o actualizada en el acto. En AR (primera visita y seguimiento), admite información clínica incompleta, respuestas registradas de HAQ y MDHAQ incluso con total, criterios ACR/EULAR seleccionados y cero válido. Complementa la decisión #1068 del 05-12 sobre mostrar solo el total, únicamente para las escalas AR afectadas. Conserva formato, identidad y requisitos de Excel/FH. Pendiente de publicación.
+30/12/2026 · [REU-19B](ops/tramos/REU-19B.md), candidato privado. Sil acuerda que el TXT de historia clínica recoge toda la información registrada o actualizada en el acto. En AR (primera visita y seguimiento), admite información clínica incompleta, respuestas registradas de HAQ y MDHAQ incluso con total, criterios ACR/EULAR seleccionados y cero válido. Complementa la decisión #1068 del 05-12 sobre mostrar solo el total, únicamente para las escalas AR afectadas. Conserva formato, identidad y requisitos de Excel/FH. Sil valida el candidato y autoriza el cierre mediante [#1238](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1238).
 
 30/12/2026 · [REU-17 · #1234](ops/tramos/REU-17.md). Sil retira la solicitud a Farmacia desde el panel longitudinal. Se mantiene la comunicación manual desde primera visita y seguimiento. Fechas por episodio en R17, sin fecha global en seguimiento ni migración de libros anteriores.
 
