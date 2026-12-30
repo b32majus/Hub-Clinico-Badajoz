@@ -149,3 +149,5 @@ reuma_medicacion_check.mjs
 reuma_medicacion_salidas_check.mjs
 reuma_indicadores_check.js
 reuma_medicacion_vigente_check.js
+reuma_r17_check.cjs
+reuma_r17_t2_check.cjs

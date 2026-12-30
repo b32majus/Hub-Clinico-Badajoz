@@ -571,7 +571,7 @@ function mapRecordToPatientSummary(record, history) {
         nombre,
         diagnostico: record.Diagnostico_Principal || record.diagnostico || labelForPathology(pathologyCode),
         diagnosticoPrimario: pathologyCode || normalizedRecord.diagnosticoPrimario,
-        prescripciones: HubTools.medicacionVigente.resumen(historyData?.latestVisit || record, window.R17Historia?.activa() ? R17Historia.dia() : undefined),
+        prescripciones: HubTools.medicacionVigente.resumen(historyData?.latestVisit || record, globalThis.R17Historia?.activa() ? R17Historia.dia() : undefined),
         ultimaVisita: coalesce(normalizedRecord.fechaVisita, latestVisit?.fechaVisita),
         evaGlobal: coalesce(normalizedRecord.evaGlobal, latestVisit?.evaGlobal),
         evaDolor: coalesce(normalizedRecord.evaDolor, latestVisit?.evaDolor),
@@ -654,7 +654,7 @@ const consultaVisita = (() => {
         const validas = lista.filter(f => texto(f.Acto_ID) && ids.get(texto(f.Acto_ID)) === 1 &&
             destino(f) && fecha(f) && HubTools.reumaProfile.hojas.includes(f.pathology?.toUpperCase()) &&
             f.diagnosticoPrimario === f.pathology).sort((a,b) => fecha(b).localeCompare(fecha(a)));
-        if (window.R17Historia?.activa()) {
+        if (globalThis.R17Historia?.activa()) {
             try {
                 if (validas.length !== lista.length) throw Error('Actos inválidos');
                 const cadenas = [...new Set(validas.map(f=>f.pathology))].map(dx =>
@@ -684,7 +684,7 @@ const consultaVisita = (() => {
         const r = referencia(activo());
         if (!llave || r?.llave !== llave) return null;
         const { ultimas, validas } = opciones(r.cip, HubTools.data.getPatientHistory(r.cip).allVisits);
-        const r17 = window.R17Historia?.activa();
+        const r17 = globalThis.R17Historia?.activa();
         const f = (r17 ? validas : ultimas).find(f => texto(f.Acto_ID) === r.acto && location.pathname.endsWith('/' + destino(f)));
         if (!f) return null;
         const anteriores = r17 ? validas.slice(validas.indexOf(f)+1).filter(v=>v.pathology===f.pathology)
@@ -692,7 +692,7 @@ const consultaVisita = (() => {
         return { fila:f, anteriores };
     }
     function ordenar(history, f, validas) {
-        if (window.R17Historia?.activa()) {
+        if (globalThis.R17Historia?.activa()) {
             const allVisits = validas.filter(v=>v.pathology===f.pathology);
             return { ...history, pathology:f.pathology, latestVisit:f, allVisits, firstVisit:allVisits.at(-1) };
         }
@@ -725,7 +725,7 @@ const consultaVisita = (() => {
         ]);
         ReumaEnCurso.elegir(ultimas.length ? 'Elige la visita de referencia' : 'No se ha podido identificar la visita',
             dudosa ? 'Hay registros sin fecha o sin identificación inequívoca. Revisa el libro antes de usar otro acto.'
-                : window.R17Historia?.activa() ? 'Elige la patología del seguimiento.' : 'Hay varias visitas en la misma fecha. Selecciona la que corresponde.',
+                : globalThis.R17Historia?.activa() ? 'Elige la patología del seguimiento.' : 'Hay varias visitas en la misma fecha. Selecciona la que corresponde.',
             [...opcionesActo,['Cancelar',cancelar]],cancelar);
     }
     function precargar(cip, history) {
@@ -750,7 +750,7 @@ const consultaVisita = (() => {
             recordar(cip, fila, llave);
             location.assign(destino(fila) + '?consulta=' + llave);
         }
-        if (window.R17Historia?.activa()) {
+        if (globalThis.R17Historia?.activa()) {
             const lista=opciones(cip,HubTools.data.getPatientHistory(cip).allVisits).validas.filter(v=>v.pathology===f.pathology);
             if (lista.length>1) {
                 const anterior=enlace.cloneNode(false);
@@ -802,7 +802,7 @@ function renderQuickViewLayout(viewModel) {
                 <div class="patient-info-card quick-view-panel-card">
                     <h3 class="quick-view-panel-card__title">Resumen Clínico</h3>
                     <div class="quick-view-clinical-list">
-                        <div><strong>${window.R17Historia?.activa() ? 'Medicación y cambios previstos a fecha de hoy' : 'Prescripciones vigentes:'}</strong>
+                        <div><strong>${globalThis.R17Historia?.activa() ? 'Medicación y cambios previstos a fecha de hoy' : 'Prescripciones vigentes:'}</strong>
                             ${viewModel.prescripciones.textos.length
                                 ? '<ul class="nx-acciones">' + viewModel.prescripciones.textos.map(t =>
                                     '<li class="nx-etiqueta">' + escapeQuickViewHtml(t) + '</li>').join('') + '</ul>'
@@ -810,7 +810,7 @@ function renderQuickViewLayout(viewModel) {
                         </div>
                         <div><strong>Evaluación global:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.evaGlobal))}</div>
                         ${['ar','espa'].includes(viewModel.pathologyCode) ? `<div><strong>${viewModel.pathologyCode === 'ar' ? 'DAS28-CRP' : 'BASDAI'}:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.pathologyCode === 'ar' ? viewModel.das28Crp : viewModel.basdai))}</div>` : ''}
-                        ${window.R17Historia?.activa() ? `
+                        ${globalThis.R17Historia?.activa() ? `
                         <div><strong>Prebiológico · Analítica:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.analitica))}</div>
                         <div><strong>Prebiológico · Medicina Preventiva:</strong> ${escapeQuickViewHtml(formatDisplayValue(viewModel.preventiva))}</div>
                         ` : `
