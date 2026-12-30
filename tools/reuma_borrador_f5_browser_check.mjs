@@ -77,8 +77,14 @@ const browser = await chromium.launch({ executablePath: chromiumExecutable(), he
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 const page = await context.newPage();
-let respuestaF5 = 'accept';
-page.on('dialog', (dialog) => (dialog.type() === 'confirm' && /paciente actual/.test(dialog.message()) && respuestaF5 === 'dismiss' ? dialog.dismiss() : dialog.accept()));
+let respuestaF5 = 'accept', cambioConsultado = false;
+page.on('dialog', (dialog) => {
+    if (dialog.type() === 'confirm' && /descartar sus cambios y buscar/i.test(dialog.message())) {
+        cambioConsultado = true;
+        return dialog.dismiss();
+    }
+    return (dialog.type() === 'confirm' && /paciente actual/.test(dialog.message()) && respuestaF5 === 'dismiss' ? dialog.dismiss() : dialog.accept());
+});
 const consoleErrors = [];
 page.on('pageerror', err => consoleErrors.push(err.message));
 const XLSX = createRequire(import.meta.url)(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
@@ -282,7 +288,13 @@ try {
         await page.fill('#vsgValue','31');
         await page.waitForTimeout(500);
         assert.ok((await almacen()).sesion.includes(CLAVES.seguimiento));
-        assert.ok(await page.locator('#patientSearch').isDisabled());
+        // El lateral admite buscar durante captura, pero cambiar de CIP exige descartar.
+        await page.fill('#patientSearch', CIP2);
+        await page.locator('.nx-sugerencias__opcion[data-id="' + CIP2 + '"]:visible').click();
+        assert.ok(cambioConsultado, 'se solicita autorización para descartar el borrador');
+        assert.equal(await page.inputValue('#idPaciente'), CIP);
+        assert.equal(await page.inputValue('#vsgValue'), '31');
+        assert.ok((await almacen()).sesion.includes(CLAVES.seguimiento));
         await page.goto(base+'reuma_index.html');
         assert.ok(await page.locator('#patientId').isDisabled());
         await page.getByRole('button',{name:'Volver a la visita'}).click();

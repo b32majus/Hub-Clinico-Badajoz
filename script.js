@@ -77,6 +77,13 @@ function ensureExcelFileInput() {
     return input;
 }
 
+function continuarConLibroR17() {
+    if (window.abrirVolumenR17 && sessionStorage.getItem('hubSelectedProfessional') &&
+        sessionStorage.getItem('hubClinicoDB')?.startsWith('R17E.')) {
+        window.location.replace('modules/r17/sesion.html');
+    }
+}
+
 async function loadDatabaseFromFile(file, hooks) {
     if (!file) return false;
     if (typeof HubTools === 'undefined' || !HubTools.data || !HubTools.data.loadDatabase) {
@@ -110,6 +117,7 @@ async function loadDatabaseFromFile(file, hooks) {
         ReumaEnCurso.proteger();
         hooks?.onSuccess?.(HubTools.data.getProfesionales().length);
         updateDbStatus();
+        continuarConLibroR17();
         return true;
     } catch (error) {
         console.error('Error crítico al procesar el archivo:', error);
@@ -329,6 +337,7 @@ function initSessionGate() {
             }
             var label = document.getElementById('currentProfessional');
             if (label) label.textContent = sel;
+            continuarConLibroR17();
             gate.classList.add('hidden');
         });
     }
@@ -1183,7 +1192,8 @@ document.addEventListener('DOMContentLoaded', function() {
         var lista = [];
         var vistos = {};
         if (typeof HubTools !== 'undefined' && HubTools.data && typeof HubTools.data.getAllPatients === 'function') {
-            HubTools.data.getAllPatients().forEach(function (p) {
+            var porCip = HubTools.data.indiceR17?.();
+            (porCip || HubTools.data.getAllPatients()).forEach(function (p) {
                 var id = p.ID_Paciente || p.idPaciente || p.ID;
                 if (!id || vistos[id]) return;
                 vistos[id] = true;
@@ -1243,6 +1253,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 etiqueta: etiquetaPaciente,
                 alElegir: function (p) { showPatientResults(p.id); }
             });
+            centralSearch.disabled = !!ReumaEnCurso.pendiente();
         }
     }
 

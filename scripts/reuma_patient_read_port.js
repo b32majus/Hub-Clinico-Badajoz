@@ -116,11 +116,29 @@
     function makeImplementation(implementation) {
         var methods = {};
 
+        // El índice pertenece al libro activo. Nunca conservarlo al cambiar de Excel.
+        function currentIndex() {
+            return typeof implementation.indiceR17 === 'function' ? implementation.indiceR17() : null;
+        }
+
         function listPatients() {
             ensureReadinessListener();
             return new Promise(function (resolve) {
                 var rows;
                 try {
+                    var indexed = currentIndex();
+                    if (indexed) {
+                        if (!indexed.size && !hasReadinessSignal()) {
+                            resolve(Object.freeze({ status: 'unavailable' }));
+                            return;
+                        }
+                        var suggestions = [];
+                        indexed.forEach(function (row, id) {
+                            suggestions.push({ id: id, nombre: row.Nombre_Paciente || '' });
+                        });
+                        resolve(deepFreeze({ status: 'ok', patients: suggestions }));
+                        return;
+                    }
                     rows = implementation.getAllPatients();
                 } catch (error) {
                     resolve(fail('get_all_patients_failed'));
@@ -172,6 +190,14 @@
             return index;
         }
 
+        function indexedPatient(id, row) {
+            return {
+                id: id,
+                nombre: row.Nombre_Paciente || '',
+                patologia: normalizePathology(row.Diagnostico_Primario) || null
+            };
+        }
+
         function resolvePatient(term) {
             ensureReadinessListener();
             return new Promise(function (resolve) {
@@ -182,7 +208,17 @@
                 }
                 var index;
                 try {
-                    index = buildIndex();
+                    var indexed = currentIndex();
+                    if (indexed && indexed.has(term)) {
+                        resolve(deepFreeze({ status: 'ok', patient: indexedPatient(term, indexed.get(term)) }));
+                        return;
+                    }
+                    if (indexed) {
+                        index = [];
+                        indexed.forEach(function (row, id) { index.push(indexedPatient(id, row)); });
+                    } else {
+                        index = buildIndex();
+                    }
                 } catch (error) {
                     resolve(fail('index_failed'));
                     return;
@@ -192,14 +228,19 @@
                     return;
                 }
                 var exact = null;
+                var equivalent = [];
                 for (var i = 0; i < index.length; i += 1) {
-                    if (foldTerm(index[i].id) === foldedTerm) { exact = index[i]; break; }
+                    if (foldTerm(index[i].id) !== foldedTerm) continue;
+                    if (!indexed) { exact = index[i]; break; }
+                    equivalent.push(index[i]);
                 }
+                // Dos CIP distintos pueden coincidir al quitar signos. Nunca abrir el primero por defecto.
+                if (equivalent.length === 1) exact = equivalent[0];
                 if (exact) {
                     resolve(deepFreeze({ status: 'ok', patient: { id: exact.id, nombre: exact.nombre, patologia: exact.patologia } }));
                     return;
                 }
-                var matching = index.filter(function (entry) {
+                var matching = equivalent.length ? equivalent : index.filter(function (entry) {
                     return foldTerm(entry.nombre).indexOf(foldedTerm) !== -1;
                 });
                 if (matching.length === 1) {
@@ -229,21 +270,22 @@
             return new Promise(function (resolve) {
                 var listing;
                 try {
-                    listing = implementation.getAllPatients();
+                    var indexed = currentIndex();
+                    if (!indexed) listing = implementation.getAllPatients();
                 } catch (error) {
                     resolve(fail('get_all_patients_failed'));
                     return;
                 }
                 var memberIds;
                 try {
-                    memberIds = projectMemberIds(listing);
+                    if (!indexed) memberIds = projectMemberIds(listing);
                 } catch (error) {
                     resolve(fail('projection_failed'));
                     return;
                 }
-                if (!isMember(memberIds, patientId)) {
+                if (indexed ? !indexed.has(patientId) : !isMember(memberIds, patientId)) {
                     // Refuse without delegating: a non-member id must never reach the read surface.
-                    if (!hasReadinessSignal() && memberIds.length === 0) {
+                    if (!hasReadinessSignal() && (indexed ? indexed.size : memberIds.length) === 0) {
                         resolve(Object.freeze({ status: 'unavailable' }));
                         return;
                     }
@@ -335,6 +377,7 @@
             for (var j = 0; j < REQUIRED_METHODS.length; j += 1) {
                 implementation[REQUIRED_METHODS[j]] = data[REQUIRED_METHODS[j]];
             }
+            if (typeof data.indiceR17 === 'function') implementation.indiceR17 = data.indiceR17;
             singleton = create(implementation);
             ensureReadinessListener();
             return singleton;

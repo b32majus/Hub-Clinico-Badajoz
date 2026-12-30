@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {posix as path} from 'node:path';
 const write = process.argv.includes('--write');
 const pages = fs.readdirSync('.').filter(p=>p.endsWith('.html')).sort();
-const entries = [...pages, 'enfermeria/index.html'];
+const entries = [...pages, 'enfermeria/index.html', 'modules/r17/sesion.html'];
 const logical = text => text.replace(/\r\n/g,'\n');
 // Separar rachas de nueve cifras para no confundir una versión con un teléfono.
 const formatId = id => id.replace(/(\d{6})(?=\d{3})/g,'$1_');
@@ -29,6 +29,9 @@ function plan(roots, read) {
             return start + url + '?v=' + visit(dep);
         }
         let text = source.replace(/((?:src|href)=["']|(?:from|import)\s+["']|@import url\(["'])([\w./-]+\.(?:js|css))(?:\?v=[\w.-]+)?(?=["'])/g, link);
+        if (['modules/reumaMemoria.js','modules/reumaWorker.js','modules/reumaHoja.js'].includes(file)) {
+            text = text.replace(/((?:new URL|new Worker|importScripts)\(['"])(reuma\w+\.js)(?:\?v=[\w.-]+)?(?=["'])/g, link);
+        }
         if (file === 'enfermeria/contacto.js') {
             text = text.replace(/(["'])([\w-]+\.html)(?:\?v=[\w.-]+)?(?=["'])/g, link);
         }
@@ -57,6 +60,7 @@ function comprobarAislamiento() {
         if (second.get(file)!==text) throw Error('Regeneración inestable en '+file);
     }
     for (const [leaf, changed, stable] of [
+        ['modules/reumaXml.js', ['modules/reumaHoja.js','modules/reumaWorker.js','modules/reumaMemoria.js','modules/r17/sesion.html','reuma_index.html'], ['index.html','farmacia_index.html']],
         ['modules/reumaCabecera.js', ['primera_visita.html','seguimiento.html'], ['farmacia_validacion.html','enfermeria/index.html']],
         ['scripts/farmacia_validacion.js', ['farmacia_validacion.html'], ['primera_visita.html','enfermeria/index.html']],
         ['enfermeria/comun.js', ['enfermeria/comun.html','enfermeria/contacto.js','enfermeria/index.html'], ['farmacia_validacion.html','primera_visita.html']],

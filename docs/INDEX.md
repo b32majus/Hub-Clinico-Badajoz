@@ -1,5 +1,9 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · REU-18
+
+[Apertura por hojas, lectura por paciente y comprobación de volumen · #1236](ops/tramos/REU-18.md) · [Diccionario y manejo del XLSX](manual-tecnico/04-excel-reuma.md).
+
 ## Reuma · REU-17
 
 [Continuidad entre vistas, comunicación desde consulta y pruebas R17 · #1234](ops/tramos/REU-17.md).

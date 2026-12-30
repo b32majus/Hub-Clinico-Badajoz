@@ -8,8 +8,100 @@ function nxColor(nombre) {
 }
 
 let appState = { isLoaded: false, db: null, lastLoadedTime: null };
+const sesionR17 = (() => {
+    try { return window.parent !== window ? window.parent.sesionReuma : null; }
+    catch { return null; }
+})();
 const DB_CACHE_STORAGE = window.sessionStorage;
 const LEGACY_DB_KEYS = ['hubClinicoDB', 'hubClinicoDB_loadTime', 'hubClinicoDB_limited'];
+
+function restaurarR17(db, contrato) {
+    const fallo = () => { throw new Error('Sesión R17 incompatible. Vuelve a abrir el Excel.'); };
+    if (db.formatoSesion !== 'r17-1' || db.__reumaLibro?.version !== contrato.version) fallo();
+    for (const hoja of contrato.hojas) {
+        const { nombres, patrones, valores, filas } = db[hoja];
+        const campos = new Set(contrato.cabeceras[hoja]);
+        const vacia = Object.fromEntries([...campos].map(k => [k, '']));
+        const plantillas = patrones.map(indices => {
+            const claves = indices.map(i => nombres[i]);
+            if (new Set(claves).size !== claves.length || claves.some(k => !campos.has(k))) fallo();
+            return claves;
+        });
+        db[hoja] = filas.map(datos => {
+            const claves = plantillas[datos[0]];
+            if (!claves || datos.length !== claves.length + 1) fallo();
+            const fila = { ...vacia };
+            for (let i = 0; i < claves.length; i++) {
+                const v = valores[datos[i + 1]];
+                if (!['string', 'number', 'boolean'].includes(typeof v)) fallo();
+                fila[claves[i]] = v;
+            }
+            if (typeof fila.ID_Paciente !== 'string' || !fila.ID_Paciente.trim()) fallo();
+            return fila;
+        });
+    }
+    delete db.formatoSesion;
+    return db;
+}
+
+function guardarR17(db, contrato, hora) {
+    const s = DB_CACHE_STORAGE;
+    const fecha = 'hubClinicoDB_loadTime', parcial = 'hubClinicoDB_limited';
+    const json = serializarR17(db, contrato);
+    if (new Blob([json]).size > 4096 * 1024) return false;
+    const anterior = s.getItem(fecha), marca = s.getItem(parcial);
+    try {
+        s.setItem(fecha, String(hora));
+        s.removeItem(parcial);
+        // Última operación atómica. Si falla por cuota, el libro anterior sigue intacto.
+        s.setItem('hubClinicoDB', json);
+        return true;
+    } catch {
+        if (anterior === null) s.removeItem(fecha);
+        else s.setItem(fecha, anterior);
+        if (marca !== null) s.setItem(parcial, marca);
+        return false;
+    }
+}
+
+// Cada carga crea arrays nuevos. El índice no retiene libros sustituidos.
+const cohortesR17 = new WeakMap();
+const agregadosR17 = new WeakMap();
+function cohorteEstadistica(hojas) {
+    const db = appState.db;
+    if (db?.__reumaLibro?.version !== 'reuma-r17')
+        return selectLatestVisitPerPatient(buildNormalizedAllVisits(hojas));
+    if (!agregadosR17.has(db)) agregadosR17.set(db, new Map());
+    const cache = agregadosR17.get(db);
+    const clave = hojas.join(',');
+    if (!cache.has(clave)) {
+        const ultimas = buildNormalizedAllVisits(hojas);
+        // Ya se ha aplicado el desempate por CIP y hoja. Solo falta el orden global.
+        if (hojas.length > 1) ultimas.sort((a,b) => compareVisitDates(
+            parseVisitDate(a.Fecha_Visita), parseVisitDate(b.Fecha_Visita), 'desc'));
+        cache.set(clave, ultimas);
+    }
+    return cache.get(clave);
+}
+const porPacienteR17 = new WeakMap();
+function visitasDelPaciente(hoja, cip) {
+    if (sesionR17?.actual && sesionR17.actual.db === appState.db) {
+        const vacia = Object.fromEntries(HubTools.reumaR17.cabeceras[hoja].map(k => [k, '']));
+        return sesionR17.actual.visitas(hoja, cip).map(f => ({ ...vacia, ...f }));
+    }
+    const filas = appState.db?.[hoja] || [];
+    if (appState.db?.__reumaLibro?.version !== 'reuma-r17')
+        return filas.filter(f => f.ID_Paciente === cip);
+    if (!porPacienteR17.has(filas)) {
+        const indice = new Map();
+        for (const fila of filas) {
+            if (!indice.has(fila.ID_Paciente)) indice.set(fila.ID_Paciente, []);
+            indice.get(fila.ID_Paciente).push(fila);
+        }
+        porPacienteR17.set(filas, indice);
+    }
+    return porPacienteR17.get(filas).get(cip) || [];
+}
 
 function normalizeSheetKey(value) {
     return (value || '')
@@ -276,6 +368,22 @@ function validateSheetHeaders(sheetName, actualHeaders) {
  */
 async function loadDatabase(file) {
     HubTools.data.errorLibro = '';
+    // Evitar arrancar workers para plantillas y libros pequeños. Si el libro
+    // expandido no cabe, se ofrece la misma ruta comprimida desde la portada.
+    const volumen = window.abrirVolumenR17;
+    if (sesionR17 || (volumen && file.size >= 1024 * 1024)) {
+        try {
+            const db = await (sesionR17 ? sesionR17.cargar(file) : volumen(file));
+            appState.db = db;
+            appState.isLoaded = true;
+            appState.lastLoadedTime = Number(DB_CACHE_STORAGE.getItem('hubClinicoDB_loadTime'));
+            window.dispatchEvent(new CustomEvent('databaseLoaded', { detail: db }));
+            return true;
+        } catch (e) {
+            HubTools.data.errorLibro = e.message;
+            return false;
+        }
+    }
     try {
         const data = await file.arrayBuffer();
         if (typeof XLSX === 'undefined' && typeof window !== 'undefined' && window.NexusExcel) {
@@ -317,38 +425,7 @@ async function loadDatabase(file) {
             if (workbook.Sheets[sheetName]) {
                 let sheetData = filasR17?.[sheetName] ?? XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
                 if (sheetName === 'Profesionales') {
-                    sheetData = sheetData.map(row => {
-                        // ============================================================
-                        // Normalizar columna de CARGO
-                        // ============================================================
-                        const cargoKey = Object.keys(row).find(key => key.toLowerCase() === 'cargo' || key.toLowerCase() === 'rol');
-                        if (cargoKey && row[cargoKey] !== undefined && !row.cargo) {
-                            row.cargo = row[cargoKey];
-                            if (cargoKey !== 'cargo') { // Only delete if it's not already 'cargo'
-                                delete row[cargoKey];
-                            }
-                        }
-
-                        // ============================================================
-                        // Normalizar columna de NOMBRE
-                        // ============================================================
-                        const nombreKey = Object.keys(row).find(key => {
-                            const keyLower = key.toLowerCase();
-                            return keyLower.includes('nombre') ||
-                                keyLower === 'name' ||
-                                keyLower === 'profesional';
-                        });
-
-                        if (nombreKey && row[nombreKey] !== undefined && !row.Nombre_Completo) {
-                            row.Nombre_Completo = row[nombreKey];
-                            // Eliminar la clave original solo si es diferente
-                            if (nombreKey !== 'Nombre_Completo') {
-                                delete row[nombreKey];
-                            }
-                        }
-
-                        return row;
-                    });
+                    sheetData = profesionalesR17(sheetData);
                 }
                 dbData[sheetName] = sheetData;
             }
@@ -394,19 +471,26 @@ async function loadDatabase(file) {
         }
 
         // 5. Actualiza el estado global de la aplicación.
-        if(esR17 && new Blob([JSON.stringify(dbData)]).size>4096*1024) {
-            HubTools.data.errorLibro='Libro demasiado grande para una revisión completa. Usa solo casos sintéticos.';
-            return false;
+        const hora = Date.now();
+        if (esR17 && !guardarR17(dbData, contrato, hora)) {
+            if (!volumen) {
+                HubTools.data.errorLibro = 'No hay espacio en esta pestaña para el libro completo. No se ha cargado ninguna parte del nuevo Excel.';
+                return false;
+            }
+            try {
+                Object.assign(dbData, await volumen(file));
+            } catch (e) {
+                HubTools.data.errorLibro = e.message;
+                return false;
+            }
         }
         appState.db = dbData;
         appState.isLoaded = true;
-        appState.lastLoadedTime = Date.now();
-        DB_CACHE_STORAGE.setItem('hubClinicoDB_loadTime', String(appState.lastLoadedTime));
-
-        console.log('Base de datos cargada y procesada con éxito.');
-
-        // Guardar en localStorage antes de notificar para que el shell lea un estado consistente
-        saveToSessionStorage();
+        appState.lastLoadedTime = hora;
+        if (!esR17) {
+            DB_CACHE_STORAGE.setItem('hubClinicoDB_loadTime', String(hora));
+            saveToSessionStorage();
+        }
 
         // Disparar evento personalizado para notificar que la BD está cargada
         window.dispatchEvent(new CustomEvent('databaseLoaded', { detail: appState.db }));
@@ -504,8 +588,7 @@ function findPatientById(patientId) {
     if (appState.isLoaded) {
         const sheets = ['ESPA', 'APS', 'AR', 'LES', 'SJOGREN'];
         for (const sheetName of sheets) {
-            const patients = appState.db?.[sheetName] || [];
-            const patient = patients.find(p => p.ID_Paciente === patientId);
+            const patient = visitasDelPaciente(sheetName, patientId)[0];
             if (patient) {
                 const normalizeRecord = HubTools?.normalizer?.normalizeRecord;
                 return typeof normalizeRecord === 'function'
@@ -544,8 +627,7 @@ function getPatientHistory(patientId) {
         let pathology = null;
 
         sheets.forEach(sheetName => {
-            const patients = appState.db?.[sheetName] || [];
-            const patientVisits = patients.filter(p => p.ID_Paciente === patientId);
+            const patientVisits = visitasDelPaciente(sheetName, patientId);
             patientVisits.forEach(visit => {
                 const normalizeRecord = HubTools?.normalizer?.normalizeRecord;
                 const normalizedVisit = typeof normalizeRecord === 'function'
@@ -946,7 +1028,12 @@ function initDatabaseFromStorage() {
     try {
         const storedDb = DB_CACHE_STORAGE.getItem('hubClinicoDB');
         if (storedDb) {
-            const dbData = JSON.parse(storedDb);
+            if (storedDb.startsWith('R17E.') && !sesionR17?.actual) {
+                window.location.replace('modules/r17/sesion.html');
+                return false;
+            }
+            const copia = sesionR17?.actual?.db || JSON.parse(storedDb);
+            const dbData = copia.formatoSesion ? restaurarR17(copia, HubTools.reumaR17) : copia;
             appState.db = dbData;
             appState.isLoaded = true;
             appState.lastLoadedTime = parseInt(DB_CACHE_STORAGE.getItem('hubClinicoDB_loadTime') || '', 10) || null;
@@ -1091,7 +1178,12 @@ const METRIC_FIELDS = {
     EVA_DOLOR_SJOGREN: ['EVA_Dolor_Sjogren', 'evaDolorSjogren']
 };
 
+const nombresMetricas = new Map();
 function resolveMetricKey(metricLabel) {
+    if (!nombresMetricas.has(metricLabel)) nombresMetricas.set(metricLabel, identificarMetrica(metricLabel));
+    return nombresMetricas.get(metricLabel);
+}
+function identificarMetrica(metricLabel) {
     const normalized = normalizeString(metricLabel).replace(/\s+/g, '');
     if (normalized === 'basdai') return 'BASDAI';
     if (normalized === 'asdas') return 'ASDAS';
@@ -1650,6 +1742,31 @@ function generateRealChartData(patients, filters, activity) {
  * @returns {Array} Array de visitas normalizadas.
  */
 function buildNormalizedAllVisits(sheetsToProcess) {
+    // Solo Estadísticas consume este ayudante. En R17 la identidad y la fecha
+    // ya son canónicas. Aplicar el mismo desempate antes de copiar cientos de campos.
+    if (appState.db?.__reumaLibro?.version === 'reuma-r17') {
+        return sheetsToProcess.flatMap(hoja => {
+            const filas = appState.db[hoja] || [];
+            if (!cohortesR17.has(filas)) {
+                const referencias = filas.map(fila => ({
+                    ID_Paciente: fila.ID_Paciente, Fecha_Visita: fila.Fecha_Visita, pathology: hoja, fila
+                }));
+                const ultimas = selectLatestVisitPerPatient(referencias).map(({ fila }) => {
+                    if (sesionR17?.actual) fila = sesionR17.actual.leer(fila);
+                    const extra = { pathology: hoja, diagnosticoPrimario: hoja.toLowerCase() };
+                    const v = HubTools.normalizer?.normalizeRecord?.(fila, extra) || { ...fila, ...extra };
+                    v._id = v.idPaciente || fila.ID_Paciente;
+                    v._nombre = v.nombrePaciente || fila.Nombre_Paciente;
+                    v._sexo = v.sexoPaciente || fila.Sexo;
+                    v._fecha = v.fechaVisita || fila.Fecha_Visita;
+                    v._tratamiento = v.tratamientoActual || fila.Tratamiento_Actual || '';
+                    return Object.freeze(v);
+                });
+                cohortesR17.set(filas, ultimas);
+            }
+            return cohortesR17.get(filas);
+        });
+    }
     let allVisits = [];
     sheetsToProcess.forEach(sheetName => {
         if (appState.db?.[sheetName]) {
@@ -1695,11 +1812,10 @@ function getRealPoblationalData(filters = {}) {
         ? ['ESPA', 'APS', 'AR', 'LES', 'SJOGREN']
         : [pathologyFilter];
 
-    const allVisits = buildNormalizedAllVisits(sheetsToProcess);
-    const latestPatients = selectLatestVisitPerPatient(allVisits);
+    const latestPatients = cohorteEstadistica(sheetsToProcess);
 
     console.log('Cohorte estadística consolidada:', {
-        totalVisitas: allVisits.length,
+        totalVisitas: sheetsToProcess.reduce((n,h) => n + (appState.db[h]?.length || 0), 0),
         totalPacientesUnicos: latestPatients.length,
         pathologyFilter: pathologyFilter
     });
@@ -1785,8 +1901,7 @@ function getPoblationalData(filters = {}) {
 function getTreatmentFilterOptions() {
     if (!appState.isLoaded) return [];
 
-    const allVisits = buildNormalizedAllVisits(['ESPA', 'APS', 'AR', 'LES', 'SJOGREN']);
-    const latestPatients = selectLatestVisitPerPatient(allVisits);
+    const latestPatients = cohorteEstadistica(['ESPA', 'APS', 'AR', 'LES', 'SJOGREN']);
 
     const seen = new Map();
     latestPatients.forEach(record => {
@@ -1813,6 +1928,7 @@ if (typeof HubTools !== 'undefined') {
 
     HubTools.data.initDatabaseFromStorage = initDatabaseFromStorage;
     HubTools.data.loadDatabase = loadDatabase;
+    HubTools.data.indiceR17 = () => sesionR17?.actual?.porCip || null;
     HubTools.data.perfilLibro = () => appState.db?.__reumaLibro;
 
     HubTools.data.getProfesionales = getProfesionales;

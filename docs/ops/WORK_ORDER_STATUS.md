@@ -1,5 +1,7 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+[REU-18 · #1236](tramos/REU-18.md) · Sil autoriza integrar A–F. Acceso habitual probado con 100.000 visitas sintéticas. Ver la issue para el estado de la publicación y la aceptación en Office de escritorio.
+
 [REU-17 · #1234](tramos/REU-17.md) · A–D validados por Sil en demo. Sustituye la comprobación pendiente de REU-14 en las rutas documentadas. Quedan formatos de centro, Office y validación clínica. Consultar la issue para integración y despliegue.
 
 ## Reuma · continuidad y entrega
