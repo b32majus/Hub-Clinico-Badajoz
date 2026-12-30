@@ -1,5 +1,9 @@
 # 11 · Recorridos funcionales de Nexus
 
+## Reuma · visualizadores y comunicación R17
+
+Comparar la vista rápida y el panel a fecha de hoy con Seguimiento a la misma fecha. Cada episodio conserva su inicio conocido, la fecha de ajuste y el fin, cuando constan. Una modificación prevista se identifica aparte. En el histórico manda el corte del acto. Solo las visitas ofrecen comunicación a Farmacia. Revisar la selección expresa de cada línea, los valores cero de APs y el Schirmer de cada ojo en Sjögren. [Pruebas de REU-17](../ops/tramos/REU-17.md).
+
 ## REU-09.2A · Consulta y seguimiento de Reuma
 
 1. Cargar el libro, elegir profesional y buscar un CIP. En la vista rápida, **Revisar última visita** abre el formulario original en lectura. Si hay empate, elegir el acto. Recargar y comprobar la misma visita.

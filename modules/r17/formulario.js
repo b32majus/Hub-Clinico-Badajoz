@@ -16,7 +16,7 @@ const periodo=l=>[l.efectiva&&'Efecto '+formato(l.efectiva),l.unidad==='INDETERM
 function historico(estado,box){
     box.replaceChildren();
     for(const l of [...estado.vigentes,...estado.programados]){
-        box.append(node('li',[l.estado,descripcion(l),periodo(l)].filter(Boolean).join(' · '),'nx-etiqueta'));
+        box.append(node('li',h.medicacionVigente.textoEpisodio(l),'nx-etiqueta'));
     }
     if(!box.children.length)box.textContent='Sin tratamientos vigentes ni programados en esta fecha.';
 }
@@ -95,6 +95,8 @@ function remonta(){
 }
 function montar(...args){
     if(!activo())return base.montar(...args);
+    // Solo los perfiles anteriores admiten una fecha única de tratamiento.
+    $('fechaInicioTratamiento')?.closest('.nx-campo')?.remove();
     base.mostrarHistorico();
     montarEditor();
     $('reuMedicacion').addEventListener('r17edicion',notificar);
@@ -154,6 +156,7 @@ function nota(med){
     return lineas;
 }
 function consultar(f){
+    $('fechaInicioTratamiento')?.closest('.nx-campo')?.remove();
     const lista=R17Historia.actos(f),a=lista.at(-1),panel=$('reuMedicacion'),zona=primera()?previos():null;
     const situacion=R17Historia.resolver(f);
     const antes=R17Motor.resolver(lista.slice(0,-1),a.fecha);

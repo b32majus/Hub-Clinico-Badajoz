@@ -22,7 +22,7 @@ REN-OPEN-001…008: ver `docs/architecture/TREATMENT_LIFECYCLE_ENGINE_Y_RENOVACI
 
 ## Clínicas de Reuma
 - **PCR por hospital:** valores que constan como autoridad de Sil (Badajoz mg/dL; Mérida y Cáceres mg/L). Falta contrastarlos con una fuente versionada.
-- **BASFI:** faltan ítems y fórmula autorizados.
+- **BASFI** · Resuelta la captura y el cálculo en EspA (ver DECISIONES, 05-12, #1075). Pendientes el alcance estadístico y la revisión de las preguntas abreviadas de BASDAI.
 - **LES y Sjögren:** lo decide el equipo clínico.
 
 ## Etiquetas de puntuación del Quick View (hallazgo 26-10)

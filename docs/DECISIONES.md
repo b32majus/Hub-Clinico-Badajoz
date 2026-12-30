@@ -1,5 +1,7 @@
 # DECISIONES — registro único (27-10-2026)
 
+30/12/2026 · [REU-17 · #1234](ops/tramos/REU-17.md). Sil retira la solicitud a Farmacia desde el panel longitudinal. Se mantiene la comunicación manual desde primera visita y seguimiento. Fechas por episodio en R17, sin fecha global en seguimiento ni migración de libros anteriores.
+
 30/12/2026 · Reuma, demo · [R17 y episodios, #1227](ops/tramos/REU-INT17.md) · [APs 68/66, #1229](ops/tramos/REU-ART03.md) · [Efectos adversos, #1231](ops/tramos/REU-14E.md). Sin aceptación institucional implícita.
 
 Una línea por decisión: fecha, qué se decidió, fuente y estado. Esto es un **índice**: la fuente manda. Las decisiones históricas se listan sin valorar si siguen vigentes salvo que la propia fuente lo diga (ver `docs/MAPA.md`).

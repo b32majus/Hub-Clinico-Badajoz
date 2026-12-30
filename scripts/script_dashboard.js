@@ -82,24 +82,23 @@ function isSjogrenPathology() {
     return (window.currentPathology || '').toLowerCase() === 'sjogren';
 }
 
+const arPrimary = ['das28Crp', 'das28Esr'];
+const arSecondary = ['cdai', 'sdai'];
+
+function firstVisitMeasure(visit, metrics) {
+    for (const metric of metrics) {
+        const value = getVisitMetric(visit, metric);
+        if (value !== null) return { metric, value };
+    }
+    return { metric: '', value: null };
+}
+
 function getARPrimaryMetric(visit) {
-    const das28Crp = parseStrictNumber(getVisitMetric(visit, 'das28Crp'));
-    if (das28Crp !== null) return das28Crp;
-
-    const das28Esr = parseStrictNumber(getVisitMetric(visit, 'das28Esr'));
-    if (das28Esr !== null) return das28Esr;
-
-    return null;
+    return firstVisitMeasure(visit, arPrimary).value;
 }
 
 function getARSecondaryMetric(visit) {
-    const cdai = parseStrictNumber(getVisitMetric(visit, 'cdai'));
-    if (cdai !== null) return cdai;
-
-    const sdai = parseStrictNumber(getVisitMetric(visit, 'sdai'));
-    if (sdai !== null) return sdai;
-
-    return null;
+    return firstVisitMeasure(visit, arSecondary).value;
 }
 
 function configureDashboardMetricLabels() {
@@ -190,48 +189,6 @@ function attachDashboardActions(patientId) {
     const exportBtn = document.getElementById('exportVisitsBtn');
     if (exportBtn) {
         exportBtn.addEventListener('click', exportVisitsToCSV);
-    }
-
-    // Botón de Solicitud FH
-    const btnSolicitudFH = document.getElementById('btnSolicitudFH');
-    if (btnSolicitudFH) {
-        btnSolicitudFH.addEventListener('click', function() {
-            var summary = window.patientSummary || {};
-            var latestVisit = (window.patientHistory && window.patientHistory.latestVisit) ? normalizeRecord(window.patientHistory.latestVisit) : {};
-
-            // Construir objeto datos: spread completo para no perder campos,
-            // luego override con aliases y campos mínimos normalizados.
-            // Train 25 F1 (procedencia del actual para ESTE payload
-            // exclusivamente): el camelCase tratamientoActual puede ser un
-            // alias sintetizado por el normalizador desde
-            // Biologico/FAME/Sistemico ANTES del Read Port, así que no es un
-            // testigo verificable de tratamiento activo y NO se promueve a
-            // dato explícito. Sólo la columna física Tratamiento_Actual que
-            // el spread del registro conserva acredita el actual consignado;
-            // si no existe, se consigna vacío (el generador mantiene su
-            // placeholder y nunca eleva el plan a activo). Las fuentes de
-            // plan/selección siguen fluyendo íntegras en el spread, también
-            // cuando su texto coincide con el actual.
-            var datos = {
-                ...latestVisit,
-                ...summary,
-                cip: summary.cip || latestVisit.cip || summary.idPaciente || latestVisit.idPaciente || latestVisit.CIP || '',
-                idPaciente: summary.idPaciente || latestVisit.idPaciente || latestVisit.ID_Paciente || latestVisit.CIP || '',
-                nombrePaciente: summary.nombre || summary.nombrePaciente || latestVisit.nombrePaciente || latestVisit.Nombre_Paciente || '',
-                diagnosticoPrimario: summary.diagnosticoPrimario || latestVisit.diagnosticoPrimario || latestVisit.Diagnostico_Principal || window.currentPathology || '',
-                diagnosticoSecundario: summary.diagnosticoSecundario || latestVisit.diagnosticoSecundario || latestVisit.Diagnostico_Secundario || '',
-                tratamientoActual: latestVisit.Tratamiento_Actual || ''
-            };
-
-            if (typeof HubTools !== 'undefined' && HubTools.pharmacy && typeof HubTools.pharmacy.copyRequestToClipboard === 'function') {
-                HubTools.pharmacy.copyRequestToClipboard(datos);
-            } else {
-                console.error('[Dashboard] HubTools.pharmacy.copyRequestToClipboard no disponible');
-                if (typeof HubTools !== 'undefined' && HubTools.utils && typeof HubTools.utils.mostrarNotificacion === 'function') {
-                    HubTools.utils.mostrarNotificacion('Módulo de solicitud FH no disponible.', 'error');
-                }
-            }
-        });
     }
 
     // Ordenamiento de tabla
@@ -398,30 +355,18 @@ function tratamientoDelActo(visit) {
 
 function mostrarPrescripciones(summary) {
     const nombre = document.getElementById('activeTreatmentName');
-    const inicio = document.getElementById('activeTreatmentStartDate');
-    const duracion = document.getElementById('activeTreatmentDuration');
-    if (dashboardTreatmentSource === 'mock') {
-        const tratamiento = getLastItem(window.patientHistory.treatmentHistory) || {};
-        const fecha = tratamiento.startDate || summary.fechaInicioTratamiento;
-        nombre.textContent = summary.tratamientoActual || tratamiento.name || 'Sin tratamiento asignado';
-        inicio.textContent = formatDate(fecha) || 'Sin registrar';
-        duracion.textContent = calculateTreatmentDuration(fecha);
-        return;
-    }
-    const { textos, mensaje } = summary.prescripciones;
-    // El modelo actual no asocia la fecha global con ninguna línea concreta.
-    inicio.closest('li').hidden = true;
-    duracion.closest('li').hidden = true;
-    const etiqueta = nombre.closest('li').querySelector('strong');
-    etiqueta.textContent = window.R17Historia?.activa() ? 'Medicación y cambios previstos a fecha de hoy' : 'Medicación del acto';
+    document.getElementById('medicationTitle').textContent = window.R17Historia?.activa()
+        ? 'Medicación de hoy y cambios previstos' : 'Medicación del acto';
+    const { textos, mensaje } = dashboardTreatmentSource === 'mock'
+        ? { textos: [summary.tratamientoActual || getLastItem(window.patientHistory.treatmentHistory)?.name || 'Sin tratamiento asignado'] }
+        : summary.prescripciones;
     nombre.replaceChildren();
     for (const texto of textos.length ? textos : [mensaje]) {
-        const linea = document.createElement('span');
+        const linea = document.createElement('li');
         linea.className = 'nx-etiqueta';
         linea.textContent = texto;
         nombre.append(linea);
     }
-    nombre.classList.add('nx-acciones');
 }
 
 function populateDashboard() {
@@ -883,26 +828,6 @@ function updateKPICardClass(cardId, newClass) {
     }
 }
 
-function calculateTreatmentDuration(startDate) {
-    if (!startDate) return '---';
-
-    const start = new Date(startDate);
-    if (isNaN(start.getTime())) return '---';
-
-    const now = new Date();
-    const diffMs = now - start;
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
-    if (diffDays < 30) return `${diffDays} das`;
-    if (diffDays < 365) return `${Math.floor(diffDays / 30)} meses`;
-
-    const years = Math.floor(diffDays / 365);
-    const months = Math.floor((diffDays % 365) / 30);
-
-    if (months === 0) return `${years} año${years > 1 ? 's' : ''}`;
-    return `${years} año${years > 1 ? 's' : ''} y ${months} mes${months > 1 ? 'es' : ''}`;
-}
-
 // ============================================
 // TABLA DE VISITAS
 // ============================================
@@ -912,32 +837,30 @@ function initVisitsTable(visits) {
     const isAPS = isAPSPathology();
     const isLES = isLESPathology();
     const isSJOGREN = (window.currentPathology || '').toLowerCase() === 'sjogren';
-    visitsTableState.data = visits.map(visit => ({
-        rawVisit: visit,
-        fecha: getVisitDate(visit),
-        basdai: isAR ? getARPrimaryMetric(visit) : (
-            isLES ? getVisitMetric(visit, 'sledai2k') : (
-                isSJOGREN ? getVisitMetric(visit, 'esspri') : (
-                    isAPS ? (getVisitMetric(visit, 'dapsa') ?? getVisitMetric(visit, 'rapid3') ?? getVisitMetric(visit, 'haq')) : getVisitMetric(visit, 'basdai')
-                )
-            )
-        ),
-        asdas: isAR ? getARSecondaryMetric(visit) : (
-            isLES ? getVisitMetric(visit, 'slicc') : (
-                isSJOGREN ? getVisitMetric(visit, 'essdai') : (
-                    isAPS ? (getVisitMetric(visit, 'pasi') ?? getVisitMetric(visit, 'lei') ?? getVisitMetric(visit, 'bsa')) : getVisitMetric(visit, 'asdas')
-                )
-            )
-        ),
-        indiceSecundario: isLES ? 'slicc' : isSJOGREN ? 'essdai' : '',
-        evaDolor: getVisitMetric(visit, 'evaDolor'),
-        pcr: getVisitMetric(visit, 'pcr'),
-        pcrSinUnidad: getPcrSinUnidad(visit),
-        // Tabla y CSV comparten el texto de las prescripciones de cada acto.
-        tratamiento: dashboardTreatmentSource === 'mock'
-            ? (visit.tratamientoActual || visit.Tratamiento_Actual || '---')
-            : tratamientoDelActo(visit)
-    }));
+    const primary = isAR ? arPrimary : isAPS ? ['dapsa', 'rapid3', 'haq']
+        : [isLES ? 'sledai2k' : isSJOGREN ? 'esspri' : 'basdai'];
+    const secondary = isAR ? arSecondary : isAPS ? ['pasi', 'lei', 'bsa']
+        : [isLES ? 'slicc' : isSJOGREN ? 'essdai' : 'asdas'];
+    visitsTableState.data = visits.map(visit => {
+        const first = firstVisitMeasure(visit, primary);
+        const second = firstVisitMeasure(visit, secondary);
+        return {
+            rawVisit: visit,
+            fecha: getVisitDate(visit),
+            basdai: first.value,
+            asdas: second.value,
+            primaryLabel: primary.length > 1 && first.metric ? getMetricLabel(first.metric) + ' ' : '',
+            secondaryLabel: secondary.length > 1 && second.metric ? getMetricLabel(second.metric) + ' ' : '',
+            indiceSecundario: isLES ? 'slicc' : isSJOGREN ? 'essdai' : '',
+            evaDolor: getVisitMetric(visit, 'evaDolor'),
+            pcr: getVisitMetric(visit, 'pcr'),
+            pcrSinUnidad: getPcrSinUnidad(visit),
+            // Tabla y CSV comparten el texto de las prescripciones de cada acto.
+            tratamiento: dashboardTreatmentSource === 'mock'
+                ? (visit.tratamientoActual || visit.Tratamiento_Actual || '---')
+                : tratamientoDelActo(visit)
+        };
+    });
 
     sortVisitsData('fecha', 'desc');
     renderVisitsTable();
@@ -1011,8 +934,8 @@ function renderVisitsTable() {
     tbody.innerHTML = pageData.map(visit => `
         <tr>
             <td>${formatDate(visit.fecha)}</td>
-            <td>${visit.basdai !== null ? formatVisitScore(visit.basdai, isARPathology()) : '---'}</td>
-            <td>${visit.asdas !== null ? formatVisitScore(visit.asdas, window.currentPathology?.toLowerCase() === 'espa') : '---'}${esIndiceHistorico(visit.rawVisit, visit.indiceSecundario, visit.asdas) ? ' · ' + ETIQUETA_INDICE_HISTORICO : ''}</td>
+            <td>${visit.basdai !== null ? visit.primaryLabel + formatVisitScore(visit.basdai, isARPathology()) : '---'}</td>
+            <td>${visit.asdas !== null ? visit.secondaryLabel + formatVisitScore(visit.asdas, window.currentPathology?.toLowerCase() === 'espa') : '---'}${esIndiceHistorico(visit.rawVisit, visit.indiceSecundario, visit.asdas) ? ' · ' + ETIQUETA_INDICE_HISTORICO : ''}</td>
             <td>${visit.evaDolor !== null ? Number(visit.evaDolor).toFixed(0) : '---'}</td>
             <td>${visit.pcr !== null ? Number(visit.pcr).toFixed(1) : (visit.pcrSinUnidad !== null ? `${visit.pcrSinUnidad} (unidad no consta)` : '---')}</td>
             <td>${escapeHtml(visit.tratamiento)}</td>
@@ -1289,7 +1212,7 @@ function filterMetricSelectorsByPathology(pathology) {
         espa: ['basdai', 'asdas', 'basfi', 'haq', 'pcr', 'vsg'],
         aps: ['dapsa', 'pasi', 'bsa', 'haq', 'lei', 'rapid3', 'pcr', 'vsg'],
         les: ['sledai2k', 'slicc', 'prednisona', 'pcr', 'vsg'],
-        sjogren: ['esspri', 'essdai', 'evaSequedadOral', 'evaSequedadOcular', 'evaFatiga', 'evaDolor', 'evaGlobal']
+        sjogren: ['esspri', 'essdai', 'evaSequedadOral', 'evaSequedadOcular', 'evaFatiga', 'evaDolor', 'evaGlobal', 'pcr', 'vsg']
     };
 
     const allowed = metricsByPathology[normalized] || [];

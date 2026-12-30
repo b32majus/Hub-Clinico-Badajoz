@@ -1,70 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/**
- * Dashboard browser QA for the FH handoff two-state block (closeout of
- * TRAIN-NEXUS-REUMA-PHARMACY-REQUEST-SAFETY-14, GitHub #531, parent #528).
- *
- * Real Chromium (Playwright) qualification of the THIRD supported surface,
- * dashboard_paciente.html, over a served repository root. Every journey runs
- * through the supported user-level route with no DOM injection, no readonly
- * tampering and no impossible states:
- *   1. open reuma_index.html and upload the synthetic workbook through the real
- *      gate #gateExcelInput, choose the real professional, confirm;
- *   2. navigate THE SAME TAB to dashboard_paciente.html?id=<synthetic ID> so
- *      the per-tab sessionStorage DB cache is available exactly as in the
- *      real flow (loadPatientBundle -> ReumaPatientReadPort.readPatientBundle
- *      -> HubTools.data.findPatientById / getPatientHistory ->
- *      HubTools.normalizer.normalizeRecord, which spreads the raw workbook
- *      row, so explicit Estado_Prebiologico_* columns survive to the handoff);
- *   3. wait for the dashboard bundle to load through the read port
- *      (window.patientSummary observable read only);
- *   4. press the REAL #btnSolicitudFH button
- *      (dashboard_paciente.html -> scripts/script_dashboard.js
- *      attachDashboardActions -> HubTools.pharmacy.copyRequestToClipboard ->
- *      shared generateRequestText/getPrebiologicBlock generator);
- *   5. READ the produced artifact (clipboard text, else fallback modal
- *      textarea) and assert on that text.
- *   6. D4 only: press Exportar visitas to witness its download listener, then
- *      the real Seguimiento link and read the same patient's populated form.
- * page.evaluate is used ONLY to READ observable state/artifact text; it never
- * mutates the DOM, never sets readonly state, never fabricates fixtures.
- *
- * Synthetic data only (SYN-DASH-* IDs). The workbook is built in a temp dir
- * exactly like tools/reuma_fh_request_handoff_browser_check.mjs does
- * (ESPA/APS/AR/LES/SJOGREN/Profesionales sheets). Block states are prepared
- * in the synthetic rows themselves (data preparation, not DOM fabrication):
- *   D1  both explicit: Estado_Prebiologico_Analitica = OK and
- *       Estado_Prebiologico_Medicina_Preventiva = SOLICITADA_PENDIENTE.
- *       Artifact carries exactly those two state lines and nothing else;
- *   D2  exactly one explicit: Estado_Prebiologico_Analitica = OK only; the
- *       Medicina Preventiva column is ABSENT (not empty-token, absent). The
- *       explicit line is present, the complementary state is absent and never
- *       fabricated anywhere in the artifact;
- *   D3  both absent: neither column present. No Analitica/Medicina Preventiva
- *       line, no state token fabricated from absence.
- *
- * D1–D4 additionally assert the legacy blacklist absence, the
- * preservation of the unrelated explicit clinical content the dashboard route
- * really carries (diagnostico primario/secundario, actividad PCR/EVA,
- * comorbilidades, Tratamiento_Actual verbatim; requested != validated, no
- * START/SWITCH/ADD_ON, no validado token), and zero console.error /
- * pageerror. Sections the dashboard data does not provide (e.g. decision
- * block) are never asserted into existence.
- *
- * D5 (Train24) qualifies only real import of two baseline Seguimientos,
- * dashboard preservation, absence of fabricated biologic_start annotations,
- * chart selector/comparison interaction and Dashboard → Seguimiento continuity.
- * D5 (Train 25) additionally qualifies the real Solicitud FH artifact for the
- * baseline-plan route (previously out of qualification because the Biologico
- * plan was printed as TRATAMIENTO ACTUAL): pressing the real #btnSolicitudFH
- * and reading the real artifact must show the explicit Tratamiento_Actual
- * verbatim inside TRATAMIENTO ACTUAL, the Biologico plan preserved outside
- * that block (separated provenance), no invented state/claim tokens and the
- * legacy blacklist absent.
- *
- * Exit code 0 = PASS, 1 = FAIL.
- * Usage: node tools/reuma_fh_request_handoff_dashboard_browser_check.mjs
- */
+// REU-17 · Conservar las pruebas de carga, histórico, tratamiento, CSV y seguimiento del panel sin emitir solicitudes.
 
 import { createServer } from 'node:http';
 import fs from 'node:fs';
@@ -199,7 +135,7 @@ const workbookPath = path.join(tempDir, 'reuma_fh_dashboard_synthetic.xlsx');
     // Train 25 corrector witnesses (F1). SYN_PLAN_SAME is a synthetic plan
     // drug free of the forbidden claim tokens.
     // D6 (plan-only): ONLY the physical Biologico plan column; the explicit
-    // Tratamiento_Actual column is ABSENT — the artifact must NOT present the
+    // Tratamiento_Actual column is ABSENT — the panel must NOT present the
     // plan as active treatment and must keep the honest placeholder.
     const rowF1PlanOnly = {
         Nombre_Paciente: 'Sintetico Dash',
@@ -336,109 +272,12 @@ const server = createServer((req, res) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const baseUrl = `http://127.0.0.1:${server.address().port}`;
 
-async function isReallyHitTestable(page, selector) {
-    return page.evaluate((sel) => {
-        const el = document.querySelector(sel);
-        if (!el) return false;
-        el.scrollIntoView({ block: 'center' });
-        const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0) return false;
-        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-        return !!top && (top === el || el.contains(top));
-    }, selector);
+async function assertPanelSinSolicitud(page, label) {
+    record(label + ' · sin solicitud FH y con seguimiento disponible',
+        await page.locator('#btnSolicitudFH').count() === 0 && await page.locator('#btnSeguimiento').isVisible());
 }
 
-// Legacy blacklist: must not appear anywhere in the outgoing artifact
-// (case-insensitive). It mirrors the frozen oracle E6 lists plus the
-// `Notas clínico` term that issue #531 §6 requires absent; the coverage
-// assertion below fails if any #531 §6 concept loses its BLACKLIST token.
-const BLACKLIST = [
-    'ESTADO PREBIOLÓGICO / VACUNACIÓN',
-    'Estado prebiológico:',
-    'fecha validación',
-    'Fuente de datos',
-    'Notas clínico',
-    'Observaciones prebiológico',
-    'Hemograma',
-    'Bioquímica',
-    'Serologías',
-    'IGRA',
-    'Mantoux',
-    'Rx tórax',
-    'Vacunación revisada',
-    'Vacunación OK',
-    'Medicina preventiva derivada',
-    'derivada',
-    'Vacunas pendientes'
-];
-const STATE_LINE_RE = /^[-·•\s]*(Analítica|Medicina Preventiva)\s*:\s*(\S+)\s*$/;
-
-function stateLinesOf(text) {
-    return text.split('\n').map((l) => l.trim()).filter((l) => STATE_LINE_RE.test(l));
-}
-// Structural paragraph parse of the TRATAMIENTO ACTUAL section (fixed
-// artifact order: the paragraph that starts at the header line, ended by the
-// next blank-line-separated paragraph). Never derived from plan label
-// wording (Train 25 witness discipline).
-function extractTreatmentBlock(text) {
-    const lines = text.split('\n');
-    const start = lines.findIndex((l) => l.trim() === 'TRATAMIENTO ACTUAL');
-    if (start === -1) return null;
-    let end = lines.length;
-    for (let i = start + 1; i < lines.length; i++) {
-        if (lines[i].trim() === '' && i + 1 < lines.length && lines[i + 1].trim() !== '') { end = i; break; }
-    }
-    return lines.slice(start, end).join('\n');
-}
-function blacklistHits(text) {
-    const lower = text.toLowerCase();
-    return BLACKLIST.filter((tok) => lower.includes(tok.toLowerCase()));
-}
-
-// ---------- #531 §6 blacklist coverage (deterministic closure) ----------
-// Literal requirement from issue #531 §QA item 6: the outgoing artifact must
-// not carry legacy global state, validation date, source, `Notas clínico`,
-// prebiologic observations, haemogram, biochemistry, serologies,
-// IGRA/Mantoux, chest X-ray, vaccination, referral nor pending vaccines.
-// Each §6 concept is mapped to the BLACKLIST token(s) that enforce it; the
-// assertion fails if any required token is dropped, and proves blacklistHits
-// (the very matcher used on the real artifacts) detects every required term.
-const ISSUE_531_6_REQUIRED = {
-    'estado global legacy': ['ESTADO PREBIOLÓGICO / VACUNACIÓN', 'Estado prebiológico:'],
-    'fecha validación': ['fecha validación'],
-    'fuente': ['Fuente de datos'],
-    'Notas clínico': ['Notas clínico'],
-    'Observaciones prebiológico': ['Observaciones prebiológico'],
-    'hemograma': ['Hemograma'],
-    'bioquímica': ['Bioquímica'],
-    'serologías': ['Serologías'],
-    'IGRA/Mantoux': ['IGRA', 'Mantoux'],
-    'Rx tórax': ['Rx tórax'],
-    'vacunación': ['Vacunación revisada', 'Vacunación OK'],
-    'derivación': ['Medicina preventiva derivada', 'derivada'],
-    'vacunas pendientes': ['Vacunas pendientes'],
-};
-function assertBlacklistCoverage() {
-    const missing = [];
-    const notCaught = [];
-    for (const [concept, tokens] of Object.entries(ISSUE_531_6_REQUIRED)) {
-        for (const token of tokens) {
-            if (!BLACKLIST.some((entry) => entry.toLowerCase() === token.toLowerCase())) {
-                missing.push(`${concept} => ${token}`);
-            }
-            if (blacklistHits(token).length === 0) {
-                notCaught.push(`${concept} => ${token}`);
-            }
-        }
-    }
-    record(`#531 §6: BLACKLIST cubre los ${Object.keys(ISSUE_531_6_REQUIRED).length} conceptos exigidos`,
-        missing.length === 0, `sin cubrir=${JSON.stringify(missing)}`);
-    record('#531 §6: blacklistHits detecta todo término exigido (incluido Notas clínico)',
-        notCaught.length === 0, `no detectados=${JSON.stringify(notCaught)}`);
-}
-assertBlacklistCoverage();
-
-async function openDashboardPage(browser, patientId) {
+async function openDashboardPage(browser, patientId, libro = null) {
     // Supported route: load the synthetic DB through the real session gate
     // (reuma_index.html) and then navigate THE SAME TAB to dashboard_paciente.html,
     // so the per-tab sessionStorage DB cache is available exactly as in the
@@ -447,19 +286,21 @@ async function openDashboardPage(browser, patientId) {
     // page).
     const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();
+    if (libro) await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+    const archivo = libro ? { name: 'R17.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(libro) } : workbookPath;
     const consoleErrors = [];
     const pageErrors = [];
     page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
     page.on('pageerror', (err) => pageErrors.push(String(err)));
     await page.goto(`${baseUrl}/reuma_index.html`, { waitUntil: 'load', timeout: 45000 });
     await page.waitForFunction(() => typeof window.HubTools !== 'undefined' && !!document.getElementById('gateExcelInput'), null, { timeout: 15000 });
-    await page.setInputFiles('#gateExcelInput', workbookPath);
+    await page.setInputFiles('#gateExcelInput', archivo);
     try {
         await page.waitForSelector('#gateStepSelect:not(.hidden)', { timeout: 20000 });
     } catch (e) {
         // One supported retry: re-issue the upload in case the first input
         // event raced page readiness; then fail with observable gate state.
-        await page.setInputFiles('#gateExcelInput', workbookPath);
+        await page.setInputFiles('#gateExcelInput', archivo);
         try {
             await page.waitForSelector('#gateStepSelect:not(.hidden)', { timeout: 20000 });
         } catch (e2) {
@@ -478,72 +319,12 @@ async function openDashboardPage(browser, patientId) {
     await page.selectOption('#gateProfessionalSelect', professional);
     await page.click('#gateConfirmBtn');
     await page.waitForFunction(() => document.getElementById('sessionGate').classList.contains('hidden'), null, { timeout: 10000 });
-    await page.goto(`${baseUrl}/dashboard_paciente.html?id=${encodeURIComponent(patientId)}`, { waitUntil: 'domcontentloaded' });
+    if (!libro) await page.goto(`${baseUrl}/dashboard_paciente.html?id=${encodeURIComponent(patientId)}`, { waitUntil: 'domcontentloaded' });
     return { page, context, consoleErrors, pageErrors };
 }
 
-async function pressSolicitudFHAndReadArtifact(page) {
-    // Press the REAL Solicitud FH button (supported interaction), then READ
-    // the produced artifact: clipboard text when the copy path succeeds,
-    // otherwise the fallback manual-copy modal text. Both reads are observable
-    // state. The button lives in the dashboard header (no collapsible
-    // ancestors); only a visibility read guards the click.
-    const clickable = await isReallyHitTestable(page, '#btnSolicitudFH');
-    if (!clickable) return { artifact: '', via: 'button-not-clickable' };
-    await page.click('#btnSolicitudFH');
-    await page.waitForTimeout(1500);
-    let via = 'clipboard';
-    let artifact = '';
-    try {
-        artifact = await page.evaluate(() => navigator.clipboard.readText());
-    } catch (e) {
-        artifact = '';
-    }
-    if (!artifact) {
-        via = 'modal';
-        artifact = await page.evaluate(() => {
-            const t = document.getElementById('textoModalTextarea');
-            return t ? t.value : '';
-        });
-    }
-    return { artifact: artifact || '', via };
-}
 
-function excerptPrebio(artifact) {
-    const lines = artifact.split('\n').filter((l) => /Analítica|Medicina Preventiva|PREBIOLÓ|prebiológico|Fuente de datos/i.test(l));
-    return lines.length ? lines.join(' | ') : '(sin líneas prebiológicas en el artefacto)';
-}
-
-async function assertCommonPreservation(label, artifact, patientId) {
-    record(`${label}: cabecera con CIP y paciente sintético`,
-        artifact.includes(`CIP: ${patientId}`) && artifact.includes('Paciente: Sintetico Dash'),
-        artifact.slice(0, 400));
-    record(`${label}: sección DIAGNÓSTICO preservada (espa + secundario sintético)`,
-        artifact.includes('DIAGNÓSTICO') && artifact.includes('espa') && artifact.includes(SYN_DIAG_SEC),
-        artifact.slice(0, 600));
-    record(`${label}: actividad preservada (PCR + EVA Global)`,
-        artifact.includes(patientId === 'SYN-DASH-D3' ? '- PCR: 8 (unidad no consta)' : '- PCR: 8 mg/dL') && artifact.includes('- EVA Global: 6'),
-        artifact.slice(0, 1200));
-    record(`${label}: comorbilidad explícita preservada (HTA)`,
-        artifact.includes('COMORBILIDADES ACTIVAS') && artifact.includes('- HTA'),
-        artifact.slice(0, 1600));
-    record(`${label}: tratamiento solicitado preservado verbatim`,
-        artifact.includes('TRATAMIENTO ACTUAL') && artifact.includes(`- ${SYN_TREATMENT}`),
-        artifact.slice(0, 2000));
-    record(`${label}: solicitado != validado (sin START/SWITCH/ADD_ON, sin token validado)`,
-        !artifact.includes('START') && !artifact.includes('SWITCH') && !artifact.includes('ADD_ON') &&
-        !/\bvalidado\b/i.test(artifact),
-        artifact.slice(0, 2000));
-}
-
-async function assertBlacklist(label, artifact) {
-    const hits = blacklistHits(artifact);
-    record(`${label}: lista negativa legacy ausente del artefacto`, hits.length === 0, JSON.stringify(hits));
-    record(`${label}: sin APTO aislado propagado`, !/\bAPTO\b/.test(artifact), 'APTO presente');
-    record(`${label}: sin ND aislado fabricado`, !/\bND\b/.test(artifact), 'ND presente');
-}
-
-async function runJourney(browser, label, patientId, expectLines) {
+async function runJourney(browser, label, patientId) {
     console.log(`\n=== ${label} (dashboard_paciente.html?id=${patientId}) ===`);
     const { page, context, consoleErrors, pageErrors } = await openDashboardPage(browser, patientId);
     try {
@@ -571,7 +352,7 @@ async function runJourney(browser, label, patientId, expectLines) {
                         '.dashboard-card--chart', '#visitsTable'
                     ].every(visible),
                     chartRegionVisible: visible('.dashboard-card--chart'),
-                    nextActionsPresent: ['#btnSolicitudFH', '#btnSeguimiento', '#exportVisitsBtn'].every(visible)
+                    nextActionsPresent: ['#btnSeguimiento', '#exportVisitsBtn'].every(visible)
                 };
             });
             record(`${label}: pantalla principal completa visible`, dashboard.dashboardVisible && dashboard.regionsVisible, JSON.stringify(dashboard));
@@ -622,39 +403,15 @@ async function runJourney(browser, label, patientId, expectLines) {
             sinUnidad ? ficha.patientDiseaseYears === 'No consta' : /^([6-9]|\d\d) años$/.test(ficha.patientDiseaseYears), JSON.stringify(ficha));
         if (patientId === 'SYN-DASH-D1') record(`${label}: HLA-B27 con la fecha desde la que consta`, ficha.biomarkerHlaB27 === 'Positivo (desde 01/02/2026)', JSON.stringify(ficha));
 
-        const { artifact, via } = await pressSolicitudFHAndReadArtifact(page);
-        record(`${label}: el botón real Solicitud FH produce artefacto (vía ${via})`, artifact.length > 50, `longitud=${artifact.length} vía=${via}`);
-        console.log(`    excerpt prebiológico: ${excerptPrebio(artifact)}`);
-
-        const lines = stateLinesOf(artifact);
-        if (expectLines === null) {
-            record(`${label}: ningún estado fabricado desde ausencia`, lines.length === 0 && !/(Analítica|Medicina Preventiva)\s*:/.test(artifact), JSON.stringify(lines));
-            record(`${label}: ningún token de estado fabricado desde ausencia (OK/NO_SOLICITADA/SOLICITADA_PENDIENTE/APTO/ND)`,
-                !/\bOK\b/.test(artifact) && !/NO_SOLICITADA/.test(artifact) && !/SOLICITADA_PENDIENTE/.test(artifact) &&
-                !/\bAPTO\b/.test(artifact) && !/\bND\b/.test(artifact),
-                excerptPrebio(artifact));
-        } else {
-            const missing = expectLines.filter((exp) => !artifact.includes(exp));
-            record(`${label}: emite exactamente ${JSON.stringify(expectLines)}`, missing.length === 0 && lines.length === expectLines.length, `faltan=${JSON.stringify(missing)} líneas=${JSON.stringify(lines)}`);
-        }
-        if (Array.isArray(expectLines) && expectLines.length === 1) {
-            // Exactly-one-absent journey (D2): the complementary state must
-            // not be fabricated anywhere in the artifact.
-            const absentLabel = expectLines[0].startsWith('Analítica') ? 'Medicina Preventiva' : 'Analítica';
-            record(`${label}: el estado ausente (${absentLabel}) no se fabrica`, !new RegExp(`${absentLabel}\\s*:`).test(artifact), excerptPrebio(artifact));
-        }
-
-        await assertBlacklist(label, artifact);
-        await assertCommonPreservation(label, artifact, patientId);
+        await assertPanelSinSolicitud(page, label);
 
         if (patientId === 'SYN-DASH-D4') {
-            // These actions follow the real FH artifact, in the same tab and
-            // imported session. Export has its own listener after population.
+
             const [download] = await Promise.all([
                 page.waitForEvent('download', { timeout: 10000 }),
                 page.click('#exportVisitsBtn')
             ]);
-            record(`${label}: tras Solicitud FH, Exportar visitas real descarga el historial de ${patientId}`,
+            record(`${label}: Exportar visitas real descarga el historial de ${patientId}`,
                 download.suggestedFilename() === `historial_visitas_${patientId}.csv` &&
                 await download.failure() === null,
                 download.suggestedFilename());
@@ -672,9 +429,9 @@ async function runJourney(browser, label, patientId, expectLines) {
                     patientVisible: document.querySelector('.patient-info-section')?.getClientRects().length > 0
                 };
             });
-            record(`${label}: Solicitud FH → Seguimiento real conserva ${patientId}, nombre, diagnóstico y tratamiento visibles`,
+            record(`${label}: Panel → Seguimiento real conserva ${patientId}, nombre y diagnóstico sin campo global`,
                 continuation.cip === patientId && continuation.name === 'Sintetico Dash' &&
-                continuation.diagnosis === 'espa' && continuation.treatment === SYN_TREATMENT &&
+                continuation.diagnosis === 'espa' && continuation.treatment === null &&
                 continuation.patientVisible,
                 JSON.stringify(continuation));
         }
@@ -808,27 +565,7 @@ async function runBaselinePlanJourney(browser) {
             JSON.stringify(restored.labels) === JSON.stringify(initial.labels) &&
             JSON.stringify(restored.annotations) === JSON.stringify(initial.annotations), JSON.stringify(restored));
 
-        // Train 25: qualify the real Solicitud FH artifact for the D5
-        // baseline-plan route through the REAL button and the REAL artifact
-        // read (clipboard else fallback modal), with the same structural
-        // provenance parsing as the frozen oracle witness.
-        const fh = await pressSolicitudFHAndReadArtifact(page);
-        record(`${label}: el botón real Solicitud FH produce artefacto (vía ${fh.via})`,
-            fh.artifact.length > 50, `longitud=${fh.artifact.length} vía=${fh.via}`);
-        const fhActualBlock = extractTreatmentBlock(fh.artifact);
-        record(`${label}: TRATAMIENTO ACTUAL reproduce el Tratamiento_Actual explícito verbatim`,
-            fhActualBlock !== null && fhActualBlock.includes(`- ${SYN_TREATMENT}`), JSON.stringify(fhActualBlock));
-        record(`${label}: el bloque ACTUAL no presenta el plan biológico como tratamiento activo`,
-            fhActualBlock !== null && !fhActualBlock.includes(SYN_PLAN_DRUG), JSON.stringify(fhActualBlock));
-        const fhOutside = fhActualBlock ? fh.artifact.replace(fhActualBlock, '') : '';
-        record(`${label}: el plan biológico permanece en el artefacto FUERA del bloque ACTUAL (procedencia separada)`,
-            fhOutside.includes(SYN_PLAN_DRUG), fh.artifact.slice(0, 2200));
-        record(`${label}: sin tokens de afirmación fabricados (prescrito/prescripción/dispensad/iniciado/validado/START/SWITCH/ADD_ON/solicitud efectuada)`,
-            !/(prescrito|prescripción|dispensad|iniciado|validado|START|SWITCH|ADD_ON|solicitud efectuada)/i.test(fh.artifact),
-            fh.artifact.slice(0, 2200));
-        record(`${label}: lista negativa legacy ausente del artefacto Solicitud FH`,
-            blacklistHits(fh.artifact).length === 0, JSON.stringify(blacklistHits(fh.artifact)));
-        console.log(`    excerpt prebiológico: ${excerptPrebio(fh.artifact)}`);
+        await assertPanelSinSolicitud(page, label);
 
         await page.click('#btnSeguimiento');
         await page.waitForURL(`**/seguimiento.html`, { timeout: 15000 });
@@ -839,12 +576,12 @@ async function runBaselinePlanJourney(browser) {
             return {
                 cip: value('idPaciente'), name: value('nombrePaciente'),
                 diagnosis: value('diagnosticoPrimario'), treatment: value('tratamientoActual'),
-                contextVisible: ['idPaciente', 'nombrePaciente', 'diagnosticoPrimario', 'tratamientoActual'].every(visible)
+                contextVisible: ['idPaciente', 'nombrePaciente', 'diagnosticoPrimario', 'reuPrescripciones'].every(visible)
             };
         });
-        record(`${label}: Dashboard → Seguimiento conserva CIP, diagnóstico y tratamiento visibles sin nuevo inicio`,
+        record(`${label}: Dashboard → Seguimiento conserva CIP, diagnóstico y lista sin nuevo inicio`,
             continuation.cip === patientId && continuation.name === 'Sintetico Dash' &&
-            continuation.diagnosis === 'espa' && continuation.treatment === SYN_TREATMENT && continuation.contextVisible &&
+            continuation.diagnosis === 'espa' && continuation.treatment === null && continuation.contextVisible &&
             !restored.eventTypes.some((type) => ['treatment_start', 'treatment_change', 'biologic_start'].includes(type)),
             JSON.stringify(continuation));
         record(`${label}: console.error === 0`, consoleErrors.length === 0, JSON.stringify(consoleErrors));
@@ -855,14 +592,14 @@ async function runBaselinePlanJourney(browser) {
     }
 }
 
-/**
- * Train 27 presentation read (READ ONLY): captures the three dashboard
- * representations affected by the treatment-truth defect — active-treatment
- * card (#activeTreatmentName/#activeTreatmentStartDate/#activeTreatmentDuration),
- * treatment KPI (#kpiTratamientoValue/#kpiTratamientoStatus) and the visits
- * table treatment column (last cell of each body row). Never mutates the
- * DOM, never fabricates fixtures.
- */
+function assertHistorico(label, shown, nombres) {
+    const textos = nombres.map(n => n ? 'Tratamiento histórico: ' + n : 'No consta la medicación');
+    record(label + ': literal del último acto sin inferir vigencia', shown.cardName === textos[0], JSON.stringify(shown));
+    record(label + ': sin fecha ni duración global', shown.cardStart === null && shown.cardDuration === null);
+    record(label + ': sin estado activo inferido', shown.kpiValue === '—' && shown.kpiStatus === textos[0]);
+    record(label + ': cada acto conserva su texto', JSON.stringify(shown.tableCells) === JSON.stringify(textos), JSON.stringify(shown));
+}
+
 async function readTreatmentPresentation(page) {
     return page.evaluate(() => {
         const text = (selector) => document.querySelector(selector)?.textContent.trim() ?? null;
@@ -879,20 +616,7 @@ async function readTreatmentPresentation(page) {
     });
 }
 
-/**
- * Train 25 corrector F1 witnesses (browser, real supported route only). Two
- * new journeys over the real import gate + real Read Port + real
- * #btnSolicitudFH + real artifact read (clipboard else fallback modal):
- *   - mode 'plan-only' (SYN-DASH-D6): the physical Biologico plan column is
- *     the ONLY treatment source; the explicit Tratamiento_Actual column is
- *     ABSENT. ACTUAL must NOT present the plan drug and must keep the honest
- *     placeholder; the plan must survive outside ACTUAL.
- *   - mode 'same-text' (SYN-DASH-D7): the explicit Tratamiento_Actual column
- *     and the Biologico plan column carry the SAME string. Both facts must be
- *     rendered, each under its own differentiated provenance (same name is
- *     not the same clinical fact; no name-based dedupe).
- * Existing D1–D5 journeys and assertions are untouched.
- */
+// D6 y D7 · procedencia del plan y del tratamiento actual.
 async function runProvenanceWitnessJourney(browser, mode) {
     const isPlanOnly = mode === 'plan-only';
     const label = isPlanOnly
@@ -907,57 +631,15 @@ async function runProvenanceWitnessJourney(browser, mode) {
         const summaryId = await page.evaluate(() => window.patientSummary && window.patientSummary.idPaciente);
         record(`${label}: bundle del dashboard cargado por ruta soportada (?id=)`, summaryId === patientId, JSON.stringify(summaryId));
 
-        const fh = await pressSolicitudFHAndReadArtifact(page);
-        record(`${label}: el botón real Solicitud FH produce artefacto (vía ${fh.via})`,
-            fh.artifact.length > 50, `longitud=${fh.artifact.length} vía=${fh.via}`);
-        console.log(`    excerpt prebiológico: ${excerptPrebio(fh.artifact)}`);
-
-        const actualBlock = extractTreatmentBlock(fh.artifact);
-        if (isPlanOnly) {
-            record(`${label}: ACTUAL no presenta el plan como tratamiento activo`,
-                actualBlock !== null && !actualBlock.includes(SYN_PLAN_SAME), JSON.stringify(actualBlock));
-            record(`${label}: ACTUAL mantiene el placeholder honesto de ausencia (sin dato fabricado)`,
-                actualBlock !== null && actualBlock.includes('(Sin tratamiento activo registrado)'), JSON.stringify(actualBlock));
-        } else {
-            record(`${label}: ACTUAL reproduce la columna física Tratamiento_Actual verbatim`,
-                actualBlock !== null && actualBlock.includes(`- ${SYN_PLAN_SAME}`), JSON.stringify(actualBlock));
-        }
-        const outside = actualBlock ? fh.artifact.replace(actualBlock, '') : '';
-        record(`${label}: el plan consignado permanece FUERA del bloque ACTUAL bajo su propia fuente (sin dedupe por texto)`,
-            outside.includes(SYN_PLAN_SAME), fh.artifact.slice(0, 2200));
-        if (!isPlanOnly) {
-            record(`${label}: el plan se emite bajo el rótulo veraz de plan/selección registrada`,
-                outside.includes('PLAN / SELECCIÓN REGISTRADA'), fh.artifact.slice(0, 2200));
-        }
-        record(`${label}: sin tokens de afirmación fabricados (prescrito/prescripción/dispensad/iniciado/validado/START/SWITCH/ADD_ON/solicitud efectuada)`,
-            !/(prescrito|prescripción|dispensad|iniciado|validado|START|SWITCH|ADD_ON|solicitud efectuada)/i.test(fh.artifact),
-            fh.artifact.slice(0, 2200));
-        record(`${label}: lista negativa legacy ausente del artefacto Solicitud FH`,
-            blacklistHits(fh.artifact).length === 0, JSON.stringify(blacklistHits(fh.artifact)));
-        // Train 27: the FH artifact assertions above are untouched; what
-        // follows qualifies the three dashboard representations over the
-        // same real route (supported reads only).
+        await assertPanelSinSolicitud(page, label);
         if (isPlanOnly) {
             // D6 (SYN-DASH-D6, plan-only): no representation may present
             // the plan as active treatment; no date, no duration, never
             // 'Activo' — neutral placeholders from the existing vocabulary.
             const shown = await readTreatmentPresentation(page);
-            record(`${label}: tarjeta no presenta el plan como activo (nombre neutro)`,
-                shown.cardName === 'No consta' && !shown.cardName.includes(SYN_PLAN_SAME),
-                JSON.stringify(shown));
-            record(`${label}: tarjeta sin fecha ni duración inferidas`,
-                shown.cardStart === 'Sin registrar' && shown.cardDuration === '---',
-                JSON.stringify(shown));
-            record(`${label}: KPI sin activo (valor neutro, estado nunca 'Activo' ni 'Desde ...')`,
-                shown.kpiValue === '---' && shown.kpiStatus !== 'Activo' && !shown.kpiStatus.startsWith('Desde'),
-                JSON.stringify(shown));
-            record(`${label}: tabla de visitas no presenta el plan (celda neutra)`,
-                shown.tableCells.length === 1 && shown.tableCells[0] === '---' &&
-                !shown.tableCells[0].includes(SYN_PLAN_SAME),
-                JSON.stringify(shown.tableCells));
+            assertHistorico(label, shown, ['']);
             // D1-A (#764): plan-only generates NO therapeutic history entry.
-            // The plan remains in its own provenance (FH artifact outside the
-            // ACTUAL block, asserted above), never as a Historial entry.
+            // No convertir un plan en una entrada de historial.
             const historyText = await page.evaluate(() => ({
                 text: document.querySelector('.dashboard-card--history')?.textContent ?? '',
                 items: document.querySelectorAll('.dashboard-card--history .treatment-item').length,
@@ -986,7 +668,7 @@ async function runProvenanceWitnessJourney(browser, mode) {
             const treatmentIndex = csvLines[0].split(';').indexOf('Tratamiento');
             const csvTreatments = csvLines.slice(1).map((line) => (line.split(';')[treatmentIndex] || '').trim());
             record(`${label}: CSV "Tratamiento" lleva placeholder neutro, no el plan`,
-                treatmentIndex !== -1 && csvTreatments.length === 1 && csvTreatments[0] === '---' &&
+                treatmentIndex !== -1 && csvTreatments.length === 1 && csvTreatments[0] === 'No consta la medicación' &&
                 !csv.includes(SYN_PLAN_SAME),
                 JSON.stringify(csvTreatments));
         } else {
@@ -994,17 +676,7 @@ async function runProvenanceWitnessJourney(browser, mode) {
             // physical value is shown even though it equals the plan text
             // (no text-equality dedupe), with no fabricated date/duration.
             const shown = await readTreatmentPresentation(page);
-            record(`${label}: tarjeta muestra el actual explícito aunque coincida con el plan`,
-                shown.cardName === SYN_PLAN_SAME, JSON.stringify(shown));
-            record(`${label}: tarjeta sin fecha/duración fabricadas desde histórico o visita`,
-                shown.cardStart === 'Sin registrar' && shown.cardDuration === '---',
-                JSON.stringify(shown));
-            record(`${label}: KPI muestra el actual explícito con estado 'Activo' (sin fecha explícita)`,
-                shown.kpiValue === SYN_PLAN_SAME.split(' ')[0] && shown.kpiStatus === 'Activo',
-                JSON.stringify(shown));
-            record(`${label}: tabla de visitas muestra el actual explícito`,
-                shown.tableCells.length === 1 && shown.tableCells[0] === SYN_PLAN_SAME,
-                JSON.stringify(shown.tableCells));
+            assertHistorico(label, shown, [SYN_PLAN_SAME]);
             // D1 (#764): the physical row (no Fecha_Inicio_Tratamiento) yields
             // exactly one neutral 'Registrado' history entry with NO start
             // date — never the visit date, never the clock.
@@ -1066,29 +738,7 @@ async function runProvenanceWitnessJourney(browser, mode) {
     }
 }
 
-/**
- * Train 27 accredited-actual journeys (browser, real supported route only):
- *   - SYN-DASH-D8: physical Tratamiento_Actual PLUS explicit
- *     Fecha_Inicio_Tratamiento → the card shows the accredited actual with
- *     the explicit start date and a computed duration; KPI status 'Desde ...'
- *     comes from the explicit field.
- *   - SYN-DASH-D9: physical Tratamiento_Actual literally 'No' with a plan
- *     column present → 'No' is shown as the recorded value (not equated
- *     with absence) in card, KPI and table, but never reads as active: the
- *     card shows no start date/duration and the KPI status is exactly
- *     'Sin tratamiento activo' (never 'Activo', never 'Desde ...'); the
- *     plan is never substituted.
- *   - SYN-DASH-D10: physical Tratamiento_Actual PLUS only the camelCase
- *     `fechaInicioTratamiento` alias key (no physical
- *     Fecha_Inicio_Tratamiento value) → the alias does not accredit a start
- *     date: the card shows no date/duration and the KPI keeps its
- *     never-'Desde ...' status.
- *   - SYN-DASH-D11: physical Tratamiento_Actual literally 'No' PLUS a
- *     physical (contradictory) Fecha_Inicio_Tratamiento on the same row →
- *     the negated actual is authoritative: 'No' is preserved but the
- *     contradictory date must never surface as a start date, a duration or
- *     a 'Desde ...' status anywhere in the projection.
- */
+// El texto histórico no acredita vigencia. Solo el historial conserva las fechas originales.
 async function runAccreditedActualJourney(browser, patientId) {
     const isDated = patientId === 'SYN-DASH-D8';
     const isAliasDate = patientId === 'SYN-DASH-D10';
@@ -1108,66 +758,8 @@ async function runAccreditedActualJourney(browser, patientId) {
         const summaryId = await page.evaluate(() => window.patientSummary && window.patientSummary.idPaciente);
         record(`${label}: bundle del dashboard cargado por ruta soportada (?id=)`, summaryId === patientId, JSON.stringify(summaryId));
         const shown = await readTreatmentPresentation(page);
-        if (isDated) {
-            // Expected rendering is derived in-page from the same pure
-            // formatter the dashboard uses (read only, no fabrication), so
-            // the assertion is timezone-robust.
-            const expected = await page.evaluate(() => ({
-                start: window.formatDate('2026-01-15'),
-                status: 'Desde ' + window.formatDate('2026-01-15').substring(3)
-            }));
-            record(`${label}: tarjeta muestra el actual acreditado con la fecha explícita`,
-                shown.cardName === SYN_DATED_ACTUAL && shown.cardStart === expected.start,
-                JSON.stringify({ shown, expected }));
-            record(`${label}: tarjeta calcula duración desde la fecha explícita (no placeholder)`,
-                !!shown.cardDuration && shown.cardDuration !== '---' && shown.cardDuration !== 'Sin registrar',
-                JSON.stringify(shown));
-            record(`${label}: KPI muestra el actual con estado 'Desde ...' de la fecha explícita`,
-                shown.kpiValue === SYN_DATED_ACTUAL.split(' ')[0] && shown.kpiStatus === expected.status,
-                JSON.stringify({ shown, expected }));
-            record(`${label}: tabla de visitas muestra el actual acreditado`,
-                shown.tableCells.length === 1 && shown.tableCells[0] === SYN_DATED_ACTUAL,
-                JSON.stringify(shown.tableCells));
-        } else if (isAliasDate) {
-            // D10 (date provenance): the physical actual is accredited, but
-            // the only date is the camelCase `fechaInicioTratamiento` alias,
-            // whose provenance is unproven. It must not supply the card
-            // date/duration nor a KPI 'Desde ...' status.
-            record(`${label}: tarjeta muestra el actual físico acreditado`,
-                shown.cardName === SYN_ALIAS_DATED_ACTUAL, JSON.stringify(shown));
-            record(`${label}: tarjeta sin fecha ni duración del alias camelCase (no acreditado)`,
-                shown.cardStart === 'Sin registrar' && shown.cardDuration === '---',
-                JSON.stringify(shown));
-            record(`${label}: KPI nunca 'Desde ...' desde el alias (estado 'Activo')`,
-                shown.kpiValue === SYN_ALIAS_DATED_ACTUAL.split(' ')[0] &&
-                shown.kpiStatus === 'Activo' && !shown.kpiStatus.startsWith('Desde'),
-                JSON.stringify(shown));
-            record(`${label}: tabla de visitas muestra el actual físico acreditado`,
-                shown.tableCells.length === 1 && shown.tableCells[0] === SYN_ALIAS_DATED_ACTUAL,
-                JSON.stringify(shown.tableCells));
-        } else {
-            // D9/D11 (literal 'No', human-authorized rule): the physical
-            // Tratamiento_Actual trimmed value is exactly 'No'. It is a
-            // recorded negation, not absence, so 'No' is preserved as the
-            // value in card, KPI and table — but it never reads as active:
-            // the card shows no start date/duration and the KPI status is
-            // exactly 'Sin tratamiento activo' (never 'Activo', never
-            // 'Desde ...'). D11 additionally carries a contradictory
-            // physical Fecha_Inicio_Tratamiento that the negated actual
-            // must not project.
-            record(`${label}: tarjeta muestra 'No' como valor registrado (no ausencia)`,
-                shown.cardName === 'No', JSON.stringify(shown));
-            record(`${label}: tarjeta sin fecha ni duración para el tratamiento negado`,
-                shown.cardStart === 'Sin registrar' && shown.cardDuration === '---',
-                JSON.stringify(shown));
-            record(`${label}: KPI muestra 'No' con estado exactamente 'Sin tratamiento activo' (nunca 'Activo' ni 'Desde ...')`,
-                shown.kpiValue === 'No' && shown.kpiStatus === 'Sin tratamiento activo' &&
-                shown.kpiStatus !== 'Activo' && !shown.kpiStatus.startsWith('Desde'),
-                JSON.stringify(shown));
-            record(`${label}: tabla muestra 'No'; el plan nunca sustituye al registrado`,
-                shown.tableCells.length === 1 && shown.tableCells[0] === 'No' &&
-                shown.tableCells[0] !== SYN_PLAN_SAME && shown.cardName !== SYN_PLAN_SAME,
-                JSON.stringify(shown.tableCells));
+        assertHistorico(label, shown, [isDated ? SYN_DATED_ACTUAL : isAliasDate ? SYN_ALIAS_DATED_ACTUAL : 'No']);
+        if (!isDated && !isAliasDate) {
             if (isContradictoryNo) {
                 // The physical Fecha_Inicio_Tratamiento on the negated row
                 // is a contradictory witness. It must never surface as a
@@ -1175,7 +767,7 @@ async function runAccreditedActualJourney(browser, patientId) {
                 // rendered projection must not contain it at all.
                 const contradictoryDate = await page.evaluate(() => window.formatDate('2026-03-05'));
                 record(`${label}: la fecha física contradictoria no se proyecta (ni fecha, ni duración, ni 'Desde ...')`,
-                    shown.cardStart !== contradictoryDate && shown.cardDuration === '---' &&
+                    shown.cardStart === null && shown.cardDuration === null &&
                     !shown.kpiStatus.startsWith('Desde') && !JSON.stringify(shown).includes(contradictoryDate),
                     JSON.stringify({ shown, contradictoryDate }));
             }
@@ -1199,20 +791,7 @@ async function runAccreditedActualJourney(browser, patientId) {
         await context.close();
     }
 }
-
-/**
- * #763 / D3 multivisita truth journey (browser, real supported route only).
- * SYN-DASH-D12 carries TWO temporal physical visits (2026-01-10 PREV-A with
- * start 2026-01-05 / 2026-03-10 ACT-B with start 2026-03-05).
- * `findPatientById` returns the FIRST Excel row as base — exactly the QA
- * #693 consumer-crossing falsifier. On the REAL dashboard the treatment
- * card (tarjeta 4), KPI and visits table must show the LATEST visit's
- * accredited ACT-B with ITS own explicit start date (never PREV-A, never
- * the older date), and the REAL Dashboard → Seguimiento link must land on
- * a form whose #tratamientoActual, #fechaInicioTratamiento and collector
- * show the SAME latest-row truth. page.evaluate is used ONLY to READ
- * observable state; no DOM mutation, no readonly tampering.
- */
+// Dos actos antiguos: conservar su orden y sus fechas en el historial.
 async function runMultivisitaTruthJourney(browser) {
     const label = 'D3 dashboard/Seguimiento multivisita: la ÚLTIMA visita física es la fuente';
     const patientId = 'SYN-DASH-D12';
@@ -1223,22 +802,7 @@ async function runMultivisitaTruthJourney(browser) {
         const summaryId = await page.evaluate(() => window.patientSummary && window.patientSummary.idPaciente);
         record(`${label}: bundle del dashboard cargado por ruta soportada (?id=)`, summaryId === patientId, JSON.stringify(summaryId));
         const shown = await readTreatmentPresentation(page);
-        // Expected rendering derived in-page from the same pure formatter
-        // the dashboard uses (read only, timezone-robust), as in Train 27.
-        const expected = await page.evaluate(() => ({
-            start: window.formatDate('2026-03-05'),
-            status: 'Desde ' + window.formatDate('2026-03-05').substring(3)
-        }));
-        record(`${label}: tarjeta 4 muestra el actual acreditado de la ÚLTIMA visita (ACT-B, nunca PREV-A)`,
-            shown.cardName === 'ACT-B' && shown.cardName !== 'PREV-A', JSON.stringify(shown));
-        record(`${label}: tarjeta 4 muestra la fecha de inicio explícita de la MISMA fila ACT-B (no la de la fila antigua)`,
-            shown.cardStart === expected.start, JSON.stringify({ shown, expected }));
-        record(`${label}: tarjeta 4 calcula duración desde la fecha explícita de ACT-B (no placeholder)`,
-            !!shown.cardDuration && shown.cardDuration !== '---' && shown.cardDuration !== 'Sin registrar', JSON.stringify(shown));
-        record(`${label}: KPI muestra ACT-B con estado 'Desde ...' de la fecha explícita de ACT-B`,
-            shown.kpiValue === 'ACT-B' && shown.kpiStatus === expected.status, JSON.stringify({ shown, expected }));
-        record(`${label}: tabla de visitas muestra ambas filas físicas (ACT-B y PREV-A), ninguna sustituida`,
-            shown.tableCells.length === 2 && shown.tableCells.includes('ACT-B') && shown.tableCells.includes('PREV-A'), JSON.stringify(shown.tableCells));
+        assertHistorico(label, shown, ['ACT-B', 'PREV-A']);
 
         // D1-B (#764): the Historial card carries exactly the two physical
         // treatments as neutral 'Registrado' entries with their own explicit
@@ -1283,10 +847,10 @@ async function runMultivisitaTruthJourney(browser) {
                 collectedTreatment: datos.tratamientoActual, collectedDate: datos.fechaInicioTratamiento,
             };
         });
-        record(`${label}: Seguimiento (mismo paciente, ruta real) prellena la ÚLTIMA visita: ACT-B con SU fecha 2026-03-05, nunca PREV-A ni la fecha antigua`,
+        record(label + ': identidad y fecha histórica preservadas sin convertir el literal en prescripción',
             continuation.cip === patientId && continuation.name === 'Sintetico Dash' &&
-            continuation.treatment === 'ACT-B' && continuation.date === '2026-03-05' &&
-            continuation.collectedTreatment === 'ACT-B' && continuation.collectedDate === '2026-03-05',
+            continuation.treatment === null && continuation.date === '2026-03-05' &&
+            !continuation.collectedTreatment && continuation.collectedDate === '2026-03-05',
             JSON.stringify(continuation));
         record(`${label}: console.error === 0`, consoleErrors.length === 0, JSON.stringify(consoleErrors));
         record(`${label}: pageerror === 0`, pageErrors.length === 0, JSON.stringify(pageErrors));
@@ -1339,22 +903,101 @@ async function runPlanChangeHistoryJourney(browser) {
     }
 }
 
+function libroR17(origen) {
+    const libro = XLSX.read(fs.readFileSync(origen));
+    function completar(hoja, fila, datos) {
+        const sheet = libro.Sheets[hoja];
+        const keys = XLSX.utils.sheet_to_json(sheet, {header: 1})[0];
+        for (const [clave, valor] of Object.entries(datos)) {
+            const c = keys.indexOf(clave);
+            if (c < 0) throw Error(clave);
+            XLSX.utils.sheet_add_aoa(sheet, [[valor]], {origin: {r: fila, c}});
+        }
+    }
+    // Tres historias sintéticas. La entrada de APs no tiene fecha de inicio.
+    completar('AR', 1, {Med_1_Fecha_Efectiva:'2026-10-10', Med_3_Duracion_Cantidad:'45', Med_3_Fin_Previsto:'2027-01-14'});
+    completar('APS', 3, {
+        Medicacion_Lineas:'2', Med_1_Decision:'Discontinuar', Med_1_Adherencia:'', Med_1_Motivo:'Otro',
+        Med_2_Familia:'FAMEs', Med_2_Decision:'Prescribir', Med_2_Episodio_ID:'APS-04',
+        Med_2_Prescrito_Farmaco:'Delta demo', Med_2_Prescrito_Via:'Oral', Med_2_Prescrito_Dosis:'8 mg',
+        Med_2_Prescrito_Pauta:'SEMANAL', Med_2_Duracion_Unidad:'INDETERMINADA'
+    });
+    return XLSX.write(libro, {bookType:'xlsx', type:'buffer'});
+}
+
+async function comprobarR17(browser) {
+    const libro = libroR17(path.join(ROOT, 'data/ReumaNEXus_R17_DEMO.xlsx'));
+    for (const id of ['R17001', 'R17002', 'R17003']) {
+        const {page, context, consoleErrors, pageErrors} = await openDashboardPage(browser, id, libro);
+        try {
+            page.setDefaultTimeout(9000);
+            await page.fill('#patientId', id);
+            await page.click('.nx-sugerencias__opcion[data-id="' + id + '"]:visible');
+            const rapida = page.locator('.quick-view-clinical-list .nx-etiqueta');
+            await rapida.first().waitFor();
+            const lineas = await rapida.allTextContents();
+            await page.click('#btnVerDashboardCompleto');
+            const panel = page.locator('#activeTreatmentName li');
+            await panel.first().waitFor();
+            const vista = await panel.allTextContents();
+            const coincide = otra => JSON.stringify(otra) === JSON.stringify(lineas);
+            record(id + ' · panel y vista rápida concuerdan', coincide(vista), JSON.stringify({vista,lineas}));
+            const actual = vista.join('|');
+            const kpi = await page.locator('#kpiTratamientoValue').textContent();
+            const filas = await page.locator('#visitsTableBody tr td:last-child').allTextContents();
+            record(id + ' · tres actos sin contaminación futura', filas.length === 3 && !/Gamma|Delta/.test(filas[2]) &&
+                filas[1].includes('Inicio programado') && filas[1].includes('Gamma demo'), JSON.stringify(filas));
+            record(id + ' · sin fechas globales ni comunicación desde panel',
+                await page.locator('#activeTreatmentStartDate,#activeTreatmentDuration,#btnSolicitudFH').count() === 0);
+            if (id === 'R17001') {
+                record(id + ' · ajuste conserva el inicio del episodio',
+                    /Alfa demo · 15 mg · Oral · Semanal · Inicio 10.10.2026 · Ajuste 01.12.2026/.test(actual), actual);
+                record(id + ' · dos vigentes y un inicio cancelado', vista.length === 2 &&
+                    kpi.includes('Alfa demo') && kpi.includes('Beta demo') && !actual.includes('Gamma') &&
+                    /Beta demo.*Inicio 01.12.2026.*Hasta 14.01.2027/.test(actual) &&
+                    (await page.innerText('#treatmentHistory')).includes('Inicio cancelado'), actual);
+            } else {
+                record(id + ' · fecha futura diferenciada de la medicación vigente',
+                    /Inicio programado · 13.01.2027 · Gamma demo · 20 mg · SC · Cada 2 semanas/.test(actual) &&
+                    !kpi.includes('Gamma') && !actual.includes('Beta'), actual);
+                if (id === 'R17002') {
+                    record(id + ' · discontinuación y sustitución', kpi === 'Delta demo' && !actual.includes('Alfa') &&
+                        filas[2].includes('Alfa demo') && (await page.innerText('#treatmentHistory')).includes('Discontinuación'), actual);
+                } else {
+                    record(id + ' · entrada sin inicio inventado y fin respetado', kpi === 'Alfa demo' &&
+                        !vista[0].includes('Inicio') && filas[2].includes('Hasta 07/12/2026') && !filas[1].includes('Beta demo'), actual);
+                }
+            }
+            await page.click('#btnSeguimiento');
+            await page.locator('#reuPrescripciones li').first().waitFor();
+            const seg = await page.locator('#reuPrescripciones li').allTextContents();
+            record(id + ' · seguimiento a la misma fecha sin campo global',
+                await page.locator('#fechaInicioTratamiento').count() === 0 &&
+                await page.inputValue('#idPaciente') === id && coincide(seg), JSON.stringify(seg));
+            record(id + ' · consola y navegación', !consoleErrors.length && !pageErrors.length, JSON.stringify({consoleErrors,pageErrors}));
+        } finally { await context.close(); }
+    }
+}
+
 let browser;
 try {
     browser = await chromium.launch({ headless: true, executablePath: chromiumExecutable() });
-    await runJourney(browser, 'D1 dashboard ambos explícitos', 'SYN-DASH-D1', ['Analítica: OK', 'Medicina Preventiva: SOLICITADA_PENDIENTE']);
-    await runJourney(browser, 'D2 dashboard sólo Analítica explícita (Medicina Preventiva ausente)', 'SYN-DASH-D2', ['Analítica: OK']);
-    await runJourney(browser, 'D3 dashboard ambos ausentes', 'SYN-DASH-D3', null);
-    await runJourney(browser, 'D4 dashboard FR numérico explícito', 'SYN-DASH-D4', null);
-    await runBaselinePlanJourney(browser);
-    await runProvenanceWitnessJourney(browser, 'plan-only');
-    await runProvenanceWitnessJourney(browser, 'same-text');
-    await runAccreditedActualJourney(browser, 'SYN-DASH-D8');
-    await runAccreditedActualJourney(browser, 'SYN-DASH-D9');
-    await runAccreditedActualJourney(browser, 'SYN-DASH-D10');
-    await runAccreditedActualJourney(browser, 'SYN-DASH-D11');
-    await runMultivisitaTruthJourney(browser);
-    await runPlanChangeHistoryJourney(browser);
+    if (!process.argv.includes('--solo-r17')) {
+        await runJourney(browser, 'D1 dashboard ambos explícitos', 'SYN-DASH-D1');
+        await runJourney(browser, 'D2 dashboard sólo Analítica explícita (Medicina Preventiva ausente)', 'SYN-DASH-D2');
+        await runJourney(browser, 'D3 dashboard ambos ausentes', 'SYN-DASH-D3');
+        await runJourney(browser, 'D4 dashboard FR numérico explícito', 'SYN-DASH-D4');
+        await runBaselinePlanJourney(browser);
+        await runProvenanceWitnessJourney(browser, 'plan-only');
+        await runProvenanceWitnessJourney(browser, 'same-text');
+        await runAccreditedActualJourney(browser, 'SYN-DASH-D8');
+        await runAccreditedActualJourney(browser, 'SYN-DASH-D9');
+        await runAccreditedActualJourney(browser, 'SYN-DASH-D10');
+        await runAccreditedActualJourney(browser, 'SYN-DASH-D11');
+        await runMultivisitaTruthJourney(browser);
+        await runPlanChangeHistoryJourney(browser);
+    }
+    await comprobarR17(browser);
 } finally {
     if (browser) await browser.close();
     server.close();

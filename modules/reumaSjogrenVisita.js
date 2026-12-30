@@ -163,9 +163,10 @@
         }
     }
 
-    function textosPruebas(fila) {
+    function textosPruebas(fila, prueba) {
         const etiquetas = ['Estado', 'Fecha', 'Método', 'Resultado', 'Unidad o escala'];
         return pruebas.flatMap(({ titulo, ojo, controles }) => {
+            if (prueba && titulo !== prueba) return [];
             const detalles = controles.flatMap((control, i) => {
                 const dato = valor(fila, control.id);
                 return dato ? [etiquetas[i] + ' ' + dato] : [];
@@ -207,6 +208,7 @@
 
     window.HubTools ||= {};
     window.HubTools.sjogrenVisita = {
+        schirmer: fila => textosPruebas(fila, 'Schirmer'),
         columnas: campos.map(({ clave }) => clave),
         recoger() {
             return Object.fromEntries(campos.map(({ clave, control }) => [clave, control.value]));

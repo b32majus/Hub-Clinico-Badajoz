@@ -606,11 +606,26 @@ record('T25-F3.3 fallback: sin tokens de afirmación fabricados', () => {
     for (const tok of FORBIDDEN_CLAIM_TOKENS) mustNotContain(text, tok, 'afirmación no prescrita');
 });
 
-// ================= Observación de alcance (dashboard comparte generador) =================
-record('OBS dashboard_paciente comparte el mismo generador (sin cambio)', () => {
-    mustContain(DASH_SRC, 'id="btnSolicitudFH"', 'dashboard botón');
-    mustContain(DASH_SRC, 'modules/pharmacyRequest.js', 'dashboard include');
-    mustContain(DASH_HANDLER_SRC, 'HubTools.pharmacy.copyRequestToClipboard', 'dashboard handler generator');
+record('REU-17B · actividad en APs y selección de líneas', () => {
+    const text = generate({
+        ...BASE, diagnosticoPrimario: 'aps', pasiScore: '0', bsaPercentage: '3', leiScore: '0', haqTotal: '0.50',
+        medicacion: { lineas: [
+            { decision: 'Prescribir', fh: 'Inicio', actual: { farmaco: 'Ficticio A' } },
+            { decision: 'Prescribir', fh: '', actual: { farmaco: 'Ficticio B' } },
+            { decision: 'Discontinuar', fh: 'Discontinuación', anterior: { farmaco: 'Ficticio C' } }
+        ] }
+    });
+    for (const dato of ['PASI: 0', 'BSA: 3', 'LEI: 0', 'HAQ: 0.50', 'Inicio: Ficticio A', 'AVISO DE DISCONTINUACIÓN', 'Ficticio C'])
+        mustContain(text, dato, 'comunicación APs');
+    mustNotContain(text, 'Ficticio B', 'línea sin marcar');
+    mustNotContain(text.split('SOLICITUD DE DISPENSACIÓN')[1], 'Ficticio C', 'baja separada');
+});
+
+record('REU-17C · Solicitud FH solo en las visitas', () => {
+    mustNotContain(DASH_SRC, 'id="btnSolicitudFH"', 'dashboard botón');
+    mustNotContain(DASH_SRC, 'modules/pharmacyRequest.js', 'dashboard include');
+    mustNotContain(DASH_HANDLER_SRC, 'HubTools.pharmacy.copyRequestToClipboard', 'dashboard handler generator');
+    mustContain(DASH_SRC, 'id="btnSeguimiento"', 'dashboard seguimiento');
 });
 
 const passed = results.filter(Boolean).length;

@@ -69,7 +69,6 @@
                 </header>
                 <div class="nx-acciones">
                     <a href="#" id="btnSeguimiento" class="nx-boton nx-boton--principal">Registrar seguimiento</a>
-                    <button type="button" id="btnSolicitudFH" class="nx-boton nx-boton--secundario" title="Generar solicitud a Farmacia Hospitalaria">Solicitud FH</button>
                 </div>
 
                 <details id="labPanel" class="nx-tarjeta hidden" hidden></details>
@@ -170,15 +169,10 @@
                         </div>
                     </div>
 
-                    <!-- Tarjeta 4: Tratamiento Activo -->
                     <div class="nx-tarjeta dashboard-card--treatment">
-                        <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo">Tratamiento Activo</h2></header>
+                        <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo" id="medicationTitle">Medicación</h2></header>
                         <div class="nx-tarjeta__cuerpo card-content">
-                            <ul>
-                                <li><strong>Fármaco:</strong> <span id="activeTreatmentName">---</span></li>
-                                <li><strong>Fecha Inicio:</strong> <span id="activeTreatmentStartDate">---</span></li>
-                                <li><strong>Duración:</strong> <span id="activeTreatmentDuration">---</span></li>
-                            </ul>
+                            <ul id="activeTreatmentName" class="nx-acciones"></ul>
                         </div>
                     </div>
 
@@ -351,15 +345,14 @@
     <script src="modules/reumaAnalitica.js?v=65529e78a2cf" defer></script>
     <script src="modules/dataManager.js?v=62bbdf7ae5b8" defer></script>
     <script src="modules/prebiologicManager.js?v=02da6a2d44dd" defer></script>
-    <script src="modules/pharmacyRequest.js?v=90eb9e456d99" defer></script>
     <script src="modules/treatmentEventsManager.js?v=32a8e6c0c851" defer></script>
 
     <script src="modules/buscadorPacientes.js?v=fdbc669f8a1d" defer></script>
     <script src="modules/reumaEnCurso.js?v=292094_268e0f" defer></script>
     <script src="scripts/farmacia_pautas_catalog.js?v=66c3c252c3fe" defer></script>
-    <script src="modules/reumaMedicacionVigente.js?v=2473dae1eb5e" defer></script>
+    <script src="modules/reumaMedicacionVigente.js?v=313b6c3636d9" defer></script>
     <script src="script.js?v=da76b07b991f" defer></script>
     <script src="scripts/reuma_patient_read_port.js?v=a2e567f2ad2c" defer></script>
-    <script src="scripts/script_dashboard.js?v=a573fcb7f556" defer></script>
+    <script src="scripts/script_dashboard.js?v=163b443572de" defer></script>
 </body>
 </html>
