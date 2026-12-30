@@ -467,7 +467,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             try {
 
-                const errores = HubTools.form.validarFormularioSeguimiento(); // Use seguimiento validation
+                const errores = HubTools.form.validarFormularioSeguimiento({ omitirValidacionAR: true }); // Use seguimiento validation
 
                 console.log('📋 Resultado validación (seguimiento):', errores);
 

@@ -107,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             try {
-                const errores = HubTools.form.validarFormulario();
+                const errores = HubTools.form.validarFormulario({ omitirValidacionAR: true });
                 console.log('📋 Resultado validación:', errores);
 
                 if (errores.length === 0) {

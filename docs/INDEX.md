@@ -1,5 +1,9 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · REU-19B
+
+[TXT AR completo con los datos del acto · #1238](ops/tramos/REU-19B.md). Excel y solicitud FH mantienen los mínimos anteriores.
+
 ## Reuma · REU-18
 
 [Apertura por hojas, lectura por paciente y comprobación de volumen · #1236](ops/tramos/REU-18.md) · [Diccionario y manejo del XLSX](manual-tecnico/04-excel-reuma.md).
