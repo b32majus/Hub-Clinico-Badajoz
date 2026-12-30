@@ -20,8 +20,8 @@
     <link rel="modulepreload" href="modules/nexus/avisos.js?v=6e8839986b88">
     <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=3fb39ce7ceba">
     <link rel="stylesheet" href="style.css?v=b3f646493ab9">
-    <link rel="stylesheet" href="style_estadisticas.css?v=c9b8e36b460b">
-    <link rel="stylesheet" href="css/reumaInforme.css?v=52b28b57afe5">
+    <link rel="stylesheet" href="style_estadisticas.css?v=824d6ada723d">
+    <link rel="stylesheet" href="css/reumaInforme.css?v=0b4c9e43445e">
     <link rel="stylesheet" href="css/reumaVigencia.css?v=a8d52c0940b8">
 </head>
 
@@ -52,12 +52,12 @@
                 <div>
                     <p class="nx-cabecera__ruta">Reumatología · Gestión</p>
                     <h1 class="nx-cabecera__titulo">Estadísticas del servicio</h1>
-                    <p class="nx-cabecera__texto">Cohorte de pacientes con los filtros aplicados. Datos sintéticos de demostración.</p>
+                    <p class="nx-cabecera__texto">Datos sintéticos de demostración</p>
                 </div>
                 <div class="nx-campo nx-cabecera__paleta">
-                    <label class="nx-campo__etiqueta" for="selectorPaleta">Colores de los gráficos</label>
+                    <label class="nx-solo-lector" for="selectorPaleta">Colores de los gráficos</label>
                     <select class="nx-campo__control" id="selectorPaleta">
-                        <option value="nature">Nature (por defecto)</option>
+                        <option value="nature">Paleta Nature</option>
                         <option value="okabe">Okabe-Ito (daltonismo)</option>
                         <option value="apagada">Apagada (Tol)</option>
                         <option value="viridis">Viridis</option>
@@ -70,10 +70,17 @@
 
             <!-- Panel de Filtros Rediseñado -->
             <section class="filters-panel collapsible-section">
-                <div class="collapsible-header" id="filtersHeader">
+                <div class="eleccion"><label class="nx-campo__etiqueta" for="filterPathology">Patología</label><select id="filterPathology" class="nx-campo__control">
+                                        <option value="Todos">Todas las patologías</option>
+                                        <option value="AR">Artritis Reumatoide (AR)</option>
+                                        <option value="ESPA">Espondiloartritis Axial (ESPA)</option>
+                                        <option value="APS">Artritis Psoriásica (APS)</option>
+                                        <option value="LES">Lupus eritematoso sistémico (LES)</option>
+                                        <option value="SJOGREN">Síndrome de Sjögren</option>
+                                    </select></div><div class="collapsible-header" id="filtersHeader">
                     <h2 class="filtros-titulo">
                         <i class="fas fa-filter"></i>
-                        Filtros de Cohorte
+                        Más filtros
                         <span class="filters-count-badge" id="filtersCountBadge" style="display: none;">0</span>
                     </h2>
                     <button class="toggle-filters-btn" aria-label="Expandir/Colapsar filtros"></button>
@@ -136,20 +143,6 @@
                     <!-- Contenido Tab: Demografía -->
                     <div class="nx-pestanas__panel filter-tab-content" id="tab-demograficos" role="tabpanel" aria-labelledby="pestana-demograficos" tabindex="0" hidden>
                         <div class="filters-grid">
-                            <div class="filter-group-category">
-                                <h3><i class="fas fa-disease"></i> Patología</h3>
-                                <div class="nx-campo filter-group">
-                                    <label for="filterPathology" class="nx-campo__etiqueta">Tipo de Patología:</label>
-                                    <select id="filterPathology" class="select-field select-modern">
-                                        <option value="Todos">Todas las patologías</option>
-                                        <option value="AR">Artritis Reumatoide (AR)</option>
-                                        <option value="ESPA">Espondiloartritis Axial (ESPA)</option>
-                                        <option value="APS">Artritis Psoriásica (APS)</option>
-                                        <option value="LES">Lupus eritematoso sistémico (LES)</option>
-                                        <option value="SJOGREN">Síndrome de Sjögren</option>
-                                    </select>
-                                </div>
-                            </div>
                             <div class="filter-group-category">
                                 <h3><i class="fas fa-user"></i> Datos del Paciente</h3>
                                 <div class="nx-campo filter-group">
@@ -341,20 +334,20 @@
                 <button type="button" role="tab" class="nx-pestanas__pestana" id="perspectivaAsistencial" aria-selected="false" tabindex="-1">Seguimiento asistencial</button>
             </div>
             <div role="tabpanel" class="nx-pestanas__panel perspectiva" id="panelClinico" aria-labelledby="perspectivaClinica" tabindex="0">
-            <div id="indicadoresFijos" class="indicadores" aria-live="polite"></div>
+            <div class="resumen"><div id="indicadoresFijos" class="indicadores" aria-live="polite"></div>
 
             <section class="nx-cifras" id="kpisPanel" role="region" aria-label="Resumen de la cohorte">
                 <div class="nx-cifra">
-                    <p class="nx-cifra__etiqueta">Total Pacientes</p>
+                    <p class="nx-cifra__etiqueta">Pacientes</p>
                     <p class="nx-cifra__valor" id="kpiTotalPatients">0</p>
                 </div>
                 <div class="nx-cifra">
-                    <p class="nx-cifra__etiqueta">Tto. Biológico</p>
+                    <p class="nx-cifra__etiqueta">Con biológicos / FAME dirigidos <span class="kpi-biologic-detail" id="kpiBiologicDetail"></span></p>
                     <p class="nx-cifra__valor" id="kpiBiologicPercent">0%</p>
                 </div>
 </section>
 
-            <!-- Capacidad funcional: BASFI solo EspA, sin categorías de actividad -->
+            </div><!-- Capacidad funcional: BASFI solo EspA, sin categorías de actividad -->
             <section class="nx-tarjeta basfi-panel" id="basfiPanel" aria-labelledby="basfiTitle" hidden>
                 <header class="nx-tarjeta__cabecera">
                     <h2 class="nx-tarjeta__titulo" id="basfiTitle">Capacidad funcional · BASFI (EspA)</h2>
@@ -388,18 +381,18 @@
                 <div class="nx-tarjeta chart-card">
                     <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo" id="activityChartTitle">Actividad</h2></header>
                     <div class="nx-tarjeta__cuerpo">
-                    <div id="kpiScaleField" hidden>
-                <label for="kpiScale" class="nx-campo__etiqueta">Escala del resumen y del gráfico de actividad</label>
-                <select id="kpiScale" class="select-field" aria-describedby="kpiActivityCoverage"></select>
+                    <div class="nx-campo" id="kpiScaleField" hidden>
+                <label for="kpiScale" class="nx-solo-lector">Instrumento</label>
+                <select id="kpiScale" class="nx-campo__control" aria-describedby="kpiActivityCoverage"></select>
             </div>
             <p class="nx-cifra__etiqueta" id="kpiActivityCoverage" aria-live="polite"></p>
             <p class="nx-cifra__etiqueta" id="kpiScaleNotice" aria-live="polite"></p>
                     <p class="nx-campo__ayuda" id="activitySinDato"></p>
-                    <div class="chart-container">
+                    <div class="distribucion"><div class="chart-container">
                         <canvas id="activityDonutChart"></canvas>
                         <canvas id="activityDistributionChart" hidden></canvas>
                     </div>
-                    <ul id="activityBreakdown" class="activity-breakdown" aria-label="Distribución de pacientes"></ul>
+                    <ul id="activityBreakdown" class="activity-breakdown" aria-label="Distribución de pacientes"></ul></div>
                     <div class="nx-cifras escala-resumen">
                 <div class="nx-cifra">
                     <p class="nx-cifra__etiqueta" id="kpiRemissionLabel">En Remisión</p>
@@ -420,64 +413,88 @@
                 <!-- Métricas adicionales por patología -->
                 <div class="additional-metrics-container" id="additionalMetrics"></div>
             </div>
-                    <button type="button" class="nx-boton nx-boton--secundario" id="pngActividad"><i class="fas fa-image" aria-hidden="true"></i> Descargar gráfico (PNG)</button>
+                    <button type="button" class="nx-boton nx-boton--secundario" id="pngActividad"><i class="fas fa-image" aria-hidden="true"></i> Guardar PNG</button>
                 </div></div>
-                <div class="nx-tarjeta chart-card">
-                    <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo">Distribución de Tratamientos</h2></header>
-                    <div class="nx-tarjeta__cuerpo">
-                    <div class="chart-container">
-                        <canvas id="treatmentDistChart"></canvas>
-                    </div>
-                </div></div>
-                <div class="nx-tarjeta chart-card">
-                    <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo">Top 10 Comorbilidades</h2></header>
-                    <div class="nx-tarjeta__cuerpo">
-                    <div class="chart-container">
-                        <canvas id="comorbidityChart"></canvas>
-                    </div>
-                </div></div>
-                <div class="nx-tarjeta chart-card">
-                    <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo">Correlación de Índices</h2></header>
-                    <div class="nx-tarjeta__cuerpo">
-                    <div class="correlation-controls">
-                        <label for="scatterX">Eje X:</label>
-                        <select id="scatterX" class="select-field select-modern"></select>
-                        <label for="scatterY">Eje Y:</label>
-                        <select id="scatterY" class="select-field select-modern"></select>
-                    </div>
-                    <p id="correlationStatus" role="status"></p>
-                    <div class="chart-container" id="correlationPlot" hidden>
-                        <canvas id="correlationScatterChart"></canvas>
-                    </div>
-                </div></div>
-            </section>
-
-            <section class="nx-tarjeta evolucion-panel" id="evolucionPanel" aria-labelledby="evolucionTitulo">
+                <section class="nx-tarjeta evolucion-panel" id="evolucionPanel" aria-labelledby="evolucionTitulo">
                 <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo" id="evolucionTitulo">Evolución en el periodo</h2></header>
                 <div class="nx-campo evolucion-panel__selector">
-                    <label class="nx-campo__etiqueta" for="evolucionInstrumento">Instrumento</label>
+                    <label class="nx-solo-lector" for="evolucionInstrumento">Instrumento</label>
                     <select class="nx-campo__control" id="evolucionInstrumento" disabled></select>
                 </div>
                 <p class="nx-campo__ayuda" id="evolucionEstado" aria-live="polite"></p>
                 <div id="evolucionResultado" hidden>
                     <div class="chart-container"><canvas id="evolucionChart" role="img" aria-label="Media por intervalo; las cifras están en la tabla siguiente"></canvas></div>
-                    <div class="responsive-table-container evolucion-panel__tabla">
+                    <details class="detalle"><summary>Datos por intervalo</summary><div class="responsive-table-container evolucion-panel__tabla">
                         <table class="nx-tabla" id="evolucionTabla">
                             <caption class="nx-solo-lector">Media y pacientes con medición válida por intervalo</caption>
                             <thead><tr><th scope="col">Intervalo</th><th scope="col">Pacientes</th><th scope="col">Media</th></tr></thead>
                             <tbody></tbody>
                         </table>
-                    </div>
+                    </div></details>
                     <h3 class="evolucion-panel__subtitulo">Primera y última medición de las mismas personas</h3>
                     <div class="nx-cifras">
                         <div class="nx-cifra"><p class="nx-cifra__etiqueta">Media inicial</p><p class="nx-cifra__valor" id="pareadaInicial">—</p></div>
                         <div class="nx-cifra"><p class="nx-cifra__etiqueta">Media final</p><p class="nx-cifra__valor" id="pareadaFinal">—</p></div>
                         <div class="nx-cifra"><p class="nx-cifra__etiqueta">Pacientes comparables</p><p class="nx-cifra__valor" id="pareadaN">—</p></div>
                     </div>
-                    <button type="button" class="nx-boton nx-boton--secundario" id="pngEvolucion"><i class="fas fa-image" aria-hidden="true"></i> Descargar gráfico (PNG)</button>
+                    <button type="button" class="nx-boton nx-boton--secundario" id="pngEvolucion"><i class="fas fa-image" aria-hidden="true"></i> Guardar PNG</button>
                     <p class="nx-campo__ayuda">La serie por intervalos cambia de composición; la comparación usa las mismas personas. No indica mejoría clínica ni causalidad.</p>
                 </div>
             </section>
+                <div class="nx-tarjeta chart-card" id="innovadoresPanel" aria-labelledby="innovadoresTitle">
+                    <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo" id="innovadoresTitle">Fármacos innovadores vigentes</h2></header>
+                    <div class="nx-tarjeta__cuerpo">
+                        <p class="nx-campo__ayuda" id="innovadoresCobertura"></p>
+                        <p class="nx-campo__ayuda" id="innovadoresEstado" role="status"></p>
+                        <div class="chart-container med-grafico" id="innovadoresPlot">
+                            <canvas id="treatmentDistChart" role="img" aria-label="Fármacos innovadores vigentes por ficha"></canvas>
+                        </div>
+                        <p class="nx-campo__ayuda" id="innovadoresNota">Hasta 10 principios activos o fármacos más frecuentes de la familia registrada de biológicos y terapias dirigidas · una ficha por fármaco.</p>
+                    </div>
+                </div>
+                <div class="nx-tarjeta chart-card" id="familiaPanel" aria-labelledby="familiaTitle">
+                    <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo" id="familiaTitle">Distribución por familia terapéutica</h2></header>
+                    <div class="nx-tarjeta__cuerpo">
+                        <p class="nx-campo__ayuda" id="familiaEstado" role="status"></p>
+                        <div class="distribucion" id="familiaDistribucion">
+                            <div class="chart-container escala-grafico" id="familiaDonutMarco">
+                                <canvas id="familiaDonutChart" role="img" aria-label="Distribución por familia terapéutica"></canvas>
+                                <div class="centro" id="familiaDonutCentro"><strong>0</strong><span>fármacos</span></div>
+                            </div>
+                            <ul id="familiaBreakdown" class="activity-breakdown" aria-label="Distribución por familia terapéutica"></ul>
+                        </div>
+                        <p class="nx-campo__ayuda" id="familiaNota">Fármacos vigentes por ficha · sin duplicar el mismo fármaco</p>
+                        <p class="nx-campo__ayuda" id="familiaLocales"></p>
+                    </div>
+                </div>
+                <div class="nx-tarjeta chart-card" id="comorbilidadPanel" aria-labelledby="comorbilidadTitle">
+                    <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo" id="comorbilidadTitle">Comorbilidades más frecuentes</h2></header>
+                    <div class="nx-tarjeta__cuerpo">
+                        <p class="nx-campo__ayuda" id="comorbilidadCobertura"></p>
+                        <p class="nx-campo__ayuda" id="comorbilidadEstado" role="status"></p>
+                        <div class="chart-container med-grafico" id="comorbilidadPlot">
+                            <canvas id="comorbidityChart" role="img" aria-label="Comorbilidades más frecuentes"></canvas>
+                        </div>
+                        <p class="nx-campo__ayuda" id="comorbilidadNota">Una ficha puede tener varias comorbilidades. El dato ausente no equivale a ausencia.</p>
+                    </div>
+                </div>
+                <div class="nx-tarjeta chart-card" id="correlacionPanel" aria-labelledby="correlacionTitle">
+                    <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo" id="correlacionTitle">Correlación de índices</h2></header>
+                    <div class="nx-tarjeta__cuerpo">
+                        <div class="correlation-controls">
+                            <div class="nx-campo"><label class="nx-campo__etiqueta" for="scatterX">Eje X</label><select id="scatterX" class="nx-campo__control"></select></div>
+                            <div class="nx-campo"><label class="nx-campo__etiqueta" for="scatterY">Eje Y</label><select id="scatterY" class="nx-campo__control"></select></div>
+                        </div>
+                        <p class="nx-campo__ayuda" id="correlationStatus" role="status"></p>
+                        <div class="chart-container" id="correlationPlot" hidden>
+                            <canvas id="correlationScatterChart" role="img" aria-label="Correlación de índices"></canvas>
+                        </div>
+                        <p class="nx-campo__ayuda" id="correlationNota">La dispersión no establece causalidad.</p>
+                    </div>
+                </div>
+            </section>
+
+
 
             <!-- Tabla de Pacientes Mejorada -->
             <section class="nx-tarjeta export-table-panel">
@@ -489,6 +506,7 @@
                         </button>
                     </div>
                 </div>
+                <p class="nx-campo__ayuda" id="cohortTableSummary"></p>
                 <div id="exportTableContainer" class="responsive-table-container">
                     <table class="nx-tabla" id="cohortTable">
                         <caption class="nx-solo-lector">Pacientes de la cohorte filtrada</caption>
@@ -499,13 +517,14 @@
                                 <th scope="col" data-sort="pathology">Patología <i class="fas fa-sort"></i></th>
                                 <th scope="col" data-sort="Fecha_Visita">Última Visita <i class="fas fa-sort"></i></th>
                                 <th scope="col" data-sort="BASDAI">Índice de actividad <i class="fas fa-sort"></i></th>
-                                <th scope="col" data-sort="Tratamiento_Actual">Tratamiento <i class="fas fa-sort"></i></th>
+                                <th scope="col" data-sort="Tratamiento_Actual">Medicación vigente <i class="fas fa-sort"></i></th>
                             </tr>
                         </thead>
                         <tbody id="cohortTableBody">
                         </tbody>
                     </table>
                 </div>
+                <p class="nx-campo__ayuda" id="cohortTableNota">La columna muestra la medicación vigente a hoy; el CSV conserva los campos registrados en el libro.</p>
                 <div class="table-pagination" id="tablePagination">
                     <span class="pagination-info" id="paginationInfo">Mostrando 0-0 de 0 pacientes</span>
                     <div class="pagination-controls" id="paginationControls">
@@ -573,10 +592,11 @@
     <script src="modules/reumaRecordatorios.js?v=ce442059b616" defer></script>
     <script src="modules/reumaEvolucion.js?v=14dd0cf93ec8" defer></script>
     <script src="modules/reumaCobertura.js?v=6594c679d6a9" defer></script>
-    <script src="modules/reumaGraficoPng.js?v=ee9550b4c4f3" defer></script>
-    <script src="modules/reumaInforme.js?v=6542d262c3d1" defer></script>
+    <script src="modules/reumaGraficoPng.js?v=403082a7735c" defer></script>
+    <script src="modules/reumaInforme.js?v=ca3e963d4fac" defer></script>
     <script src="scripts/reuma_population_read_port.js?v=399b6df17644" defer></script>
-    <script src="scripts/script_estadisticas.js?v=aeb32ca5fac7" defer></script>
+    <script src="modules/reumaEstadisticasMedicacion.js?v=2dbc43b17ff4" defer></script>
+    <script src="scripts/script_estadisticas.js?v=d08d39b3bd46" defer></script>
 </body>
 
 </html>

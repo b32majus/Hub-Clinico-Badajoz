@@ -55,10 +55,10 @@
                 responsive: false,
                 animation: false,
                 devicePixelRatio: ESCALA,
-                layout: { padding: { top: 34, left: 8, right: 34 } },
+                layout: { padding: { top: 34, left: 34, right: 34 } },
                 plugins: { legend: { display: false }, tooltip: { enabled: false } },
                 scales: circular ? {} : { y: { beginAtZero: true } },
-                ...(circular ? { cutout: '62%' } : {})
+                ...(circular ? { cutout: '72%' } : {})
             },
             plugins: [cifras]
         });
@@ -73,7 +73,7 @@
         ctx.font = '14px Inter, sans-serif';
         const lineas = o.lineas.flatMap(l => partir(ctx, l, ancho));
         const leyenda = o.tipo === 'doughnut' ? o.etiquetas.map((e, i) => ({ color: o.colores[i], texto: e + ': ' + o.textos[i] })) : [];
-        const alto = MARGEN * 2 + 30 + lineas.length * 20 + 8 + ALTO + leyenda.length * 22;
+        const alto = MARGEN * 2 + 30 + lineas.length * 20 + 8 + ALTO + 0;
         salida.width = ANCHO * ESCALA;
         salida.height = alto * ESCALA;
         ctx.scale(ESCALA, ESCALA);
@@ -81,12 +81,28 @@
         ctx.fillRect(0, 0, ANCHO, alto);
         ctx.textBaseline = 'top';
         ctx.fillStyle = color('texto', '#222');
-        ctx.font = '600 20px Inter, sans-serif';
+        ctx.font = '700 24px Inter, sans-serif';
         ctx.fillText(o.titulo, MARGEN, MARGEN);
         ctx.font = '14px Inter, sans-serif';
-        let y = MARGEN + 30;
+        let y = MARGEN + 36;
         for (const linea of lineas) { ctx.fillText(linea, MARGEN, y); y += 20; }
         y += 8;
+        if(leyenda.length){
+            const dy=y+ALTO/2, dx=ANCHO/4;
+            ctx.drawImage(lienzo,dx-ANCHO*.40,dy-ALTO*.40,ANCHO*.8,ALTO*.8);
+            ctx.textAlign='center';ctx.textBaseline='middle';
+            ctx.fillStyle=color('principal','');ctx.font='700 42px Inter, sans-serif';
+            ctx.fillText(String(o.valores.reduce((a,b)=>a+b,0)),dx,dy-8);
+            ctx.font='16px Inter, sans-serif';ctx.fillStyle=color('texto-suave','');ctx.fillText('evaluados',dx,dy+28);
+            let cy=dy-(leyenda.length-1)*31;
+            for(const [i,item] of leyenda.entries()){
+              ctx.fillStyle=item.color;ctx.beginPath();ctx.arc(492,cy,7,0,Math.PI*2);ctx.fill();
+              ctx.fillStyle=color('texto','');ctx.textAlign='left';ctx.font='18px Inter, sans-serif';ctx.fillText(o.etiquetas[i],515,cy,240);
+              ctx.textAlign='right';ctx.font='600 20px Inter, sans-serif';ctx.fillText(o.textos[i],950,cy);
+              ctx.fillStyle=color('borde','');ctx.fillRect(480,cy+29,470,1);cy+=62;
+            }
+            grafico.destroy();return salida;
+        }
         ctx.drawImage(lienzo, 0, y, ANCHO, ALTO);
         y += ALTO;
         for (const item of leyenda) {

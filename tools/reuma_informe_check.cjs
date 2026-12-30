@@ -195,3 +195,54 @@ assert.ok(css.includes('@media print'));
 assert.ok(css.includes('body.nx-imprimiendo-informe .nx-informe'));
 
 console.log('reuma_informe_check OK');
+
+// REU-22E: la vista visual conserva los valores del modelo y no muestra barras para ausencias.
+const visual = contenedor();
+Informe.pintar(visual, {
+    ...modelo,
+    indicadores: [{ patologia: 'EspA', pacientes: 3, tarjetas: [
+        { titulo: 'BASFI', valor: '0', detalle: '1 de 3', criterio: '0–10' }
+    ] }],
+    evolucion: [{ ...modelo.evolucion[0], pareada: { elegibles: 3, n: 1, mediaInicial: 4, mediaFinal: 0 } }],
+    seguimiento: [{ ...modelo.seguimiento[0], instrumentos: [
+        { ...modelo.seguimiento[0].instrumentos[0], cobertura: 0 },
+        { ...modelo.seguimiento[0].instrumentos[0], cobertura: null }
+    ] }]
+});
+assert.equal(porClase(visual, 'nx-informe__indicadores').length, 1);
+const barras = porEtiqueta(visual, 'progress');
+assert.deepEqual(barras.map(b => b.getAttribute('value')), ['4', '0', '0']);
+assert.equal(porClase(visual, 'nx-informe__comparacion').length, 1);
+
+// REU-22F: medicación vigente con cobertura, innovadores y tres familias equivalentes a pantalla.
+const medicadas = contenedor();
+Informe.pintar(medicadas, {
+    ...modelo,
+    medicacion: {
+        coberturaTexto: 'A fecha de hoy (30/12/2026) · 7 de 8 fichas evaluables · 1 sin información',
+        motivosDetalle: ['1 sin historial de episodios (no consta)'],
+        total: 8,
+        evaluables: 7,
+        sinInformacion: 1,
+        innovadores: { etiquetas: ['Adalimumab', 'Upadacitinib'], valores: [2, 1], max: 8, mensaje: '' },
+        familias: {
+            filas: [
+                { etiqueta: 'Sistémicos', valor: 4, porcentaje: 30.8 },
+                { etiqueta: 'FAME convencionales (familia FAME registrada)', valor: 4, porcentaje: 30.8 },
+                { etiqueta: 'Biológicos / terapias dirigidas (familia registrada)', valor: 5, porcentaje: 38.5 }
+            ],
+            totalPares: 13,
+            localesFuera: 1,
+            mensaje: ''
+        }
+    }
+});
+const textoMed = medicadas.textContent;
+assert.ok(textoMed.includes('Medicación vigente'));
+assert.ok(textoMed.includes('7 de 8 fichas evaluables'));
+assert.ok(textoMed.includes('Adalimumab') && textoMed.includes('Upadacitinib'));
+assert.ok(textoMed.includes('13 fármacos-ficha') && textoMed.includes('30,8 %') && textoMed.includes('38,5 %'));
+assert.ok(textoMed.includes('1 fármaco local queda fuera de esta composición'));
+assert.ok(!textoMed.includes('Tratamientos · Pacientes'), 'el informe nuevo no usa la tabla antigua de tratamientos');
+assert.equal(porEtiqueta(medicadas, 'progress').filter(p => p.getAttribute('max') === '8').length, 2);
+assert.equal(porEtiqueta(medicadas, 'table').length, 3);

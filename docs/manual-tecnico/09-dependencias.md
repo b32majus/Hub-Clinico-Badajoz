@@ -118,6 +118,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | modules/reumaCurrentPatient.js | dashboard_paciente.html, dashboard_search.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | modules/reumaDistribucion.js | primera_visita.html, seguimiento.html |
 | modules/reumaEnCurso.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
+| modules/reumaEstadisticasMedicacion.js | estadisticas.html |
 | modules/reumaEvolucion.js | estadisticas.html |
 | modules/reumaGraficoPng.js | estadisticas.html |
 | modules/reumaHoja.js | modules/reumaWorker.js |

@@ -18,7 +18,12 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const XLSX = require(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
-const corpus = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'fixtures', 'reuma_read', 'corpus_v1.json'), 'utf8'));
+// REU-22F: la aserción técnica de paleta necesita el gráfico de innovadores con R17
+// vigente; el corpus antiguo no tiene historia R17 y ahora muestra No evaluable.
+const R17 = require(path.join(ROOT, 'modules', 'reumaR17.js'));
+if (!globalThis.HubTools) globalThis.HubTools = {};
+globalThis.HubTools.reumaR17 = R17;
+require(path.join(ROOT, 'modules', 'r17', 'adaptador2c.js'));
 
 function loadPlaywrightFromNpx() {
     for (const binDirectory of String(process.env.PATH || '').split(path.delimiter)) {
@@ -48,9 +53,21 @@ function chromiumExecutable() {
 const tempDir = mkdtempSync(path.join(os.tmpdir(), 'nexus-paleta-'));
 const workbookPath = path.join(tempDir, 'sintetico.xlsx');
 {
-    const workbook = XLSX.utils.book_new();
-    for (const [sheetName, rows] of Object.entries(corpus.sheets)) XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows), sheetName);
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([{ Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' }]), 'Profesionales');
+    const workbook = R17.crearLibro(XLSX);
+    const fila = globalThis.R17Adaptador.aFila({
+        hoja: 'AR', cip: 'SYN-PALETA-001', id: 'PAL-01', anteriorId: '', fecha: '2026-01-10',
+        nombre: 'Demo sintético paleta',
+        lineas: [{
+            familia: 'Biologicos', decision: 'Prescribir', episodioId: 'PAL-B1',
+            farmaco: 'Humira', principio: 'Adalimumab', dosis: '40 mg', via: 'SC',
+            pauta: 'SEMANAL', efectiva: '2026-01-10', unidad: 'INDETERMINADA'
+        }],
+        extras: { CDAI_Result: 8 }
+    });
+    XLSX.utils.sheet_add_aoa(workbook.Sheets.AR, [R17.exportar('AR', fila).split('\t')], { origin: 'A2' });
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([
+        { Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' }
+    ]), 'Profesionales');
     fs.writeFileSync(workbookPath, XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }));
 }
 

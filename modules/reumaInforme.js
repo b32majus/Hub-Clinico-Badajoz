@@ -102,7 +102,7 @@
         thead.appendChild(filaCabecera);
         t.appendChild(thead);
         const tbody = crear(doc, 'tbody');
-        for (const fila of opciones.filas) {
+        for (const [indiceFila, fila] of opciones.filas.entries()) {
             const tr = crear(doc, 'tr');
             fila.forEach((valor, indice) => {
                 if (indice === 0) {
@@ -110,7 +110,17 @@
                 } else {
                     const atributos = {};
                     if (numeros.has(indice)) atributos.class = 'nx-tabla__num';
-                    tr.appendChild(crear(doc, 'td', atributos, valor));
+                    const celda = crear(doc, 'td', atributos, valor);
+                    if (opciones.cobertura && indice === fila.length - 1) {
+                        const porcentaje = opciones.cobertura[indiceFila];
+                        if (typeof porcentaje === 'number' && Number.isFinite(porcentaje) && porcentaje >= 0 && porcentaje <= 100) {
+                            celda.appendChild(crear(doc, 'progress', {
+                                class: 'nx-informe__progreso', value: porcentaje, max: 100,
+                                'aria-label': 'Cobertura ' + fila[0]
+                            }));
+                        }
+                    }
+                    tr.appendChild(celda);
                 }
             });
             tbody.appendChild(tr);
@@ -229,11 +239,22 @@
             return sec;
         }
         for (const grupo of grupos) {
-            cuerpo.appendChild(tabla(doc, {
-                titulo: grupo.patologia + ' · ' + textoValor(grupo.pacientes) + ' pacientes (última visita)',
-                cabeceras: ['Indicador', 'Valor', 'Denominador y cobertura', 'Criterio'],
-                filas: grupo.tarjetas.map(t => [t.titulo, t.valor, t.detalle, t.criterio || '—'])
-            }));
+            const bloque = crear(doc, 'div', { class: 'nx-informe__grupo' });
+            bloque.appendChild(crear(doc, 'h3', { class: 'nx-informe__subtitulo' },
+                grupo.patologia + ' · ' + textoValor(grupo.pacientes) + ' pacientes (última visita)'));
+            const rejilla = crear(doc, 'div', { class: 'nx-cifras nx-informe__indicadores' });
+            for (const t of grupo.tarjetas) {
+                const tarjeta = crear(doc, 'div', { class: 'nx-cifra' });
+                anexar(tarjeta, [
+                    crear(doc, 'p', { class: 'nx-cifra__etiqueta' }, textoValor(t.titulo)),
+                    crear(doc, 'p', { class: 'nx-cifra__valor' }, textoValor(t.valor)),
+                    crear(doc, 'p', { class: 'nx-informe__meta' }, textoValor(t.detalle)),
+                    t.criterio ? crear(doc, 'p', { class: 'nx-informe__nota' }, t.criterio) : null
+                ]);
+                rejilla.appendChild(tarjeta);
+            }
+            bloque.appendChild(rejilla);
+            cuerpo.appendChild(bloque);
         }
         return sec;
     }
@@ -292,6 +313,24 @@
                 { etiqueta: 'Media inicial', valor: textoValor(escala(pareada.mediaInicial)) },
                 { etiqueta: 'Media final', valor: textoValor(escala(pareada.mediaFinal)) }
             ], 'nx-datos nx-informe__pareada'));
+            // Valores pareados ya calculados; nunca convertir ausencias en cero.
+            const inicial = escala(pareada.mediaInicial), final = escala(pareada.mediaFinal);
+            if (Number.isFinite(inicial) && Number.isFinite(final) && inicial >= 0 && final >= 0 && pareada.n > 0) {
+                const maximo = Math.max(inicial, final);
+                if (maximo > 0) {
+                    const comparacion = crear(doc, 'div', { class: 'nx-informe__comparacion' });
+                    for (const [etiqueta, valor] of [['Media inicial', inicial], ['Media final', final]]) {
+                        const linea = crear(doc, 'div', { class: 'nx-informe__linea' });
+                        anexar(linea, [
+                            crear(doc, 'span', null, etiqueta),
+                            crear(doc, 'progress', { class: 'nx-informe__progreso', max: maximo, value: valor, 'aria-label': etiqueta + ': ' + textoValor(valor) }),
+                            crear(doc, 'strong', null, textoValor(valor))
+                        ]);
+                        comparacion.appendChild(linea);
+                    }
+                    bloque.appendChild(comparacion);
+                }
+            }
             cuerpo.appendChild(bloque);
         }
         return sec;
@@ -324,6 +363,81 @@
             numericas: [1]
         }));
         return sec;
+    }
+
+    function pintarMedicacion(doc, modelo) {
+        const { seccion: sec, cuerpo } = seccion(doc, 'Medicación vigente');
+        const datos = modelo.medicacion || {};
+        cuerpo.appendChild(crear(doc, 'p', { class: 'nx-informe__meta' }, textoValor(datos.coberturaTexto)));
+        const motivos = Array.isArray(datos.motivosDetalle) ? datos.motivosDetalle : [];
+        if (motivos.length) {
+            cuerpo.appendChild(crear(doc, 'p', { class: 'nx-informe__nota' }, motivos.join(' · ')));
+        }
+
+        cuerpo.appendChild(crear(doc, 'h3', { class: 'nx-informe__subtitulo' }, 'Fármacos innovadores vigentes'));
+        const innovadores = datos.innovadores || {};
+        const etiquetas = Array.isArray(innovadores.etiquetas) ? innovadores.etiquetas : [];
+        const valores = Array.isArray(innovadores.valores) ? innovadores.valores : [];
+        if (innovadores.mensaje) {
+            cuerpo.appendChild(vacio(doc, innovadores.mensaje));
+        } else if (!etiquetas.length) {
+            cuerpo.appendChild(vacio(doc, 'Sin fármacos innovadores vigentes registrados.'));
+        } else {
+            const maximo = Number.isFinite(innovadores.max) && innovadores.max > 0
+                ? innovadores.max
+                : Math.max(...valores.filter(v => Number.isFinite(v)), 1);
+            const comparacion = crear(doc, 'div', { class: 'nx-informe__comparacion' });
+            etiquetas.forEach((etiqueta, indice) => {
+                const valor = Number.isFinite(valores[indice]) ? valores[indice] : 0;
+                const linea = crear(doc, 'div', { class: 'nx-informe__linea' });
+                anexar(linea, [
+                    crear(doc, 'span', null, textoValor(etiqueta)),
+                    crear(doc, 'progress', {
+                        class: 'nx-informe__progreso', max: maximo, value: valor,
+                        'aria-label': textoValor(etiqueta) + ': ' + valor + ' fichas'
+                    }),
+                    crear(doc, 'strong', null, textoValor(valor))
+                ]);
+                comparacion.appendChild(linea);
+            });
+            cuerpo.appendChild(comparacion);
+            cuerpo.appendChild(crear(doc, 'p', { class: 'nx-informe__nota' },
+                'Hasta 10 principios activos o fármacos más frecuentes de la familia registrada de biológicos y terapias dirigidas · una ficha por fármaco.'));
+        }
+
+        cuerpo.appendChild(crear(doc, 'h3', { class: 'nx-informe__subtitulo' }, 'Distribución por familia terapéutica'));
+        const familias = datos.familias || {};
+        const filasFamilias = Array.isArray(familias.filas) ? familias.filas : [];
+        if (familias.mensaje) {
+            cuerpo.appendChild(vacio(doc, familias.mensaje));
+        } else {
+            const filas = filasFamilias.map(fila => {
+                const f = fila || {};
+                const porcentaje = typeof f.porcentaje === 'number' && Number.isFinite(f.porcentaje)
+                    ? textoPorcentaje(f.porcentaje.toFixed(1).replace('.', ','))
+                    : 'Sin datos';
+                return [textoValor(f.etiqueta), textoValor(f.valor), porcentaje];
+            });
+            cuerpo.appendChild(tabla(doc, {
+                titulo: 'Distribución por familia terapéutica · ' + textoValor(familias.totalPares) + ' fármacos-ficha',
+                cabeceras: ['Familia', 'Fármacos', '%'],
+                filas: filas,
+                numericas: [1, 2]
+            }));
+            cuerpo.appendChild(crear(doc, 'p', { class: 'nx-informe__nota' },
+                'Fármacos vigentes por ficha · sin duplicar el mismo fármaco. Una ficha puede aportar más de un fármaco. No representa porcentajes de pacientes.'));
+            if (familiesLocales(familias) > 0) {
+                const locales = familiesLocales(familias);
+                cuerpo.appendChild(crear(doc, 'p', { class: 'nx-informe__nota' },
+                    'Además, ' + locales + (locales === 1 ? ' fármaco local queda' : ' fármacos locales quedan')
+                    + ' fuera de esta composición (familia Locales Sjögren).'));
+            }
+        }
+        return sec;
+    }
+
+    function familiesLocales(familias) {
+        return Number.isFinite(familias?.localesFuera) ? familias.localesFuera : 0;
     }
 
     function pintarSeguimiento(doc, modelo) {
@@ -364,7 +478,8 @@
                     titulo: patologia + ' · Seguimiento por instrumento',
                     cabeceras: ['Instrumento', 'Actualizado', 'Vencido', 'Sin medición', 'Historial insuficiente', 'No evaluable', 'N', '%'],
                     filas: filas,
-                    numericas: [1, 2, 3, 4, 5, 6, 7]
+                    numericas: [1, 2, 3, 4, 5, 6, 7],
+                    cobertura: instrumentos.map(ins => ins && ins.cobertura)
                 }));
             }
             cuerpo.appendChild(bloque);
@@ -402,7 +517,7 @@
             pintarResumen(doc, datos),
             pintarIndicadores(doc, datos),
             pintarEvolucion(doc, datos),
-            pintarTratamientos(doc, datos),
+            datos.medicacion ? pintarMedicacion(doc, datos) : pintarTratamientos(doc, datos),
             pintarSeguimiento(doc, datos),
             pintarLimites(doc)
         ]);

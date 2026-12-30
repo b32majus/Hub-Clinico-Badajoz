@@ -141,3 +141,53 @@
     position: static;
   }
 }
+
+/* REU-22E · Misma jerarquía que la vista de cohorte; conservar el valor textual al imprimir. */
+@layer modulo {
+  .nx-informe__cabecera {
+    background: var(--nx-color-superficie);
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-md);
+    padding: var(--nx-espacio-5);
+    gap: var(--nx-espacio-3);
+  }
+  .nx-informe__cabecera .nx-cabecera__titulo { color: var(--nx-color-principal); }
+  .nx-informe__cabecera-datos { column-gap: var(--nx-espacio-4); }
+  .nx-informe__seccion { box-shadow: none; }
+  .nx-informe__grupo { display: grid; gap: var(--nx-espacio-3); }
+  .nx-informe__grupo + .nx-informe__grupo {
+    padding-block-start: var(--nx-espacio-4);
+    border-block-start: var(--nx-borde-fino) solid var(--nx-color-borde);
+  }
+  .nx-informe__indicadores { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--nx-ancho-cifra-min)), 1fr)); }
+  .nx-informe .nx-cifra {
+    background: var(--nx-color-superficie-suave);
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-md);
+    padding: var(--nx-espacio-3);
+  }
+  .nx-informe .nx-cifra__etiqueta { color: var(--nx-color-texto); font-weight: var(--nx-peso-semi); }
+  .nx-informe .nx-cifra__valor { color: var(--nx-color-principal); margin-block: var(--nx-espacio-2); }
+  .nx-informe__indicadores .nx-informe__nota { font-size: var(--nx-texto-sm); margin-top: var(--nx-espacio-1); }
+  .nx-informe__comparacion { display: grid; gap: var(--nx-espacio-2); max-inline-size: var(--nx-ancho-lectura); }
+  .nx-informe__linea { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; align-items: center; gap: var(--nx-espacio-3); }
+  .nx-informe__progreso {
+    appearance: none; display: block; inline-size: 100%; min-inline-size: calc(var(--nx-espacio-5) * 2);
+    block-size: var(--nx-espacio-2); border: 0; border-radius: var(--nx-radio-md); overflow: hidden;
+    background: var(--nx-color-superficie-suave);
+  }
+  .nx-informe__progreso::-webkit-progress-bar { background: var(--nx-color-superficie-suave); }
+  .nx-informe__progreso::-webkit-progress-value { background: var(--nx-color-principal); }
+  .nx-informe__progreso::-moz-progress-bar { background: var(--nx-color-principal); }
+  .nx-informe__marco td .nx-informe__progreso { margin-block-start: var(--nx-espacio-1); }
+}
+@media print {
+  body.nx-imprimiendo-informe .nx-informe .nx-informe__seccion,
+  body.nx-imprimiendo-informe .nx-informe .nx-tabla-marco { break-inside: auto; }
+  body.nx-imprimiendo-informe .nx-informe__grupo,
+  body.nx-imprimiendo-informe .nx-informe__comparacion,
+  body.nx-imprimiendo-informe .nx-informe tr { break-inside: avoid; }
+  body.nx-imprimiendo-informe .nx-informe__subtitulo,
+  body.nx-imprimiendo-informe .nx-informe .nx-tarjeta__cabecera { break-after: avoid; }
+  body.nx-imprimiendo-informe .nx-informe { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

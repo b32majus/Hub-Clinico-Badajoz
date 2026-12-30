@@ -17,24 +17,30 @@ async function run(reverse) {
     };
     const text = id => page.textContent('#' + id);
     async function choose(pathology) {
-        await page.locator('#filterPathology + button').click();
-        await page.locator('.custom-select__option[data-value="' + pathology + '"]:visible').click();
+        await page.locator('#filterPathology').selectOption(pathology);
         await page.waitForFunction(n => document.getElementById('kpiTotalPatients').textContent === String(n), cases[pathology].length);
     }
     async function check(key, n, avg, remission, high, distribution) {
         assert.equal(await page.inputValue('#kpiScale'), key);
         assert.equal(await text('kpiActivityLabel'), 'Media de ' + key.replaceAll('_', '-'));
-        assert.equal(await text('kpiAvgActivity'), avg);
-        assert.equal(await text('kpiActivityCoverage'), (['SLICC_SDI', 'BASDAI', 'HAQ', 'ESSPRI', 'RAPID3', 'SLEDAI_2K'].includes(key) ? key.replaceAll('_', '-') + ' registrado en ' : 'Actividad evaluable en ') + n + ' de ' + await text('kpiTotalPatients') + ' pacientes');
-        assert.equal(await text('kpiRemissionPercent'), remission);
-        assert.equal(await text('kpiHighActivityPercent'), high);
+        assert.equal(await text('kpiAvgActivity'), avg.replace('.', ','));
+        // REU-22E: la cobertura de una escala solo se compara dentro de su patología.
+        if (await page.inputValue('#filterPathology') === 'all' || await text('kpiTotalPatients') === '12') {
+            assert.equal(await text('kpiActivityCoverage'), key.replaceAll('_', '-') + ' · ' + n + ' con dato. Elige una patología para consultar su cobertura.');
+            assert.equal(await text('activitySinDato'), '');
+        } else {
+            assert.equal(await text('kpiActivityCoverage'), (['SLICC_SDI', 'BASDAI', 'HAQ', 'ESSPRI', 'RAPID3', 'SLEDAI_2K'].includes(key) ? key.replaceAll('_', '-') + ' registrado en ' : 'Actividad evaluable en ') + n + ' de ' + await text('kpiTotalPatients') + ' pacientes');
+        }
+        assert.equal(await text('kpiRemissionPercent'), remission.replace('.', ',').replace('%', ' %'));
+        assert.equal(await text('kpiHighActivityPercent'), high.replace('.', ',').replace('%', ' %'));
         const chart = await page.evaluate(() => {
             const data = Chart.getChart('activityDonutChart').data;
             return [data.labels, data.datasets[0].data];
         });
         assert.deepEqual(chart[1], distribution);
         if (remission === 'No evaluable') assert.ok(!chart[0].includes('Remisión'));
-        assert.ok((await text('activityChartTitle')).includes(key.replaceAll('_', '-')));
+        assert.ok((await text('activityChartTitle')).includes('en la última visita'));
+        assert.ok((await page.locator('#kpiScale option:checked').innerText()).includes(key.replaceAll('_', '-')));
         console.log('PASS', key, n, avg, remission, high, distribution);
     }
     try {

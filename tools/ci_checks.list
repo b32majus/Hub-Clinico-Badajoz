@@ -158,3 +158,4 @@ reuma_estadisticas_basfi_check.cjs
 reuma_evolucion_check.cjs
 reuma_cobertura_check.cjs
 reuma_informe_check.cjs
+reuma_estadisticas_medicacion_vigente_check.cjs
