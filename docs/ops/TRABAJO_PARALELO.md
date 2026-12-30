@@ -1,5 +1,7 @@
 # NEXUS · Trabajo en paralelo
 
+Si afecta a Reuma, aplicar la [continuidad de ReumaNEXus](../reuma/CONTINUIDAD_REUMANEXUS.md) antes de reservar. Incluir esa referencia y las protecciones en cada encargo delegado.
+
 Esta guía se aplica a Farmacia, Reuma, Dermatología, Enfermería, datos y componentes compartidos. Cada orden tiene una rama, un worktree y una persona o hilo responsable. Las decisiones clínicas, el alcance de la orden y los permisos de Sil siguen vigentes. Una reserva no autoriza a publicar.
 
 ## Qué hacer al abrir o retomar un hilo
@@ -40,6 +42,8 @@ El registro admite los temas `identidad`, `excel`, `catalogo`, `navegacion`, `ca
 - Las URLs de JS y CSS se generan con `node tools/nexus_version_check.mjs --write`. Cada recurso recibe la huella de su contenido final, incluidos los enlaces a sus dependencias. Las dos hojas fundamentales del sistema de diseño se versionan juntas porque se cargan como una unidad en todas las páginas raíz. Las rachas numéricas largas se separan con un guion bajo para evitar coincidencias con teléfonos. Probar también el módulo vecino y la caché previa. Si dos ramas cambian la misma URL, resolver primero el contenido y regenerar al final. No elegir en bloque la versión de una rama.
 
 ## Cierre
+
+Para Reuma, consolidar IDs afectados, pruebas, conflictos y responsable del resto antes de liberar. Una discrepancia relevante mantiene abierto el cierre documental.
 
 1. Guardar una ficha en `docs/ops/tramos/<WO>.md` con objetivo, base, ramas y PR, alcance, exclusiones, riesgos, reversión, pruebas y estado. El directorio enlazado desde los dos índices permite añadir fichas en paralelo sin editar ambos ficheros en cada avance. Actualizar los documentos maestros cuando cambie el estado común, el contrato o la decisión.
 2. Antes del push, ejecutar `comprobar WO`, pruebas dirigidas, mapas y control rápido con el commit limpio. Revisar permisos, estado de la issue y proyecto. Si GitHub o Kanban no se pueden consultar, registrar la comprobación pendiente. Contrastar la CI final de rama y PR. Sin autorización de fusión, mantener la tarjeta en curso y la PR en borrador.

@@ -1,5 +1,7 @@
 # Plan de implementación Reuma v2
 
+> Referencia histórica. Consultar la [continuidad de ReumaNEXus](reuma/CONTINUIDAD_REUMANEXUS.md), el [contrato actual](manual-tecnico/04-excel-reuma.md) y la [evidencia por ruta](ops/tramos/REU-15.md). Traducir las posiciones de los casos antiguos por clave. Consultar el maestro de pendientes antes de ejecutar el plan.
+
 Documento operativo para implementar de forma incremental las mejoras solicitadas por el servicio de Reumatología en el Hub Clínico de Badajoz.
 
 Este documento está escrito para ser usado como guía de trabajo por Kimi K2.6 desde OpenCode, manteniendo el patrón técnico actual del repositorio y evitando refactorizaciones innecesarias.

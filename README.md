@@ -1,12 +1,12 @@
 # Hub Clínico Badajoz / PROMueve Nexus
 
-Aplicación clínica local-first para flujos de Reumatología, Enfermería y Farmacia Hospitalaria. El repositorio contiene una línea histórica de Reumatología y una línea Farmacia activa y publicada para evaluación con datos sintéticos.
+Aplicación clínica local-first para Reumatología, Enfermería y Farmacia Hospitalaria. ReumaNEXus V4 está publicado para evaluación con datos sintéticos.
 
 ## Estado actual
 
 **Repositorio:** `b32majus/Hub-Clinico-Badajoz`
 
-**Autoridad canónica de desarrollo (transición F0.2):** se resuelve por el estado GitHub de la PR #381. Mientras #381 permanezca sin merge, `recovery/farmacia-pr-replay-20260727` = **ACTIVE** y `promueve/nexus-v4` = **CANDIDATE**. Desde el merge autorizado de #381, `promueve/nexus-v4` = **ACTIVE** para nuevo desarrollo Nexus y recovery = **HISTORICAL**. Ver [`docs/ops/PROMUEVE_NEXUS_CANONICAL_TRANSITION_20260924.md`](docs/ops/PROMUEVE_NEXUS_CANONICAL_TRANSITION_20260924.md).
+**Rama activa.** `promueve/nexus-v4` desde la [PR #381](https://github.com/b32majus/Hub-Clinico-Badajoz/pull/381). [Transición documentada](docs/ops/PROMUEVE_NEXUS_CANONICAL_TRANSITION_20260924.md).
 
 **Procedencia Farmacia:** la historia funcional publicada hasta F0.2 procede de `recovery/farmacia-pr-replay-20260727`. La transición de autoridad no cambia por sí misma el último HEAD de producto ni el snapshot Cáceres.
 
@@ -49,7 +49,7 @@ El producto Farmacia publicado hasta F0.2 procede de `recovery/farmacia-pr-repla
 
 ### Reumatología
 
-El repositorio conserva la aplicación Reuma multipatología y sus contratos/documentación. Para cualquier reanudación de Reuma, resolver primero la autoridad actual desde `docs/INDEX.md`, documentos Reuma y GitHub; no reutilizar automáticamente decisiones Farmacia.
+Para cualquier trabajo que afecte al módulo, leer la [continuidad de ReumaNEXus](docs/reuma/CONTINUIDAD_REUMANEXUS.md) antes de comenzar. Consultar el [contrato Excel vigente](docs/manual-tecnico/04-excel-reuma.md) y el estado real de GitHub.
 ## Autoridades y navegación
 
 - [`docs/INDEX.md`](docs/INDEX.md) — front door documental y estado vivo.

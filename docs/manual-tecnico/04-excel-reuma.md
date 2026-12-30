@@ -1,5 +1,7 @@
 # 04 — Añadir una columna al Excel de Reuma
 
+Antes de cambiar una clave, consultar la [continuidad de ReumaNEXus](../reuma/CONTINUIDAD_REUMANEXUS.md) y comprobar todos los consumidores.
+
 ## Perfil R17 · referencia actual de la demo
 
 [Plantilla](../../data/ReumaNEXus_R17.xlsx) · [Ejemplo sintético](../../data/ReumaNEXus_R17_DEMO.xlsx) · [Integración](../ops/tramos/REU-INT17.md)

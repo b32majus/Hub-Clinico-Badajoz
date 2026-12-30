@@ -1,5 +1,7 @@
 # Contrato de Datos Reuma v2
 
+> Referencia histórica. Consultar la [continuidad de ReumaNEXus](reuma/CONTINUIDAD_REUMANEXUS.md), el [contrato actual](manual-tecnico/04-excel-reuma.md) y la [evidencia por ruta](ops/tramos/REU-15.md). Traducir las posiciones de los casos antiguos por clave. Consultar el maestro de pendientes antes de ejecutar el plan.
+
 > [REU-07 · Cabecera, diagnósticos y biomarcadores](REU07_CABECERA.md). #1188 en revisión sobre #1184. Primera visita y seguimiento de AR, APs, EspA, LES y Sjögren. V2 conserva 646 columnas. La plantilla opcional añade `Situacion_Diagnostica` en la posición 647. Sin fusión ni publicación.
 
 > [REU-06 · Contrato de ida y vuelta y propuesta para R30](REU06_CONTRATO_Y_R30.md). #1182 sobre #1180, solo en revisión. V2 conserva su orden. El futuro ancho queda abierto. Bloqueo de copia por capacidad, ensayo aislado de observaciones y verificación en Chromium. Pendientes Office de escritorio y la corrección de la decisión terapéutica implícita. Sin fusión ni publicación.

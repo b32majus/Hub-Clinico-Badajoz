@@ -1,5 +1,9 @@
 # AGENTS.md — Hub Clínico Badajoz / PROMueve Extremadura
 
+## ReumaNEXus · lectura obligatoria por alcance
+
+Solo para trabajos que afecten a ReumaNEXus, incluidos cambios compartidos con impacto en Reuma, todo agente, revisor o subagente debe leer la [continuidad de ReumaNEXus](docs/reuma/CONTINUIDAD_REUMANEXUS.md) y cumplir su sección 1 antes de diagnosticar, planificar, auditar o editar. Al delegar, incluir la ruta y exigir constancia de lectura, base comprobada, decisiones protegidas y alcance residual. Al cerrar, aplicar la sección 7. Esta regla no concede permisos ni se aplica a proyectos ajenos.
+
 Status: **CURRENT LOCAL EXECUTION POLICY — Atenea C-087**
 
 This repository is a clinical product. Accepted issue/WO/spec authority and clinical safety outrank speed, aesthetics or speculative expansion. Atenea supplies execution routing; PROMueve remains product/domain authority.

@@ -12,6 +12,8 @@
 
 Una frase clara que describa qué se va a hacer.
 
+Si afecta a Reuma, consignar lectura de la [continuidad de ReumaNEXus](../reuma/CONTINUIDAD_REUMANEXUS.md), ficha, ID, evidencia reutilizada, decisiones protegidas, alcance residual y prueba mínima. Repetir la referencia en cada delegación.
+
 ## Contexto
 
 Máximo 5 líneas. Por qué es necesario, qué lo motiva. Sin historia ni arquitectura.
@@ -19,7 +21,7 @@ Máximo 5 líneas. Por qué es necesario, qué lo motiva. Sin historia ni arquit
 ## Rama base
 
 ```
-feature/reuma-v2-prebiologico-fh-les-sjogren
+<rama base verificada> @ <SHA comprobado>
 ```
 
 ## Rama de trabajo
@@ -30,11 +32,7 @@ work/hermes/<paquete>-<descripcion-corta>
 
 ## Documentos obligatorios
 
-Lista de documentos que Hermes debe leer antes de ejecutar:
-
-- `docs/DECISIONES_EVOLUCION_HUB_CLINICO_REUMA_20260604.md`
-- `docs/ops/HERMES_AGENT_GOVERNANCE_20260604.md`
-- ...
+Instrucciones vigentes del entorno y del repositorio, índice, estado de WO y contrato del módulo. Comprobar la vigencia de cualquier base histórica antes de usarla.
 
 ## Alcance
 
@@ -77,6 +75,8 @@ Situaciones en las que Hermes debe detenerse y escalar a Sil/Cora sin intentar r
 ## Reporte final esperado
 
 Estructura del reporte que Hermes debe devolver tras la ejecución.
+
+Cierre de Reuma, si aplica · objetivo anterior, clasificación, evidencia, resto, destino y responsable. Revisar la sección 7 de continuidad.
 
 ## Notas adicionales
 

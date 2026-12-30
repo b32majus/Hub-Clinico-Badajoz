@@ -1,5 +1,7 @@
 # Domain docs — PROMueve Nexus
 
+Si el trabajo afecta a Reuma, aplicar primero la [continuidad de ReumaNEXus](../reuma/CONTINUIDAD_REUMANEXUS.md).
+
 PROMueve is a multi-domain clinical repository. There is no root `GLOSSARY.md` today; do not create one merely to satisfy tooling. Use the repository's existing live authorities.
 
 Before exploring domain behavior, read only what the task needs:

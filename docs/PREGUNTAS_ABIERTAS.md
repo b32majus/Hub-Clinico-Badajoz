@@ -1,5 +1,7 @@
 # PREGUNTAS ABIERTAS (27-10-2026)
 
+Reuma · IDs del maestro del VPS. [Q19 y Q20](ops/tramos/REU-INT4.md) tienen interfaz aplicada en #1221. Mantener la revisión clínica de escalas y procedencia. Siguen separados Q17–18 (MDA, BASDAI y BASFI) y Q21–23 (plan previo, mínimos de AR y avisos).
+
 Lo que **no se puede resolver técnicamente**: falta una fuente, una decisión clínica o del equipo. Una línea por pregunta, con quién debe responder. Los agentes no las contestan por inferencia.
 
 ## Reconciliación 03-10 (OCT-OPEN)
