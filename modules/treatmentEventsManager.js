@@ -933,7 +933,9 @@ function nxColor(nombre) {
         function buildItemHTML(event) {
             var icon = getEventIcon(event.type);
             var colorClass = getEventColorClass(event.type);
-            var dateStr = formatEventDate(event.date);
+            var dateStr = event.metadata?.fechaActo
+                ? 'Acto del ' + escapeHtml(event.date.split('-').reverse().join('/'))
+                : formatEventDate(event.date);
             var html = '';
 
             html += '<div class="timeline-item ' + colorClass + '" data-event-id="' + escapeHtml(event.id) + '" style="padding: 8px 0; border-bottom: 1px solid var(--nx-color-borde); cursor: pointer;">';
@@ -1006,9 +1008,11 @@ function nxColor(nombre) {
      *
      * @param {Object} patientHistory - Objeto con propiedad `allVisits` (array ordenado cronológicamente)
      * @param {Object|null} prebiologicStatus - Estado prebiológico desde sessionStorage (fallback temporal, opcional). El dato persistente está en la hoja Excel de la visita.
+     * @param {Object[]} [actosR17] Actos normalizados hasta la visita seleccionada. Sustituyen el indicador global de efectos adversos.
      * @returns {Object[]} Array de eventos ordenados por fecha.
      */
-    function extractTreatmentEvents(patientHistory, prebiologicStatus) {
+    function extractTreatmentEvents(patientHistory, prebiologicStatus, actosR17) {
+        const porActo = actosR17 && new Map(actosR17.map(a => [a.id, a]));
         var events = [];
 
         if (!patientHistory || !patientHistory.allVisits || !Array.isArray(patientHistory.allVisits)) {
@@ -1070,7 +1074,25 @@ function nxColor(nombre) {
             }
 
             // 5. Efectos adversos
-            var adverseEvt = detectAdverseEvent(currentVisit);
+            // En R17 la afirmación pertenece a una línea del acto, sin graduar el texto.
+            if (porActo) {
+                const acto = porActo.get(currentVisit.Acto_ID);
+                if (acto) {
+                    acto.lineas.forEach((linea, posicion) => {
+                        if (linea.efectos !== 'Sí') return;
+                        const evento = buildEvent({
+                            type: EVENT_TYPES.ADVERSE_EVENT,
+                            description: [linea.farmaco, linea.detalle].filter(Boolean).join(' · ') || 'Efecto adverso comunicado'
+                        }, currentVisit, i);
+                        evento.id = 'ea_' + JSON.stringify([acto.id, linea.episodioId, posicion]);
+                        evento.date = acto.fecha;
+                        evento.metadata.fechaActo = true;
+                        events.push(evento);
+                    });
+                    porActo.delete(acto.id);
+                }
+            }
+            var adverseEvt = porActo ? null : detectAdverseEvent(currentVisit);
             if (adverseEvt) {
                 events.push(buildEvent(adverseEvt, currentVisit, i));
             }

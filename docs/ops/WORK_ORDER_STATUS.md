@@ -1,5 +1,9 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · REU-14E
+
+[Efectos adversos por línea R17 · #1230](tramos/REU-14E.md). El panel muestra la fecha del acto y el detalle si consta.
+
 ## Reuma · ART-03
 
 [Mapa articular · #1228](tramos/REU-ART03.md) · APs 68/66, registro por lado y dedo, recuento automático en DAPSA y MDA. Para el nuevo mapa usar la [plantilla R17 de 802 columnas en APs](../manual-tecnico/04-excel-reuma.md).

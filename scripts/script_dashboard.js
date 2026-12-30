@@ -1434,7 +1434,8 @@ function populateKeyEvents() {
                 prebiologicStatus = HubTools.prebiologic.getStatus(patientId);
             }
 
-            var allEvents = HubTools.events.extractTreatmentEvents(window.patientHistory, prebiologicStatus);
+            var allEvents = HubTools.events.extractTreatmentEvents(window.patientHistory, prebiologicStatus,
+                window.R17Historia?.activa() ? R17Historia.actos(window.patientHistory.latestVisit) : undefined);
 
             // FILTRAR: solo eventos clínicos no puramente farmacológicos
             var clinicalEvents = allEvents.filter(function(e) {
@@ -1457,6 +1458,10 @@ function populateKeyEvents() {
             window.currentEvents = clinicalEvents;
 
             // Renderizar timeline
+            if (window.R17Historia?.activa() && !clinicalEvents.length) {
+                container.textContent = 'No hay eventos clínicos registrados.';
+                return;
+            }
             HubTools.events.renderTreatmentTimeline(clinicalEvents, 'keyEventsTimeline');
             return;
         } catch (e) {
@@ -1512,7 +1517,8 @@ function getEventAnnotations(chartLabels) {
                 prebiologicStatus = HubTools.prebiologic.getStatus(patientId);
             }
             if (typeof HubTools.events.extractTreatmentEvents === 'function') {
-                events = HubTools.events.extractTreatmentEvents(window.patientHistory, prebiologicStatus);
+                events = HubTools.events.extractTreatmentEvents(window.patientHistory, prebiologicStatus,
+                window.R17Historia?.activa() ? R17Historia.actos(window.patientHistory.latestVisit) : undefined);
                 window.currentEvents = events;
             }
         } catch (e) {
