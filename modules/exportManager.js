@@ -2064,10 +2064,6 @@ function notaSeccionDiagnostico(datos, ctx) {
     if (situacion) lineas.push('Situación diagnóstica: ' + notaConPunto(situacion));
     const fecha = notaFecha(notaGet(datos, ['fechaDiagnostico', 'Fecha_Diagnostico']));
     if (fecha) lineas.push(`Fecha de diagnóstico: ${fecha}.`);
-    if (ctx.ar) {
-        const codigoConsulta = notaCrudo(notaGet(datos, ['codigoConsulta'])).trim();
-        if (codigoConsulta) lineas.push(notaConPunto(`Consulta monográfica (código ${codigoConsulta})`));
-    }
     return lineas;
 }
 
