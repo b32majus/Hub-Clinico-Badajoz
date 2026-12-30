@@ -177,6 +177,7 @@ function adaptarFormulario(diagnostico) {
             break;
     }
 
+    HubTools.homunculus?.adaptar?.(diagnostico);
     window.R17Clinica?.adaptar(diagnostico);
     // Recalcular alturas de secciones colapsables abiertas
     refreshOpenCollapsibles();
@@ -3155,12 +3156,6 @@ function initScoreWiring() {
     debugLog('  ✓ PASI/BSA → MDA wiring');
 
     window.calcularDAPSALocal = recalcularDAPSA;
-    for (const id of ['dapsaNAD68','dapsaNAT66']) {
-        document.getElementById(id)?.addEventListener('input', () => {
-            recalcularDAPSA();
-            recalcularMDA();
-        });
-    }
     debugLog('  ✓ DAPSA wiring + calcularDAPSALocal');
 
     // --- 8. AUTO-CÁLCULO RAPID3 (MDHAQ 10 preguntas) ---

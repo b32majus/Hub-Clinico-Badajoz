@@ -1,5 +1,9 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · ART-03
+
+[Mapa articular · #1228](ops/tramos/REU-ART03.md) · APs 68/66, registro por lado y dedo, recuento automático en DAPSA y MDA. Para el nuevo mapa usar la [plantilla R17 de 802 columnas en APs](manual-tecnico/04-excel-reuma.md).
+
 ## Reuma · Integración R17
 
 [REU-INT17 · #1226](ops/tramos/REU-INT17.md) · Cinco cabeceras, medicación por episodio, consulta de actos anteriores y formularios. Para la demo actual usar el Excel R17. Los formatos de las tandas previas son antecedentes. Estado de publicación en la [issue](https://github.com/b32majus/Hub-Clinico-Badajoz/issues/1226).

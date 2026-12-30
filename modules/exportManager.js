@@ -1968,6 +1968,13 @@ function notaListaArticulaciones(ids) {
     const tipos = [
         ['mcf', 'MCF', true],
         ['ifp', 'IFP', true],
+        ['ifd', 'IFD', true],
+        ['mtf', 'MTF', true],
+        ['ifpie', 'IF del pie ', true],
+        ['atm', 'temporomandibular', false],
+        ['ec', 'esternoclavicular', false],
+        ['ac', 'acromioclavicular', false],
+        ['mediotarsiana', 'mediotarsiana', false],
         ['muneca', 'muñeca', false],
         ['codo', 'codo', false],
         ['hombro', 'hombro', false],
@@ -1994,7 +2001,7 @@ function notaListaArticulaciones(ids) {
             });
             if (numerada && numeros.length) {
                 const orden = [...new Set(numeros)].sort((a, b) => a - b);
-                const etiquetas = orden.map((numero) => `${palabra}${numero}`);
+                const etiquetas = orden.map((numero) => tipo === 'ifp' && numero === 1 ? 'IF del pulgar' : `${palabra}${numero}`);
                 const union = etiquetas.length === 1
                     ? etiquetas[0]
                     : `${etiquetas.slice(0, -1).join(', ')} y ${etiquetas[etiquetas.length - 1]}`;
@@ -2253,11 +2260,14 @@ function notaSeccionExploracion(datos, ctx) {
         return `${etiqueta}: ${notaNumero(String(cuenta))}.`;
     };
     if(datos.medicacion?.r17) {
-        for(const [modo,lista,rotulo,total] of [['nad',nadLista,'Dolorosas',datos.dapsaNAD68],['nat',natLista,'Tumefactas',datos.dapsaNAT66]]){
-            if(ctx.aps && total!=null && String(total).trim()!=='')
-                lineas.push(rotulo+' ('+(modo==='nad'?'NAD68':'NAT66')+'): '+total+'.');
-            if(lista.length||document.getElementById(modo+'Negativo')?.checked)
-                lineas.push(notaConPunto(rotulo+' ('+modo.toUpperCase()+'28): '+lista.length+(lista.length?' — '+notaListaArticulaciones(lista):'')));
+        for (const [modo, lista, rotulo, etiqueta] of [
+            ['nad', nadLista, 'Dolorosas', ctx.aps ? 'NAD68' : 'NAD28'],
+            ['nat', natLista, 'Tumefactas', ctx.aps ? 'NAT66' : 'NAT28']
+        ]) {
+            if (lista.length || document.getElementById(modo+'Negativo')?.checked) {
+                const detalle = lista.length ? ' — ' + notaListaArticulaciones(lista) : '';
+                lineas.push(notaConPunto(rotulo+' ('+etiqueta+'): '+lista.length+detalle));
+            }
         }
     } else {
     const nadLinea = lineaRecuento(`Dolorosas (${etiquetaNad})`, nadCuenta, nadLista);

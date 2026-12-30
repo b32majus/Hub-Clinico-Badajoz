@@ -146,6 +146,17 @@
             essdaiCutaneous essdaiGlandular essdaiHematological essdaiLymphadenopathy
             essdaiMuscular essdaiPeripheralNervousSystem essdaiPulmonary essdaiRenal`]
     ];
+    // ART-03. Las 28 posiciones iniciales no cambian. Las caderas solo cuentan en NAD.
+    const art03Extra = Object.freeze([
+        'atm','ec','ac','cadera','tobillo','mediotarsiana',
+        'ifd2','ifd3','ifd4','ifd5','mtf1','mtf2','mtf3','mtf4','mtf5',
+        'ifpie1','ifpie2','ifpie3','ifpie4','ifpie5'
+    ].flatMap(zona => (zona === 'tobillo' ? ['derecho','izquierdo'] : ['derecha','izquierda'])
+        .map(lado => zona + '-' + lado)));
+    const art03Columnas = Object.freeze(['NAD','NAT'].flatMap(modo => art03Extra
+        .filter(id => modo === 'NAD' || !id.startsWith('cadera-'))
+        .map(id => modo + '_' + id.replace(/-/g,'_'))));
+
     function esquema(hoja) {
         const nombres = [...identidad];
         for (const [aplica, lista] of grupos) {
@@ -157,6 +168,7 @@
         nombres.push(...generales);
         const sufijos = hoja==='SJOGREN' ? [...receta,'Finalidad'] : receta;
         for (let i=1;i<=18;i++) for (const campo of sufijos) nombres.push('Med_'+i+'_'+campo);
+        if (hoja==='APS') nombres.push(...art03Columnas);
         if (new Set(nombres).size!==nombres.length) throw Error('Duplicidad en diccionario '+hoja);
         return Object.freeze(nombres);
     }
@@ -278,7 +290,7 @@
             throw Error('Revisa el orden de las columnas antes de pegar en '+hoja+'.');
         return exportar(hoja, datos);
     }
-    const api = Object.freeze({version, hojas, cabeceras, crearLibro, inspeccionar, exportar, paraPegado});
+    const api = Object.freeze({version, hojas, cabeceras, art03Extra, art03Columnas, crearLibro, inspeccionar, exportar, paraPegado});
     if (typeof module!=='undefined' && module.exports) module.exports=api;
     else (root.HubTools ||= {}).reumaR17=api;
 })(globalThis);

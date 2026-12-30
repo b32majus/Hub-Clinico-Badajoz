@@ -4,6 +4,8 @@
 
 [Plantilla](../../data/ReumaNEXus_R17.xlsx) · [Ejemplo sintético](../../data/ReumaNEXus_R17_DEMO.xlsx) · [Integración](../ops/tramos/REU-INT17.md)
 
+[ART-03](../ops/tramos/REU-ART03.md) amplía solo APs de 724 a 802 columnas y conserva el orden original. Añade 40 localizaciones de dolor y 38 de tumefacción. Las caderas solo se registran en dolor. Usar DAPSA_NAD68 y DAPSA_NAT66 para los recuentos completos. NAD_Total y NAT_Total siguen representando las 28 articulaciones del subconjunto. No interpretar una exploración ausente como cero ni reconstruir localizaciones a partir del total. Usar el libro actualizado.
+
 Modificar la hoja afectada en `modules/reumaR17.js`, su proyección en `modules/r17/puente.js` y los consumidores. Mantener la huella de cada cabecera en `tools/reuma_r17_check.cjs` conforme al contrato aprobado. Una fila por acto en la hoja del diagnóstico. El pegado comienza por A en la siguiente fila libre y requiere el orden canónico. El profesional debe guardar y volver a cargar su Excel. La aplicación no escribe directamente en el archivo.
 
 Para medicación, revisar `adaptador2c.js`, `motor2a.js`, `formulario.js` y `historia.js` en modules/r17. Conservar Acto_ID, Acto_Anterior_ID y Episodio_ID para la reconstrucción. No mezclar filas de perfiles distintos. El resto de este capítulo describe formatos anteriores.

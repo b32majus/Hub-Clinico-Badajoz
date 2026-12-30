@@ -26,14 +26,13 @@
         for(const [id,max] of Object.entries(aps)) {
             const el=porId(id);
             if(!el)continue;
-            el.readOnly=false;
-            el.classList.remove('asdas-readonly-input');
+            el.readOnly=true;
             el.min='0'; el.max=String(max); el.step='1';
-            el.placeholder='0–'+max;
+            el.placeholder='Sin explorar';
         }
         const nota=document.createElement('p');
         nota.className='info-note';
-        nota.textContent='Introduce el recuento completo de APs para DAPSA y MDA. El dibujo recoge 28 articulaciones.';
+        nota.textContent='DAPSA y MDA toman los recuentos del homúnculo. Las caderas solo cuentan para dolor.';
         porId('dapsaSection')?.querySelector('h5')?.after(nota);
         for(const id of Object.values(flags)) {
             const c=porId(id);
@@ -104,10 +103,16 @@
             const clave=modo.toUpperCase();
             const lista=datos[modo] || [];
             const explorado=lista.length>0 || porId(modo+'Negativo')?.checked;
-            for(const columna of Object.keys(fila)){
-                if(!explorado && columna.startsWith(clave+'_'))fila[columna]='';
+            // R17 mantiene los totales del subconjunto de 28. Los campos DAPSA
+            // conservan por separado el recuento completo de APs.
+            const seleccion = new Set(lista);
+            const mapa = HubTools.homunculus;
+            for (const id of mapa.ARTICULATIONS) {
+                const columna=clave+'_'+id.replace(/-/g,'_');
+                if (columna in fila) fila[columna]=explorado ? (seleccion.has(id)?'SI':'NO') : '';
             }
-            fila[clave+'_Total']=explorado?String(lista.length):'';
+            const total28=mapa.DAS28_ARTICULATIONS.filter(id=>seleccion.has(id)).length;
+            fila[clave+'_Total']=explorado?String(total28):'';
             if(dx==='ar')fila[clave+'28']=fila[clave+'_Total'];
         }
         if(dx==='aps')for(const id of Object.keys(aps)) fila['DAPSA_'+id.slice(5)]=porId(id).value;

@@ -6,11 +6,18 @@ const R=require('../modules/reumaR17.js');
 // SHA-256 de los nombres unidos por tabuladores, extraídos del XLSX privado validado.
 const huellas={
     "AR": "b6e45a155c6197b205c8db2204a215e32d43bf71d4b1fbb46523fd65e986cde4",
-    "APS": "38f8924016e9a1cb1f4b6b8d33c5a1ffc1fef25b2a2c6eb150dee90f7dded21b",
+    "APS": "70854968782295331c23822b8af5f2fe3a735d323a0d84284882bc9341aab27a",
     "ESPA": "1c7a1ec40e830d6e0cdfbc317756018831b2c69f8fd6c607f2a20268b14e1d67",
     "LES": "48e9fd6be52cbac39759ca8fdc3e775f72b1513630ae4877309c77b236bf8f61",
     "SJOGREN": "d7b82c8a5ce0b2dfd9d91ad9effbebeaca9d8f2ea36566321b828fcfa381fa90"
 };
+// ART-03 conserva las 724 columnas originales intactas. Sólo APs crece.
+assert.equal(crypto.createHash('sha256').update(R.cabeceras.APS.slice(0,724).join('\t')).digest('hex'),'38f8924016e9a1cb1f4b6b8d33c5a1ffc1fef25b2a2c6eb150dee90f7dded21b');
+assert.equal(R.cabeceras.APS.length,802);
+for (const [prefijo,total] of [['NAD_',68],['NAT_',66]]) {
+    assert.equal(R.cabeceras.APS.filter(k=>k.startsWith(prefijo)&&k!==prefijo+'Total').length,total);
+}
+assert(!R.cabeceras.APS.some(k=>k.startsWith('NAT_cadera')));
 const libro=R.crearLibro(X);
 const plantilla=R.inspeccionar(X,libro);
 assert(!plantilla.error,plantilla.error);
@@ -25,7 +32,7 @@ for(const h of R.hojas){
             Diagnostico_Primario:h.toLowerCase(),Tipo_Visita:tipo,Fecha_Visita:'2026-12-30',
             EVA_Global:0,EVA_Dolor:'',Previo_9_Motivo:'Prueba sintética',
             Med_18_Episodio_ID:'E18',Med_18_Fecha_Efectiva:'2027-01-03'};
-        if(i) valores[nombres.at(-1)]=h==='SJOGREN'?'Prueba':'2027-01-10';
+        if(i) valores[nombres.at(-1)]=h==='APS'?'SI':h==='SJOGREN'?'Prueba':'2027-01-10';
         const celdas=R.paraPegado(plantilla,h,valores).split('\t');
         assert.equal(celdas.length,nombres.length);
         X.utils.sheet_add_aoa(libro.Sheets[h],[celdas],{origin:'A'+(i+2)});
@@ -43,7 +50,7 @@ for(const h of R.hojas){
     assert.equal(primera.Previo_9_Motivo,'Prueba sintética');
     assert.equal(primera.Med_18_Fecha_Efectiva,'2027-01-03');
     assert.equal(seg.Acto_Anterior_ID,primera.Acto_ID);
-    assert.equal(seg[R.cabeceras[h].at(-1)],h==='SJOGREN'?'Prueba':'2027-01-10');
+    assert.equal(seg[R.cabeceras[h].at(-1)],h==='APS'?'SI':h==='SJOGREN'?'Prueba':'2027-01-10');
     assert.equal(primera[R.cabeceras[h].at(-1)],'');
 }
 const ar=copia.Sheets.AR;
