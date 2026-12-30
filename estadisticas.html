@@ -20,7 +20,7 @@
     <link rel="modulepreload" href="modules/nexus/avisos.js?v=6e8839986b88">
     <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=3fb39ce7ceba">
     <link rel="stylesheet" href="style.css?v=b3f646493ab9">
-    <link rel="stylesheet" href="style_estadisticas.css?v=12014120d4f3">
+    <link rel="stylesheet" href="style_estadisticas.css?v=693bf14c5374">
     <link rel="stylesheet" href="css/reumaVigencia.css?v=a8d52c0940b8">
 </head>
 
@@ -366,6 +366,35 @@
                 <div class="additional-metrics-container" id="additionalMetrics"></div>
             </section>
 
+            <!-- Capacidad funcional: BASFI solo EspA, sin categorías de actividad -->
+            <section class="nx-tarjeta basfi-panel" id="basfiPanel" aria-labelledby="basfiTitle" hidden>
+                <header class="nx-tarjeta__cabecera">
+                    <h2 class="nx-tarjeta__titulo" id="basfiTitle">Capacidad funcional · BASFI (EspA)</h2>
+                    <p class="nx-tarjeta__subtitulo">Puntuación 0–10 del último registro por paciente en EspA. No es una medida de actividad ni se clasifica con categorías clínicas.</p>
+                </header>
+                <div class="nx-tarjeta__cuerpo basfi-panel__cuerpo">
+                    <div class="nx-cifras basfi-panel__cifras">
+                        <div class="nx-cifra">
+                            <p class="nx-cifra__etiqueta">BASFI medio</p>
+                            <p class="nx-cifra__valor" id="basfiMean">Sin datos</p>
+                        </div>
+                        <div class="nx-cifra">
+                            <p class="nx-cifra__etiqueta">Registros válidos</p>
+                            <p class="nx-cifra__valor" id="basfiValidCount">0 de 0 pacientes</p>
+                        </div>
+                        <div class="nx-cifra">
+                            <p class="nx-cifra__etiqueta">Cobertura</p>
+                            <p class="nx-cifra__valor" id="basfiCoverage">Sin datos</p>
+                        </div>
+                    </div>
+                    <p class="basfi-panel__nota">La media usa solo valores BASFI válidos (0–10) del último registro de cada paciente EspA; los ausentes no se imputan. El 0 es un valor válido.</p>
+                    <p class="basfi-panel__estado" id="basfiChartStatus" role="status"></p>
+                    <div class="chart-container basfi-panel__chart">
+                        <canvas id="basfiChart" aria-label="Distribución de puntuaciones BASFI por intervalos de 0 a 10" role="img"></canvas>
+                    </div>
+                </div>
+            </section>
+
             <!-- Panel de Visualizaciones -->
             <section class="dashboard-visuals-panel" id="chartsPanel">
                 <div class="nx-tarjeta chart-card">
@@ -373,7 +402,9 @@
                     <div class="nx-tarjeta__cuerpo">
                     <div class="chart-container">
                         <canvas id="activityDonutChart"></canvas>
+                        <canvas id="activityDistributionChart" hidden></canvas>
                     </div>
+                    <ul id="activityBreakdown" class="activity-breakdown" aria-label="Distribución de pacientes"></ul>
                 </div></div>
                 <div class="nx-tarjeta chart-card">
                     <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo">Distribución de Tratamientos</h2></header>
@@ -474,7 +505,7 @@
     <script src="modules/r17/puente.js?v=bbce14ab286a" defer></script>
     <script src="modules/reuma_visit_profile.js?v=8529fe005ccd" defer></script>
     <script src="modules/reumaSesion.js?v=fe62c0782199" defer></script>
-    <script src="modules/dataManager.js?v=fdee5d42db30" defer></script>
+    <script src="modules/dataManager.js?v=4583d17ffb0b" defer></script>
 
     <!-- Scripts globales y coordinadores -->
     <script src="modules/buscadorPacientes.js?v=fdbc669f8a1d" defer></script>
@@ -484,7 +515,7 @@
     <script src="modules/reumaMedicacionVigente.js?v=d950f7d26a04" defer></script>
     <script src="script.js?v=afa76c32fd90" defer></script>
     <script src="scripts/reuma_population_read_port.js?v=399b6df17644" defer></script>
-    <script src="scripts/script_estadisticas.js?v=3e57387f218d" defer></script>
+    <script src="scripts/script_estadisticas.js?v=22be400163f1" defer></script>
 </body>
 
 </html>

@@ -1,6 +1,6 @@
 # PREGUNTAS ABIERTAS (27-10-2026)
 
-Reuma · IDs del maestro del VPS. [Q19 y Q20](ops/tramos/REU-INT4.md) tienen interfaz aplicada en #1221. Mantener la revisión clínica de escalas y procedencia. Siguen separados Q17–18 (MDA, BASDAI y BASFI) y Q21–22 (plan previo y mínimos de AR). Q23: periodicidad decidida e implementada en [REU-19A/C](ops/tramos/REU-19AC.md); falta evaluación clínica en destino.
+Reuma · IDs del maestro del VPS. [Q19 y Q20](ops/tramos/REU-INT4.md) tienen interfaz aplicada en #1221. Mantener la revisión clínica de escalas y procedencia. Siguen separados Q17–18 (MDA, BASDAI y BASFI) y Q21 (plan previo). Q22: decisión de mínimos AR acordada en [REU-20](ops/tramos/REU-20.md), aplicada y validada por Sil; la issue #1242 acredita integración. Q23: periodicidad decidida e implementada en [REU-19A/C](ops/tramos/REU-19AC.md); falta evaluación clínica en destino.
 
 Lo que **no se puede resolver técnicamente**: falta una fuente, una decisión clínica o del equipo. Una línea por pregunta, con quién debe responder. Los agentes no las contestan por inferencia.
 

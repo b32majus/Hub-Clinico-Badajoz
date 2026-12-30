@@ -1,5 +1,10 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · REU-20 (#1242)
+
+[Estadística BASFI y objetivos históricos](ops/tramos/REU-20.md). R07/Q22 acordado: BBDD y FH omiten solo mínimos clínicos AR, preservando guardas. XLSX intactos.
+
+
 ## Reuma · REU-19A/C (#1240)
 
 [Cuestionario BASDAI, recordatorios y revisión de consulta](ops/tramos/REU-19AC.md). Sil valida el candidato y autoriza integración; contrato R17 y XLSX intactos.

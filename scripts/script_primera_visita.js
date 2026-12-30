@@ -162,7 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             try {
-                const errores = HubTools.form.validarFormulario();
+                const errores = HubTools.form.validarFormulario({ omitirValidacionAR: true });
                 console.log('📋 Resultado validación:', errores);
 
                 if (errores.length === 0) {
@@ -253,7 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log('🔄 === GENERANDO SOLICITUD FH (PRIMERA VISITA) ===');
 
             try {
-                const errores = HubTools.form.validarFormulario();
+                const errores = HubTools.form.validarFormulario({ omitirValidacionAR: true });
 
                 if (errores.length === 0) {
                     if (typeof HubTools?.form?.recopilarDatosFormulario !== 'function') {

@@ -602,7 +602,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
 
             try {
-                const errores = HubTools.form.validarFormularioSeguimiento();
+                const errores = HubTools.form.validarFormularioSeguimiento({ omitirValidacionAR: true });
                 console.log('📋 Resultado validación (seguimiento):', errores);
 
                 if (errores.length === 0) {
@@ -677,7 +677,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             console.log('🔄 === GENERANDO SOLICITUD FH (SEGUIMIENTO) ===');
 
             try {
-                const errores = HubTools.form.validarFormularioSeguimiento();
+                const errores = HubTools.form.validarFormularioSeguimiento({ omitirValidacionAR: true });
 
                 if (errores.length === 0) {
                     if (typeof HubTools?.form?.recopilarDatosFormularioSeguimiento !== 'function') {

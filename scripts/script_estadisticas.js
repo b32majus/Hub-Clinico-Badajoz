@@ -703,6 +703,12 @@ function renderPopulationFailSafe(status) {
 
     const coverage = document.getElementById('kpiActivityCoverage');
     if (coverage) coverage.textContent = '';
+    const basfiPanel = document.getElementById('basfiPanel');
+    if (basfiPanel) basfiPanel.hidden = true;
+    const breakdown = document.getElementById('activityBreakdown');
+    if (breakdown) breakdown.replaceChildren();
+    const distributionCanvas = document.getElementById('activityDistributionChart');
+    if (distributionCanvas) distributionCanvas.hidden = true;
     document.getElementById('kpiScaleNotice').textContent = '';
     document.getElementById('kpiRemissionLabel').textContent = 'En Remisión';
     document.getElementById('kpiHighActivityLabel').textContent = 'Alta Actividad';
@@ -757,6 +763,7 @@ async function updateDashboard() {
     currentPage = 1;
 
     const activity = updateKPIs(data.kpis);
+    renderBasfiPanel(data.kpis, filters, currentCohort.length);
     renderCharts(data.chartData, activity);
     renderTablePage();
 
@@ -801,8 +808,8 @@ function updateKPIs(kpis) {
         const avg = 'avgActivity' in scale ? scale.avgActivity : scale.avgBasdai;
         document.getElementById('kpiAvgActivity').textContent = Number.isFinite(avg) ? avg.toFixed(1) : 'Sin datos';
         document.getElementById('kpiActivityLabel').textContent = name ? 'Media de ' + name : 'Actividad media';
-        document.getElementById('activityChartTitle').textContent = 'Actividad' + (name ? ' · ' + name : '')
-            + (n ? ' · n = ' + n : '') + (scale.activity?.labels?.length ? '' : ' · ' + unavailable);
+        document.getElementById('activityChartTitle').textContent = (scale.activity?.distribution ? 'Distribución de puntuaciones' : 'Actividad') + (name ? ' · ' + name : '')
+            + (n ? ' · n = ' + n : '') + (scale.activity?.labels?.length || scale.activity?.distribution ? '' : ' · ' + unavailable);
         updateMetricsDisplay(kpis.metrics || {}, key, kpis.metricCounts || {}, scales);
     }
 
@@ -926,6 +933,72 @@ function updateMetricsDisplay(metrics, pathologyType, counts, scales) {
     });
 }
 
+// === CAPACIDAD FUNCIONAL · BASFI EspA (REU-20) ===
+// BASFI es una puntuación funcional 0-10, no una escala de actividad. Se apoya
+// en las métricas ya calculadas por la lectura poblacional (último registro por
+// CIP y patología), excluye ausentes y valores fuera de rango y conserva el 0.
+function renderBasfiPanel(kpis, filters, cohortSize) {
+    const panel = document.getElementById('basfiPanel');
+    if (!panel) return;
+
+    const pathology = HubTools?.normalizer?.normalizePathology?.(filters?.pathology)
+        || String(filters?.pathology || '').trim().toLowerCase();
+    const visible = pathology === 'espa';
+    panel.hidden = !visible;
+    if (!visible) {
+        if (chartInstances.basfiChart) {
+            chartInstances.basfiChart.destroy();
+            delete chartInstances.basfiChart;
+        }
+        return;
+    }
+
+    const counts = kpis?.metricCounts || {};
+    const metrics = kpis?.metrics || {};
+    const validCount = Number.isInteger(counts.BASFI) && counts.BASFI > 0 ? counts.BASFI : 0;
+    const mean = Number.isFinite(metrics.BASFI) ? metrics.BASFI : null;
+    const total = Number.isInteger(cohortSize) && cohortSize > 0 ? cohortSize : 0;
+    const coverage = total > 0 ? ((validCount / total) * 100).toFixed(1) + '%' : 'Sin datos';
+
+    document.getElementById('basfiMean').textContent = validCount > 0 && mean !== null ? mean.toFixed(1) : 'Sin datos';
+    document.getElementById('basfiValidCount').textContent = validCount + ' de ' + total + (total === 1 ? ' paciente' : ' pacientes');
+    document.getElementById('basfiCoverage').textContent = coverage;
+
+    const distribution = kpis?.basfiDistribution;
+    const status = document.getElementById('basfiChartStatus');
+    if (status) status.textContent = validCount ? '' : 'Sin valores BASFI válidos en la cohorte EspA.';
+    renderScoreChart('basfiChart', validCount ? distribution : null);
+}
+
+// Barras por intervalos numéricos, sin umbrales de actividad.
+function renderScoreChart(canvasId, distribution) {
+    if (chartInstances[canvasId]) {
+        chartInstances[canvasId].destroy();
+        delete chartInstances[canvasId];
+    }
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const values = distribution?.data || [];
+    const total = values.reduce((a, b) => a + b, 0);
+    canvas.hidden = !total;
+    if (!total) return;
+    const ctx = canvas.getContext?.('2d');
+    if (!ctx) return;
+    chartInstances[canvasId] = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: distribution.labels,
+            datasets: [{ label: 'Pacientes', data: values, backgroundColor: COLORS.primary, borderRadius: 4 }]
+        },
+        options: {
+            plugins: { legend: { display: false }, tooltip: { callbacks: {
+                label: context => context.raw + ' pacientes (' + (context.raw * 100 / total).toFixed(1) + '%)'
+            } } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+}
+
 // === RENDERIZAR GRÁFICOS ===
 function renderCharts(chartData, activity) {
     console.log('📊 renderCharts llamado con:', chartData);
@@ -956,6 +1029,34 @@ function renderActivityDonutChart(canvasId, data) {
     const colors = [COLORS.remission, COLORS.lowActivity, COLORS.moderate, COLORS.highActivity];
     if (data?.activityLabel === 'ESSDAI') colors.shift();
 
+    const labels = data?.labels || [];
+    const values = data?.datasets?.[0]?.data || [];
+    const total = values.reduce((a, b) => a + b, 0);
+    const breakdown = document.getElementById('activityBreakdown');
+    const histogram = document.getElementById('activityDistributionChart');
+    const donut = document.getElementById(canvasId);
+    const numeric = !total && !!data?.distribution;
+    if (donut && histogram) donut.hidden = numeric || !total;
+    if (histogram) renderScoreChart('activityDistributionChart', numeric ? data.distribution : null);
+    if (breakdown) {
+        breakdown.replaceChildren();
+        const distLabels = numeric ? data.distribution.labels : labels;
+        const distValues = numeric ? data.distribution.data : values;
+        const denominator = distValues.reduce((a, b) => a + b, 0);
+        if (denominator) distLabels.forEach((label, index) => {
+            const item = document.createElement('li');
+            const dot = document.createElement('span');
+            dot.className = 'activity-breakdown__dot';
+            dot.style.backgroundColor = numeric ? COLORS.primary : colors[index];
+            const name = document.createElement('span');
+            name.textContent = label;
+            const count = document.createElement('strong');
+            count.textContent = distValues[index] + ' · ' + (distValues[index] * 100 / denominator).toFixed(1) + '%';
+            item.appendChild(dot); item.appendChild(name); item.appendChild(count);
+            breakdown.appendChild(item);
+        });
+    }
+
     chartInstances[canvasId] = new Chart(ctx, {
         type: 'doughnut',
         data: {
@@ -972,6 +1073,7 @@ function renderActivityDonutChart(canvasId, data) {
             cutout: '70%',
             plugins: {
                 legend: {
+                    display: !breakdown,
                     position: 'bottom',
                     labels: {
                         padding: 20,

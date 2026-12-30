@@ -685,6 +685,32 @@
     color: var(--color-primary);
 }
 
+/* === CAPACIDAD FUNCIONAL · BASFI (REU-20) === */
+.basfi-panel[hidden] {
+    display: none;
+}
+
+.basfi-panel__cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nx-espacio-3);
+}
+
+.basfi-panel__nota,
+.basfi-panel__estado {
+    margin: 0;
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-sm);
+}
+
+.basfi-panel__estado:empty {
+    display: none;
+}
+
+.basfi-panel__chart {
+    min-height: 180px;
+}
+
 /* === PANEL DE VISUALIZACIONES === */
 .dashboard-visuals-panel {
     display: grid;
@@ -1018,3 +1044,11 @@
 .empty-state__icono--error, .empty-state__texto--error { color: var(--nx-color-error); }
 .empty-state__texto { color: var(--nx-color-texto-suave); }
 }
+
+/* REU-20: distribución visible, también sin pasar el ratón. */
+.activity-breakdown { list-style: none; padding: 0; margin: .75rem 0 0; display: grid; gap: .45rem; }
+.activity-breakdown:empty { display: none; }
+.activity-breakdown li { display: grid; grid-template-columns: .7rem minmax(0, 1fr) auto; align-items: center; gap: .6rem; }
+.activity-breakdown__dot { width: .65rem; height: .65rem; border-radius: 50%; }
+.activity-breakdown strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#activityDonutChart[hidden], #activityDistributionChart[hidden], #basfiChart[hidden] { display: none !important; }
