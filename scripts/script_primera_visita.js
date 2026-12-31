@@ -54,12 +54,31 @@ document.addEventListener('DOMContentLoaded', () => {
     HubTools.medicacionUI.montar();
 
     // --- EVENTO: Selector de Patología ---
+    // Guarda de patología: PASI/BSA solo pertenecen a APs también en Primera visita.
+    function fueraDeAps() {
+        var diagnostico = document.getElementById('diagnosticoPrimario');
+        return !diagnostico || String(diagnostico.value || '').toLowerCase() !== 'aps';
+    }
+    function limpiarPasiBsa() {
+        if (!fueraDeAps()) return;
+        var campos = ['pasiValue', 'bsaValue'].map(function (id) { return document.getElementById(id); });
+        var limpio = false;
+        campos.forEach(function (el) {
+            if (el && el.value !== '') { el.value = ''; limpio = true; }
+        });
+        if (limpio && typeof window.calcularMDALocal === 'function') window.calcularMDALocal();
+    }
     const diagnosticoSelect = document.getElementById('diagnosticoPrimario');
     if (diagnosticoSelect) {
+        diagnosticoSelect.addEventListener('change', limpiarPasiBsa);
         diagnosticoSelect.addEventListener('change', () => {
             HubTools.form.adaptarFormulario(diagnosticoSelect.value);
         });
     }
+    ['pasiValue', 'bsaValue'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('input', limpiarPasiBsa);
+    });
 
     document.querySelectorAll('.toggle-btn').forEach(btn => {
         btn.addEventListener('click', function () {

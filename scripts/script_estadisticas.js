@@ -636,8 +636,12 @@ function removeFilter(filterKey) {
         element.value = '';
     }
 
-    updateActiveFiltersDisplay();
-    updateDashboard();
+    if (filterKey === 'pathology') {
+        syncActivityIndexForPathology();
+        updateStatisticsOptionsByPathology();
+    }
+
+    applyFiltersAndRefresh();
 }
 
 function clearAllFilters() {
@@ -665,8 +669,9 @@ function clearAllFilters() {
     // Limpiar presets activos
     document.querySelectorAll('.date-preset-btn').forEach(btn => btn.classList.remove('active'));
 
-    updateActiveFiltersDisplay();
-    updateDashboard();
+    syncActivityIndexForPathology();
+    updateStatisticsOptionsByPathology();
+    applyFiltersAndRefresh();
 }
 
 // === ACTUALIZAR DASHBOARD ===

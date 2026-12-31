@@ -10,6 +10,10 @@
 4. Trazar el dato desde la interacción hasta su relectura. Buscar la misma capacidad en código publicado, PR y candidatos aunque haya cambiado de nombre. Identificar decisión vigente, funciones reutilizables, pruebas válidas, protecciones y trabajo residual. Si ya está resuelto, retirar el duplicado del plan.
 5. Declarar discrepancias indicando las dos fuentes y su efecto. La orden aprobada fija el alcance, el código publicado demuestra implementación y la prueba acredita solo el recorrido cubierto. Ante contradicción material, mantener el comportamiento protegido y resolver con Sil antes de cambiarlo. Todos los agentes, incluidos revisores y delegados, deben indicar qué existe, qué preservan y qué falta. Para reabrir una decisión consolidada hacen falta un motivo material y validación de Sil.
 
+## REU-23B/C/D · #1250
+
+[Tramo REU-23BCD](../ops/tramos/REU-23BCD.md): quitar chip de patología con otros filtros o limpiar todo sincroniza opciones e índices como selector Todas. Primera visita APs incorpora PASI/BSA ya conectados a MDA, TXT y R17; cero y ausencia conservados, sin arrastre a otras patologías. D: residuales revisados de notas son expectativas obsoletas o decisiones vigentes; no hay pérdida demostrada ni parche. No repetir auditoría general. Relectura de acto cerrado de primera visita APs pendiente de comprobación específica; validación profesional y Office pendientes. Sil valida y autoriza cierre; consultar issue para despliegue.
+
 ## REU-23A · #1248
 
 [Tramo REU-23A](../ops/tramos/REU-23A.md): selector de fármacos y filtros terapéuticos comparten motor R17 y memo de REU-22F. Familia registrada y principio/fármaco exacto, combinación exige misma identidad dentro de familia; locales incluidos en filtro de fármaco; sin historia evaluable no entra al filtro, sin filtro conserva la ficha. Sin fallback R17 ni cambios de Excel. Candidato validado y autorizado; consultar issue para despliegue.
