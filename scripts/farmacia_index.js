@@ -55,7 +55,7 @@
             nota.textContent = notas[i];
             card.prepend(fila, nota);
             const link = card.querySelector('a');
-            link.className = 'inicio-resumen-card__cta';
+            link.classList.remove('nx-boton--principal');
             link.append(pieza('i', {"class": "fas fa-arrow-right", "aria-hidden": "true"}));
         });
         const archivos = id('modCargaDatosProyecto');
@@ -104,7 +104,7 @@
         colores();
         refrescar();
     }
-    if (main && id('inicioResumen')) montarInicio();
+    if (main?.querySelector?.('#inicioResumen') && id('fhLegacySearchPanel')) montarInicio();
 })();
 
 (function () {

@@ -91,3 +91,9 @@ main.fh-inicio {
     .fh-inicio .fh-archivo+.fh-archivo{margin-top:var(--fh-sm);padding-top:var(--fh-sm)}
     .fh-inicio .fh-nota{margin-block:var(--nx-espacio-1)}
 }
+
+.fh-inicio a.nx-boton.inicio-resumen-card__cta {
+    justify-content:space-between; height:auto; min-height:0; padding:var(--nx-espacio-3) 0 0;
+    border:0; border-top:var(--fh-linea); border-radius:0; background:none; color:var(--fh-p);
+}
+.fh-inicio .inicio-resumen-card {min-height:var(--nx-ancho-lateral);padding-inline:var(--nx-espacio-4)}

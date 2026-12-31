@@ -134,6 +134,7 @@ try {
   // ── 5. Ruta soportada (Escenario A): Inicio Farmacia → tarjeta demo FH-004 → Dashboard ──
   await abrirFH(page, appUrl('farmacia_index.html'), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.FarmaciaDemo && window.FarmaciaPatientFlowRuntime);
+  await page.getByRole('button', { name: 'Casos de prueba', exact: true }).click();
   const demoCard = page.locator('#demoCaseFh004 .demo-case-card__actions a', { hasText: 'Ver panel FH-004' });
   assert.equal(await demoCard.count(), 1, 'Inicio tiene la tarjeta demo FH-004 con enlace directo al Dashboard');
   await Promise.all([page.waitForLoadState('domcontentloaded'), demoCard.click()]);

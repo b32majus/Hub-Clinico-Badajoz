@@ -340,7 +340,8 @@ async function attentionProbe(width, height) {
         label: labelNode.textContent.trim(),
         value: valueNode.textContent.trim(),
         modifier: [...row.classList].find((name) => name.startsWith('inicio-status-row--')) || '',
-        paint: `${computed(row).backgroundColor}|${computed(row).borderTopColor}`,
+        neutral: valueNode.classList.contains('fh-cero'),
+        paint: computed(valueNode).color + computed(valueNode).backgroundColor,
         cero: row.classList.contains('inicio-status-row--cero'),
         gap: Math.round(valueNode.getBoundingClientRect().left - labelNode.getBoundingClientRect().right)
       };
@@ -351,7 +352,7 @@ async function attentionProbe(width, height) {
     const section = document.getElementById('inicioResumen');
     return {
       heading: document.getElementById('inicioResumenTitle')?.textContent.trim() || '',
-      copy: document.querySelector('.inicio-resumen__copy')?.textContent.trim() || '',
+      copy: document.querySelector('#inicioSolicitudesCard .fh-nota')?.textContent.trim() || '',
       cardRects,
       gridColumns: grid ? computed(grid).gridTemplateColumns.split(' ').length : 0,
       gridGap: grid ? parseFloat(computed(grid).gap) : 0,
@@ -377,7 +378,7 @@ async function attentionProbe(width, height) {
     context = result.context;
     const { page, consoleErrors, pageErrors, probe } = result;
     assert.equal(probe.heading, 'Requiere atención', 'outer attention heading');
-    assert.equal(probe.copy, 'Resumen mínimo de las colas operativas. El trabajo detallado vive fuera de Inicio.', 'helper copy');
+    assert.equal(probe.copy, 'Total de ambas bandejas. Desglose de Enfermería.', 'helper copy');
     assert.equal(probe.cardRects.length, 3, 'three attention cards');
     assert.equal(probe.gridColumns, 3, 'three cards in one row at desktop width');
     const [first, second, third] = probe.cardRects;
@@ -391,7 +392,12 @@ async function attentionProbe(width, height) {
       assert.ok(row.gap >= 8, `count never visually concatenates with label "${row.label}" (gap ${row.gap})`);
     }
     assert.equal(new Set(probe.rows.map((row) => row.modifier)).size, 3, 'each status row has a distinct semantic modifier');
-    assert.equal(new Set(probe.rows.map((row) => row.paint)).size, 3, 'status rows are visually distinct');
+    assert.deepEqual(probe.rows.map(row => row.label), ['Listas para validación', 'En vigilancia', 'Bloqueadas']);
+    for (const row of probe.rows) {
+      assert.equal(row.neutral, row.value === '0', 'solo ceros sin énfasis');
+    }
+    assert.equal(new Set(probe.rows.filter(r => r.value === '0').map(r => r.paint)).size,
+      probe.rows.some(r => r.value === '0') ? 1 : 0, 'los ceros usan el mismo estilo neutro');
     const bloq = probe.rows.find((row) => row.modifier === 'inicio-status-row--bloqueadas');
     assert.equal(bloq.cero, bloq.value === '0', 'Bloqueadas a 0 va en gris, con datos sigue en rojo');
     assert.ok(/^\d+$/.test(probe.totalText), `prominent total is numeric: ${probe.totalText}`);
