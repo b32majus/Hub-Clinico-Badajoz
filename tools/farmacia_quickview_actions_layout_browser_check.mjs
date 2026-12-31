@@ -148,6 +148,10 @@ try {
       }
     }
 
+    // With the compact layout everything can fit. Exercise overflow in a shorter
+    // window too, keeping the open-state checks above at the original dimensions.
+    const fits = await page.locator('#fhContent').evaluate(el => el.scrollHeight <= el.clientHeight);
+    if (fits) await page.setViewportSize({width: viewport.width, height: 560});
     // Requirement: actions are reachable through the Quick View's own scroll
     // (never by scrolling the background document).
     await page.evaluate(() => {
@@ -168,6 +172,7 @@ try {
       assert.ok(action.hitTargetIsAction, `${viewport.name}: ${action.label} is not clickable after the Quick View's own scroll`);
     }
 
+    if (fits) await page.setViewportSize({width:viewport.width,height:viewport.height});
     // Requirement: interacting with the overlay must not scroll the background document.
     const scrollBeforeWheel = await page.evaluate(() => ({
       scrollY: window.scrollY,

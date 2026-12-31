@@ -19,6 +19,7 @@
     <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=3fb39ce7ceba">
     <link rel="stylesheet" href="style.css?v=b3f646493ab9">
     <link rel="stylesheet" href="farmacia_style.css?v=22b4eab9a509">
+    <link rel="stylesheet" href="css/farmacia_paciente.css?v=67542b2fcb6b">
 </head>
 <body class="nx-pagina">
             <div class="nx-marco">
@@ -54,22 +55,23 @@
         <nx-aviso tipo="aviso" role="note" data-solo-demo titulo="Demo Farmacia v0.2 — Datos sintéticos.">Prototipo funcional sin datos reales, sin integración JARA/SES/Farmatool y sin seguridad productiva.</nx-aviso>
 <header class="nx-cabecera">
     <div>
-        <p class="nx-cabecera__ruta">Farmacia Hospitalaria · Paciente</p>
+        <p class="nx-cabecera__ruta">Farmacia Hospitalaria · Panel del paciente</p>
         <h1 class="nx-cabecera__titulo" id="patientName">Paciente Demo</h1>
-        <p class="nx-cabecera__texto"><span id="patientDiagnosis">—</span><span id="patientCie10" hidden> · CIE-10 <span id="patientCie10Codigo"></span></span> · <span id="patientService">—</span> · Última visita: <span id="patientLastVisit">—</span> · <span id="patientAge">—</span> años · <span id="patientGender">—</span></p>
+        <p class="nx-cabecera__texto"><span id="patientDiagnosis">—</span><span id="patientCie10" hidden> · CIE-10 <span id="patientCie10Codigo"></span></span> · <span id="patientService">—</span> · Última visita: <span id="patientLastVisit">—</span><span id="fhAgeMeta"> · <span id="patientAge">—</span> años</span><span id="fhGenderMeta"> · <span id="patientGender">—</span></span></p>
     </div>
     <p class="nx-cabecera__estado"><span class="nx-etiqueta" id="patientIdBadge">—</span> <span class="nx-etiqueta" id="patientStatusBadge">—</span></p>
+<div class="nx-acciones fh-panel-actions" hidden><button id="fhVistaRapida" type="button" class="nx-boton nx-boton--secundario">Vista rápida</button><a href="farmacia_seguimiento.html" class="nx-boton nx-boton--principal" id="navToSeguimiento"><i class="fas fa-clipboard-list" aria-hidden="true"></i> Seguimiento</a><a href="farmacia_validacion.html" class="nx-boton nx-boton--secundario"><i class="fas fa-check-double" aria-hidden="true"></i> Validación</a></div>
 </header>
-<div class="nx-acciones"><a href="farmacia_seguimiento.html" class="nx-boton nx-boton--principal" id="navToSeguimiento"><i class="fas fa-clipboard-list" aria-hidden="true"></i> Registrar seguimiento</a><a href="farmacia_validacion.html" class="nx-boton nx-boton--secundario"><i class="fas fa-check-double" aria-hidden="true"></i> Validación</a></div>
-<section class="nx-tarjeta" aria-labelledby="tituloResumenFarmacia"><header class="nx-tarjeta__cabecera"><h2 id="tituloResumenFarmacia" class="nx-tarjeta__titulo">Resumen Farmacia</h2></header><div class="nx-tarjeta__cuerpo"><div class="resumen-datos" id="dashboardSummaryGrid"></div></div></section>
+<section class="nx-tarjeta fh-panel-summary" aria-labelledby="tituloResumenFarmacia"><header class="nx-tarjeta__cabecera"><h2 id="tituloResumenFarmacia" class="nx-tarjeta__titulo">Resumen de Farmacia</h2></header><div class="nx-tarjeta__cuerpo"><div class="resumen-datos" id="dashboardSummaryGrid"></div></div></section>
 <section id="longitudinal-section" class="nx-tarjeta hidden">
     <div class="longitudinal-section-header">
-        <h2 class="nx-tarjeta__titulo">Evolución longitudinal del paciente</h2>
-        <a href="farmacia_dashboard_longitudinal.html" class="nx-boton nx-boton--secundario nx-boton--pequeno longitudinal-standalone-link" id="longitudinalStandaloneLink" title="Abrir en vista completa"><i class="fas fa-external-link-alt" aria-hidden="true"></i> Vista completa</a>
+        <h2 class="nx-tarjeta__titulo">Evolución longitudinal</h2>
+        <a href="farmacia_dashboard_longitudinal.html" class="nx-boton nx-boton--secundario nx-boton--pequeno longitudinal-standalone-link" id="longitudinalStandaloneLink" title="Abrir el historial detallado"><i class="fas fa-external-link-alt" aria-hidden="true"></i> Historial detallado</a>
         <div class="longitudinal-controls">
-            <select id="clinical-var-select" class="nx-campo__control"><option value="">Variable clínica</option></select>
-            <select id="prom-select" class="nx-campo__control"><option value="">PROM</option></select>
+            <label>Índice clínico<select id="clinical-var-select" class="nx-campo__control"><option value="">Variable clínica</option></select></label>
+            <label>PROM<select id="prom-select" class="nx-campo__control"><option value="">PROM</option></select></label>
             <button id="toggle-legend" type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno">Ver leyenda</button>
+            <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno" id="fhAmpliar">Vista completa</button>
         </div>
     </div>
     <div class="nx-tarjeta__cuerpo">
@@ -96,12 +98,12 @@
 </section>
 <section id="timelines-section" class="dashboard-timeline-grid">
     <div class="nx-tarjeta">
-        <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo">Timeline longitudinal mínima</h2></header>
+        <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo">Episodios asistenciales</h2></header>
         <div class="nx-tarjeta__cuerpo" id="timelineEpisodiosContainer"></div>
 
     </div>
     <div class="nx-tarjeta">
-        <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo">Timeline de tratamiento</h2></header>
+        <header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo">Historial de tratamientos</h2></header>
         <div class="nx-tarjeta__cuerpo" id="timelineTratamientoContainer"></div>
 
     </div>
@@ -150,6 +152,11 @@
         <script type="module" src="modules/farmacia_ea_screen_model.js?v=0d98186f2333"></script>
         <script type="module" src="modules/farmacia_ea_causality_detail.js?v=dc85e373f653"></script>
         <script defer src="modules/cuestionarios.js?v=cb4b3ae92ce7"></script>
-    <script type="module" src="scripts/farmacia_dashboard_paciente.js?v=7144c4fb02c8"></script>
+    <script type="module" src="scripts/farmacia_avisos_paciente.js?v=5c4887f3fcf0"></script>
+    <script type="module" src="scripts/farmacia_aviso_renovacion.js?v=917488f6453d"></script>
+    <script type="module" src="scripts/farmacia_longitudinal_raw_adapter.js?v=b9cf67d571be"></script>
+    <script type="module" src="scripts/farmacia_resumen_paciente.js?v=80d767962e71"></script>
+    <script type="module" src="scripts/farmacia_index.js?v=9e71efe34564"></script>
+    <script type="module" src="scripts/farmacia_dashboard_paciente.js?v=e57638ad5175"></script>
         </body>
         </html>

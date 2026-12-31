@@ -9,13 +9,6 @@
         if (!hasExplicit(value) || value === 'not_recorded') return fallback || 'No registrado';
         return String(value);
     }
-    function prebiologicText(value) {
-        if (!hasExplicit(value) || value === 'not_recorded') return 'No registrado';
-        if (value === true || value === 'yes') return 'Sí';
-        if (value === false || value === 'no') return 'No';
-        if (value === 'pending') return 'Pendiente';
-        return typeof value === 'object' ? JSON.stringify(value) : String(value);
-    }
     // Contrato de forma de `proms` (WO-FH-DASHBOARD-PROMS-SHAPE-P1-01 / F-01-F-04):
     //   ARRAY  -> PROMs estructurados (flujo raw actual). Renderer estructurado intacto.
     //   STRING -> texto legacy literal de la demo; contexto demo únicamente.
@@ -72,151 +65,6 @@
         item.append(marker, dateEl, titleEl, descEl);
         return item;
     }
-    function evalCheckStatus(patient, type) {
-        var est = patient.analiticaEstruct;
-        var txt = (patient.analitica || '').toLowerCase();
-        var raw = patient.__farmaciaRawPatient === true;
-
-        function rawStatus(value, okValues, pendingValues) {
-            if (!hasExplicit(value) || value === 'not_recorded') return 'missing';
-            if (value === true || okValues.indexOf(String(value).toLowerCase()) !== -1) return 'ok';
-            if (value === false || pendingValues.indexOf(String(value).toLowerCase()) !== -1) return 'pending';
-            return 'review';
-        }
-
-        if (type === 'analitica') {
-            if (est) {
-                var recentStatus = rawStatus(est.reciente, ['yes', 'si', 'sí'], ['no']);
-                var hemogramStatus = rawStatus(est.hemograma, [], []);
-                var biochemistryStatus = rawStatus(est.bioquimica, [], []);
-                if (recentStatus === 'missing' && hemogramStatus === 'missing' && biochemistryStatus === 'missing') return raw ? 'missing' : 'demo';
-                if (recentStatus === 'ok' && hemogramStatus === 'ok' && biochemistryStatus === 'ok') return 'ok';
-                if (recentStatus === 'pending' || hemogramStatus === 'pending' || biochemistryStatus === 'pending') return 'pending';
-                return 'review';
-            }
-            if (/(?:analítica|analitica).*(?:completa|apto|ok)|prebiológico.*apto/i.test(txt)) return 'ok';
-            if (/(?:analítica|analitica).*pendiente/i.test(txt)) return 'pending';
-            return raw ? 'missing' : 'demo';
-        }
-
-        if (type === 'mantoux') {
-            if (est && hasExplicit(est.mantoux)) {
-                var m = String(est.mantoux).toLowerCase();
-                if (m === 'not_recorded') return 'missing';
-                if (/negative|negativo|ok|apto|positive_treated/.test(m)) return 'ok';
-                if (/pending|pendiente/.test(m)) return 'pending';
-                if (/positive|positivo|revisar/.test(m)) return 'review';
-            }
-            if (/(?:mantoux|igra|tubercul).*(?:negativo|ok|apto)/i.test(txt)) return 'ok';
-            if (/(?:mantoux|igra|tubercul).*pendiente/i.test(txt)) return 'pending';
-            return raw ? 'missing' : 'demo';
-        }
-
-        if (type === 'serologias') {
-            if (est) {
-                var sValues = [est.serologias, est.serologiasVhb, est.serologiasVhc, est.serologiasVih].filter(function(v) { return v !== undefined && v !== null && v !== ''; });
-                if (sValues.length === 0 || sValues.every(function (value) { return value === 'not_recorded'; })) return raw ? 'missing' : 'demo';
-                var anyPending = false;
-                var anyReview = false;
-                sValues.forEach(function(s) {
-                    var sl = s.toLowerCase();
-                    if (/pending|pendiente/.test(sl)) anyPending = true;
-                    if (/positive|positivo|revisar/.test(sl)) anyReview = true;
-                });
-                if (anyReview) return 'review';
-                if (anyPending) return 'pending';
-                return 'ok';
-            }
-            if (/(?:serolog|vih|vhb|vhc).*(?:negativo|ok|apto)/i.test(txt)) return 'ok';
-            if (/(?:serolog|vih|vhb|vhc).*pendiente/i.test(txt)) return 'pending';
-            return raw ? 'missing' : 'demo';
-        }
-
-        if (type === 'vacunacion') {
-            if (est && est.vacunacion !== undefined && est.vacunacion !== null && est.vacunacion !== '') {
-                var v = String(est.vacunacion).toLowerCase();
-                if (v === 'not_recorded') return 'missing';
-                if (v === 'yes' || v === 'si' || /completa|al día|apto/.test(v)) return 'ok';
-                if (v === 'no' || /pending|pendiente/.test(v)) return 'pending';
-                if (/revisar/.test(v)) return 'review';
-            }
-            if (/vacuna.*(?:completa|al día|apto)/i.test(txt)) return 'ok';
-            if (/vacuna.*pendiente/i.test(txt)) return 'pending';
-            return raw ? 'missing' : 'demo';
-        }
-
-        return raw ? 'missing' : 'demo';
-    }
-
-    function createChecksVisualBlock(patient) {
-        var wrapper = document.createElement('div');
-        wrapper.className = 'info-field fh-dashboard-checks-wrapper';
-
-        var label = document.createElement('span');
-        label.className = 'info-field__label';
-        label.textContent = 'Analítica / vacunación';
-        wrapper.appendChild(label);
-
-        var row = document.createElement('div');
-        row.className = 'fh-dashboard-checks';
-
-        var checks = [
-            { type: 'analitica', label: 'Analítica' },
-            { type: 'mantoux', label: 'Mantoux/IGRA' },
-            { type: 'serologias', label: 'Serologías' },
-            { type: 'vacunacion', label: 'Vacunación' }
-        ];
-
-        var statusLabels = { ok: 'OK', pending: 'Pendiente', review: 'Revisar', missing: 'No registrado', demo: 'Demo' };
-        var iconsByStatus = {
-            ok: 'fa-check-circle',
-            pending: 'fa-clock',
-            review: 'fa-exclamation-circle',
-            missing: 'fa-question-circle',
-            demo: 'fa-question-circle'
-        };
-
-        checks.forEach(function(check) {
-            var status = evalCheckStatus(patient, check.type);
-            var card = document.createElement('div');
-            card.className = 'fh-dashboard-check fh-dashboard-check--' + status;
-
-            var icon = document.createElement('i');
-            icon.className = 'fas ' + iconsByStatus[status];
-            icon.setAttribute('aria-hidden', 'true');
-
-            var nameEl = document.createElement('span');
-            nameEl.className = 'fh-dashboard-check__name';
-            nameEl.textContent = check.label;
-
-            var statusEl = document.createElement('span');
-            statusEl.className = 'fh-dashboard-check__status';
-            statusEl.textContent = statusLabels[status];
-
-            card.append(icon, nameEl, statusEl);
-            row.appendChild(card);
-        });
-
-        wrapper.appendChild(row);
-        if (patient.__farmaciaRawPatient && patient.analiticaEstruct) {
-            var meta = document.createElement('div');
-            meta.className = 'fh-dashboard-checks__meta';
-            var details = [];
-            if (hasExplicit(patient.analiticaEstruct.fecha)) details.push('Fecha: ' + patient.analiticaEstruct.fecha);
-            if (hasExplicit(patient.analiticaEstruct.observaciones)) details.push('Observaciones: ' + patient.analiticaEstruct.observaciones);
-            details.push('Infecciones recurrentes: ' + prebiologicText(patient.analiticaEstruct.infeccionesRecurrentes));
-            details.push('Riesgo cardiovascular: ' + prebiologicText(patient.analiticaEstruct.riesgoCardiovascular));
-            details.push('Alteraciones neurológicas: ' + prebiologicText(patient.analiticaEstruct.alteracionesNeurologicas));
-            details.push('Neoplasia: ' + prebiologicText(patient.analiticaEstruct.riesgoNeoplasia));
-            details.push('Medicina Preventiva: ' + prebiologicText(patient.analiticaEstruct.medicinaPreventiva));
-            details.push('Estado prebiológico: ' + prebiologicText(patient.analiticaEstruct.estadoGlobalPrebiologico));
-            details.push('Bloqueos: ' + prebiologicText(patient.analiticaEstruct.bloqueosPrebiologicos));
-            meta.textContent = details.length ? details.join(' · ') : 'No registrado';
-            wrapper.appendChild(meta);
-        }
-        return wrapper;
-    }
-
     function renderClinicalActivity(patient) {
         var container = document.getElementById('clinicalActivityContainer');
         if (!container) return;
@@ -1043,6 +891,8 @@
         F.setText('patientLastVisit', patient.ultimaVisita);
         F.setText('patientAge', patient.edad);
         F.setText('patientGender', patient.sexo);
+        document.getElementById('fhAgeMeta').hidden = !hasExplicit(patient.edad);
+        document.getElementById('fhGenderMeta').hidden = !hasExplicit(patient.sexo);
         const badge = document.getElementById('patientStatusBadge');
         badge.className = F.statusClass(patient.estado);
         badge.textContent = patient.estadoLabel;
@@ -1070,12 +920,15 @@
         }
         if (primaryLine) {
             var primaryName = primaryLine.nombre_linea || primaryLine.farmaco_nombre || primaryLine.principio_activo || primaryLine.nombre_comercial || patient.farmaco || '—';
-            summaryFields.push({ label: 'Tratamiento principal', value: primaryName });
-        } else if (patient.farmaco) {
+            summaryFields.push({ label: patient.__farmaciaRawPatient ? 'Tratamiento actual' : 'Tratamiento principal',
+                value: patient.__farmaciaRawPatient ? window.FarmaciaResumenPaciente.lineText(primaryLine) : primaryName });
+        } else if (patient.__farmaciaRawPatient && !otherLines.length) {
+            summaryFields.push({label:'Tratamiento actual', value:'No registrado'});
+        } else if (!patient.__farmaciaRawPatient && patient.farmaco) {
             summaryFields.push({ label: 'Tratamiento actual', value: patient.farmaco + ' · ' + (patient.pauta || '') });
         }
         if (otherLines.length) {
-            var otherNames = otherLines.map(function (l) { return l.nombre_linea || l.farmaco_nombre || l.principio_activo || l.nombre_comercial || '—'; }).join(', ');
+            var otherNames = patient.__farmaciaRawPatient ? otherLines.map(window.FarmaciaResumenPaciente.lineText).join(' · ') : otherLines.map(function (l) { return l.nombre_linea || l.farmaco_nombre || l.principio_activo || l.nombre_comercial || '—'; }).join(', ');
             summaryFields.push({ label: patient.__farmaciaRawPatient ? 'Líneas activas sin autoselección' : 'Otras líneas activas', value: otherNames });
         }
         summaryFields.push({ label: 'Estado validación', value: patient.estadoLabel });
@@ -1084,25 +937,103 @@
         summaryFields.push({ label: 'Efectos adversos', value: explicitText(patient.efectosAdversos) });
         summaryFields.push({ label: 'Últimos PROMs Farmacia', value: getDashboardSummaryPromsText(patient) });
         F.renderFields(document.getElementById('dashboardSummaryGrid'), summaryFields);
-        document.getElementById('dashboardSummaryGrid').appendChild(createChecksVisualBlock(patient));
+        const grid = document.getElementById('dashboardSummaryGrid');
+        grid.appendChild(window.FarmaciaResumenPaciente.createChecksVisualBlock(patient));
+        const icons = {'Última adherencia':'clipboard-check','Efectos adversos':'shield-alt','Últimos PROMs Farmacia':'comment-medical'};
+        summaryFields.forEach((field,i) => {
+            const item = grid.children[i];
+            const name = field.label;
+            const tx = ['Tratamiento principal','Tratamiento actual','Líneas activas sin autoselección','Otras líneas activas'].includes(name);
+            const icon = tx ? 'pills' : icons[name];
+            if (!icon) {item.classList.add('fh-request');return;}
+            if (patient.__farmaciaRawPatient && name === 'Últimos PROMs Farmacia') {
+                const entries = patient.proms_consulta || getStructuredProms(patient);
+                if (entries.length > 1) {
+                    const value = item.querySelector('.info-field__value');
+                    const full = value.textContent;
+                    const detail = document.createElement('details');
+                    const toggle = document.createElement('summary');
+                    toggle.textContent = 'Ver registros ('+entries.length+')';
+                    const history = document.createElement('small');
+                    history.textContent = full;
+                    detail.append(toggle,history);
+                    const lastDate = entries.map(e=>e.fecha_acto).filter(Boolean).sort().at(-1);
+                    const recent = entries.filter(e=>e.fecha_acto === lastDate);
+                    value.textContent = recent.length ? recent.map(e=>e.tipo_prom+': '+(e.texto || explicitText(e.valor))).join(' · ') :
+                        'Sin fecha de visita';
+                    if (lastDate) {
+                        const date = document.createElement('small');
+                        date.textContent = 'Visita · '+lastDate;
+                        item.append(date);
+                    }
+                    item.append(detail);
+                }
+            }
+            item.classList.add('fh-metric');
+            const pictogram = document.createElement('i');
+            pictogram.className = 'fas fa-'+icon;
+            pictogram.setAttribute('aria-hidden','true');
+            item.querySelector('.info-field__label').prepend(pictogram);
+        });
+        const requests = Array.from(grid.querySelectorAll('.fh-request'));
+        const group = document.createElement('div');
+        group.className = 'fh-request-group';
+        const title = document.createElement('h3');
+        title.textContent = 'Solicitud y validación';
+        group.append(title);
+        function field(label, value) {
+            group.append(F.createField(label, value || 'No registrado'));
+        }
+        field('Última solicitud FH',patient.ultimaSolicitud);
+        if (patient.__farmaciaRawPatient) {
+            group.append(requests[0],requests[1]);
+            const result = document.createElement('small');
+            result.textContent = patient.validacion?.validation_result || 'Resultado no registrado';
+            requests[1].append(result);
+            requests[2].remove(); // El estado del circuito ya figura en la cabecera.
+        } else {
+            field('Tratamiento solicitado',patient.solicitud?.requested_drug_name);
+            field('Tratamiento validado',patient.validacion?.validated_drug_name);
+            requests[0].remove();
+        }
+        grid.lastElementChild.before(group);
+        const prebio = grid.querySelector('details');
+        if (prebio && patient.analiticaEstruct && Object.values(patient.analiticaEstruct).some(v =>
+            hasExplicit(v) && v !== 'not_recorded')) prebio.open = true;
+        document.querySelector('.fh-panel-actions').hidden = false;
 
-        const actionBtns = document.querySelectorAll('.patient-header-actions a');
-        if (actionBtns[0]) {
-            F.setPatientLink(actionBtns[0], 'farmacia_seguimiento.html', {
-                cip: patient.cip, servicio: patient.servicioSlug, patologia: patient.patologia, entrada: 'seguimiento'
-            });
+        const actionBtns = document.querySelectorAll('.fh-panel-actions a');
+        const context = {cip:patient.cip, servicio:patient.servicioSlug, patologia:patient.patologia};
+        const validation = actionBtns[1];
+        F.setPatientLink(validation, 'farmacia_validacion.html', {...context,entrada:'validacion'});
+        const pending = ['pending','denied','not_recorded'].includes(patient.estado);
+        actionBtns[0].hidden = pending;
+        if (pending) validation.classList.replace('nx-boton--secundario','nx-boton--principal');
+        else {
+            const first = patient.estado === 'validated';
+            const route = first ? 'primera_visita' : 'seguimiento';
+            if (first) actionBtns[0].textContent = 'Primera visita';
+            F.setPatientLink(actionBtns[0], 'farmacia_'+route+'.html', {...context,entrada:route});
         }
-        if (actionBtns[1]) {
-            F.setPatientLink(actionBtns[1], 'farmacia_validacion.html', {
-                cip: patient.cip, servicio: patient.servicioSlug, patologia: patient.patologia, entrada: 'validacion'
-            });
-        }
-
-        // Actualizar enlaces de navegación con CIP actual
-        var navSeg = document.getElementById("navToSeguimiento");
-        if (navSeg && patient.cip) {
-            F.setPatientLink(navSeg, 'farmacia_seguimiento.html', { cip: patient.cip, entrada: 'seguimiento' });
-        }
+        if (patient.__farmaciaRawPatient) {
+            // Nunca cruzar el Excel de la sesión con el conjunto de demostración por coincidencia de CIP.
+            longDataset = {pacientes:[]};
+            try {
+                const envelope = window.FarmaciaPatientFlowRuntime?.getCurrentEnvelope?.();
+                if (envelope && envelope.identifier?.identifier_value === patient.cip &&
+                    (!patient.patient_id || envelope.patient_id === patient.patient_id)) {
+                    const series = window.FarmaciaLongitudinalRawAdapter.buildFromEnvelope(envelope);
+                    if (series.cip === patient.cip) {
+                        series.proms = series.proms.map(row => row.tipo_prom === 'DLQI' && row.content?.instrumentVersion
+                            ? {...row,tipo_prom:row.tipo_prom+' · '+row.content.instrumentVersion} : row);
+                        longDataset.pacientes.push(series);
+                    }
+                }
+            } catch {
+                document.querySelector('#longitudinal-no-data p').textContent = 'No se ha podido leer el historial de esta sesión.';
+            }
+            longSectionReady = true;
+        } else initLongitudinalSection();
 
         renderLongitudinalForCip(patient.cip);
 
@@ -1132,57 +1063,12 @@
     var LONG_PROM_REVERSE = buildLongReverseMap(LONG_PROM_MAP);
     var LONG_CLINICAL_REVERSE = buildLongReverseMap(LONG_CLINICAL_MAP);
 
-    var PROM_MAX = { 'DLQI': 30, 'EVA dolor': 10, 'EVA prurito': 10, 'HAQ': 3 };
-    var CLINICAL_MAX = { 'IHS4': 20, 'Hurley': 3, 'DAS28': 10, 'HAQ': 3 };
-
-    function longParseDate(str) {
-        if (!str) return null;
-        var parts = str.split('-');
-        return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    }
-
     function getLongPatient(cip) {
         if (!longDataset || !longDataset.pacientes) return null;
         for (var i = 0; i < longDataset.pacientes.length; i++) {
             if (longDataset.pacientes[i].cip === cip) return longDataset.pacientes[i];
         }
         return null;
-    }
-
-    function getLongSeverityInfo(type, numericVal) {
-        var n = numericVal;
-        if (isNaN(n) || n === null || n === undefined) return { label: 'Sin datos', cssClass: 'threshold-no-data' };
-        switch (type) {
-            case 'DLQI':
-                return globalThis.NexusCuestionarios.dlqi.tramoDemo(n);
-            case 'EVA dolor':
-            case 'EVA prurito':
-                if (n <= 3) return { label: 'Bajo (0-3)', cssClass: 'threshold-low' };
-                if (n <= 6) return { label: 'Moderado (4-6)', cssClass: 'threshold-moderate' };
-                return { label: 'Alto (7-10)', cssClass: 'threshold-high' };
-            case 'IHS4':
-                if (n <= 3) return { label: 'Leve (0-3)', cssClass: 'threshold-low' };
-                if (n <= 10) return { label: 'Moderado (4-10)', cssClass: 'threshold-moderate' };
-                return { label: 'Severo (>=11)', cssClass: 'threshold-high' };
-            case 'Hurley':
-                if (n <= 1.5) return { label: 'Estadio I', cssClass: 'hurley-i' };
-                if (n <= 2.5) return { label: 'Estadio II', cssClass: 'hurley-ii' };
-                return { label: 'Estadio III', cssClass: 'hurley-iii' };
-            case 'DAS28':
-                var rule = window.HubTools.dashboard.activityCutoffs.das28.bands;
-                var level = rule.level(n);
-                if (level === null) return { label: 'Sin datos', cssClass: 'threshold-no-data' };
-                return {
-                    label: rule.labels[level] + ' (' + rule.ranges[level] + ')',
-                    cssClass: ['threshold-low', 'threshold-low', 'threshold-moderate', 'threshold-high'][level]
-                };
-            case 'HAQ':
-                return { label: 'Función física (0–3)', cssClass: 'threshold-neutral' };
-            default:
-                if (n <= 25) return { label: 'Bajo', cssClass: 'threshold-low' };
-                if (n <= 50) return { label: 'Medio', cssClass: 'threshold-moderate' };
-                return { label: 'Alto', cssClass: 'threshold-high' };
-        }
     }
 
     function initLongitudinalSection() {
@@ -1238,9 +1124,9 @@
         var standaloneLink = document.getElementById('longitudinalStandaloneLink');
 
         if (!patient) {
-            var rawPatient = currentCtxPatient && currentCtxPatient.__farmaciaRawPatient
-                && currentCtxPatient.cip === cip;
-            if (rawPatient) {
+            if (currentCtxPatient && currentCtxPatient.cip === cip) {
+                if (standaloneLink) standaloneLink.hidden = !currentCtxPatient.__farmaciaRawPatient;
+                section.querySelector('.longitudinal-controls').hidden = true;
                 section.classList.remove('hidden');
                 if (standaloneLink) F.setPatientLink(standaloneLink, 'farmacia_dashboard_longitudinal.html', { cip: cip });
                 if (chartContainer) F.clearChildren(chartContainer);
@@ -1253,19 +1139,21 @@
             return;
         }
         section.classList.remove('hidden');
-        // Actualizar enlace "Vista completa" con CIP actual
+        if (standaloneLink) standaloneLink.hidden = false;
         if (standaloneLink) {
             F.setPatientLink(standaloneLink, 'farmacia_dashboard_longitudinal.html', { cip: cip });
         }
+        section.querySelector('.longitudinal-controls').hidden = false;
         if (noDataEl) noDataEl.classList.add('hidden');
-        if (demoNoteEl) demoNoteEl.classList.remove('hidden');
+        if (demoNoteEl) demoNoteEl.classList.toggle('hidden', !!patient.__farmaciaRawPatient);
         if (legendEl) legendEl.classList.add('hidden');
         if (toggleBtn) toggleBtn.textContent = 'Ver leyenda';
 
         populateLongSelectors(patient);
-        renderLongTreatmentBands(patient, chartContainer);
+        F.clearChildren(chartContainer);
         renderLongDataSeries(patient, chartContainer);
-        renderLongLegend(legendEl);
+        if (patient.__farmaciaRawPatient) legendEl.textContent = 'Valores explícitos del Excel sin interpretación clínica automática. Las mediciones incompletas o sin fecha se conservan en la tabla. No se conectan registros sin versión comparable.';
+        else renderLongLegend(legendEl);
     }
 
     function populateLongSelectors(patient) {
@@ -1278,7 +1166,7 @@
             F.clearChildren(clinicalSel);
             var placeholderC = document.createElement('option');
             placeholderC.value = '';
-            placeholderC.textContent = 'Variable clinica';
+            placeholderC.textContent = 'Variable clínica';
             clinicalSel.appendChild(placeholderC);
             var clinicalTypes = {};
             var actItems = patient.actividad_clinica || [];
@@ -1332,550 +1220,136 @@
         }
     }
 
-    function detectIntensityChange(treatment, cambios_pauta) {
-        if (!cambios_pauta || cambios_pauta.length === 0) return null;
-        if (!treatment.fecha_inicio) return null;
-        var tStart = longParseDate(treatment.fecha_inicio);
-        var tEnd = null;
-        if (treatment.fecha_fin) {
-            tEnd = longParseDate(treatment.fecha_fin);
-        }
-        if (!tStart) return null;
-        for (var i = 0; i < cambios_pauta.length; i++) {
-            var c = cambios_pauta[i];
-            var cDate = longParseDate(c.fecha);
-            if (!cDate) continue;
-            var inRange = cDate >= tStart && (!tEnd || cDate <= tEnd);
-            var matchesTreatment = true;
-            if (c.tratamiento_id && treatment.id && c.tratamiento_id !== treatment.id) matchesTreatment = false;
-            var matchesPrev = c.tratamiento_anterior_id && treatment.id && c.tratamiento_anterior_id === treatment.id;
-            var matchesNew = c.tratamiento_nuevo_id && treatment.id && c.tratamiento_nuevo_id === treatment.id;
-            if (!inRange && !matchesPrev && !matchesNew) continue;
-            if (!inRange && !matchesTreatment && !matchesPrev && !matchesNew) continue;
-            if (matchesPrev && !inRange) continue;
-            var txt = ((c.tipo || '') + ' ' + (c.motivo || '') + ' ' + (c.descripcion || '')).toLowerCase();
-            if (/intensific|aumento\s|subida|escalada|dosis.*superior|dosis.*mayor|increment/i.test(txt)) return 'intensified';
-            if (/desintensif|reducci[oó]n|bajada|desescalada|espaciado|cada\s*[456789]|optimizacion_intervalo/i.test(txt)) return 'deintensified';
-        }
-        return null;
-    }
-
-    function renderLongTreatmentBands(patient, container) {
-        if (!container) return;
-        var treatments = patient.tratamientos || [];
-        if (treatments.length === 0) return;
-
-        var changes = patient.cambios_pauta || [];
-        var events = patient.eventos_adversos || [];
-
-        var allDates = [];
-        for (var i = 0; i < treatments.length; i++) {
-            var td = longParseDate(treatments[i].fecha_inicio);
-            if (td) allDates.push(td);
-            var te = longParseDate(treatments[i].fecha_fin);
-            if (te) allDates.push(te);
-        }
-        for (var j = 0; j < changes.length; j++) {
-            var cd = longParseDate(changes[j].fecha);
-            if (cd) allDates.push(cd);
-        }
-        for (var k = 0; k < events.length; k++) {
-            var ed = longParseDate(events[k].fecha);
-            if (ed) allDates.push(ed);
-        }
-        if (allDates.length === 0) return;
-
-        allDates.sort(function (a, b) { return a - b; });
-        var minDate = allDates[0];
-        var maxDate = allDates[allDates.length - 1];
-        var totalMs = maxDate.getTime() - minDate.getTime();
-        var totalDays = totalMs / (1000 * 60 * 60 * 24);
-        if (totalDays <= 0) totalDays = 1;
-
-        function pct(d) {
-            var days = (d.getTime() - minDate.getTime()) / (1000 * 60 * 60 * 24);
-            return Math.max(0, Math.min(100, (days / totalDays) * 100));
-        }
-
-        function fmtDate(d) {
-            var y = d.getFullYear();
-            var m = d.getMonth() + 1;
-            var day = d.getDate();
-            return y + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
-        }
-
-        var track = document.createElement('div');
-        track.className = 'longitudinal-treatment-track';
-
-        var axis = document.createElement('div');
-        axis.className = 'longitudinal-treatment-track__axis';
-        var axisStart = document.createElement('span');
-        axisStart.className = 'longitudinal-treatment-track__axis-label longitudinal-treatment-track__axis-label--start';
-        axisStart.textContent = fmtDate(minDate);
-        var axisEnd = document.createElement('span');
-        axisEnd.className = 'longitudinal-treatment-track__axis-label longitudinal-treatment-track__axis-label--end';
-        axisEnd.textContent = fmtDate(maxDate);
-        axis.appendChild(axisStart);
-        axis.appendChild(axisEnd);
-        track.appendChild(axis);
-
-        for (var bi = 0; bi < treatments.length; bi++) {
-            var t = treatments[bi];
-            var startDate = longParseDate(t.fecha_inicio);
-            if (!startDate) continue;
-            var endDate;
-            if (t.fecha_fin) {
-                endDate = longParseDate(t.fecha_fin);
-            } else if (t.activo) {
-                endDate = maxDate;
-            } else {
-                endDate = startDate;
-            }
-            if (!endDate) endDate = startDate;
-
-            var bandRow = document.createElement('div');
-            bandRow.className = 'longitudinal-treatment-band-row';
-
-            var statusClass = 'longitudinal-treatment-band--previous';
-            if (t.activo && !t.fecha_fin) statusClass = 'longitudinal-treatment-band--active';
-            else if (!t.activo && t.motivo_suspension) statusClass = 'longitudinal-treatment-band--suspended';
-
-            var intensityResult = detectIntensityChange(t, changes);
-            var intensityClass = '';
-            if (intensityResult === 'intensified') intensityClass = ' treatment-intensified';
-            else if (intensityResult === 'deintensified') intensityClass = ' treatment-deintensified';
-
-            var bandClasses = 'longitudinal-treatment-band ' + statusClass + intensityClass;
-            if (t.motivo_cambio) bandClasses += ' longitudinal-treatment-band--optimized';
-
-            var band = document.createElement('div');
-            band.className = bandClasses;
-            band.style.left = pct(startDate) + '%';
-            var widthPct = pct(endDate) - pct(startDate);
-            if (widthPct < 0.5) widthPct = 0.5;
-            band.style.width = widthPct + '%';
-
-            var label = document.createElement('div');
-            label.className = 'longitudinal-treatment-band__label';
-            label.textContent = t.nombre_comercial || t.principio_activo || 'Sin nombre';
-            band.appendChild(label);
-
-            var meta = document.createElement('div');
-            meta.className = 'longitudinal-treatment-band__meta';
-            if (t.presentacion_dosis) {
-                var doseEl = document.createElement('span');
-                doseEl.className = 'longitudinal-treatment-band__dose';
-                doseEl.textContent = t.presentacion_dosis;
-                meta.appendChild(doseEl);
-            }
-            if (t.pauta) {
-                var pautaEl = document.createElement('span');
-                pautaEl.className = 'longitudinal-treatment-band__pauta';
-                pautaEl.textContent = t.pauta;
-                meta.appendChild(pautaEl);
-            }
-            if (t.via) {
-                var viaEl = document.createElement('span');
-                viaEl.className = 'longitudinal-treatment-band__via';
-                viaEl.textContent = t.via;
-                meta.appendChild(viaEl);
-            }
-            if (t.principio_activo) {
-                var princEl = document.createElement('span');
-                princEl.className = 'longitudinal-treatment-band__principle';
-                princEl.textContent = t.principio_activo;
-                meta.appendChild(princEl);
-            }
-            band.appendChild(meta);
-
-            var dates = document.createElement('div');
-            dates.className = 'longitudinal-treatment-band__dates';
-            var dateStart = document.createElement('span');
-            dateStart.className = 'longitudinal-treatment-band__date';
-            dateStart.textContent = 'Inicio: ' + (t.fecha_inicio || '—');
-            dates.appendChild(dateStart);
-            var dateEnd = document.createElement('span');
-            dateEnd.className = 'longitudinal-treatment-band__date';
-            dateEnd.textContent = 'Fin: ' + (t.fecha_fin || 'Activo');
-            dates.appendChild(dateEnd);
-            band.appendChild(dates);
-
-            var statusLabels = {
-                'longitudinal-treatment-band--active': 'Activo',
-                'longitudinal-treatment-band--suspended': 'Suspendido',
-                'longitudinal-treatment-band--previous': 'Previo'
-            };
-            var badgeSuffix = statusClass === 'longitudinal-treatment-band--active' ? 'active' :
-                (statusClass === 'longitudinal-treatment-band--suspended' ? 'suspended' : 'previous');
-            var badge = document.createElement('span');
-            badge.className = 'longitudinal-treatment-band__status longitudinal-treatment-band__status--' + badgeSuffix;
-            badge.textContent = statusLabels[statusClass] || 'Previo';
-            band.appendChild(badge);
-
-            var tooltipParts = [];
-            if (t.motivo_inicio) tooltipParts.push('Motivo inicio: ' + t.motivo_inicio);
-            if (t.motivo_suspension) tooltipParts.push('Suspension: ' + t.motivo_suspension);
-            if (t.motivo_cambio) tooltipParts.push('Cambio: ' + t.motivo_cambio);
-            if (t.estado_validacion_farmacia) tooltipParts.push('Validacion: ' + t.estado_validacion_farmacia);
-            if (intensityResult) {
-                tooltipParts.push('Intensidad: ' + (intensityResult === 'intensified' ? 'Intensificacion' : 'Desintensificacion'));
-            }
-            if (tooltipParts.length > 0) band.setAttribute('title', tooltipParts.join(' | '));
-
-            var bandMs = endDate.getTime() - startDate.getTime();
-            var bandDays = bandMs / (1000 * 60 * 60 * 24);
-            if (bandDays <= 0) bandDays = 0.5;
-
-            for (var ci = 0; ci < changes.length; ci++) {
-                var c = changes[ci];
-                var cdDate = longParseDate(c.fecha);
-                if (!cdDate) continue;
-                if (cdDate < startDate || cdDate > endDate) continue;
-                var cDaysFromStart = (cdDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24);
-                var cPosPct = (cDaysFromStart / bandDays) * 100;
-                if (cPosPct < 0) cPosPct = 0;
-                if (cPosPct > 100) cPosPct = 100;
-                var doseMarker = document.createElement('div');
-                doseMarker.className = 'event-marker--dose-change';
-                doseMarker.style.left = cPosPct + '%';
-                var doseIcon = document.createElement('i');
-                if (c.tipo === 'cambio_farmaco') {
-                    doseIcon.className = 'fas fa-exchange-alt';
-                } else if ((c.tipo || '').indexOf('optimizacion') !== -1 || (c.tipo || '').indexOf('optimización') !== -1) {
-                    doseIcon.className = 'fas fa-sliders-h';
-                } else {
-                    doseIcon.className = 'fas fa-rotate';
-                }
-                doseIcon.setAttribute('aria-hidden', 'true');
-                doseMarker.appendChild(doseIcon);
-                var cTooltip = 'Cambio de pauta — ' + (c.fecha || '') + '\nTipo: ' + (c.tipo || '—');
-                if (c.descripcion) cTooltip += '\n' + c.descripcion;
-                if (c.motivo) cTooltip += '\nMotivo: ' + c.motivo;
-                if (c.dosis_anterior) cTooltip += '\nDosis anterior: ' + c.dosis_anterior;
-                if (c.dosis_nueva) cTooltip += '\nDosis nueva: ' + c.dosis_nueva;
-                if (c.estado_validacion_farmacia) cTooltip += '\nValidacion: ' + c.estado_validacion_farmacia;
-                doseMarker.setAttribute('title', cTooltip);
-                band.appendChild(doseMarker);
-            }
-
-            for (var ei = 0; ei < events.length; ei++) {
-                var ev = events[ei];
-                var edDate = longParseDate(ev.fecha);
-                if (!edDate) continue;
-                if (edDate < startDate || edDate > endDate) continue;
-                var eDaysFromStart = (edDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24);
-                var ePosPct = (eDaysFromStart / bandDays) * 100;
-                if (ePosPct < 0) ePosPct = 0;
-                if (ePosPct > 100) ePosPct = 100;
-                var grav = ev.gravedad || '';
-                var gravSuffix = 'high';
-                if (grav === 'leve') gravSuffix = 'low';
-                else if (grav === 'moderado' || grav === 'moderada') gravSuffix = 'moderate';
-                else if (grav === 'grave') gravSuffix = 'high';
-                else if (grav === 'serio') gravSuffix = 'serious';
-                var aeMarker = document.createElement('div');
-                aeMarker.className = 'event-marker--adverse event-marker--ae-' + gravSuffix;
-                aeMarker.style.left = ePosPct + '%';
-                var aeIcon = document.createElement('i');
-                aeIcon.className = 'fas fa-exclamation-triangle';
-                aeIcon.setAttribute('aria-hidden', 'true');
-                aeMarker.appendChild(aeIcon);
-                var aeTooltip = 'EA: ' + (ev.tipo || '—') + ' (' + (ev.fecha || '') + ')\nGravedad: ' + (ev.gravedad || '—') + '\nRelacion: ' + (ev.relacion_tratamiento || '—') + '\nAccion: ' + (ev.accion_tomada || '—');
-                if (ev.descripcion_corta) aeTooltip += '\n' + ev.descripcion_corta;
-                aeMarker.setAttribute('title', aeTooltip);
-                band.appendChild(aeMarker);
-            }
-
-            bandRow.appendChild(band);
-            track.appendChild(bandRow);
-        }
-
-        while (container.firstChild) container.removeChild(container.firstChild);
-        container.appendChild(track);
-    }
-
     function renderLongDataSeries(patient, container) {
-        if (!container || !patient) return;
-
-        var clinicalSel = document.getElementById('clinical-var-select');
-        var promSel = document.getElementById('prom-select');
-        var clinicalKey = clinicalSel ? clinicalSel.value : '';
-        var promKey = promSel ? promSel.value : '';
-
-        var track = container.querySelector('.longitudinal-treatment-track');
-        if (!track) return;
-
-        var oldCanvas = track.querySelector('.longitudinal-chart-canvas');
-        if (oldCanvas) oldCanvas.parentNode.removeChild(oldCanvas);
-        var oldLegend = track.querySelector('.longitudinal-axis-legend');
-        if (oldLegend) oldLegend.parentNode.removeChild(oldLegend);
-        var oldRows = track.querySelectorAll('.longitudinal-data-point-row, .longitudinal-data-svg-overlay, .longitudinal-data-hint');
-        for (var r = 0; r < oldRows.length; r++) {
-            oldRows[r].parentNode.removeChild(oldRows[r]);
+        const previous = container.querySelector('.fh-plots');
+        const expanded = previous?.querySelector('details')?.open;
+        previous?.remove();
+        const plots = document.createElement('div');
+        plots.className = 'fh-plots';
+        container.prepend(plots);
+        function add(parent, tag, text, cls) {
+            const node = document.createElement(tag);
+            if (text != null) node.textContent = text;
+            if (cls) node.className = cls;
+            parent.appendChild(node);
+            return node;
         }
-
-        var clinicalType = clinicalKey ? (LONG_CLINICAL_MAP[clinicalKey] || clinicalKey) : null;
-        var promType = promKey ? (LONG_PROM_MAP[promKey] || promKey) : null;
-
-        var clinicalItems = clinicalKey ? (patient.actividad_clinica || []).filter(function (a) { return a.tipo_indice === clinicalType; }) : [];
-        var promItems = promKey ? getStructuredProms(patient).filter(function (p) { return p.tipo_prom === promType; }) : [];
-
-        if (!clinicalKey && !promKey) {
-            var hint = document.createElement('div');
-            hint.className = 'longitudinal-data-hint';
-            hint.textContent = 'Seleccione una variable cl\u00EDnica o PROM para ver la evoluci\u00F3n.';
-            track.appendChild(hint);
-            return;
+        function shape(parent, tag, attrs, text) {
+            const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            Object.entries(attrs).forEach(([key,value]) => node.setAttribute(key,value));
+            if (text != null) node.textContent = text;
+            parent.appendChild(node);
+            return node;
         }
-
-        var allDates = [];
-        var treatments = patient.tratamientos || [];
-        for (var i = 0; i < treatments.length; i++) {
-            var td = longParseDate(treatments[i].fecha_inicio);
-            if (td) allDates.push(td);
-            var te = longParseDate(treatments[i].fecha_fin);
-            if (te) allDates.push(te);
+        function time(date) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NaN;
+            const t = Date.parse(date);
+            return Number.isFinite(t) && new Date(t).toISOString().slice(0,10) === date ? t : NaN;
         }
-        var changes = patient.cambios_pauta || [];
-        for (var j = 0; j < changes.length; j++) {
-            var cd = longParseDate(changes[j].fecha);
-            if (cd) allDates.push(cd);
+        function dateLabel(date) {
+            return Number.isFinite(time(date)) ? date.split('-').reverse().join('/') : date || 'Sin fecha';
         }
-        var evts = patient.eventos_adversos || [];
-        for (var k = 0; k < evts.length; k++) {
-            var ed = longParseDate(evts[k].fecha);
-            if (ed) allDates.push(ed);
+        function series(id, title, source, field) {
+            const select = document.getElementById(id);
+            select.disabled = select.options.length < 2;
+            const name = select.value && select.selectedOptions[0].textContent;
+            const rows = source.filter(row => name && row[field] === name).map(row => {
+                const raw = String(row.valor ?? '').trim();
+                const value = !row.parcial && /^[-+]?\d+(?:[.,]\d+)?$/.test(raw) ? Number(raw.replace(',','.')) : NaN;
+                const version = row.content?.instrumentVersion;
+                const comparable = !patient.__farmaciaRawPatient || (version && !/no comparar/i.test(row.contexto || ''));
+                return {row, raw, value, t:time(row.fecha), key:comparable ?
+                    JSON.stringify([version,row.content?.unit,row.unidad,row.content?.scale]) : null};
+            });
+            return {title,name,rows,available:source.length>0};
         }
-        for (var ci = 0; ci < clinicalItems.length; ci++) {
-            var cid = longParseDate(clinicalItems[ci].fecha);
-            if (cid) allDates.push(cid);
-        }
-        for (var pi = 0; pi < promItems.length; pi++) {
-            var pid = longParseDate(promItems[pi].fecha);
-            if (pid) allDates.push(pid);
-        }
-
-        if (allDates.length === 0) return;
-        allDates.sort(function (a, b) { return a - b; });
-        var minDate = allDates[0];
-        var maxDate = allDates[allDates.length - 1];
-        var totalMs = maxDate.getTime() - minDate.getTime();
-        var totalDays = totalMs / (1000 * 60 * 60 * 24);
-        if (totalDays <= 0) totalDays = 1;
-
-        function pct(d) {
-            var days = (d.getTime() - minDate.getTime()) / (1000 * 60 * 60 * 24);
-            return Math.max(0, Math.min(100, (days / totalDays) * 100));
-        }
-
-        var clinicalMax = clinicalType ? (CLINICAL_MAX[clinicalType] || 100) : 100;
-        var promMax = promType ? (PROM_MAX[promType] || 100) : 100;
-
-        var hasClinical = clinicalKey && clinicalItems.length > 0;
-        var hasProm = promKey && promItems.length > 0;
-
-        if (!hasClinical && !hasProm) {
-            if (clinicalKey) {
-                var cEmpty = document.createElement('div');
-                cEmpty.className = 'longitudinal-data-hint';
-                cEmpty.textContent = 'Sin datos de ' + clinicalType + ' para este paciente.';
-                track.appendChild(cEmpty);
+        const groups = [
+            series('clinical-var-select','Actividad clínica',patient.actividad_clinica || [],'tipo_indice'),
+            series('prom-select','PROMs',getStructuredProms(patient),'tipo_prom')
+        ];
+        const dates = [...new Set(groups.flatMap(g => g.rows.map(r => r.t)).filter(Number.isFinite))].sort((a,b)=>a-b);
+        const start = dates[0], end = dates.at(-1);
+        const x = t => start === end ? 200 : 36 + 328*(t-start)/(end-start);
+        groups.forEach(({title,name,rows,available}) => {
+            const box = add(plots,'div',null,'fh-plot');
+            const head = add(box,'div',null,'fh-plot-title');
+            const shared = name && groups[0].name === groups[1].name;
+            add(head,'strong',shared ? name+' · '+title : name || title,'longitudinal-axis-legend__item');
+            const dated = rows.filter(r => Number.isFinite(r.t)).sort((a,b)=>a.t-b.t);
+            const values = dated.filter(r => Number.isFinite(r.value));
+            if (!values.length) {
+                add(box,'p',rows.length ? 'Sin valores completos con fecha. Consulta el detalle por fecha.' :
+                    name || !available
+                    ? 'Sin mediciones registradas.' : 'Selecciona un indicador.');
+                return;
             }
-            if (promKey) {
-                var pEmpty = document.createElement('div');
-                pEmpty.className = 'longitudinal-data-hint';
-                pEmpty.textContent = 'Sin datos de ' + promType + ' para este paciente.';
-                track.appendChild(pEmpty);
-            }
-            return;
-        }
-
-        var svgNS = 'http://www.w3.org/2000/svg';
-
-        var canvas = document.createElement('div');
-        canvas.className = 'longitudinal-chart-canvas';
-
-        if (hasClinical) {
-            var leftAxis = document.createElement('div');
-            leftAxis.className = 'longitudinal-chart-yaxis longitudinal-chart-yaxis--left';
-            var topTickC = document.createElement('div');
-            topTickC.className = 'longitudinal-chart-yaxis__tick';
-            var topValC = document.createElement('span');
-            topValC.className = 'longitudinal-chart-yaxis__value';
-            topValC.textContent = String(clinicalMax);
-            var topLabelC = document.createElement('span');
-            topLabelC.className = 'longitudinal-chart-yaxis__label';
-            topLabelC.textContent = clinicalType || '';
-            topTickC.appendChild(topValC);
-            topTickC.appendChild(topLabelC);
-            var botTickC = document.createElement('div');
-            botTickC.className = 'longitudinal-chart-yaxis__tick';
-            var botValC = document.createElement('span');
-            botValC.className = 'longitudinal-chart-yaxis__value';
-            botValC.textContent = '0';
-            var botLabelC = document.createElement('span');
-            botLabelC.className = 'longitudinal-chart-yaxis__label';
-            botLabelC.textContent = 'min';
-            botTickC.appendChild(botValC);
-            botTickC.appendChild(botLabelC);
-            leftAxis.appendChild(topTickC);
-            leftAxis.appendChild(botTickC);
-            canvas.appendChild(leftAxis);
-        } else {
-            var leftSpacer = document.createElement('div');
-            leftSpacer.className = 'longitudinal-chart-yaxis';
-            canvas.appendChild(leftSpacer);
-        }
-
-        var svgArea = document.createElement('div');
-        svgArea.className = 'longitudinal-chart-svg-area';
-
-        var svgEl = document.createElementNS(svgNS, 'svg');
-        svgEl.setAttribute('class', 'longitudinal-chart-svg');
-        svgEl.setAttribute('viewBox', '0 0 100 100');
-        svgEl.setAttribute('preserveAspectRatio', 'none');
-
-        function yCoord(value, maxVal) {
-            if (isNaN(value) || value === null || value === undefined || maxVal <= 0) return 50;
-            var ratio = value / maxVal;
-            if (ratio > 1) ratio = 1;
-            if (ratio < 0) ratio = 0;
-            return 100 - (ratio * 100);
-        }
-
-        if (hasClinical) {
-            var clinicalSorted = clinicalItems.slice().sort(function (a, b) { return a.fecha.localeCompare(b.fecha); });
-            var clinicalPoints = [];
-            for (var s = 0; s < clinicalSorted.length; s++) {
-                var item = clinicalSorted[s];
-                var d = longParseDate(item.fecha);
-                if (!d) continue;
-                var x = pct(d);
-                var y = yCoord(parseFloat(item.valor), clinicalMax);
-                clinicalPoints.push(x + ',' + y);
-
-                var marker = document.createElement('div');
-                marker.className = 'longitudinal-chart-marker longitudinal-chart-marker--clinical';
-                if (clinicalSorted.length === 1) marker.className += ' longitudinal-chart-marker--single';
-                marker.style.left = x + '%';
-                marker.style.top = y + '%';
-                var numericVal = parseFloat(item.valor);
-                var sevInfo = getLongSeverityInfo(clinicalType, numericVal);
-                var tip = clinicalType + ': ' + (item.valor || '\u2014') + ' (' + item.fecha + ')\n' + sevInfo.label;
-                if (item.interpretacion) tip += '\n' + item.interpretacion;
-                marker.setAttribute('title', tip);
-                svgArea.appendChild(marker);
-            }
-            if (clinicalPoints.length > 0) {
-                var clinicalLine = document.createElementNS(svgNS, 'polyline');
-                clinicalLine.setAttribute('class', 'longitudinal-chart-line longitudinal-chart-line--clinical');
-                clinicalLine.setAttribute('points', clinicalPoints.join(' '));
-                svgEl.appendChild(clinicalLine);
+            const last = dated.at(-1);
+            if (Number.isFinite(last.value) && dated.at(-2)?.t !== last.t) add(head,'small','Último valor · '+last.raw);
+            const max = Math.max(1,...values.map(r=>r.value));
+            const min = Math.min(0,...values.map(r=>r.value));
+            const y = v => 120-90*(v-min)/(max-min);
+            const svg = shape(box,'svg',{viewBox:'0 0 400 150',role:'img','aria-label':name+' · '+values.length+' mediciones. Detalle por fecha debajo.'});
+            for(let i=0;i<4;i++) shape(svg,'line',{x1:14,x2:386,y1:30+i*30,y2:30+i*30,stroke:'#dce3eb'});
+            let prev, labelX = -Infinity;
+            const repeated = new Set(dated.filter((r,i)=>i && dated[i-1].t===r.t).map(r=>r.t));
+            dated.forEach(r => {
+                if (!Number.isFinite(r.value)) { prev=null; return; }
+                const cx=x(r.t), cy=y(r.value);
+                if (prev && prev.key && prev.key===r.key && !repeated.has(prev.t) && !repeated.has(r.t) && dated.length===rows.length) {
+                    shape(svg,'line',{x1:x(prev.t),y1:y(prev.value),x2:cx,y2:cy,stroke:'currentColor','stroke-width':2});
+                }
+                const dot=shape(svg,'circle',{cx,cy,r:4,fill:'currentColor'});
+                shape(dot,'title',{},dateLabel(r.row.fecha)+' · '+r.raw);
+                if (cx-labelX>40 && !repeated.has(r.t) && r.raw.length<=7) {
+                    shape(svg,'text',{x:cx,y:cy-10,fill:'currentColor','text-anchor':'middle','font-weight':700},r.raw);
+                    labelX=cx;
+                }
+                prev=r;
+            });
+            let tick=-Infinity;
+            dates.forEach(t=>{
+                const pos=x(t);
+                if (pos-tick<80 || (t!==end && x(end)-pos<80)) return;
+                shape(svg,'text',{x:pos,y:142,'text-anchor':'middle',fill:'#505f73'},dateLabel(new Date(t).toISOString().slice(0,10)));
+                tick=pos;
+            });
+        });
+        {
+            const labels = {pharmacy_followup:'Seguimiento',pharmacy_first_visit:'Primera visita',
+                pharmacy_validation:'Validación',cambio_farmaco:'Cambio de fármaco',first_visit:'Primera visita',follow_up:'Seguimiento',followup:'Seguimiento',validation:'Validación'};
+            const events = [
+                ...(patient.visitas_fh || []).map(v=>[v.fecha,labels[v.act_type] || v.act_type || 'Visita']),
+                ...(patient.movimientos_terapeuticos || patient.cambios_pauta || []).map(v=>[v.fecha,[labels[v.tipo] || v.tipo,v.motivo].filter(Boolean).join(' · ') || 'Movimiento']),
+                ...(patient.__farmaciaRawPatient ? [] : patient.tratamientos || []).flatMap(t => {
+                    const text = [t.nombre_comercial || t.principio_activo,t.presentacion_dosis,t.pauta,t.via].filter(Boolean).join(' · ');
+                    return [[t.fecha_inicio,'Inicio · '+text],[t.fecha_fin,'Fin · '+text]];
+                }),
+                ...(patient.eventos_adversos || []).map(v=>[v.fecha,v.tipo || 'Efecto adverso'])
+            ].filter(([date])=>Number.isFinite(time(date))).sort((a,b)=>time(a[0])-time(b[0]));
+            if (events.length) {
+                const band=add(plots,'div',null,'fh-events');
+                add(band,'h3','Tratamiento y eventos registrados');
+                const list=add(band,'ol');
+                events.forEach(([date,label])=>{
+                    const item=add(list,'li');
+                    add(item,'strong',dateLabel(date));
+                    add(item,'span',label);
+                });
             }
         }
-
-        if (hasProm) {
-            var promSorted = promItems.slice().sort(function (a, b) { return a.fecha.localeCompare(b.fecha); });
-            var promPoints = [];
-            for (var ps = 0; ps < promSorted.length; ps++) {
-                var pItem = promSorted[ps];
-                var pd = longParseDate(pItem.fecha);
-                if (!pd) continue;
-                var px = pct(pd);
-                var py = yCoord(parseFloat(pItem.valor), promMax);
-                promPoints.push(px + ',' + py);
-
-                var pMarker = document.createElement('div');
-                pMarker.className = 'longitudinal-chart-marker longitudinal-chart-marker--prom';
-                if (promSorted.length === 1) pMarker.className += ' longitudinal-chart-marker--single';
-                pMarker.style.left = px + '%';
-                pMarker.style.top = py + '%';
-                var pNumericVal = parseFloat(pItem.valor);
-                var pSevInfo = getLongSeverityInfo(promType, pNumericVal);
-                var pTip = promType + ': ' + (pItem.valor || '\u2014') + ' (' + pItem.fecha + ')\n' + pSevInfo.label;
-                if (pItem.interpretacion) pTip += '\n' + pItem.interpretacion;
-                pMarker.setAttribute('title', pTip);
-                svgArea.appendChild(pMarker);
-            }
-            if (promPoints.length > 0) {
-                var promLine = document.createElementNS(svgNS, 'polyline');
-                promLine.setAttribute('class', 'longitudinal-chart-line longitudinal-chart-line--prom');
-                promLine.setAttribute('points', promPoints.join(' '));
-                svgEl.appendChild(promLine);
-            }
-        }
-
-        svgArea.appendChild(svgEl);
-        canvas.appendChild(svgArea);
-
-        if (hasProm) {
-            var rightAxis = document.createElement('div');
-            rightAxis.className = 'longitudinal-chart-yaxis longitudinal-chart-yaxis--right';
-            var topTickP = document.createElement('div');
-            topTickP.className = 'longitudinal-chart-yaxis__tick';
-            var topValP = document.createElement('span');
-            topValP.className = 'longitudinal-chart-yaxis__value';
-            topValP.textContent = String(promMax);
-            var topLabelP = document.createElement('span');
-            topLabelP.className = 'longitudinal-chart-yaxis__label';
-            topLabelP.textContent = promType || '';
-            topTickP.appendChild(topValP);
-            topTickP.appendChild(topLabelP);
-            var botTickP = document.createElement('div');
-            botTickP.className = 'longitudinal-chart-yaxis__tick';
-            var botValP = document.createElement('span');
-            botValP.className = 'longitudinal-chart-yaxis__value';
-            botValP.textContent = '0';
-            var botLabelP = document.createElement('span');
-            botLabelP.className = 'longitudinal-chart-yaxis__label';
-            botLabelP.textContent = 'min';
-            botTickP.appendChild(botValP);
-            botTickP.appendChild(botLabelP);
-            rightAxis.appendChild(topTickP);
-            rightAxis.appendChild(botTickP);
-            canvas.appendChild(rightAxis);
-        } else {
-            var rightSpacer = document.createElement('div');
-            rightSpacer.className = 'longitudinal-chart-yaxis';
-            canvas.appendChild(rightSpacer);
-        }
-
-        track.insertBefore(canvas, track.querySelector('.longitudinal-treatment-track__axis'));
-
-        if (hasClinical || hasProm) {
-            var axisLegend = document.createElement('div');
-            axisLegend.className = 'longitudinal-axis-legend';
-
-            // Si la variable clínica y el PROM comparten nombre (p. ej. HAQ),
-            // la leyenda distingue la fuente para no repetir el mismo texto.
-            var sameScaleName = hasClinical && hasProm && clinicalType === promType;
-
-            if (hasClinical) {
-                var clinItem = document.createElement('span');
-                clinItem.className = 'longitudinal-axis-legend__item';
-                var clinSwatch = document.createElement('span');
-                clinSwatch.className = 'longitudinal-axis-legend__swatch longitudinal-axis-legend__swatch--clinical';
-                clinItem.appendChild(clinSwatch);
-                clinItem.appendChild(document.createTextNode(sameScaleName
-                    ? clinicalType + ' \u00B7 actividad cl\u00EDnica (eje izq. 0-' + clinicalMax + ')'
-                    : clinicalType + ' (eje izq. 0-' + clinicalMax + ')'));
-                axisLegend.appendChild(clinItem);
-            }
-
-            if (hasProm) {
-                var promItem = document.createElement('span');
-                promItem.className = 'longitudinal-axis-legend__item';
-                var promSwatch = document.createElement('span');
-                promSwatch.className = 'longitudinal-axis-legend__swatch longitudinal-axis-legend__swatch--prom';
-                promItem.appendChild(promSwatch);
-                promItem.appendChild(document.createTextNode(sameScaleName
-                    ? promType + ' \u00B7 PROM (eje der. 0-' + promMax + ')'
-                    : promType + ' (eje der. 0-' + promMax + ')'));
-                axisLegend.appendChild(promItem);
-            }
-
-            track.appendChild(axisLegend);
-        }
+        if (!groups.some(g=>g.rows.length)) return;
+        const detail=add(plots,'details');
+        detail.open=!!expanded;
+        add(detail,'summary','Actividad clínica y PROMs por fecha');
+        const table=add(detail,'table');
+        const header=add(add(table,'thead'),'tr');
+        ['Fecha','Indicador','Valor','Contexto'].forEach(s=>add(header,'th',s));
+        const body=add(table,'tbody');
+        groups.flatMap(g=>g.rows.map(r=>({...r,name:g.name}))).sort((a,b)=>(Number.isFinite(b.t)?b.t:0)-(Number.isFinite(a.t)?a.t:0)).forEach(({row,name,raw})=>{
+            const tr=add(body,'tr');
+            [dateLabel(row.fecha),name,raw || row.texto || 'Sin dato',
+                [row.parcial?'Parcial':'',row.contexto,row.fecha_acto && !row.contexto?'Acto · '+dateLabel(row.fecha_acto):''].filter(Boolean).join(' · ') || '—'].forEach(s=>add(tr,'td',s));
+        });
     }
 
     function renderLongLegend(container) {
@@ -1969,6 +1443,26 @@
     }
 
     function bindLongitudinalEvents() {
+        const expand = document.getElementById('fhAmpliar');
+        const section = document.getElementById('longitudinal-section');
+        const place = document.createComment('Evolución longitudinal');
+        const dialog = document.createElement('dialog');
+        dialog.className = 'fh-full';
+        dialog.setAttribute('aria-label','Evolución longitudinal');
+        document.body.appendChild(dialog);
+        expand.onclick = () => {
+            if (dialog.open) { dialog.close(); return; }
+            section.before(place);
+            dialog.appendChild(section);
+            expand.textContent = 'Volver al panel';
+            dialog.showModal();
+            expand.focus();
+        };
+        dialog.onclose = () => {
+            place.replaceWith(section);
+            expand.textContent = 'Vista completa';
+            expand.focus({preventScroll:true});
+        };
         var clinicalSel = document.getElementById('clinical-var-select');
         var promSel = document.getElementById('prom-select');
         var toggleBtn = document.getElementById('toggle-legend');
@@ -1980,7 +1474,6 @@
     document.addEventListener('DOMContentLoaded', () => {
         F = window.FarmaciaDemo || F;
         bindLongitudinalEvents();
-        initLongitudinalSection();
         // F4.3: la lectura del paciente pasa por la operación de aplicación
         // async publicada (facade/contrato V2 → sesión → coexistencia legacy
         // dentro del seam). Mismos estados visibles; sin lookup directo.
