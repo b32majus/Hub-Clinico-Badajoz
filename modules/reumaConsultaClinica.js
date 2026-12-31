@@ -137,7 +137,7 @@
             reponerResultados({ numCriteriosASAS:'ASAS_Criterios_Cumplidos', resultadoASAS:'ASAS_Resultado' }, fila);
         } else {
             if (api.seguimiento) {
-                campos({ pasiValue:'PASI_Score', bsaValue:'BSA_Percentage', descripcionPsoriasis:'Psoriasis_Descripcion', leiTotal:'LEI_Score' });
+                campos({ descripcionPsoriasis:'Psoriasis_Descripcion', leiTotal:'LEI_Score' });
                 // El exportador conserva la cabecera histórica Epicondilo_Med para el cóndilo medial.
                 bloqueCasillas(fila, 'lei', '.lei-point', el => nombreColumna('LEI_', el.dataset.site.replace(/^condilo-/, 'epicondilo-')));
             } else {
@@ -148,6 +148,7 @@
                 reponerResultados({ puntuacionCASPAR:'CASPAR_Puntuacion', resultadoCASPAR:'CASPAR_Resultado' }, fila);
             }
             campos({
+                pasiValue:'PASI_Score', bsaValue:'BSA_Percentage',
                 dapsaNAD68:'DAPSA_NAD68', dapsaNAT66:'DAPSA_NAT66', dapsaEvaDolorPaciente:window.R17Historia?.activa()?'EVA_Dolor':'DAPSA_EVA_Dolor_Paciente',
                 dapsaEvaGlobalPaciente:window.R17Historia?.activa()?'EVA_Global':'DAPSA_EVA_Global_Paciente', dapsaPCR:'DAPSA_PCR', dapsaResult:'DAPSA_Result',
                 dapsaCategoria:'DAPSA_Categoria', mdaNAT:'MDA_NAT', mdaNAD:'MDA_NAD', mdaPsoriasis:'MDA_PASI',

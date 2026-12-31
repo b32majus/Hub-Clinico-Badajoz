@@ -95,3 +95,5 @@ reuma_treatment_pauta_browser_check.mjs
 reuma_previos_via_pauta_browser_check.mjs
 enf_sidebar_browser_check.mjs
 enf_longitudinal_browser_check.mjs
+reuma_informe_paciente_browser_check.mjs
+reuma_pasi_bsa_consulta_browser_check.mjs

@@ -2,6 +2,8 @@
 
 ## Reuma · REU-23B/C/D (#1250)
 
+[REU-24ABC · informe para paciente, relectura PASI/BSA y cierre de fase técnica](ops/tramos/REU-24ABC.md). Candidatos aceptados por Sil y autorizados para publicación. Consultar issue para integración y despliegue.
+
 [Filtros, PASI/BSA y notas](ops/tramos/REU-23BCD.md). Candidatos B/C validados por Sil y autorizados para publicación; D reconciliado sin parche clínico. Consultar issue para integración y despliegue.
 
 ## Reuma · REU-23A (#1248)

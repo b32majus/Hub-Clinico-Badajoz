@@ -129,6 +129,14 @@ function leer(){
     try{return {...recoger(),borrador}}
     catch(e){return {lineas:[],observaciones:notas?.value||'',error:e.message,borrador}}
 }
+// Solo lectura: vigentes del acto actual sin decisión expresa, por episodio. null si no se puede leer.
+function vigentesSinDecision(){
+    if(!activo())return null;
+    try{
+        const decididos=new Set(recoger().lineas.filter(l=>['Mantener','Ajustar','Discontinuar'].includes(l.decision)).map(l=>l.episodioId));
+        return estado.vigentes.filter(v=>!decididos.has(v.episodioId)).length;
+    }catch(e){return null}
+}
 function error(){
     if(!activo())return base.error();
     try{recoger();return ''}catch(e){return e.message}
@@ -172,5 +180,5 @@ function consultar(f){
     const listado=node('ul','','nx-acciones');historico(situacion,listado);
     panel.append(node('strong','Medicación en la fecha del acto'),listado);
 }
-h.medicacionUI=Object.freeze({...base,periodo,montar,leer,error,restaurar,origen,nota,consultar});
+h.medicacionUI=Object.freeze({...base,periodo,montar,leer,error,restaurar,origen,nota,consultar,vigentesSinDecision});
 })(globalThis);

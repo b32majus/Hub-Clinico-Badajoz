@@ -28,10 +28,11 @@
     <link rel="stylesheet" href="css/reumaAnalitica.css?v=10f5c44eaa36">
     <link rel="stylesheet" href="css/reumaVigencia.css?v=a8d52c0940b8">
     <link rel="stylesheet" href="css/reumaIndicadores.css?v=0d35dd5e852b">
-    <link rel="stylesheet" href="css/reumaDistribucion.css?v=7a66f5c88af0">
+    <link rel="stylesheet" href="css/reumaDistribucion.css?v=259b16186b9d">
     <link rel="stylesheet" href="modules/r17/tarjetas2b.css?v=a22b3c1f8ceb">
     <link rel="stylesheet" href="modules/r17/ajustes.css?v=348276_500a80">
     <link rel="stylesheet" href="css/reumaArt03.css?v=ba447a84b8b6">
+    <link rel="stylesheet" href="css/reumaInformePaciente.css?v=55639b35868f">
 </head>
 
 <body class="nx-pagina">
@@ -387,12 +388,12 @@
                                 </div>
                             </div>
 
-                            <div class="metrologia-container espa-aps-only" id="metrologiaSection"
+                            <details class="metrologia-container espa-aps-only" id="metrologiaSection"
                                 style="display: none;">
-                                <h4>Metrología</h4>
-                                <p class="info-note metrologia-note aps-only" id="metrologiaNote"
-                                    style="display: none;"><i class="fas fa-info-circle"></i> Solo si presenta clínica
-                                    axial</p>
+                                <summary>
+                                    <h4>Metrología</h4>
+                                    <span class="info-note metrologia-note aps-only" id="metrologiaNote"><i class="fas fa-info-circle" aria-hidden="true"></i> Solo si presenta clínica axial</span>
+                                </summary>
                                 <h5 class="metrologia-subtitle">Columna Lumbar</h5>
                                 <div class="nx-campo">
                                     <label for="schober" class="nx-campo__etiqueta">Schöber (cm):</label>
@@ -426,7 +427,7 @@
                                     <label for="expansionToracica" class="nx-campo__etiqueta">Expansión Torácica (cm):</label>
                                     <input type="number" id="expansionToracica" step="0.1" class="nx-campo__control">
                                 </div>
-                            </div>
+                            </details>
 
                         </div>
 
@@ -2210,10 +2211,46 @@
                         Estructurar BBDD</button>
                     <button id="btnSolicitudFH" class="action-btn primary-btn"><i class="fas fa-file-prescription"></i>
                         Solicitud FH</button>
+                    <button type="button" id="btnInformePaciente" class="nx-boton nx-boton--secundario">Informe para paciente</button>
                     <button id="btnNuevoPaciente" class="action-btn warning-btn" onclick="if (!window.NexusConfirmarDescarte()) return; window.resetFormDirty?.(); window.NexusBorradorReuma?.borrar(); if (window.HubTools &amp;&amp; HubTools.currentPatient) HubTools.currentPatient.clear(); window.location.href='reuma_index.html'"><i
                             class="fas fa-user-plus"></i> Nuevo Paciente</button>
                 </div>
             </div>
+
+            <section class="reu-informe-vista" id="reuInformePacienteVista" aria-label="Informe para paciente" hidden>
+                <header class="nx-cabecera reu-informe-cabecera">
+                    <div id="reuInformePacienteCabeceraTexto"></div>
+                    <button type="button" class="nx-boton nx-boton--discreto" id="reuInformePacienteVolver">Volver a consulta</button>
+                </header>
+                <div class="reu-informe-layout">
+                    <aside class="reu-informe-revision" aria-label="Revisión del informe">
+                        <article class="nx-tarjeta">
+                            <header class="nx-tarjeta__cabecera">
+                                <div class="reu-informe-titulo-fila">
+                                    <h2 class="nx-tarjeta__titulo">Revisión del informe</h2>
+                                    <span class="nx-etiqueta" id="reuInformePacienteEstado">Borrador</span>
+                                </div>
+                                <p class="nx-tarjeta__subtitulo">Datos del acto actual.</p>
+                            </header>
+                            <div class="nx-tarjeta__cuerpo">
+                                <ul class="reu-informe-fuentes" id="reuInformePacienteFuentes"></ul>
+                                <div class="reu-informe-avisos" id="reuInformePacienteRevision" role="status" hidden></div>
+                                <label class="nx-casilla reu-informe-casilla"><input id="reuInformePacienteRevisado" type="checkbox"><span>He revisado la información y los próximos pasos que se entregarán al paciente.</span></label>
+                                <div class="nx-acciones reu-informe-acciones">
+                                    <button class="nx-boton nx-boton--principal" type="button" id="reuInformePacienteImprimir" disabled>Imprimir / guardar PDF</button>
+                                    <p class="reu-informe-ayuda" id="reuInformePacienteAyuda" role="status">La impresión se habilita tras revisar el borrador.</p>
+                                </div>
+                            </div>
+                        </article>
+                        <p class="reu-informe-nota">El informe no valida, guarda ni finaliza la visita; tampoco modifica la historia clínica, el Excel ni una solicitud a Farmacia.</p>
+                    </aside>
+                    <div class="reu-informe-area">
+                        <div class="reu-informe-barra" aria-hidden="true"><span>Vista previa del documento</span><span>A4 · informe asistencial</span></div>
+                        <article class="reu-informe-papel" id="reuInformePacientePapel" aria-label="Informe para paciente"></article>
+                        <div class="reu-informe-contexto-impreso" aria-hidden="true"><span id="reuInformePacienteContexto"></span></div>
+                    </div>
+                </div>
+            </section>
         </main>
     </div>
 
@@ -2245,7 +2282,7 @@
     <script src="modules/reuma_visit_profile.js?v=8529fe005ccd" defer></script>
     <script src="modules/reumaLector.js?v=cc2e14118c01" defer></script>
     <script src="modules/reumaImportar.js?v=cb3c1451e854" defer></script>
-    <script src="modules/reumaAnalitica.js?v=65529e78a2cf" defer></script>
+    <script src="modules/reumaAnalitica.js?v=a5b4484eead1" defer></script>
     <script src="modules/reumaSesion.js?v=fe62c0782199" defer></script>
     <script src="modules/dataManager.js?v=0be898106c57" defer></script>
     <script src="scripts/farmacia_codigos_patologia.js?v=d41e8d512941" defer></script>
@@ -2257,7 +2294,7 @@
     <script src="modules/centroConfig.js?v=af181945_8248" defer></script>
     <script src="modules/reumaCabecera.js?v=40d204bd0248" defer></script>
     <script src="modules/reumaIndicadores.js?v=b56ea2d0738b" defer></script>
-    <script src="modules/formController.js?v=16aad6bdba04" defer></script>
+    <script src="modules/formController.js?v=17e7eb35f60c" defer></script>
     <script defer src="modules/reumaLesVisita.js?v=cd7f29274a5f"></script>
     <script defer src="modules/reumaSjogrenVisita.js?v=453a277b771b"></script>
     <script defer src="modules/reumaDistribucion.js?v=fe4500605cc8"></script>
@@ -2277,17 +2314,18 @@
     <script src="scripts/reuma_patient_read_port.js?v=51d56c17a774" defer></script>
     <script src="modules/r17/tarjetas2b.js?v=1785f39c02bb" defer></script>
     <script src="modules/reumaMedicacionUI.js?v=2546ee67b226" defer></script>
-    <script src="modules/r17/formulario.js?v=302f7dd0581e" defer></script>
+    <script src="modules/r17/formulario.js?v=bac8ecba3ae3" defer></script>
     <script src="modules/r17/clinica.js?v=aef01f7e29ad" defer></script>
     <script src="modules/reumaConsultaCampos.js?v=89a4c0210ee1" defer></script>
-    <script src="modules/reumaConsultaClinica.js?v=0891e35dd13a" defer></script>
+    <script src="modules/reumaConsultaClinica.js?v=4f7a58041cc7" defer></script>
     <script src="modules/reumaConsultaEscalas.js?v=38188fff6454" defer></script>
-    <script src="modules/reumaConsulta.js?v=20502e8a7e3d" defer></script>
+    <script src="modules/reumaConsulta.js?v=68d99919ba25" defer></script>
     <script src="modules/reumaRecordatorios.js?v=ce442059b616" defer></script>
     <script src="scripts/script_seguimiento.js?v=5305ff11b04f" defer></script>
     <script src="modules/bloqueNinguna.js?v=0588ba180a51" defer></script>
     <script defer src="modules/reumaIdentidad.js?v=daf95097f0ff"></script>
     <script src="modules/reumaBorrador.js?v=c67ab594727e" defer></script>
+    <script src="modules/reumaInformePaciente.js?v=1b5dca6acd73" defer></script>
 <script type="module" src="modules/nexus/piezas/nx-ayuda.js?v=3f58a180f32f"></script>
 </body>
 

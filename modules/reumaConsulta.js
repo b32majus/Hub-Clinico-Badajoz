@@ -41,16 +41,7 @@
             if (el.type === 'checkbox') marcar(el.id, f[k]);
             else asignar(el, f[k] === 'Exacto' ? '' : f[k]);
         }
-        for (const m of lab.medidas) {
-            const estado = f[m.estado];
-            const limite = lab.cotas.includes(estado);
-            const original = porId(m.id || 'lab_' + m.valor);
-            original.hidden = lab.estadosLab.includes(estado) || (!!m.id && limite);
-            if (m.id) {
-                porId('lab_' + m.valor).hidden = !limite;
-                asignar(original, original.hidden ? '' : f[m.clave]);
-            }
-        }
+        HubTools.analiticaReuma.mostrar(f);
         porId('lab_Proteinuria_Metodo').dispatchEvent(new Event('change'));
         poner('pcrUnit', f.PCR_Unidad);
         poner('otrosHallazgosAnalitica', f.Otros_Hallazgos_Analitica);
