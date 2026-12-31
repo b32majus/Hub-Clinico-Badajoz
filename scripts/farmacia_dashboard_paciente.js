@@ -1249,11 +1249,11 @@
         function dateLabel(date) {
             return Number.isFinite(time(date)) ? date.split('-').reverse().join('/') : date || 'Sin fecha';
         }
-        function series(id, title, source, field) {
+        function series(id, title, readRows) {
             const select = document.getElementById(id);
             select.disabled = select.options.length < 2;
             const name = select.value && select.selectedOptions[0].textContent;
-            const rows = source.filter(row => name && row[field] === name).map(row => {
+            const rows = readRows(name).map(row => {
                 const raw = String(row.valor ?? '').trim();
                 const value = !row.parcial && /^[-+]?\d+(?:[.,]\d+)?$/.test(raw) ? Number(raw.replace(',','.')) : NaN;
                 const version = row.content?.instrumentVersion;
@@ -1261,11 +1261,13 @@
                 return {row, raw, value, t:time(row.fecha), key:comparable ?
                     JSON.stringify([version,row.content?.unit,row.unidad,row.content?.scale]) : null};
             });
-            return {title,name,rows,available:source.length>0};
+            return {title,name,rows,available:!select.disabled};
         }
         const groups = [
-            series('clinical-var-select','Actividad clínica',patient.actividad_clinica || [],'tipo_indice'),
-            series('prom-select','PROMs',getStructuredProms(patient),'tipo_prom')
+            series('clinical-var-select','Actividad clínica',key =>
+                key ? (patient.actividad_clinica || []).filter(row => row.tipo_indice === key) : []),
+            series('prom-select','PROMs',promKey =>
+                promKey ? getStructuredProms(patient).filter(row => row.tipo_prom === promKey) : [])
         ];
         const dates = [...new Set(groups.flatMap(g => g.rows.map(r => r.t)).filter(Number.isFinite))].sort((a,b)=>a-b);
         const start = dates[0], end = dates.at(-1);

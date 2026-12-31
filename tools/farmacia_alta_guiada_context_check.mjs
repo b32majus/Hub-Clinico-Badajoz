@@ -46,6 +46,12 @@ function element(id, value = '') {
     dispatch(type, event = {}) { return listeners[type]?.call(this, { preventDefault() {}, key: '', ...event }); },
     appendChild(child) { this.children.push(child); if (this.options && child.tagName === 'OPTION') this.options.push(child); return child; },
     append(...children) { children.forEach((child) => this.appendChild(child)); },
+    prepend(child) { this.children.unshift(child); },
+    insertBefore(child, ref) { this.children.splice(this.children.indexOf(ref), 0, child); },
+    querySelector(selector) {
+      return this.children.find(el => selector === '#' + el.id ||
+        String(el.className || '').split(' ').some(c => selector === '.' + c)) || null;
+    },
     removeChild(child) { this.children = this.children.filter((item) => item !== child); },
     setAttribute() {},
     closest() { return null; },
@@ -128,6 +134,7 @@ function runIndex(patient = null) {
   const sandbox = { window: { FarmaciaDemo: F, location, alert: (message) => alerts.push(message) }, document, URLSearchParams, console };
   sandbox.window.window = sandbox.window;
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts', 'farmacia_resumen_paciente.js'), 'utf8'), sandbox);
   vm.runInContext(indexSource, sandbox);
   domReady.forEach((listener) => listener());
   return { ids, alerts, location, pointer };

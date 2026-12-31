@@ -1166,7 +1166,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        const quick = document.getElementById('fhVistaRapida');
+        const quick = document.querySelector('.farmacia-paciente--dashboard #fhVistaRapida');
         if (quick) {
             quick.addEventListener('click', async () => {
                 const ctx = await F.readPatientContext({demoFallbackCip:''});
