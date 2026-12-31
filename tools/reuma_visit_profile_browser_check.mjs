@@ -467,7 +467,7 @@ async function comprobarPerfil(entrada) {
     assert.equal(await l('#secundarioOtro').inputValue(),'Secundario sintético');
     assert.equal((await l('#diagnosticoAnterior').innerText()).includes('En estudio'),true);
     const historico = await l('#anaContainer [data-previo]').innerText();
-    assert.match(historico,/Último resultado positivo.*27\/12\/2026/);
+    assert.match(historico,/Resultado de la última visita positivo.*27\/12\/2026/);
     assert.doesNotMatch(historico,/1\/160|Moteado/);
     assert.ok(await l('.ana-btn.badge-unknown').evaluate(el=>el.classList.contains('active')));
     await l('#fechaVisita').fill('2026-12-27');

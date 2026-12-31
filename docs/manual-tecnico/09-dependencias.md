@@ -16,6 +16,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | css/reumaImportar.css | primera_visita.html, seguimiento.html |
 | css/reumaIndicadores.css | primera_visita.html, seguimiento.html |
 | css/reumaInforme.css | estadisticas.html |
+| css/reumaInformePaciente.css | primera_visita.html, seguimiento.html |
 | css/reumaMedicacion.css | primera_visita.html, seguimiento.html |
 | css/reumaVigencia.css | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | enfermeria/adaptador.js | enfermeria/comun.html, enfermeria/demanda.html, enfermeria/educacion.html, enfermeria/preconsulta.html, enfermeria/seguimiento.html, enfermeria/vigilancia.html |
@@ -126,6 +127,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | modules/reumaImportar.js | primera_visita.html, seguimiento.html |
 | modules/reumaIndicadores.js | primera_visita.html, seguimiento.html |
 | modules/reumaInforme.js | estadisticas.html |
+| modules/reumaInformePaciente.js | primera_visita.html, seguimiento.html |
 | modules/reumaLector.js | primera_visita.html, seguimiento.html |
 | modules/reumaLesVisita.js | primera_visita.html, seguimiento.html |
 | modules/reumaMedicacionDatos.js | dashboard_paciente.html, dashboard_search.html, estadisticas.html, manage_professionals.html, primera_visita.html, reuma_index.html, seguimiento.html |

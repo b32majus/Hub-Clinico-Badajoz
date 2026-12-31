@@ -1,0 +1,506 @@
+/* REU-24A · Informe asistencial para paciente. Piezas nx-* y tokens --nx-*. */
+
+@layer modulo {
+  .reu-informe-vista {
+    display: none;
+    color: var(--nx-color-texto);
+  }
+
+  .reu-informe-vista:not([hidden]) {
+    display: grid;
+    gap: var(--nx-espacio-4);
+    padding: var(--nx-espacio-5);
+  }
+
+  .reu-informe-oculta {
+    display: none !important;
+  }
+
+  .reu-informe-cabecera {
+    align-items: center;
+    margin-block: 0 var(--nx-espacio-4);
+  }
+
+  .reu-informe-layout {
+    display: grid;
+    grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.8fr);
+    gap: var(--nx-espacio-4);
+    align-items: start;
+  }
+
+  .reu-informe-revision {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nx-espacio-4);
+    min-width: 0;
+  }
+
+  .reu-informe-revision .nx-tarjeta__cuerpo {
+    display: grid;
+    gap: var(--nx-espacio-3);
+  }
+
+  .reu-informe-titulo-fila {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--nx-espacio-3);
+  }
+
+  .reu-informe-fuentes {
+    display: grid;
+    gap: var(--nx-espacio-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .reu-informe-fuentes li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--nx-espacio-2);
+    align-items: start;
+    padding-block-end: var(--nx-espacio-3);
+    border-block-end: var(--nx-borde-fino) solid var(--nx-color-borde);
+  }
+
+  .reu-informe-fuentes li:last-child {
+    padding-block-end: 0;
+    border-block-end: 0;
+  }
+
+  .reu-informe-fuentes strong {
+    display: block;
+    font-size: var(--nx-texto-sm);
+  }
+
+  .reu-informe-fuentes small {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: block;
+    margin-block-start: var(--nx-espacio-1);
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-xs);
+    line-height: var(--nx-interlineado);
+  }
+
+  .reu-informe-fuentes .nx-etiqueta {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: var(--nx-texto-xs);
+  }
+
+  .reu-informe-avisos {
+    display: grid;
+    gap: var(--nx-espacio-2);
+  }
+
+  .reu-informe-avisos[hidden] {
+    display: none;
+  }
+
+  .reu-informe-aviso {
+    margin: 0;
+    padding: var(--nx-espacio-3);
+    border: var(--nx-borde-fino) solid var(--nx-color-aviso-borde);
+    border-radius: var(--nx-radio-md);
+    background: var(--nx-color-aviso-fondo);
+    color: var(--nx-color-aviso);
+    font-size: var(--nx-texto-sm);
+  }
+
+  .reu-informe-casilla {
+    align-items: flex-start;
+  }
+
+  .reu-informe-casilla input {
+    flex: none;
+  }
+
+  .reu-informe-acciones {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--nx-espacio-2);
+  }
+
+  .reu-informe-ayuda,
+  .reu-informe-nota {
+    margin: 0;
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-sm);
+  }
+
+  .reu-informe-area {
+    min-width: 0;
+  }
+
+  .reu-informe-barra {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--nx-espacio-3);
+    margin-block-end: var(--nx-espacio-2);
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-sm);
+  }
+
+  .reu-informe-papel {
+    max-inline-size: 52rem;
+    margin-inline: auto;
+    padding: var(--nx-espacio-5) var(--nx-espacio-6);
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-md);
+    background: var(--nx-color-superficie);
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-sm);
+    line-height: var(--nx-interlineado);
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+
+  .reu-informe-papel header {
+    margin-block-end: var(--nx-espacio-4);
+    padding-block-end: var(--nx-espacio-4);
+    border-block-end: var(--nx-borde-medio) solid var(--nx-color-principal);
+  }
+
+  .reu-informe-servicio {
+    margin: 0 0 var(--nx-espacio-1);
+    color: var(--nx-color-reuma-texto);
+    font-size: var(--nx-texto-sm);
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .reu-informe-doc-cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--nx-espacio-3);
+  }
+
+  .reu-informe-papel h2 {
+    max-inline-size: 27ch;
+    margin: 0 0 var(--nx-espacio-2);
+    color: var(--nx-color-principal);
+    font-size: var(--nx-texto-2xl);
+    line-height: var(--nx-interlineado-titulo);
+  }
+
+  .reu-informe-subtitulo {
+    margin: 0;
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-sm);
+  }
+
+  .reu-informe-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--nx-espacio-2) var(--nx-espacio-4);
+    margin: var(--nx-espacio-4) 0 0;
+    padding-block-start: var(--nx-espacio-3);
+    border-block-start: var(--nx-borde-fino) solid var(--nx-color-borde);
+  }
+
+  .reu-informe-meta dt {
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-xs);
+  }
+
+  .reu-informe-meta dd {
+    margin: 0;
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .reu-informe-seccion {
+    margin-block-end: var(--nx-espacio-4);
+    padding-block-end: var(--nx-espacio-3);
+    border-block-end: var(--nx-borde-fino) solid var(--nx-color-borde);
+  }
+
+  .reu-informe-seccion:last-of-type {
+    border-block-end: 0;
+  }
+
+  .reu-informe-papel h3 {
+    margin: 0 0 var(--nx-espacio-2);
+    color: var(--nx-color-principal);
+    font-size: var(--nx-texto-lg);
+    line-height: var(--nx-interlineado-titulo);
+  }
+
+  .reu-informe-papel p {
+    margin: 0 0 var(--nx-espacio-2);
+  }
+
+  .reu-informe-papel p:last-child {
+    margin-block-end: 0;
+  }
+
+  .reu-informe-diagnostico {
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .reu-informe-resultados {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: var(--nx-espacio-2) 0;
+  }
+
+  .reu-informe-resultados > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: var(--nx-espacio-3);
+    align-items: baseline;
+    padding: var(--nx-espacio-2) 0;
+    border-block-end: var(--nx-borde-fino) solid var(--nx-color-borde);
+  }
+
+  .reu-informe-resultados > div:last-child {
+    border-block-end: 0;
+  }
+
+  .reu-informe-resultados dt {
+    color: var(--nx-color-texto-suave);
+  }
+
+  .reu-informe-resultados dd {
+    margin: 0;
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .reu-informe-muestra {
+    margin-block-start: var(--nx-espacio-3);
+  }
+
+  .reu-informe-subtitulo-bloque {
+    margin-block: var(--nx-espacio-3) var(--nx-espacio-1);
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .reu-informe-medicacion {
+    margin-block: var(--nx-espacio-2);
+    padding: var(--nx-espacio-3);
+    border: var(--nx-borde-fino) solid var(--nx-color-borde);
+    border-radius: var(--nx-radio-sm);
+    background: var(--nx-color-fondo);
+    break-inside: avoid;
+  }
+
+  .reu-informe-medicacion strong {
+    display: block;
+    margin-block-end: var(--nx-espacio-1);
+    color: var(--nx-color-texto);
+    font-size: var(--nx-texto-base);
+  }
+
+  .reu-informe-medicacion-datos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--nx-espacio-2);
+    margin: 0;
+  }
+
+  .reu-informe-medicacion-datos dt {
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-xs);
+  }
+
+  .reu-informe-medicacion-datos dd {
+    margin: 0;
+    font-weight: var(--nx-peso-semi);
+  }
+
+  .reu-informe-medicacion-nota {
+    margin-block-start: var(--nx-espacio-2);
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-sm);
+  }
+
+  .reu-informe-plan ul {
+    margin: 0;
+    padding-inline-start: var(--nx-espacio-5);
+  }
+
+  .reu-informe-pie {
+    margin-block-start: var(--nx-espacio-4);
+    padding-block-start: var(--nx-espacio-3);
+    border-block-start: var(--nx-borde-fino) solid var(--nx-color-borde);
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-xs);
+  }
+
+  .reu-informe-contexto-impreso {
+    display: none;
+  }
+
+  @media (max-width: 64em) {
+    .reu-informe-vista:not([hidden]) {
+      padding: var(--nx-espacio-4);
+    }
+
+    .reu-informe-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .reu-informe-papel {
+      max-inline-size: none;
+    }
+  }
+
+  @media (max-width: 40em) {
+    .reu-informe-vista:not([hidden]) {
+      padding: var(--nx-espacio-3);
+    }
+
+    .reu-informe-doc-cabecera {
+      display: block;
+    }
+
+    .reu-informe-meta,
+    .reu-informe-medicacion-datos {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .reu-informe-resultados > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .reu-informe-papel {
+      padding: var(--nx-espacio-4);
+    }
+  }
+}
+
+@page reuInforme {
+  size: A4;
+  margin: 16mm 16mm 22mm;
+}
+
+@media print {
+  body:has(#reuInformePacienteVista:not([hidden])) {
+    background: var(--nx-color-superficie) !important;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) * {
+    visibility: hidden !important;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) nx-shell,
+  body:has(#reuInformePacienteVista:not([hidden])) main.nx-marco__contenido > .form-container,
+  body:has(#reuInformePacienteVista:not([hidden])) .reu-informe-cabecera,
+  body:has(#reuInformePacienteVista:not([hidden])) .reu-informe-revision,
+  body:has(#reuInformePacienteVista:not([hidden])) .reu-informe-barra {
+    display: none !important;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) .nx-marco,
+  body:has(#reuInformePacienteVista:not([hidden])) .nx-marco__contenido,
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacienteVista:not([hidden]),
+  body:has(#reuInformePacienteVista:not([hidden])) .reu-informe-layout,
+  body:has(#reuInformePacienteVista:not([hidden])) .reu-informe-area {
+    display: block !important;
+    inline-size: auto !important;
+    max-inline-size: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel,
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel * {
+    visibility: visible !important;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel {
+    max-inline-size: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--nx-color-superficie) !important;
+    color: var(--nx-color-texto) !important;
+    box-shadow: none !important;
+    font-size: 10.5pt;
+    line-height: 1.42;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel h2 {
+    max-inline-size: none;
+    font-size: 19pt;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel h3 {
+    font-size: 12pt;
+    break-after: avoid;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel header {
+    padding-block-end: 8pt;
+    margin-block-end: 10pt;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel .reu-informe-meta {
+    gap: 4pt 12pt;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel .reu-informe-meta dt {
+    font-size: 9pt;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel .reu-informe-seccion {
+    padding-block-end: 7pt;
+    margin-block-end: 8pt;
+    break-inside: auto;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel .reu-informe-resultados > div {
+    padding: 3pt 0;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel .reu-informe-medicacion {
+    padding: 6pt;
+    margin-block: 4pt;
+    break-inside: avoid;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel .reu-informe-medicacion strong {
+    font-size: 11pt;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel .reu-informe-plan {
+    break-inside: avoid;
+    break-after: avoid;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel .reu-informe-pie {
+    font-size: 9pt;
+    break-before: avoid;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) .reu-informe-contexto-impreso,
+  body:has(#reuInformePacienteVista:not([hidden])) .reu-informe-contexto-impreso * {
+    visibility: visible !important;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) .reu-informe-contexto-impreso {
+    display: flex !important;
+    justify-content: space-between;
+    position: fixed;
+    inset-inline: 0;
+    bottom: -13mm;
+    padding-block-start: 3mm;
+    border-block-start: var(--nx-borde-fino) solid var(--nx-color-borde);
+    color: var(--nx-color-texto-suave);
+    font-size: 8pt;
+  }
+
+  body:has(#reuInformePacienteVista:not([hidden])) #reuInformePacientePapel {
+    page: reuInforme;
+  }
+
+  /* Sin revisión confirmada tampoco se imprime con Ctrl+P. */
+  body:has(#reuInformePacienteVista:not([hidden]) #reuInformePacienteRevisado:not(:checked)) #reuInformePacientePapel {
+    display: none !important;
+  }
+}

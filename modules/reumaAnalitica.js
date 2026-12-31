@@ -309,21 +309,42 @@
         const original = m.id ? porId(m.id) : caja.querySelector('input');
         original.step='any';
         caja.querySelector('label').textContent=titulo;
-        if (!lectura()) return caja;
-
-        const estado=opciones(m.estado,'Resultado de '+m.nombre,
-            m.grupo==='Orina'?lab.cotas:[...lab.cotas,...lab.estadosLab],'Valor exacto').querySelector('select');
-        estado.setAttribute('aria-label','Tipo de resultado de '+m.nombre);
-        const fila=nodo('div','nx-acciones');
-        fila.append(estado,original);
-        caja.append(fila);
-        if(m.id) {
-            const limite=entrada(m.valor,titulo).querySelector('input');
-            limite.setAttribute('aria-label','Límite de '+m.nombre);
-            limite.hidden=true;
-            fila.append(limite);
-        }
         return caja;
+    }
+    // REU-24A. En consulta solo se lee el acto: cifra exacta en su input o literal fiel.
+    function mostrar(f) {
+        const r = registro(f);
+        for (const m of lab.medidas) {
+            const original = porId(m.id || idLab(m.valor));
+            if (!original) continue;
+            const caja = original.closest('.nx-campo');
+            const estado = texto(f[m.estado]);
+            const medida = medicion(r,m);
+            const valorExacto = texto(m.id ? exacto(f,m) : f[m.valor]);
+            const conLiteral = !!medida && ((estado !== '' && estado !== 'Exacto') || !lab.numero(valorExacto));
+            const salidaId = idLab(m.clave)+'_literal';
+            let salida = porId(salidaId);
+            if (conLiteral) {
+                original.hidden = true;
+                original.value = '';
+                if (!salida && caja) {
+                    salida = document.createElement('output');
+                    salida.id = salidaId;
+                    caja.append(salida);
+                }
+                if (salida) {
+                    salida.textContent = medida.literal;
+                    salida.hidden = false;
+                }
+            } else {
+                original.hidden = false;
+                original.value = medida ? valorExacto.replace(',', '.') : '';
+                if (salida) {
+                    salida.textContent = '';
+                    salida.hidden = true;
+                }
+            }
+        }
     }
     function metodo() {
         const elegido=dato('Proteinuria_Metodo');
@@ -450,5 +471,5 @@
         adaptar(valor('diagnosticoPrimario'));
         previo();
     }
-    root.HubTools.analiticaReuma=Object.freeze({iniciar,adaptar,previo,recoger,validar,resumen,historial,agrupar,diferencias});
+    root.HubTools.analiticaReuma=Object.freeze({iniciar,adaptar,previo,mostrar,recoger,validar,resumen,historial,agrupar,diferencias});
 })(globalThis);

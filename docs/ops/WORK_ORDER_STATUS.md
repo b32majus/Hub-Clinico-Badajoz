@@ -1,5 +1,7 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+[REU-24ABC](tramos/REU-24ABC.md) · Informe para paciente y relectura PASI/BSA aceptados por Sil; fase de desarrollo activo de Reuma cerrada tras publicación, sin autorización de piloto. XLSX intactos. La issue acredita integración y despliegue.
+
 [REU-23B/C/D · #1250](tramos/REU-23BCD.md) · Candidatos B/C validados; D diagnóstico sin pérdida demostrada. XLSX intactos. Issue acredita integración/despliegue.
 
 [REU-23A · #1248](tramos/REU-23A.md) · Candidato privado validado y autorizado para cierre; filtros de familia y fármaco según medicación vigente R17, QA focal y GLM PASS. XLSX intactos. La issue acredita integración y despliegue.

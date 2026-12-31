@@ -36,3 +36,11 @@
 #labCaptura > details[open] > summary::after { transform:rotate(225deg); }
 #labCaptura .nx-formulario { row-gap:var(--nx-espacio-4); }
 .sjogren-only .reu-antecedente { white-space: pre-wrap; }
+
+#metrologiaSection > summary { cursor:pointer; display:flex; align-items:center; gap:var(--nx-espacio-2); margin:0; font-weight:var(--nx-peso-semi); }
+#metrologiaSection > summary h4 { margin:0; }
+#metrologiaSection > summary .metrologia-note { margin:0; font-weight:normal; font-size:var(--nx-texto-sm); }
+#metrologiaSection > summary::after { content:''; margin-inline-start:auto; width:var(--nx-espacio-2); height:var(--nx-espacio-2); border:solid currentColor; border-width:0 var(--nx-borde-medio) var(--nx-borde-medio) 0; transform:rotate(45deg); }
+#metrologiaSection[open] > summary::after { transform:rotate(225deg); }
+#metrologiaSection[data-patologia="espa"] > summary { cursor:default; }
+#metrologiaSection[data-patologia="espa"] > summary::after { display:none; }

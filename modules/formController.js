@@ -131,10 +131,28 @@ function actualizarConsultaMonografica(diagnostico) {
     consultaMonograficaAplicaba = aplica;
 }
 
+function sincronizarMetrologia(diagnostico) {
+    const seccion = document.getElementById('metrologiaSection');
+    if (!seccion) return;
+    if (seccion.dataset.patologia !== diagnostico) {
+        seccion.dataset.patologia = diagnostico;
+        seccion.open = diagnostico === 'espa';
+    }
+    const resumen = seccion.querySelector(':scope > summary');
+    if (resumen && !resumen.hasAttribute('data-metrologia-listo')) {
+        resumen.setAttribute('data-metrologia-listo', 'true');
+        resumen.addEventListener('click', event => {
+            if (seccion.dataset.patologia === 'espa') event.preventDefault();
+        });
+        seccion.addEventListener('toggle', () => refreshOpenCollapsibles());
+    }
+}
+
 function adaptarFormulario(diagnostico) {
     actualizarCodigoCie10(diagnostico);
     actualizarConsultaMonografica(diagnostico);
     currentPathology = diagnostico;
+    sincronizarMetrologia(diagnostico);
     HubTools.cabeceraReuma?.adaptar(diagnostico);
     HubTools.analiticaReuma?.adaptar(diagnostico);
 

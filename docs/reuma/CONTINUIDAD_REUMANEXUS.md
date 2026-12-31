@@ -10,6 +10,10 @@
 4. Trazar el dato desde la interacción hasta su relectura. Buscar la misma capacidad en código publicado, PR y candidatos aunque haya cambiado de nombre. Identificar decisión vigente, funciones reutilizables, pruebas válidas, protecciones y trabajo residual. Si ya está resuelto, retirar el duplicado del plan.
 5. Declarar discrepancias indicando las dos fuentes y su efecto. La orden aprobada fija el alcance, el código publicado demuestra implementación y la prueba acredita solo el recorrido cubierto. Ante contradicción material, mantener el comportamiento protegido y resolver con Sil antes de cambiarlo. Todos los agentes, incluidos revisores y delegados, deben indicar qué existe, qué preservan y qué falta. Para reabrir una decisión consolidada hacen falta un motivo material y validación de Sil.
 
+## REU-24ABC · informe para paciente y cierre de fase técnica
+
+[Tramo REU-24ABC](../ops/tramos/REU-24ABC.md): informe asistencial profesional para paciente (R02) con revisión humana obligatoria, sin instrucciones de prescripción sin decisión; aviso de tratamiento vigente sin decisión sobre datos R17; consulta de primera visita APs muestra PASI/BSA; analítica histórica sin selector de cota; metrología APs plegada. R17 es la primera versión oficial, sin compatibilidad con XLSX anteriores. La fase de desarrollo activo queda cerrada tras la publicación; pendientes clínicos, de centro y de producto en la ficha. No es autorización de piloto. Consultar la issue para estado de publicación.
+
 ## REU-23B/C/D · #1250
 
 [Tramo REU-23BCD](../ops/tramos/REU-23BCD.md): quitar chip de patología con otros filtros o limpiar todo sincroniza opciones e índices como selector Todas. Primera visita APs incorpora PASI/BSA ya conectados a MDA, TXT y R17; cero y ausencia conservados, sin arrastre a otras patologías. D: residuales revisados de notas son expectativas obsoletas o decisiones vigentes; no hay pérdida demostrada ni parche. No repetir auditoría general. Relectura de acto cerrado de primera visita APs pendiente de comprobación específica; validación profesional y Office pendientes. Sil valida y autoriza cierre; consultar issue para despliegue.
