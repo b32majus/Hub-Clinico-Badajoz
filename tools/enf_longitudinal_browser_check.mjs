@@ -12,8 +12,16 @@ const volver=()=>click('Ficha longitudinal');
 const cerrar=()=>click('Cerrar ×');
 page.on('response',r=>{if(r.status()>=400)consoleErrors.push(r.url())});
 page.setDefaultTimeout(4500);
+async function entrar(){
+  await page.locator('#enfGate[open]').waitFor();
+  assert(await page.locator('#enfGate button').isDisabled());
+  await page.locator('#enfProfesional').selectOption('ENF-DEMO-01');
+  await page.locator('#enfLibro').selectOption('demo');
+  await page.getByRole('button',{name:'Entrar en Enfermería'}).click();
+}
 try {
   await page.goto(base+'enfermeria/index.html');
+  await entrar();
   for(const [i,id,centro,pro] of [[0,'014','Badajoz','RAPID3'],[1,'025','Badajoz','RAPID3'],[2,'032','Mérida','BASFI'],[3,'046','Mérida','EVA LES'],[4,'058','Cáceres','ESSPRI']]) {
     await page.setViewportSize(i%2?{width:390,height:844}:{width:1320,height:850});
     await page.locator('#fichas').click();
@@ -118,6 +126,7 @@ try {
   await check(/Resumen para Reuma/);
   console.log('OK educación independiente');
   await page.reload();
+  await entrar();
   await page.frameLocator('#form5').locator('[onclick="parent.cambiar(1)"]').first().click();
   await pre.locator('[data-do="fill"]').first().click();
   await page.locator('#anadir').click();
@@ -142,6 +151,7 @@ try {
   assert.equal(raw.previas[0].contacto.hora,'09:50');
   console.log('OK rectificación y conservación del original');
   await page.reload();
+  await entrar();
   await page.locator('#fichas').waitFor();
   assert.equal(await page.locator('#hist').innerText(),'Contactos (0)');
   assert.deepEqual(consoleErrors,[]);

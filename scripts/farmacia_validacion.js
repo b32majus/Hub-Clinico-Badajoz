@@ -1636,7 +1636,7 @@
             var enfServicio = enf.servicio || '';
             // Mantener el servicio tanto al abrir la solicitud como al restaurar la vista.
             var dig = modoActual === 'digestivo';
-            var dermaTitle = document.querySelector('#formDerma h2.nx-tarjeta__titulo');
+            var dermaTitle = document.querySelector('#formDerma h2.nx-tarjeta__titulo') || document.querySelector('.r02-datos.formDerma h2.nx-tarjeta__titulo');
             if (dermaTitle) {
                 var sd = enfServicio || 'Enfermería / Inicio biológico';
                 dermaTitle.textContent = '';
@@ -3956,6 +3956,7 @@
     };
 
     document.addEventListener("DOMContentLoaded", async function () {
+        montarValidacionR02();
         populatePautaSelect("fhManualPauta", "fhManualPautaOtro");
         populatePautaSelect("fhDermaPauta", "fhDermaPautaOtro");
         populatePautaSelect("fhDigPauta", "fhDigPautaOtro");
@@ -4051,4 +4052,113 @@
         }
         recordManualContext();
     });
+
+    // FH-UX-02. Reordenar los controles originales conserva sus eventos y el borrador.
+    function montarValidacionR02() {
+        const main = document.querySelector?.('main.farmacia-paciente--validacion');
+        if (main?.classList?.contains?.('fh-r02') || !main?.querySelector?.('#validationBlock') || !document.head?.append) return;
+        const id = key => document.getElementById(key);
+        function make(tag, cls, text) {
+            const node = document.createElement(tag);
+            if (cls) node.className = cls;
+            if (text) node.textContent = text;
+            return node;
+        }
+        const sheet = make('link');
+        sheet.rel = 'stylesheet';
+        sheet.href = 'css/farmacia_validacion.css?v=0cfbfbf39bd8';
+        document.head.append(sheet);
+        main.classList.add('fh-r02');
+        const header = main.querySelector('.nx-cabecera');
+        header.querySelector('h1').replaceChildren('Validación ', make('span','r02-acento','farmacoterapéutica'));
+        header.querySelector('.nx-cabecera__ruta').textContent = 'Farmacia Hospitalaria';
+        header.querySelector('.nx-cabecera__texto').textContent = 'Revisa la solicitud y registra la decisión de Farmacia.';
+        const demo = main.querySelector('[data-solo-demo]');
+        if (demo) main.append(demo);
+
+        const solicitud = make('section','nx-tarjeta r02-solicitud');
+        header.after(solicitud);
+        const lector = main.querySelector('.fh-intake-review');
+        const panel = make('details','r02-lector');
+        panel.open = true;
+        panel.append(make('summary','','Texto de origen · PreSalud o e-Orden'), lector);
+        lector.querySelector('#fhUnifiedIntake').rows = 3;
+        const modo = make('div','r02-par');
+        modo.append(id('origenEntradaCard'), id('tipoValidacionCard'));
+        solicitud.append(make('h2','nx-tarjeta__titulo','Solicitud'),panel,modo,id('formServicioManual'));
+
+        const bloque = id('validationBlock');
+        const validado = id('modTratamientoValidado');
+        const comparacion = make('div','r02-par r02-tratamientos');
+        comparacion.id = 'fhComparacion';
+        const nav = make('nav','r02-nav');
+        nav.setAttribute('aria-label','Secciones de validación');
+        validado.before(nav,comparacion);
+        const solicitado = make('div','r02-origen');
+        comparacion.append(solicitado,validado);
+        for (const key of ['formManualSolicitud','formDerma','formReuma','formDigestivo']) {
+            const form = id(key);
+            const title = Array.from(form.querySelectorAll('h3')).find(h => h.textContent.trim() === 'Tratamiento solicitado');
+            if (!title) continue;
+            const identity = make('div','r02-datos ' + key);
+            while (form.firstElementChild !== title) identity.append(form.firstElementChild);
+            const sync = () => { identity.hidden = form.classList.contains('hidden'); };
+            new MutationObserver(sync).observe(form,{attributes:true,attributeFilter:['class']});
+            sync();
+            solicitud.append(identity);
+            solicitado.append(form);
+        }
+        const campo = key => id('fhManual'+key).closest('.nx-campo');
+        const row = campo('Farmaco').parentElement;
+        const dose = campo('Dosis');
+        const molecule = campo('PrincipioActivo');
+        const second = molecule.parentElement;
+        second.classList.add('nx-formulario','nx-formulario--estirar');
+        row.append(molecule);
+        second.append(dose,campo('Via'));
+        campo('Pauta').parentElement.append(campo('Induccion'));
+        id('btnValidateRequestedSame').textContent = 'Validar sin cambios';
+        const relation = id('fhValidatedTreatmentRelation').closest('.nx-formulario');
+        id('fhValidadoInduccion').closest('.nx-formulario').after(relation);
+        lector.querySelector('[data-fh-intake-apply]').textContent = 'Aplicar campos confirmados';
+        id('formServicioManual').append(id('fhCodigosPatologia'));
+        validado.append(validado.querySelector('.catalog-note-badge'));
+        for (const [key,label] of Object.entries({
+            fhManualPrincipioActivo:'Principio activo (opcional)',fhValidadoFarmaco:'Fármaco · CIMA',
+            fhValidadoVia:'Vía de administración',fhValidadoPauta:'Intervalo / pauta',
+            fhValidadoPresentacion:'Presentación (opcional)',fhValidatedTreatmentRelation:'Relación con lo solicitado'
+        })) main.querySelector('label[for="'+key+'"]').textContent = label;
+        // Reuma conserva el texto libre precargado y admite elegir una pauta del catálogo.
+        const options = make('datalist');
+        options.id = 'fhOpcionesPautaReuma';
+        for (const item of window.FarmaciaPautasCatalog?.getPautaOptions() || []) {
+            if (item.value !== 'OTRO') options.append(new Option(item.label,item.label));
+        }
+        id('fhReumaPauta').after(options);
+        id('fhReumaPauta').setAttribute('list',options.id);
+        id('fhReumaPauta').placeholder = 'Elegir o escribir otra pauta';
+
+        const pre = id('modPrebiologico');
+        const titulo = pre.querySelector('h3');
+        titulo.textContent = 'Estudio prebiológico';
+        titulo.after(id('prebioGlobalStatusBlock'));
+        pre.querySelector('.pb-chip__label').textContent = 'Analítica < 3 meses';
+        id('fhPrebiologicoObservaciones').previousElementSibling.textContent = 'Observaciones del estudio';
+        const enf = id('fhOrigenEnf11');
+        enf.querySelector('summary').textContent = 'Ver registro original de Enfermería';
+        id('fhOrigenEnfTitulo').textContent = 'Origen · Enfermería';
+        pre.append(enf,id('formAnaliticaVacunacion'));
+        id('formAnaliticaVacunacion').querySelector('h3').textContent = 'Completar o revisar en Farmacia';
+        const resolucion = make('section','validation-module r02-resolucion');
+        resolucion.id = 'fhResolucion';
+        const inicio = id('fhValEstado').closest('.nx-formulario');
+        inicio.before(resolucion);
+        resolucion.append(make('h3','nx-tarjeta__titulo','Resolución de Farmacia'));
+        while (resolucion.nextElementSibling) resolucion.append(resolucion.nextElementSibling);
+        for (const [target,text] of [[comparacion,'Tratamiento'],[id('modOtrosFarmacos'),'Otros fármacos'],[pre,'Estudio prebiológico'],[resolucion,'Resolución']]) {
+            const link = make('a','',text);
+            link.href = '#' + target.id;
+            nav.append(link);
+        }
+    }
 })();

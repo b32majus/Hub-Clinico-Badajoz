@@ -1,0 +1,69 @@
+main.fh-r02 {
+    --linea:1px solid var(--nx-color-borde);
+    --verde:var(--nx-color-farmacia-texto);
+    --gap:var(--nx-espacio-4);
+    --sm:var(--nx-espacio-2);
+    display:flex;flex-direction:column;gap:var(--gap);font-size:var(--nx-texto-sm);
+    padding-block:var(--nx-espacio-5);container-type:inline-size;
+}
+.fh-r02 :is(h1,h2,h3,p,.nx-formulario,.nx-campo,.nx-tarjeta,.nx-cabecera){margin:0;min-width:0}
+.fh-r02 :is(.nx-cabecera,.nx-tarjeta,.validation-module){
+    display:flex;flex-direction:column;gap:var(--gap);background:var(--nx-color-superficie);
+    border:var(--linea);border-radius:var(--nx-radio-lg);padding:var(--nx-espacio-5);
+    min-width:0;box-shadow:var(--nx-sombra-sm);margin:0;
+}
+.fh-r02 .nx-cabecera h1{font-size:var(--nx-texto-3xl);letter-spacing:-.04em;line-height:1.2}
+.fh-r02 :is(.r02-acento,.nx-cabecera__ruta,#modTratamientoValidado h3){color:var(--verde)}
+.fh-r02 .nx-cabecera__ruta{font-weight:650;margin-bottom:var(--sm)}
+.fh-r02 .nx-cabecera__texto{margin-top:var(--sm);color:var(--nx-color-texto-suave)}
+.fh-r02 .nx-tarjeta__titulo{font-size:var(--nx-texto-lg);line-height:1.3;border:0;padding:0}
+.fh-r02 :is(.r02-solicitud .nx-tarjeta,#validationBlock,#modExportacion){
+    background:transparent;border:0;box-shadow:none;padding:0;border-radius:0;
+}
+.fh-r02 :is(.r02-solicitud .nx-tarjeta > h2,.formManualSolicitud h2,#validationBlock>h2,
+    .card-title--prebio-upper,#upperPrebioChips,#upperPrebioGlobalStatus,
+    .nx-campo:has(#fhManualServicioDisplay,#fhManualPatologiaDisplay),.hidden,[hidden]){display:none!important}
+.fh-r02 summary{cursor:pointer;font-weight:650;color:var(--nx-color-principal)}
+.fh-r02 details[open]>summary{margin-bottom:var(--gap)}
+.fh-r02 .r02-lector{border-block:var(--linea);padding-block:var(--gap)}
+.fh-r02 .fh-intake-review{gap:var(--sm)}
+.fh-r02 #fhUnifiedIntake{min-height:5rem;height:5rem;resize:vertical}
+.fh-r02 .r02-par,.fh-r02 .r02-datos.formManualSolicitud,.fh-r02 .r02-tratamientos .nx-formulario{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start;
+}
+.fh-r02 .r02-par>*{min-width:0}
+.fh-r02 .r02-datos.formManualSolicitud .nx-formulario,.fh-r02 #formServicioManual .nx-formulario{display:contents}
+.fh-r02 #formServicioManual{display:grid;grid-template-columns:1fr 1.4fr .7fr .8fr}
+.fh-r02 .r02-nav{display:flex;gap:var(--nx-espacio-5);border-bottom:var(--linea);flex-wrap:wrap}
+.fh-r02 .r02-nav a{color:var(--nx-color-texto-suave);font-weight:650;padding:var(--sm) 0;text-decoration:none;border-bottom:3px solid transparent}
+.fh-r02 .r02-nav a:is(:hover,:focus-visible){color:var(--verde);border-color:currentColor}
+.fh-r02 .r02-tratamientos{align-items:stretch}
+.fh-r02 .r02-origen>.nx-tarjeta:only-child,.fh-r02 .r02-origen>.nx-tarjeta:not(.hidden){height:100%}
+.fh-r02 #modTratamientoValidado{border-top:3px solid var(--verde)}
+.fh-r02 .nx-campo__control{min-width:0;max-width:100%;width:100%;font-size:var(--nx-texto-sm)}
+.fh-r02 .nx-campo__etiqueta{font-size:var(--nx-texto-sm);font-weight:600}
+.fh-r02 .nx-boton{font-size:var(--nx-texto-sm);white-space:normal;line-height:1.3}
+.fh-r02 .nx-boton--principal:not(:disabled){background:var(--nx-color-principal);color:white}
+.fh-r02 .nx-boton--principal:not(:disabled):hover{background:#321061}
+.fh-r02 .nx-boton:disabled{background:#eef0f4;color:#50576a;opacity:1;border-color:var(--nx-color-borde)}
+.fh-r02 #modPrebiologico .pb-chips-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sm)}
+.fh-r02 #modPrebiologico .pb-chip{display:grid;grid-template-columns:auto 1fr;gap:var(--sm);min-width:0;padding:.8rem;align-content:space-between}
+.fh-r02 #modPrebiologico .pb-chip__status{grid-column:1/-1;justify-self:start;margin:0;white-space:normal}
+.fh-r02 #modPrebiologico .pb-chip__label{white-space:normal;overflow-wrap:anywhere}
+.fh-r02 #modPrebiologico :is(#formAnaliticaVacunacion,#fhOrigenEnf11){border:0;border-top:var(--linea);box-shadow:none;border-radius:0;padding:var(--gap) 0 0}
+.fh-r02 #modPrebiologico .validation-note-block{margin:0;padding:var(--gap)}
+.fh-r02 #prebioGlobalStatusBlock{display:flex;gap:var(--gap);align-items:center;flex-wrap:wrap}
+.fh-r02 :is(.validation-module,.r02-tratamientos){scroll-margin-top:var(--gap)}
+@container (max-width: 860px){
+    .fh-r02 .r02-tratamientos{grid-template-columns:1fr}
+    .fh-r02 #modPrebiologico .pb-chips-grid,.fh-r02 #formServicioManual{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.fh-r02 .nx-cabecera{align-items:flex-start}
+.fh-r02 #fhCodigosPatologia{grid-column:1/-1;margin:0}
+.fh-r02 #fhCodigosPatologia:empty{display:none}
+.fh-r02 .r02-datos:not([hidden]){display:flex;flex-direction:column;gap:var(--gap)}
+.fh-r02 .r02-datos.formManualSolicitud:not([hidden]){display:grid}
+.fh-r02 #formManualSolicitud{border-top:3px solid var(--nx-color-borde)}
+.fh-r02 #formManualSolicitud>.nx-formulario:last-child{grid-template-columns:1fr}
+.fh-r02 #formManualSolicitud textarea{min-height:6rem}
+.fh-r02 .nx-formulario:has(#fhValidatedTreatmentRelation){padding-block:var(--gap);border-block:var(--linea)}

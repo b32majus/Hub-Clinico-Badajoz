@@ -193,7 +193,17 @@ function gestionar(j,i,k){
 }
 window.clave=clave
 
-cambiar(5)
+import('../modules/nexus/acceso.js?v=644789_73846d').then(({enfermeria}) => {
+  enfermeria(el('enfGate'), () => {
+    el('enf').hidden = false;
+    cambiar(5);
+  });
+}).catch(() => {
+  const volver = document.createElement('a');
+  volver.href = '../index.html';
+  volver.textContent = 'Volver a NEXus';
+  document.body.replaceChildren('No se ha podido abrir el acceso. ', volver);
+});
 
 function salir(){
   if(!confirm('¿Volver a NEXus y descartar esta sesión de demostración? Descarga antes los contactos que quieras revisar.'))return

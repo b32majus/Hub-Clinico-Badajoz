@@ -15,6 +15,9 @@ try {
  await page.route('**/enfermeria/preconsulta.js*',async request=>{await espera;await request.continue()});
  await page.setViewportSize({width:1440,height:900});
  await page.goto(base+'enfermeria/index.html',{waitUntil:'domcontentloaded'});
+ await page.locator('#enfProfesional').selectOption('ENF-DEMO-01');
+ await page.locator('#enfLibro').selectOption('demo');
+ await page.getByRole('button',{name:'Entrar en Enfermería'}).click();
  await page.locator('#form5').waitFor({state:'visible'});
  const inicio=page.frameLocator('#form5');
  await inicio.locator('[onclick="parent.cambiar(1)"]').first().click();
@@ -49,6 +52,9 @@ try {
   }
   consoleErrors.length=0; // Las pantallas de referencia se abren sin datos, solo se mide su barra.
   await page.goto(base+'enfermeria/index.html');
+  await page.locator('#enfProfesional').selectOption('ENF-DEMO-01');
+  await page.locator('#enfLibro').selectOption('demo');
+  await page.getByRole('button',{name:'Entrar en Enfermería'}).click();
   let previous=5;
   for(const i of route){
    if(i!==5){

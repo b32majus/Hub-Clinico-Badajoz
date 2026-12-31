@@ -229,7 +229,7 @@ const tree = serializeTree(root);
 {
   const instructions = findAllByClass(root, 'nexus-home__instruction');
   const instructionOk = instructions.length === 1 &&
-    instructions[0].textContent === 'Selecciona tu espacio de trabajo';
+    instructions[0].textContent === 'Elige tu espacio de trabajo';
   const banned = ['Plataforma asistencial', 'Espacio de trabajo de'];
   const bannedHits = banned.filter((s) => tree.includes(s));
   const ok = instructionOk && bannedHits.length === 0;
@@ -300,7 +300,7 @@ const tree = serializeTree(root);
     `names=${JSON.stringify(names)} future=${futureCards.length} regDerma=${registeredDerma.length} tiles=${futureTiles} listeners=${futureListeners} hrefs=${futureHrefs} buttons=${futureButtons} state=${JSON.stringify(futureState)}`);
 }
 
-// --- P5: available cards — Disponible + native Entrar button, exactly three tiles
+// --- P5: available cards — service name + native Entrar button, exactly three tiles
 {
   const cards = findAllByClass(root, 'nexus-home__module-card');
   const tiles = findAllByClass(root, 'nexus-home__tile');
@@ -326,8 +326,8 @@ const tree = serializeTree(root);
       typeof (button.__listeners && button.__listeners.click) === 'function';
   });
   const ok = cards.length === 4 && tiles.length === 3 &&
-    availableIds.every((id) => stateById[id] === 'Disponible') && buttonsOk;
-  record('P5 available cards: Reuma + Farmacia Disponible + native Entrar buttons (three tiles, 4 cards total)', ok,
+    availableIds.every((id) => stateById[id] === ({reuma:'Reumatología',farmacia:'Farmacia Hospitalaria',enfermeria:'Consulta de Enfermería'})[id]) && buttonsOk;
+  record('P5 available cards: service name + native Entrar buttons (three tiles, 4 cards total)', ok,
     `cards=${cards.length} tiles=${tiles.length} states=${JSON.stringify(stateById)} buttonsOk=${buttonsOk}`);
 }
 

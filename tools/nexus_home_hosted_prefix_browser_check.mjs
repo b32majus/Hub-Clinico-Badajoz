@@ -369,6 +369,9 @@ try {
     const before = await storage();
     await page.locator('.nexus-home__tile[data-module-id="enfermeria"]').click();
     await page.waitForURL(BASE + 'enfermeria/index.html');
+    await page.locator('#enfProfesional').selectOption('ENF-DEMO-01');
+    await page.locator('#enfLibro').selectOption('demo');
+    await page.getByRole('button',{name:'Entrar en Enfermería'}).click();
     const start = page.frameLocator('#form5');
     await start.locator('[onclick="parent.cambiar(1)"]').first().click();
     const form = page.frameLocator('#form1');

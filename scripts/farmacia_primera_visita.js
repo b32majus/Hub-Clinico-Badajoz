@@ -1404,7 +1404,28 @@
             { label: 'Resumen', value: summary.subtitulo || '—' },
             { label: 'Estado', value: metaFlags.length ? metaFlags.join(' · ') : '—' }
         ];
-        F.renderFields(container, fields);
+        // El formulario conserva los valores editables. El resumen completo queda
+        // accesible sin duplicar la fila de edición y sin mezclar las inducciones.
+        if (!container.closest?.('.fh-pv-r01')) {
+            F.renderFields(container, fields);
+            return;
+        }
+        const visibles = new Set(['Inducción solicitada', 'Inducción validada', 'Relación terapéutica',
+            'Validación de origen', 'Estado']);
+        const abierto = container.dataset.detalle === 'abierto';
+        F.renderFields(container, fields.filter(item => visibles.has(item.label)));
+        const detalle = document.createElement('details');
+        const titulo = document.createElement('summary');
+        titulo.textContent = 'Identificación del medicamento y resumen';
+        const datos = document.createElement('div');
+        datos.className = 'pv-identificacion';
+        F.renderFields(datos, fields.filter(item => !visibles.has(item.label)));
+        detalle.append(titulo, datos);
+        detalle.open = abierto;
+        detalle.addEventListener('toggle', () => {
+            if (detalle.isConnected) container.dataset.detalle = detalle.open ? 'abierto' : 'cerrado';
+        });
+        container.append(detalle);
     }
 
     function fv(id) { const el = document.getElementById(id); return el ? (el.value || '').trim() : ''; }
@@ -2759,7 +2780,53 @@
         setActivePatientCip: function (cip) { activePatientCip = cip || ''; }
     };
 
+    // FH-UX-02. Mantener los controles, sus eventos y las reglas de visibilidad de R29.
+    function montarPrimeraVisita() {
+        const main = document.querySelector?.('main.farmacia-paciente--primera');
+        if (!main?.querySelector?.('#fhPvCip') || main.classList.contains('fh-pv-r01')) return;
+        const sheet = document.createElement('link');
+        sheet.rel = 'stylesheet';
+        sheet.href = 'css/farmacia_primera_visita.css?v=1d949c7f4388';
+        document.head.append(sheet);
+        main.classList.add('fh-pv-r01');
+        const find = selector => main.querySelector(selector);
+        const title = document.createElement('span');
+        title.textContent = 'de Farmacia';
+        find('h1').replaceChildren('Primera visita ', title);
+        find('.nx-cabecera__ruta').textContent = 'Farmacia Hospitalaria';
+        find('.nx-cabecera__texto').textContent = 'Busca el CIP para recuperar una validación o registrar una primera visita.';
+        const demo = find('[data-solo-demo]');
+        if (demo) main.append(demo);
+
+        const paciente = find('#fhPvCip').closest('.nx-formulario');
+        paciente.classList.add('pv-paciente');
+        find('#fhPvCip').placeholder = 'Buscar CIP';
+        paciente.after(find('#fhPvCodigosPatologia'));
+        const tratamiento = find('#fhPvFarmaco').closest('.nx-tarjeta');
+        tratamiento.classList.add('pv-tratamiento');
+        find('#fhPvFarmaco').placeholder = 'Buscar en el catálogo';
+
+        const fila = find('#fhPvFecha').closest('.nx-formulario');
+        fila.classList.add('pv-acto');
+        const registro = fila.closest('.nx-tarjeta');
+        registro.querySelector('h2').textContent = 'Registro de la visita';
+        const acceso = registro.querySelector('a[href*="hub-estratificacionCMO"]');
+        if (acceso) {
+            const acciones = acceso.closest('.nx-acciones');
+            registro.querySelector('header').append(acceso);
+            if (acciones && !acciones.childElementCount) acciones.remove();
+        }
+        const proms = find('#fhPvProms').closest('.nx-campo');
+        const grupo = proms.parentElement;
+        fila.append(proms);
+        if (!grupo.childElementCount) grupo.remove();
+        const excel = find('#fhPvExcelExportBtn');
+        excel.classList.replace('nx-boton--secundario', 'nx-boton--principal');
+        excel.closest('.nx-acciones').classList.add('pv-salidas');
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
+        montarPrimeraVisita();
         /* F4.3: lectura del paciente vía la operación async publicada
            (facade/contrato V2 → sesión → coexistencia legacy dentro del
            seam). */
