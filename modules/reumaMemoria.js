@@ -7,7 +7,7 @@
     const aviso = acceso || document.querySelector('output');
     const vista = document.querySelector('iframe');
     const clave = 'hubClinicoDB';
-    const lector = new URL('reumaWorker.js?v=f387942fada7', document.currentScript.src);
+    const lector = new URL('reumaWorker.js?v=83968a0057ec', document.currentScript.src);
     let actual = null, tarea = null;
     const mostrar = texto => {
         aviso.textContent = texto;

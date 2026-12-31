@@ -1,6 +1,6 @@
 // Lectura local en un worker efímero. Nunca se envía el libro a un servidor.
-importScripts('../vendor/sheetjs/xlsx.full.min.js');
-importScripts('reumaR17.js?v=05d03e4851db');
+importScripts('../vendor/sheetjs/xlsx.full.min.js?v=0.20.3');
+importScripts('reumaR17.js?v=cdad5ca39253');
 importScripts('reumaZip.js?v=24cbde9c7983');
 importScripts('reumaXml.js?v=689324a1bf85');
 importScripts('reumaSesion.js?v=fe62c0782199');
@@ -44,7 +44,7 @@ async function abrirNativo(file) {
             Object.keys(terminadas).length + ' de 5 hojas comprobadas' });
     }
     async function procesar() {
-        const w = new Worker('reumaHoja.js?v=4f62a4852172');
+        const w = new Worker('reumaHoja.js?v=24937bdae6ca');
         activos.add(w);
         while (cola.length) {
             const { hoja, entrada } = cola.shift();

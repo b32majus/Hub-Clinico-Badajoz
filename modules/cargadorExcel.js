@@ -11,7 +11,7 @@
         if (promesa) return promesa;
         promesa = new Promise(function (resolve, reject) {
             var script = document.createElement('script');
-            script.src = 'vendor/sheetjs/xlsx.full.min.js';
+            script.src = 'vendor/sheetjs/xlsx.full.min.js?v=0.20.3';
             function fallar() {
                 if (script.parentNode) script.parentNode.removeChild(script);
                 promesa = null;

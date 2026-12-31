@@ -1,6 +1,6 @@
 {
   "descripcion": "Inventario de dependencias guardadas dentro de la app (ADR-009 R2, #715). Se actualizan solo a mano, con PR y capturas; nunca automáticamente.",
-  "fecha": "2026-12-29",
+  "fecha": "2026-12-31",
   "bibliotecas": [
     {
       "id": "fontawesome",
@@ -119,8 +119,8 @@
     {
       "id": "sheetjs",
       "nombre": "SheetJS Community Edition",
-      "version": "0.18.5",
-      "origen": "https://sheetjs.com/",
+      "version": "0.20.3",
+      "origen": "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
       "licencia": "Apache 2.0",
       "usan": "lectura y exportación de Excel",
       "ficheros": [
@@ -130,11 +130,11 @@
         },
         {
           "ruta": "vendor/sheetjs/README.md",
-          "sha256": "75f5690ed927149313020628ea6c6b4733a00d0c9f88507661c2e54676ceb23a"
+          "sha256": "2c47e2131fec5fb04d0133eb0f4409c5cc9e8b1b383be8cefa340a81b1938c5f"
         },
         {
           "ruta": "vendor/sheetjs/xlsx.full.min.js",
-          "sha256": "c9506197caf809a075b6dee1da0d36fb19da7158ffe8a88e7b0c96c5d8623c99"
+          "sha256": "cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41"
         }
       ]
     },

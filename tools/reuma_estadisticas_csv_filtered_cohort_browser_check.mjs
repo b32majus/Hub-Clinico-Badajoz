@@ -14,7 +14,7 @@
  *
  * Fixtures are synthetic only: `tools/fixtures/reuma_read/corpus_v1.json`
  * (6 unique synthetic identities SYN-*) plus synthetic
- * `Profesionales` sheets materialized into a temporary XLSX outside the repo.
+ * `Profesionales` sheets materialized in memory.
  *
  * Cases (all through supported inputs/clicks on one journey tab):
  *   E1  no filter: `Exportar CSV` downloads 6 `ID_Paciente` rows == the 6
@@ -44,7 +44,7 @@
  *   S2  sex filter `Mujer` downloads exactly the 5-patient F cohort; chip
  *       `Sexo: Mujer`.
  *   S3  combination `pathology=ESPA + sex=Mujer` downloads only [SYN-ESPA-002].
- *   S4  chip-remove (`Sexo` chip click) and clear-all (`#clearAllFiltersBtn`)
+ *   S4  chip-remove and selection of all pathologies
  *       restore the wider cohort; `Todos` restores all 6 with a real download.
  *   S5  sex zero-result negative `pathology=AR + sex=Hombre`: KPI 0, empty
  *       copy shown, NO download, never falls back to total.
@@ -65,10 +65,9 @@
  * Documented env var: PLAYWRIGHT_CHROMIUM_EXECUTABLE (headless-shell path).
  */
 
-import { createReadStream, existsSync, mkdtempSync, rmSync, statSync, readFileSync } from 'node:fs';
+import { createReadStream, existsSync, statSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -155,21 +154,20 @@ function chromiumExecutable() {
 }
 
 // ---------------------------------------------------------------------------
-// Synthetic workbook (temporary, outside the repository) + repo-root HTTP server.
+// Synthetic workbook (in memory) + repo-root HTTP server.
 // ---------------------------------------------------------------------------
 
-const tempDir = mkdtempSync(path.join(os.tmpdir(), 'reuma-estadisticas-csv-browser-'));
-const workbookPath = path.join(tempDir, 'reuma_estadisticas_csv_synthetic.xlsx');
-{
-    const workbook = XLSX.utils.book_new();
-    for (const [sheetName, rows] of Object.entries(corpus.sheets)) {
-        XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows), sheetName);
-    }
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([
-        { Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' },
-    ]), 'Profesionales');
-    fs.writeFileSync(workbookPath, XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }));
+function asUpload(workbook) {
+    return { name:'cohorte.xlsx', mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        buffer: Buffer.from(XLSX.write(workbook, {type:'array', bookType:'xlsx'})) };
 }
+const historical = XLSX.utils.book_new();
+for (const [sheetName, rows] of Object.entries(corpus.sheets)) {
+    XLSX.utils.book_append_sheet(historical, XLSX.utils.json_to_sheet(rows), sheetName);
+}
+XLSX.utils.book_append_sheet(historical, XLSX.utils.json_to_sheet([
+    { Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' },
+]), 'Profesionales');
 
 const mime = new Map([
     ['.html', 'text/html; charset=utf-8'], ['.js', 'text/javascript; charset=utf-8'],
@@ -211,11 +209,11 @@ function describeErrorsByPage(entry) {
     return byPage;
 }
 
-async function passSupportedGate(context) {
+async function passSupportedGate(context, file = asUpload(historical)) {
     const entry = trackedPage(await context.newPage());
     const { page } = entry;
     await page.goto(`${origin}/reuma_index.html`, { waitUntil: 'load', timeout: 45000 });
-    await page.setInputFiles('#gateExcelInput', workbookPath);
+    await page.setInputFiles('#gateExcelInput', file);
     await page.waitForSelector('#gateStepSelect:not(.hidden)', { timeout: 20000 });
     const professional = await page.evaluate(() => {
         const select = document.getElementById('gateProfessionalSelect');
@@ -297,7 +295,8 @@ async function selectSexByLabel(page, label) {
 
 async function readChips(page) {
     return page.evaluate(() => Array.from(document.querySelectorAll('#activeFiltersChips .filter-chip'))
-        .map((chip) => (chip.textContent || '').replace(/\s+/g, ' ').trim()));
+        .map(chip => ['.filter-chip-label', '.filter-chip-value']
+            .map(selector => chip.querySelector(selector).textContent.trim()).join(' ')));
 }
 
 async function readFilterControls(page) {
@@ -607,7 +606,7 @@ try {
                 `kpiTotal=${state.kpiTotal} tableIds=${JSON.stringify(state.tableIds)} downloaded=${JSON.stringify(ids)}`);
         }
 
-        // S4 — Train 29: supported Sexo chip-remove and clear-all restore wider cohorts.
+        // S4 — Train 29: supported Sexo chip-remove and pathology selector restore wider cohorts.
         {
             const chipsBefore = await readChips(entry.page);
             await entry.page.click('.filter-chip-remove[data-filter="sex"]');
@@ -616,12 +615,12 @@ try {
             const chipsAfterRemove = await readChips(entry.page);
             const dlNarrowed = await clickExportExpectDownload(entry.page);
             const idsNarrowed = dlNarrowed ? parseDownloadedIds(dlNarrowed.text) : null;
-            await entry.page.click('#clearAllFiltersBtn');
+            await entry.page.selectOption('#filterPathology', 'Todos');
             await waitForTotal(entry.page, 6);
             const restored = await dashboardState(entry.page);
             const dlRestored = await clickExportExpectDownload(entry.page);
             const idsRestored = dlRestored ? parseDownloadedIds(dlRestored.text) : null;
-            record('S4 Sexo chip-remove restores ESPA pair; clear-all restores all 6 with real downloads',
+            record('S4 Sexo chip-remove restores ESPA pair; all pathologies restores all 6 with real downloads',
                 chipsBefore.some((chip) => chip.includes('Sexo: Mujer')) &&
                 narrowed.kpiTotal === '2' && idsNarrowed !== null && multisetEqual(idsNarrowed, ESPA_TWO) &&
                 !chipsAfterRemove.some((chip) => chip.includes('Sexo:')) &&
@@ -646,6 +645,32 @@ try {
             record('S5 pathology=AR + sex=Hombre yields zero results with no download and no fallback to total',
                 state.kpiTotal === '0' && emptyShown && download === null,
                 `kpiTotal=${state.kpiTotal} emptyShown=${emptyShown} download=${download ? 'UNEXPECTED' : 'none'}`);
+        }
+
+        // PREP-06A: expected identities are independent of the application filter.
+        const R = require('../modules/reumaR17.js');
+        const book = R.crearLibro(XLSX);
+        const sexes = ['Hombre','Mujer','M','F','Masculino','Femenino','Otro','','Desconocido'];
+        const cases = sexes.map((Sexo, i) => ({ID_Paciente:'SYN-R17-' + i, Sexo,
+            Fecha_Visita:'2026-12-01', Tipo_Visita:'Primera Visita', Acto_ID:'TEST-' + i,
+            Diagnostico_Primario:'ar'}));
+        XLSX.utils.sheet_add_aoa(book.Sheets.AR,
+            cases.map(row => R.cabeceras.AR.map(k => row[k])), {origin:'A2'});
+        XLSX.utils.book_append_sheet(book, historical.Sheets.Profesionales, 'Profesionales');
+        const mixed = await passSupportedGate(context, asUpload(book));
+        await mixed.page.goto(origin + '/' + ESTADISTICAS_PAGE);
+        await mixed.page.click('#filtersHeader');
+        for (const [label, selected] of [['Hombre',[0,2,4]], ['Mujer',[1,3,5]], ['Todos',cases.map((_,i)=>i)]]) {
+            await selectSexByLabel(mixed.page, label);
+            await waitForTotal(mixed.page, selected.length);
+            const state = await dashboardState(mixed.page);
+            const dl = await clickExportExpectDownload(mixed.page);
+            const ids = selected.map(i => cases[i].ID_Paciente).sort();
+            const csv = dl && parseDownloadedIds(dl.text);
+            record('R17 mixed ' + label, state.kpiTotal === String(ids.length) &&
+                multisetEqual([...state.tableIds].sort(), ids) && csv && multisetEqual(csv, ids) &&
+                !mixed.consoleErrors.length && !mixed.pageErrors.length,
+                JSON.stringify({ids, csv, table:state.tableIds, errors:mixed.consoleErrors.length+mixed.pageErrors.length}));
         }
 
         // E6 — full-journey error budget: gate through downloads, no reset, no per-URL filtering. Both totals must be zero.
@@ -674,7 +699,7 @@ try {
 } finally {
     if (browser) await browser.close().catch(() => {});
     await new Promise((resolve) => server.close(resolve));
-    rmSync(tempDir, { recursive: true, force: true });
+
 }
 
 const failed = results.filter((result) => !result.pass);

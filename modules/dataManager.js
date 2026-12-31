@@ -1410,12 +1410,20 @@ function hasAdverseEffect(record) {
     return normalizeString(description) !== '';
 }
 
+// Solo para comparar. Conservar en el libro y el CSV el valor de origen.
+function normalizeSexForFilter(value) {
+    const sex = normalizeString(value);
+    if (sex === 'hombre' || sex === 'masculino') return 'm';
+    if (sex === 'mujer' || sex === 'femenino') return 'f';
+    return sex;
+}
+
 function applyFiltersToPatients(patients, filters) {
     console.log('?? Aplicando filtros a', patients.length, 'pacientes');
     console.log('?? Filtros activos:', filters);
 
     const normalizedPathology = normalizeString(filters.pathology);
-    const normalizedSex = normalizeString(filters.sex);
+    const normalizedSex = normalizeSexForFilter(filters.sex);
     const dateFrom = parseFilterDate(filters.dateFrom);
     const dateTo = parseFilterDate(filters.dateTo);
     if (dateFrom) dateFrom.setHours(0, 0, 0, 0);
@@ -1468,7 +1476,7 @@ function applyFiltersToPatients(patients, filters) {
         }
 
         if (normalizedSex && !['all', 'todos'].includes(normalizedSex)) {
-            const sexValue = normalizeString(p.Sexo || p.sexoPaciente || p.sexo);
+            const sexValue = normalizeSexForFilter(p.Sexo || p.sexoPaciente || p.sexo);
             if (!sexValue || sexValue !== normalizedSex) return false;
         }
 

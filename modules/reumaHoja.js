@@ -1,7 +1,7 @@
 // Cada worker consume una hoja. El resultado tiene el formato compacto de REU-18E.
 'use strict';
-importScripts('../vendor/sheetjs/xlsx.full.min.js');
-importScripts('reumaR17.js?v=05d03e4851db');
+importScripts('../vendor/sheetjs/xlsx.full.min.js?v=0.20.3');
+importScripts('reumaR17.js?v=cdad5ca39253');
 importScripts('reumaZip.js?v=24cbde9c7983');
 importScripts('reumaXml.js?v=689324a1bf85');
 

@@ -2944,7 +2944,7 @@
                 return;
             }
             var script = document.createElement('script');
-            script.src = 'vendor/sheetjs/xlsx.full.min.js';
+            script.src = 'vendor/sheetjs/xlsx.full.min.js?v=0.20.3';
             script.onload = callback;
             script.onerror = function () {
                 if (typeof onError === 'function') onError('No se pudo cargar la librería SheetJS desde vendor/sheetjs/xlsx.full.min.js.');

@@ -398,6 +398,18 @@ try {
     await page.goto(base + 'seguimiento.html', { waitUntil: 'load' });
     await page.waitForFunction(() => !!(window.HubTools && HubTools.cimaSearch && HubTools.form), null, { timeout: 30000 });
     await page.waitForSelector('#reuMedicacion .add-treatment-line-btn', {state:'attached'});
+    const decision = page.getByRole('dialog', { name: 'Tienes una visita sin terminar' });
+    await decision.getByRole('button', { name: 'Continuar visita' }).waitFor();
+    await Promise.all([
+        page.waitForEvent('load'),
+        decision.getByRole('button', { name: 'Descartar borrador' }).click()
+    ]);
+    // El borrador pendiente puede devolvernos a Primera visita.
+    if (new URL(page.url()).pathname.endsWith('/primera_visita.html')) {
+        await page.goto(base + 'seguimiento.html', { waitUntil: 'load' });
+    }
+    assert.ok(new URL(page.url()).pathname.endsWith('/seguimiento.html'), page.url());
+    await page.waitForSelector('#reuMedicacion .add-treatment-line-btn', {state:'attached'});
     await reveal('#reuMedicacion');
     for (const tipo of ['sistemico','fame','biologico']) {
         await page.click('[data-type="cambio-' + tipo + '"].add-treatment-line-btn');
