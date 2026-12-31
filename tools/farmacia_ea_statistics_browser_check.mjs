@@ -106,6 +106,7 @@ try {
     // ─── Modo demo: sin modelo nuevo, EA = No registrado; sin gravedad ───
     const demo = await context.newPage();
     await estadisticasTres(demo, BASE + 'farmacia_estadisticas.html');
+    await demo.locator('#quick-filters-section details > summary').click();
     await demo.waitForFunction(() => window.FarmaciaStatisticsDashboard?.getState()?.source_mode === 'raw');
     await check('demo: filtros EA nuevos, sin gravedad, EA no registrado', async () => {
         assert.equal(await demo.locator('#qf-gravedad').count(), 0, 'sin #qf-gravedad');
@@ -144,6 +145,7 @@ try {
         parent.locator('a[href^="farmacia_estadisticas.html"]').first().click()
     ]);
     const child = parent;
+    await child.locator('#quick-filters-section details > summary').click();
     await child.waitForFunction(count => {
         const current = window.FarmaciaStatisticsDashboard?.getState();
         return current?.source_mode === 'raw' && current.patient_count === count;

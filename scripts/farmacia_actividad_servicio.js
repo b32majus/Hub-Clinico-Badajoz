@@ -157,16 +157,19 @@
     }
 
     function buildSummaryCard(def, value) {
-        var card = document.createElement('div');
+        var card = document.createElement('button');
+        card.type = 'button';
         card.className = 'nx-cifra';
+        card.setAttribute('aria-controls', 'actividadPendientesPanel');
+        card.setAttribute('aria-pressed', String(def.key === 'total'));
         card.setAttribute('data-summary', def.key);
 
-        var heading = document.createElement('p');
+        var heading = document.createElement('span');
         heading.className = 'nx-cifra__etiqueta';
         heading.textContent = def.title;
         card.appendChild(heading);
 
-        var count = document.createElement('p');
+        var count = document.createElement('span');
         count.className = 'nx-cifra__valor';
         count.textContent = String(value);
         card.appendChild(count);
@@ -556,11 +559,17 @@
         return card;
     }
 
-    function renderSummary(mount, summary) {
+    function renderSummary(mount, summary, filter) {
         F.clearChildren(mount);
         var values = { total: summary.total, listas: summary.listas, vigilancia: summary.vigilancia, bloqueadas: summary.bloqueadas };
         for (var i = 0; i < SUMMARY_CARDS.length; i++) {
-            mount.appendChild(buildSummaryCard(SUMMARY_CARDS[i], values[SUMMARY_CARDS[i].key]));
+            const def = SUMMARY_CARDS[i];
+            const card = buildSummaryCard(def, values[def.key]);
+            card.addEventListener('click', function () {
+                for (const item of mount.children) item.setAttribute('aria-pressed', String(item === card));
+                filter(def.key);
+            });
+            mount.appendChild(card);
         }
     }
 
@@ -601,6 +610,8 @@
         if (!panel) return;
         const imports = window.FarmaciaDataImports, api = window.FarmaciaAvisoRenovacion;
         const libro = imports?.getState('enfermeria');
+        const jump = document.getElementById('saltoRespuestas');
+        if (jump) jump.textContent = 'Respuestas de Enfermería ↓';
         panel.replaceChildren();
         const texto = (padre,tipo,valor,clase) => {
             const nodo = document.createElement(tipo);
@@ -618,6 +629,7 @@
         const {pendientes,revisar} = api.resolverRespuestas(imports.getBridgeReadModel(),libro.renovaciones);
         const renovadas = pendientes.filter(x => x.r.estado === 'Renovada').length;
         titulo.textContent += ' · '+pendientes.length;
+        if (jump) jump.textContent = 'Respuestas de Enfermería · ' + pendientes.length + ' ↓';
         texto(panel,'p','Renovadas · '+renovadas+'    /    No se renueva · '+(pendientes.length-renovadas));
         if (revisar.length) {
             const avisos = texto(panel,'details','');
@@ -683,8 +695,23 @@
         var panel = document.getElementById('actividadPendientesPanel');
         if (!summaryMount || !panel || !F) return;
         var queue = readSolicitudesQueue();
-        renderSummary(summaryMount, countSummary(queue.queue, queue.trayEKeys));
-        renderQueue(panel, queue.queue, queue.trayEKeys);
+        const summary = countSummary(queue.queue, queue.trayEKeys);
+        const extra = summary.total - summary.listas - summary.vigilancia - summary.bloqueadas;
+        const note = document.getElementById('notaTotal');
+        if (note) note.textContent = !extra ? '' : extra === 1
+            ? '1 solicitud figura solo en el total.'
+            : extra + ' solicitudes figuran solo en el total.';
+        function filter(key) {
+            // Mismos límites de bandeja y estados que en los contadores.
+            const rows = key === 'total' ? queue.queue :
+                queue.queue.filter(row => countSummary([row], queue.trayEKeys)[key] === 1);
+            const result = document.getElementById('cuentaCola');
+            if (result) result.textContent = rows.length + ' de ' + summary.total;
+            renderQueue(panel, rows, queue.trayEKeys);
+            if (!rows.length && key !== 'total') panel.firstChild.textContent = 'Sin solicitudes en esta categoría.';
+        }
+        renderSummary(summaryMount, summary, filter);
+        filter('total');
     }
 
     document.addEventListener('DOMContentLoaded', function () {

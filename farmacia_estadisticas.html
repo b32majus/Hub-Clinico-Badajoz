@@ -20,6 +20,8 @@
     <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=3fb39ce7ceba">
     <link rel="stylesheet" href="style.css?v=b3f646493ab9">
     <link rel="stylesheet" href="farmacia_style.css?v=22b4eab9a509">
+<link rel="stylesheet" href="css/farmacia_gestion.css?v=071cc591866d">
+    <link rel="stylesheet" href="css/farmacia_estadisticas.css?v=de7eaee7cee6">
 </head>
 <body class="nx-pagina">
     <div class="nx-marco">
@@ -51,36 +53,16 @@
     </div>
 </nx-shell>
 <script type="module" async src="modules/nexus/piezas/nx-shell.js?v=46cde2cc4440"></script>
-        <main class="nx-marco__contenido farmacia-paciente farmacia-paciente--estadisticas">
+        <main class="nx-marco__contenido farmacia-paciente farmacia-paciente--estadisticas fh-gestion fh-stats">
             <nx-aviso tipo="aviso" role="note" data-solo-demo titulo="Demo Farmacia v0.3 — Datos sintéticos.">Prototipo funcional sin datos reales, sin integración JARA/SES/Farmatool y sin seguridad productiva.</nx-aviso>
 
-            <!-- 1. Header de página con resumen ejecutivo -->
-            <div class="stats-note stats-population-only" id="statsImportNotice" role="note"><i class="fas fa-info-circle" aria-hidden="true"></i> Demo sintética versionada. Datos inventados para evaluación; no usar en decisiones clínicas.</div>
-
-            <div>
                 <header class="nx-cabecera">
                     <div>
                         <p class="nx-cabecera__ruta">Farmacia Hospitalaria · Gestión</p>
                         <h1 class="nx-cabecera__titulo">Estadísticas del servicio</h1>
-                        <p class="nx-cabecera__texto stats-population-only">Análisis poblacional filtrable de la cohorte de pacientes de Farmacia.</p>
-                        <p class="nx-cabecera__texto stats-population-only" id="executive-summary"><strong id="summary-pacientes">0</strong> pacientes · <strong id="summary-servicios">0</strong> servicios · <strong id="summary-patologias">0</strong> patologías · <strong id="summary-farmacos">0</strong> nombres de fármaco · <strong id="summary-ea">0</strong> pacientes con episodios de EA<span id="summary-ea-declarations"></span></p>
-                    </div>
-                    <div class="nx-campo nx-cabecera__paleta">
-                        <label class="nx-campo__etiqueta" for="selectorPaleta">Colores de los gráficos</label>
-                        <select class="nx-campo__control" id="selectorPaleta">
-                            <option value="nature">Nature (por defecto)</option>
-                            <option value="okabe">Okabe-Ito (daltonismo)</option>
-                            <option value="apagada">Apagada (Tol)</option>
-                            <option value="viridis">Viridis</option>
-                        </select>
                     </div>
                 </header>
-                <div class="nx-acciones stats-population-only">
-                    <button type="button" class="nx-boton nx-boton--secundario" id="exportReportBtn"><i class="fas fa-download" aria-hidden="true"></i> Exportar cohorte CSV</button>
-                    <span role="status" class="nx-boton nx-boton--secundario nx-boton--icono stats-hero-notify" id="notifyBtn" aria-label="Validaciones pendientes" title="Validaciones pendientes"><i class="fas fa-bell" aria-hidden="true"></i> <span class="stats-hero-notify-badge" id="notifyBadge">0</span></span>
-                </div>
-            </div>
-
+            <div class="stats-note stats-population-only" id="statsImportNotice" role="note"><i class="fas fa-info-circle" aria-hidden="true"></i> Demo sintética versionada. Datos inventados para evaluación; no usar en decisiones clínicas.</div>
             <!-- Vistas: análisis poblacional / informes (#576) -->
             <section class="stats-view-switcher-section" id="stats-view-switcher-section">
                 <div class="stats-view-switcher" role="group" aria-label="Vistas de Estadísticas">
@@ -184,14 +166,15 @@
                     </div>
                 </div>
             </section>
+            <section class="nx-tarjeta stats-quick-filters-section stats-population-only" id="quick-filters-section">
 
-            <!-- 2. 6 KPI cards ejecutivas -->
-            <section class="stats-kpi-section stats-population-only" id="kpi-section">
-                <div class="nx-cifras" id="kpi-grid" role="region" aria-label="Resumen de la cohorte"></div>
-            </section>
-
-            <!-- 3. Filtros rápidos (siempre visibles, dropdowns compactos) -->
-            <section class="stats-quick-filters-section stats-population-only" id="quick-filters-section">
+                <div class="nx-tarjeta__cabecera">
+                    <h2 class="nx-tarjeta__titulo">Cohorte · <span id="filter-result-count" aria-live="polite"></span></h2>
+                <div class="nx-acciones stats-population-only">
+                    <button type="button" class="nx-boton nx-boton--secundario" id="exportReportBtn"><i class="fas fa-download" aria-hidden="true"></i> Exportar cohorte CSV</button>
+                    <span role="status" class="nx-boton nx-boton--secundario nx-boton--icono stats-hero-notify" id="notifyBtn" aria-label="Validaciones pendientes" title="Validaciones pendientes"><i class="fas fa-bell" aria-hidden="true"></i> <span class="stats-hero-notify-badge" id="notifyBadge">0</span></span>
+                </div>
+                </div>
                 <div class="stats-quick-filters-row">
                     <div class="nx-campo stats-quick-filter-group">
                         <label for="qf-servicio" class="nx-campo__etiqueta stats-quick-filter-label">Servicio</label>
@@ -211,6 +194,11 @@
                             <option value="">Todos</option>
                         </select>
                     </div>
+                    <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno" id="clear-quick-filters"><i class="fas fa-eraser"></i> Limpiar filtros</button>
+                </div>
+                <details>
+                    <summary>Más filtros y periodo</summary>
+                    <div class="fh-opciones">
                     <div class="nx-campo stats-quick-filter-group">
                         <label for="qf-estado" class="nx-campo__etiqueta stats-quick-filter-label">Estado seguimiento</label>
                         <select id="qf-estado" class="nx-campo__control stats-quick-filter-select" data-quick-filter="estado">
@@ -308,23 +296,37 @@
                             <option value="">Todas</option>
                         </select>
                     </div>
-                </div>
-            </section>
-
-            <!-- 4. Chips de cohorte actual / filtros activos -->
+                    </div>
+                </details>
             <section class="stats-cohort-section stats-population-only" id="cohort-section">
                 <div class="stats-cohort-header">
                     <div class="stats-cohort-label">
                         <i class="fas fa-users"></i> Cohorte actual:
                         <span class="stats-cohort-pills" id="cohort-pills"></span>
                     </div>
-                    <button type="button" class="nx-boton nx-boton--secundario nx-boton--pequeno" id="clear-quick-filters"><i class="fas fa-eraser"></i> Limpiar filtros</button>
                 </div>
-                <div id="filter-result-count" class="filter-result-count"></div>
             </section>
-
+            </section>
+            <!-- 2. 6 KPI cards ejecutivas -->
+            <section class="stats-kpi-section stats-population-only" id="kpi-section">
+                <div class="nx-cifras" id="kpi-grid" role="region" aria-label="Resumen de la cohorte"></div>
+            </section>
             <!-- 6. 4 bloques de gráficos agrupados por pregunta analítica -->
             <section class="stats-charts-section stats-population-only" id="charts-section">
+
+                <div class="nx-tarjeta__cabecera">
+                    <h2 class="nx-tarjeta__titulo">Resultados de la cohorte</h2>
+                    <div class="nx-campo nx-cabecera__paleta">
+                        <label class="nx-campo__etiqueta" for="selectorPaleta">Colores de los gráficos</label>
+                        <select class="nx-campo__control" id="selectorPaleta">
+                            <option value="nature">Nature (por defecto)</option>
+                            <option value="okabe">Okabe-Ito (daltonismo)</option>
+                            <option value="apagada">Apagada (Tol)</option>
+                            <option value="viridis">Viridis</option>
+                        </select>
+                    </div>
+                </div>
+                        <p class="nx-cabecera__texto stats-population-only" id="executive-summary"><strong id="summary-pacientes">0</strong> pacientes · <strong id="summary-servicios">0</strong> servicios · <strong id="summary-patologias">0</strong> patologías · <strong id="summary-farmacos">0</strong> nombres de fármaco · <strong id="summary-ea">0</strong> pacientes con episodios de EA<span id="summary-ea-declarations"></span></p>
                 <div class="stats-charts-grid" id="charts-grid">
                     <article class="nx-tarjeta stats-chart-block" id="chart-block-quienes">
                         <header class="nx-tarjeta__cabecera"><h3 class="nx-tarjeta__titulo stats-chart-block-title">¿Quiénes son?</h3></header>

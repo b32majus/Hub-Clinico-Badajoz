@@ -19,6 +19,8 @@
     <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=3fb39ce7ceba">
     <link rel="stylesheet" href="style.css?v=b3f646493ab9">
     <link rel="stylesheet" href="farmacia_style.css?v=22b4eab9a509">
+    <link rel="stylesheet" href="css/farmacia_gestion.css?v=071cc591866d">
+    <link rel="stylesheet" href="css/farmacia_pendientes.css?v=37e07872286e">
 </head>
         <body class="nx-pagina">
             <div class="nx-marco">
@@ -50,22 +52,25 @@
     </div>
 </nx-shell>
 <script type="module" async src="modules/nexus/piezas/nx-shell.js?v=46cde2cc4440"></script>
-                <main class="nx-marco__contenido">
+                <main class="nx-marco__contenido fh-gestion fh-pendientes">
         <nx-aviso tipo="aviso" role="note" data-solo-demo titulo="Demo de Farmacia con datos sintéticos.">Prototipo sin datos reales, sin conexión con JARA, SES ni Farmatool y sin la seguridad de un sistema en producción.</nx-aviso>
         <header class="nx-cabecera">
             <div>
-                <p class="nx-cabecera__ruta">Farmacia Hospitalaria · Validación</p>
-                <h1 class="nx-cabecera__titulo">Actividad del servicio</h1>
-                <p class="nx-cabecera__texto">Solicitudes pendientes de validación farmacéutica: resumen y cola única de trabajo.</p>
+                <p class="nx-cabecera__ruta">Farmacia Hospitalaria · Gestión</p>
+                <h1 class="nx-cabecera__titulo">Pendientes</h1>
             </div>
         </header>
-        <div class="nx-cifras" id="actividadCards" role="region" aria-label="Resumen de solicitudes pendientes"></div>
-        <section class="nx-tarjeta" aria-label="Respuestas de Enfermería"><div class="nx-tarjeta__cuerpo" id="actividadRespuestas" aria-live="polite"></div></section>
+        <div class="nx-cifras" id="actividadCards" role="region" aria-label="Solicitudes pendientes de validación farmacéutica"></div>
+        <div class="fh-estado-cola">
+            <span id="notaTotal"></span>
+            <a href="#actividadRespuestas" id="saltoRespuestas">Respuestas de Enfermería ↓</a>
+        </div>
         <section class="nx-tarjeta" aria-labelledby="solicitudesPendientesTitle">
-            <header class="nx-tarjeta__cabecera"><h2 id="solicitudesPendientesTitle" class="nx-tarjeta__titulo">Solicitudes pendientes</h2></header>
+            <header class="nx-tarjeta__cabecera"><h2 id="solicitudesPendientesTitle" class="nx-tarjeta__titulo">Solicitudes pendientes</h2><span id="cuentaCola" aria-live="polite"></span></header>
             <div class="nx-tarjeta__cuerpo"><div id="actividadPendientesPanel" class="actividad-panel" role="region" aria-live="polite"></div></div>
         </section>
-                </main>
+        <section class="nx-tarjeta" aria-label="Respuestas de Enfermería"><div class="nx-tarjeta__cuerpo" id="actividadRespuestas" aria-live="polite"></div><a class="nx-boton nx-boton--secundario" href="farmacia_renovaciones.html">Ver renovaciones →</a></section>
+        </main>
             </div>
             <script type="module" src="scripts/farmacia_prebiologico.js?v=12bbb1f4e0bc"></script>
                 <script type="module" src="scripts/farmacia_pautas_catalog.js?v=66c3c252c3fe"></script>
@@ -90,6 +95,6 @@
 
             <script src="scripts/farmacia_avisos_paciente.js?v=5c4887f3fcf0" defer></script>
             <script src="scripts/farmacia_aviso_renovacion.js?v=917488f6453d" defer></script>
-                <script type="module" src="scripts/farmacia_actividad_servicio.js?v=4ceb252af1c4"></script>
+                <script type="module" src="scripts/farmacia_actividad_servicio.js?v=69de4d0ca208"></script>
         </body>
         </html>

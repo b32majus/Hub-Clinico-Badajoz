@@ -286,6 +286,7 @@ try {
     // ─── Demo route (direct open, versioned demo cohort) ───
     const demo = await context.newPage();
     await estadisticasTres(demo, BASE + 'farmacia_estadisticas.html');
+    await demo.locator('#quick-filters-section details > summary').click();
     await waitForMode(demo, 'raw', DEMO_COUNT);
 
     try {
@@ -340,6 +341,7 @@ try {
     await parent.waitForFunction(count => window.FarmaciaDataImports?.getState('farmacia')?.patientCount === count
         && window.FarmaciaDataImports?.getState('farmacia')?.dataPort, RAW_COUNT);
     const child = await openStatistics(parent);
+    await child.locator('#quick-filters-section details > summary').click();
 
     try {
         // Zero matches: informative empty state, export disabled, no download.

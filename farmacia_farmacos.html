@@ -19,6 +19,7 @@
     <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=3fb39ce7ceba">
     <link rel="stylesheet" href="style.css?v=b3f646493ab9">
     <link rel="stylesheet" href="farmacia_style.css?v=22b4eab9a509">
+    <link rel="stylesheet" href="css/farmacia_gestion.css?v=071cc591866d">
 </head>
         <body class="nx-pagina">
             <div class="nx-marco">
@@ -50,36 +51,42 @@
     </div>
 </nx-shell>
 <script type="module" async src="modules/nexus/piezas/nx-shell.js?v=46cde2cc4440"></script>
-                <main class="nx-marco__contenido">
+                <main class="nx-marco__contenido fh-gestion fh-directorio">
                     <nx-aviso tipo="aviso" role="note" data-solo-demo titulo="Demo de Farmacia con datos sintéticos.">Prototipo sin datos reales, sin conexión con JARA, SES ni Farmatool y sin la seguridad de un sistema en producción.</nx-aviso>
                     <header class="nx-cabecera">
                         <div>
                             <p class="nx-cabecera__ruta">Farmacia Hospitalaria · Gestión</p>
                             <h1 class="nx-cabecera__titulo">Fármacos</h1>
-                            <p class="nx-cabecera__texto">Catálogo de referencia de la demo. El catálogo farmacológico se carga solo y, si no está disponible, se usa la copia local.</p>
                         </div>
-                        <p class="nx-cabecera__estado"><span class="nx-etiqueta">Perfil demo: farmacéutico</span></p>
+                        <p class="nx-cabecera__estado"><span class="nx-etiqueta">Perfil demo · Farmacéutico</span></p>
                     </header>
                     <section class="nx-tarjeta" aria-labelledby="titulo-catalogo">
                         <h2 class="nx-tarjeta__titulo" id="titulo-catalogo">Catálogo farmacológico</h2>
-                        <dl class="nx-datos">
-                            <dt>Estado técnico</dt><dd data-catalog-status data-catalog-solo-texto>CIMA en directo</dd>
-                            <dt>Modo</dt><dd>CIMA en directo; el catálogo guardado solo se lee si CIMA no responde</dd>
-                        </dl>
+                        <div class="fh-fuente">
+                            <div>
+                                <strong>Fuente de referencia</strong>
+                                <p>Si CIMA no responde, se consulta la copia local disponible.</p>
+                            </div>
+                            <span class="nx-etiqueta nx-etiqueta--info" data-catalog-status data-catalog-solo-texto aria-live="polite">Consultando catálogo…</span>
+                        </div>
                     </section>
                     <section class="nx-tarjeta" aria-labelledby="titulo-farmacos">
-                        <h2 class="nx-tarjeta__titulo" id="titulo-farmacos">Fármacos de la demo</h2>
+                        <header class="nx-tarjeta__cabecera">
+                            <h2 class="nx-tarjeta__titulo" id="titulo-farmacos">Fármacos de la demo</h2>
+                            <small id="fhTotalDirectorio">Solo consulta</small>
+                        </header>
                         <div class="nx-tabla-marco" role="region" aria-labelledby="titulo-farmacos" tabindex="0">
                             <table class="nx-tabla">
                                 <caption class="nx-solo-lector">Fármacos de la demo, con presentación, indicaciones, pauta frecuente y estado</caption>
                                 <thead><tr><th scope="col">Principio activo</th><th scope="col">Presentación</th><th scope="col">Indicaciones</th><th scope="col">Dosis / pauta frecuente</th><th scope="col">Estado</th></tr></thead>
                                 <tbody>
-                                <tr><td>Secukinumab</td><td>300 mg SC</td><td>HS; Psoriasis</td><td>Inducción y mantenimiento SC</td><td><span class="nx-etiqueta nx-etiqueta--ok">Activo</span></td></tr>
-                                <tr><td>Adalimumab</td><td>40 mg SC</td><td>AR; HS</td><td>Cada 2 semanas / según indicación</td><td><span class="nx-etiqueta nx-etiqueta--ok">Activo</span></td></tr>
-                                <tr><td>Upadacitinib</td><td>15 mg oral</td><td>AR; dermatitis atópica</td><td>Una vez al día</td><td><span class="nx-etiqueta nx-etiqueta--aviso">Demo</span></td></tr>
+                                <tr><th scope="row">Secukinumab</th><td>300 mg SC</td><td>HS; Psoriasis</td><td>Inducción y mantenimiento SC</td><td><span class="nx-etiqueta nx-etiqueta--ok">Activo</span></td></tr>
+                                <tr><th scope="row">Adalimumab</th><td>40 mg SC</td><td>AR; HS</td><td>Cada 2 semanas / según indicación</td><td><span class="nx-etiqueta nx-etiqueta--ok">Activo</span></td></tr>
+                                <tr><th scope="row">Upadacitinib</th><td>15 mg oral</td><td>AR; dermatitis atópica</td><td>Una vez al día</td><td><span class="nx-etiqueta nx-etiqueta--aviso">Demo</span></td></tr>
                                 </tbody>
                             </table>
                         </div>
+                        <p class="fh-nota-catalogo"><i class="fas fa-circle-info" aria-hidden="true"></i>Las pautas de esta tabla son ejemplos. Elegir un fármaco por su nombre no completa la pauta del paciente.</p>
                     </section>
                 </main>
             </div>
@@ -92,5 +99,6 @@
             <script src="modules/buscadorPacientes.js?v=fdbc669f8a1d" defer></script>
             <script type="module" src="scripts/farmacia_common.js?v=11131980de41"></script>
 
+            <script type="module" src="scripts/farmacia_directorios.js?v=5eff21d8eb95"></script>
         </body>
         </html>

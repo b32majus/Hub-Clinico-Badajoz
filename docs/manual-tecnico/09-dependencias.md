@@ -4,9 +4,13 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 
 | Recurso | Lo cargan |
 |---|---|
+| css/farmacia_estadisticas.css | farmacia_estadisticas.html |
+| css/farmacia_gestion.css | farmacia_actividad_servicio.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_profesionales.html, farmacia_renovaciones.html |
 | css/farmacia_inicio.css | farmacia_style.css |
 | css/farmacia_paciente.css | farmacia_dashboard_paciente.html, farmacia_index.html |
+| css/farmacia_pendientes.css | farmacia_actividad_servicio.html |
 | css/farmacia_primera_visita.css | scripts/farmacia_primera_visita.js |
+| css/farmacia_renovaciones.css | farmacia_renovaciones.html |
 | css/farmacia_seguimiento.css | farmacia_seguimiento.html |
 | css/farmacia_validacion.css | scripts/farmacia_validacion.js |
 | css/nexus_acceso.css | modules/nexus/acceso.js |
@@ -179,6 +183,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | scripts/farmacia_current_patient_session.js | farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_dashboard_longitudinal.js | farmacia_dashboard_longitudinal.html |
 | scripts/farmacia_dashboard_paciente.js | farmacia_dashboard_paciente.html |
+| scripts/farmacia_directorios.js | farmacia_farmacos.html, farmacia_profesionales.html |
 | scripts/farmacia_drug_autocomplete.js | farmacia_primera_visita.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_estadisticas.js | farmacia_estadisticas.html |
 | scripts/farmacia_estadisticas_informes.js | farmacia_estadisticas.html |

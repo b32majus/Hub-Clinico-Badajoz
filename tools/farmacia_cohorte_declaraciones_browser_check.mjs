@@ -17,6 +17,7 @@ try {
     await page.setInputFiles('#inputExcelFarmacia',path.join(ROOT,'templates', filename));
     await page.waitForFunction(()=>window.FarmaciaDataImports?.getBridgeReadModel()?.events.length===23);
     await abrirFH(page, base+'farmacia_estadisticas.html');
+    await page.locator('#quick-filters-section details > summary').click();
     await page.waitForFunction(()=>document.querySelector('#summary-pacientes').textContent==='20');
     console.log(await page.textContent('#executive-summary'));
     for (let name of ['servicio','farmaco','ea']) console.log(name,await page.locator('#qf-'+name+' option').allTextContents());

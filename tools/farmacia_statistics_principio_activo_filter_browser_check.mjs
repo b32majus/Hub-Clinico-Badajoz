@@ -222,7 +222,7 @@ async function assertReachable(page, label) {
     // quick-filter groups overlap, and the row contains its groups
     // (row.scrollWidth <= row.clientWidth) instead of pushing them out.
     const rowCheck = await page.evaluate(() => {
-        const row = document.querySelector('.stats-quick-filters-row');
+        const row = document.querySelector('#quick-filters-section');
         const groups = Array.from(row.querySelectorAll('.stats-quick-filter-group')).map(g => g.getBoundingClientRect());
         let overlap = '';
         for (let i = 0; i < groups.length; i += 1) {
@@ -235,7 +235,7 @@ async function assertReachable(page, label) {
         }
         return { overlap, scrollW: row.scrollWidth, clientW: row.clientWidth, count: groups.length };
     });
-    assert.equal(rowCheck.count, 19, `${label}: nineteen groups in the row (D3c-2: gravedad → sospechoso + método de EA; #691: + concurrentes; #690: + Desde/Hasta; #687/#688/#689: + Dosis/Vía/Pauta)`);
+    assert.equal(rowCheck.count, 19, `${label}: nineteen groups across both filter areas (D3c-2: gravedad → sospechoso + método de EA; #691: + concurrentes; #690: + Desde/Hasta; #687/#688/#689: + Dosis/Vía/Pauta)`);
     assert.equal(rowCheck.overlap, '', `${label}: no quick-filter group overlaps another (${rowCheck.overlap})`);
     assert(rowCheck.scrollW <= rowCheck.clientW + 1, `${label}: row contains its groups (scroll=${rowCheck.scrollW} client=${rowCheck.clientW})`);
     const docOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -251,6 +251,7 @@ try {
     // ─── Demo route (direct open, versioned demo cohort) ───
     const demo = await context.newPage();
     await estadisticasTres(demo, BASE + 'farmacia_estadisticas.html');
+    await demo.locator('#quick-filters-section details > summary').click();
     await waitForMode(demo, 'raw', DEMO_COUNT);
 
     try {
@@ -302,6 +303,7 @@ try {
     await parent.waitForFunction(count => window.FarmaciaDataImports?.getState('farmacia')?.patientCount === count
         && window.FarmaciaDataImports?.getState('farmacia')?.dataPort, RAW_COUNT);
     const child = await openStatistics(parent);
+    await child.locator('#quick-filters-section details > summary').click();
 
     try {
         const options = await principioOptions(child);
