@@ -24,14 +24,28 @@
         transientCopy = full.transient && full.tsv ? { marker: marker, record: full } : null;
     }
     function clearPending() { transientCopy = null; var st = storage(); if (!st) return; try { st.removeItem(PENDING_KEY); } catch (e) {} }
+    function compararPendiente(pending, book) {
+        if (!pending || !pending.tsv || !book || !root.FarmaciaDataImports?.compararActoConLibro) return null;
+        try { return root.FarmaciaDataImports.compararActoConLibro(pending.tsv, book); } catch (e) { return null; }
+    }
     function estadoPendienteEnLibro(pending, book) {
-        if (!pending || !pending.tsv || !book || !root.FarmaciaDataImports || typeof root.FarmaciaDataImports.compararActoConLibro !== 'function') return 'unknown';
-        try { var r = root.FarmaciaDataImports.compararActoConLibro(pending.tsv, book); return r && r.status ? r.status : 'unknown'; } catch (e) { return 'unknown'; }
+        return compararPendiente(pending, book)?.status || 'unknown';
+    }
+    function avisoHoja(result) {
+        return 'Copia bloqueada. El acto pendiente figura en ' + result.observed_sheets.join(', ') +
+            '. Revisa el libro y deja una sola copia en ' +
+            result.expected_sheet + '. No vuelvas a pegarlo. Guarda y vuelve a cargar el libro en Inicio.';
     }
     function compatible(pending, form, cip, load) {
         return !!(pending && !pending.legacy && pending.version >= 2 && pending.tsv && pending.form === form && pending.cip === cip && pending.load === load);
     }
     function confirmarDescartePendiente(detalle) {
+        // Seguimiento también consulta esta comprobación antes de sustituir la copia.
+        var result = compararPendiente(readPending(), model());
+        if (result?.status === 'wrong_sheet') {
+            root.alert(avisoHoja(result));
+            return false;
+        }
         return root.confirm('Hay una copia pendiente sin confirmar' + (detalle ? ' (' + detalle + ')' : '') +
             '. Cancela para conservarla y comprobar el libro; acepta para descartarla expresamente y continuar con una copia nueva de identificadores distintos. No se modifica el libro.') === true;
     }
@@ -106,7 +120,12 @@
                 }
                 var loadId = book.metadata.imported_at;
                 var stored = readPending();
-                if (stored && stored.tsv && estadoPendienteEnLibro(stored, book) === 'match') {
+                var result = compararPendiente(stored, book);
+                if (result?.status === 'wrong_sheet') {
+                    note.textContent = avisoHoja(result);
+                    return;
+                }
+                if (result?.status === 'match') {
                     clearPending(); stored = null; previous = null;
                 }
                 var pending = stored ? stored.source : null;

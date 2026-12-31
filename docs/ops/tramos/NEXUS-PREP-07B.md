@@ -1,0 +1,14 @@
+# NEXUS-PREP-07B · 31/12/2026
+
+GO de Sil para trabajo privado. Reconciliar PREP-04B y tres pruebas nocturnas de copia y bloqueo TXT con los recorridos y filas actuales. Base promueve/nexus-v4 ce331daa49648343108fc663db054074a699ff0b (#1257, issue #1256 Done, Pages y espejo verificados por líder). Rama private/nexus-prep-07b-311226 limpia al iniciar. Reserva de cuatro pruebas y ficha. Lectura de continuidad Reuma, índice y estado. Reversión por exclusión de este candidato. Sin aplicación, Excel, publicación, commit, push, PR ni merge.
+
+Aceptación en Chromium con libros sintéticos: F5 por control visible, copia y rechazo, fila completa por comparación íntegra, invalidación del permiso al cambiar datos o instancia. Conservar testigos negativos, sin forzar clics ni alterar controles. Solo controles afectados. Contrastar alcance y límites antes de publicar.
+
+## Resultado privado y pruebas focales
+
+- `tools/nexus_sesion_r14_browser_check.mjs` recupera el cambio F5 de PREP-04B. Se pulsa «Continuar visita» y se espera el valor restaurado. Los 11 controles pasaron.
+- En `tools/reuma_pending_retirement_browser_check.mjs`, `tools/reuma_txt_gate_frozen_acceptance_browser_check.mjs` y `tools/reuma_txt_gate_memory_browser_check.mjs` el ancho ya era dinámico. Faltaba completar la fila de referencia con medicación, cribado, finalidad y detalle T3. Se mantiene la comparación íntegra de las 1208 columnas del caso compatible, incluidos orden y separadores. Se usan los proyectores publicados de cada bloque, sin leer la propia fila exportada como referencia. Esto comprueba el ensamblaje y la entrega, sin certificar la lógica clínica interna de cada proyector.
+- Retirada de pendientes pasó 50/50, incluidos testigos de alteración. Aceptación congelada pasó 30 controles y omitió W22 por la condición preexistente de Chromium, que no produjo una restauración de bfcache con `pageshow.persisted`. W19, W21 y W23 sí verificaron la pérdida del permiso al continuar un borrador real tras recarga, navegación o reapertura.
+- Memoria pasó 37/37 con 98 puntos de control antes del refuerzo focal de G1. Simula falta de Clipboard API y fallo de la alternativa automática nativa para alcanzar el modal manual. G1 comprueba un CIP sintético sin historia en un libro R17 generado en memoria. Sustituye el caso de texto libre retirado por una prescripción explícita fechada. Verifica los datos en TXT, la identidad y las columnas por cabecera en CSV, bloqueo con el aviso exacto al editar la dosis y reactivación al repetir TXT. Se reforzó G1 verificando también la decisión «Prescribir» y el almacenamiento tras cada TXT. La ejecución focal de ese refuerzo pasó G1, D3 (7 puntos de control), D4 y D12.
+
+Los controles son automáticos en Chromium con datos sintéticos. Sin QA manual, cambios de producto, libros del proyecto o cambios de caché. Sin publicación ni autorización de piloto. Índice y estado compartido quedan para integración tras revisión de Sil.

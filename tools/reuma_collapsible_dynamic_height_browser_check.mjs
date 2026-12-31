@@ -357,7 +357,26 @@ async function visitJourney(pagePath, pathology, tag) {
     await clickHeader(page, 'HAQ-DI');
     s = await waitForSettled(page, 12000);
     check(`${tag} nested HAQ-DI growth: maxHeight settles exact`, s.active && s.settled === true && s.stale === 0, JSON.stringify({ maxH: s.maxH, scrollH: s.scrollH, stale: s.stale, settled: s.settled, elapsedMs: s.elapsedMs }));
+    const box = page.locator('#rapid3Section .rapid3-resultado-box');
+    const total = page.locator('#rapid3Total');
+    await box.scrollIntoViewIfNeeded();
+    const empty = await page.evaluate(READ_INDICES_FN, true);
+    check(`${tag} RAPID3 empty: box visible without a score`,
+      await box.isVisible() && await total.count() === 1 && !await total.isVisible() && empty.rapidClipped === false,
+      JSON.stringify(empty));
+
+    // The total is deliberately hidden before calculation. Exercise all ten
+    // real MDHAQ selectors and both EVAs while HAQ-DI remains expanded.
+    await page.fill('#evaGlobal', '3');
+    await page.fill('#evaDolor', '4');
+    for (const letter of 'ABCDEFGHIJ') await page.selectOption('#mdhaq' + letter, '0');
+    s = await waitForSettled(page, 12000);
+    await box.scrollIntoViewIfNeeded();
     const geo = await page.evaluate(READ_INDICES_FN, true);
+    const score = await total.textContent();
+    check(`${tag} RAPID3 complete: visible 7/30 and stable parent`,
+      await total.isVisible() && Number(score) === 7 && s.active && s.settled === true && s.stale === 0,
+      JSON.stringify({ score, settled: s.settled, stale: s.stale }));
     check(`${tag} RAPID3 block not clipped`, geo.rapidClipped === false, JSON.stringify({ rapidClipped: geo.rapidClipped, renderedH: geo.renderedH, maxH: geo.maxH }));
     check(`${tag} RAPID3 result reachable`, geo.rapidResultHit === true, JSON.stringify({ hit: geo.rapidResultHit }));
     check(`${tag} no artificial inner scrollbar`, geo.overflowY === 'hidden', geo.overflowY);

@@ -19,7 +19,7 @@
  *       every journey (never read/migrated/deleted; story 14).
  *   D4  zero NEW Web Storage writes by the TXT→CSV flow in any journey.
  *   D5  clipboard writeText resolving on the real `Exportar TXT` control
- *       enables the 693-column CSV, byte-equal to
+ *       enables the full-width CSV, byte-equal to
  *       `HubTools.reumaLegacyExportAdapter.projectVisitAct497` (stories 2/15).
  *   D6  same-instance CSV re-export without repeating TXT (story 13).
  *   D7  reload with identical data loses the authorization (story 11) —
@@ -29,7 +29,7 @@
  *       authorize; the current export's resolving result does (story 10).
  *   D10 clipboard API unavailable: TXT fails honestly and never authorizes
  *       CSV (story 6; the manual/attestation path is T20-02's).
- *   D11 Seguimiento: clipboard resolve enables the 693 CSV + same-instance
+ *   D11 Seguimiento: clipboard resolve enables the compatible CSV + same-instance
  *       re-export (stories 2/13).
  *   D12 cross-cutting: pageerror=0 everywhere; console errors only within
  *       the classified controlled-failure classes.
@@ -37,7 +37,7 @@
  * T20-02 EXTENSION (manual copy/download confirmation — explicit attestation):
  *   E1  story 4  modal «Copiar» real success (writeText reject + armed
  *       execCommand TRUE) authorizes the gate for the TXT payload snapshot
- *       and enables the 693 CSV (PV).
+ *       and enables the compatible CSV (PV).
  *   E2  story 4  modal «Copiar» failure keeps CSV blocked with the modal open
  *       and the byte-identical text, no success claim (PV).
  *   E3  story 5  real keyboard Ctrl+A/Ctrl+C + clicking the explicit
@@ -113,7 +113,7 @@
  *       controls; merely opening/closing it never authorizes the CSV (PV).
  *       Baseline RED (exportarTXT throws on the missing API before any modal).
  *   N2  story 5 (T21-02) after a VALID TXT attestation, navigator.clipboard
- *       ABSENT: the real Exportar CSV opens the 693-column manual CSV modal,
+ *       ABSENT: the real Exportar CSV opens the full-width manual CSV modal,
  *       byte-equal to projectVisitAct497, with NO success checklist/toast (PV).
  *       Baseline RED (copyTextWithFallback rejects on the missing API without
  *       opening the modal). The TXT attestation uses the published reject
@@ -123,34 +123,22 @@
  *   N5  story 5  the same no-API CSV road on Seguimiento (real Exportar CSV).
  *   N6  story 5  the SECOND supported CSV consumer `exportarYCopiarCSV`
  *       (boundary-direct, frozen #457 C5) reached through its published
- *       HubTools.export surface opens the SAME 693 manual CSV modal byte-equal
+ *       HubTools.export surface opens the SAME compatible manual CSV modal byte-equal
  *       to projectVisitAct497.
  *   N7  story 6  no API WITHOUT any TXT attestation: CSV stays blocked
  *       (fail-closed negative; PASS on the base).
  *   N8  story 6  no API AND the manual modal infrastructure unavailable after
  *       a valid TXT attestation: honest failure, no CSV modal/checklist/success
  *       (fail-closed; PASS on the base).
- *   N9/N10 Gate 4 narrow: the no-API 693 CSV modal's existing controls
+ *   N9/N10 Gate 4 narrow: the no-API compatible CSV modal's existing controls
  *       (textarea, Copiar, Cerrar) are visible and clickable at 390 and 1280 px
  *       (bounded C2-style presentation reuse; CSS NO TOCA).
  * Baseline run on 14d86a8: N1 and N2 are RED for the missing modals (not a
  * harness error); every pre-existing D/E witness stays PASS.
  *
- * TRAIN 22 (T22-02) ADDITIVE WITNESS — G1 (this payload change justifies
- * exactly one additive witness; no existing D, E or N expectation is modified):
- *   G1  the Seguimiento payload now carries the explicit preexisting-treatment
- *       baseline keys (`tratamientoActual` / `fechaInicioTratamiento`) typed by
- *       the professional on a REAL `not_found` journey (absent CIP, no demo
- *       mock). Proof: (a) clipboard-confirmed TXT (existing
- *       `armWriteMode('allow')` helpers) contains `Tratamiento actual: <typed>`
- *       and `Fecha inicio tratamiento: <typed>`; (b) the delivered CSV is 693
- *       fields and contains the typed strings; (c) after a REAL edit of
- *       `#tratamientoActual` the ephemeral TXT→CSV gate blocks the CSV
- *       fail-closed with the EXISTING changed-data discrepancy message and
- *       delivers nothing (no authorization survives an edited payload); (d)
- *       repeating the TXT re-enables the CSV carrying the new value.
- *       Baseline RED: the two fields are readonly on `not_found`, so the real
- *       typing precondition fails.
+ * G1 verifica el mismo bloqueo de datos editados sobre una prescripción
+ * R17 con fecha efectiva explícita en Seguimiento de un CIP sin historia.
+ * No usa campos de tratamiento libre retirados ni confunde fechas.
  *
  * Method: only supported public seams (real PV/Seguimiento controls, real
  * shared modal, real clipboard, real notifications). Controlled clipboard
@@ -244,17 +232,17 @@ const D1 = defineWitness('D1', 'story 14', 'planted matching legacy marker NEVER
 const D2 = defineWitness('D2', 'story 3/7', 'clipboard-reject TXT + modal merely opened/closed: CSV blocked, no success claim (PV)', 'RED');
 const D3 = defineWitness('D3', 'story 14', 'planted legacy markers + hubPendingRows byte-unchanged across ALL journeys', 'PASS');
 const D4 = defineWitness('D4', 'Impl. decisions', 'zero NEW Web Storage writes by the TXT\u2192CSV flow across ALL journeys', 'RED');
-const D5 = defineWitness('D5', 'story 2/15', 'clipboard resolve enables the 693 CSV, byte-equal to projectVisitAct497 (PV)', 'PASS');
+const D5 = defineWitness('D5', 'story 2/15', 'clipboard resolve enables the compatible CSV, byte-equal to projectVisitAct497 (PV)', 'PASS');
 const D6 = defineWitness('D6', 'story 13', 'same-instance CSV re-export without repeating TXT (PV)', 'PASS');
 const D7 = defineWitness('D7', 'story 11', 'reload with identical data loses the authorization (PV)', 'RED');
 const D8 = defineWitness('D8', 'story 16', 'empty identity context fails closed, no crash (PV)', 'PASS');
 const D9 = defineWitness('D9', 'story 10', 'stale Promise from a superseded TXT export does not authorize; the current one does (PV)', 'RED');
 const D10 = defineWitness('D10', 'story 6', 'clipboard unavailable: TXT fails honestly, CSV never authorized (PV)', 'PASS');
-const D11 = defineWitness('D11', 'story 2/13', 'Seguimiento clipboard resolve enables the 693 CSV + same-instance re-export', 'PASS');
+const D11 = defineWitness('D11', 'story 2/13', 'Seguimiento clipboard resolve enables the compatible CSV + same-instance re-export', 'PASS');
 const D12 = defineWitness('D12', 'cross-cutting', 'pageerror=0 and console errors only in classified controlled-failure classes (ALL journeys)', 'PASS');
 
 // T20-02 extension: manual confirmation / explicit attestation.
-const E1 = defineWitness('E1', 'story 4', 'modal \u00abCopiar\u00bb real success (writeText reject + armed execCommand TRUE) enables the 693 CSV (PV)', 'RED');
+const E1 = defineWitness('E1', 'story 4', 'modal \u00abCopiar\u00bb real success (writeText reject + armed execCommand TRUE) enables the compatible CSV (PV)', 'RED');
 const E2 = defineWitness('E2', 'story 4', 'modal \u00abCopiar\u00bb failure: CSV blocked, modal open with byte-identical text, no success claim (PV)', 'PASS');
 const E3 = defineWitness('E3', 'story 5', 'real Ctrl+A/Ctrl+C + \u00abHe copiado el TXT\u00bb attestation: CSV enabled + approved wording \u00abTXT confirmado por el profesional\u00bb (PV)', 'RED');
 const E4 = defineWitness('E4', 'story 5', 'real Ctrl+A/Ctrl+C WITHOUT attestation: CSV blocked, no success claim (Seguimiento)', 'PASS');
@@ -286,8 +274,8 @@ const N1 = defineWitness('N1', 'T21-01/story 1', 'clipboard API absent: real Exp
 // (story 3). Both are RED on the frozen base for the same missing-API
 // reason as N1.
 const N3 = defineWitness('N3', 'T21-01/focal/story 2', 'clipboard API absent: real Exportar TXT opens the real manual TXT modal with the full note (Seguimiento); closing without attestation keeps CSV blocked', 'RED');
-const N4 = defineWitness('N4', 'T21-01/focal/story 3', 'clipboard API absent: the real Exportar TXT opens the manual TXT modal and a real manual copy + explicit attestation authorizes the same-payload 693 CSV (PV)', 'RED');
-const N2 = defineWitness('N2', 'T21-02/story 5', 'clipboard API absent after a valid TXT attestation: real Exportar CSV opens the 693 manual CSV modal, never a success checklist/toast (PV)', 'RED');
+const N4 = defineWitness('N4', 'T21-01/focal/story 3', 'clipboard API absent: the real Exportar TXT opens the manual TXT modal and a real manual copy + explicit attestation authorizes the same-payload compatible CSV (PV)', 'RED');
+const N2 = defineWitness('N2', 'T21-02/story 5', 'clipboard API absent after a valid TXT attestation: real Exportar CSV opens the compatible manual CSV modal, never a success checklist/toast (PV)', 'RED');
 // T21-02 focal witnesses completing the CSV seam PROOF that N2 does not cover:
 // the same no-API CSV road on Seguimiento (story 5), the second supported
 // consumer (`exportarYCopiarCSV`, boundary-direct, reachable only through its
@@ -296,21 +284,18 @@ const N2 = defineWitness('N2', 'T21-02/story 5', 'clipboard API absent after a v
 // manual modal infrastructure is unavailable. N5/N6 are RED on the frozen base
 // for the same missing-modal reason as N2; N7/N8 are fail-closed witnesses
 // (already PASS on the base, like D2/E4) that must stay PASS.
-const N5 = defineWitness('N5', 'T21-02/focal/story 5', 'clipboard API absent after a valid TXT attestation: real Exportar CSV on Seguimiento opens the 693 manual CSV modal byte-equal to projectVisitAct497, never a success checklist/toast', 'RED');
-const N6 = defineWitness('N6', 'T21-02/focal/story 5', 'clipboard API absent: the compatibility CSV consumer (HubTools.export.exportarYCopiarCSV, boundary-direct) opens the SAME 693 manual CSV modal byte-equal to projectVisitAct497, never a success checklist/toast (PV)', 'RED');
+const N5 = defineWitness('N5', 'T21-02/focal/story 5', 'clipboard API absent after a valid TXT attestation: real Exportar CSV on Seguimiento opens the compatible manual CSV modal byte-equal to projectVisitAct497, never a success checklist/toast', 'RED');
+const N6 = defineWitness('N6', 'T21-02/focal/story 5', 'clipboard API absent: the compatibility CSV consumer (HubTools.export.exportarYCopiarCSV, boundary-direct) opens the SAME compatible manual CSV modal byte-equal to projectVisitAct497, never a success checklist/toast (PV)', 'RED');
 const N7 = defineWitness('N7', 'T21-02/focal/story 6', 'clipboard API absent WITHOUT any TXT attestation: the real Exportar CSV stays blocked (no CSV modal, no success claim) (PV)', 'PASS');
 const N8 = defineWitness('N8', 'T21-02/focal/story 6', 'clipboard API absent AND the manual modal infrastructure unavailable after a valid TXT attestation: the CSV export fails honestly (no CSV modal, no success claim/checklist) (PV)', 'PASS');
 // Gate 4 narrow (T21-02): the no-API path newly exposes the real CSV modal, so
 // its existing shared-modal controls must stay visible and clickable at the two
 // published viewports. Bounded reuse of the C2-style presentation check; CSS NO
 // TOCA.
-const N9 = defineWitness('N9', 'T21-02/Gate4-narrow', 'no-API CSV modal (real 693-field row): existing controls (textarea, Copiar, Cerrar) visible and clickable at 390 px (PV)', 'PASS');
-const N10 = defineWitness('N10', 'T21-02/Gate4-narrow', 'no-API CSV modal (real 693-field row): existing controls (textarea, Copiar, Cerrar) visible and clickable at 1280 px (PV)', 'PASS');
+const N9 = defineWitness('N9', 'T21-02/Gate4-narrow', 'no-API CSV modal (real full-width row): existing controls (textarea, Copiar, Cerrar) visible and clickable at 390 px (PV)', 'PASS');
+const N10 = defineWitness('N10', 'T21-02/Gate4-narrow', 'no-API CSV modal (real full-width row): existing controls (textarea, Copiar, Cerrar) visible and clickable at 1280 px (PV)', 'PASS');
 
-// TRAIN 22 (T22-02) additive witness G1 — see the file header. Baseline RED:
-// `#tratamientoActual`/`#fechaInicioTratamiento` are readonly on `not_found`,
-// so the real baseline typing precondition fails before any export step.
-const G1 = defineWitness('G1', 'T22-02/TXT-gate', 'not_found baseline capture: clipboard-confirmed TXT contains the typed treatment/date; CSV 693 delivered with them; a real #tratamientoActual edit blocks CSV fail-closed with the exact discrepancy message; repeating TXT re-enables CSV with the new value (Seguimiento)', 'RED');
+const G1 = defineWitness('G1', 'T22-02/TXT-gate', 'R17 Seguimiento: prescripción fechada, bloqueo al modificar la dosis y reactivación con TXT actualizado', 'PASS');
 
 // ---------------------------------------------------------------------------
 // Storage sentinel fixtures (synthetic; planted at document start).
@@ -521,13 +506,13 @@ async function fillClinicalBase(page, { cip, isSeguimiento }) {
     await page.fill('#evaGlobal', '6');
 }
 
-async function openJourneyPage(browser, origin, urlPath, plantCfg, contextOptions) {
+async function openJourneyPage(browser, origin, urlPath, plantCfg, contextOptions, upload = workbookPath) {
     const context = await browser.newContext(contextOptions || {});
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin }).catch(() => {});
     const page = await context.newPage();
     const entry = trackedPage(page);
     await page.goto(`${origin}/${PAGE_INDEX}`, { waitUntil: 'load', timeout: 45000 });
-    await page.setInputFiles('#gateExcelInput', workbookPath);
+    await page.setInputFiles('#gateExcelInput', upload);
     await page.waitForSelector('#gateStepSelect:not(.hidden)', { timeout: 20000 });
     const professional = await page.evaluate(() => {
         const select = document.getElementById('gateProfessionalSelect');
@@ -636,6 +621,16 @@ function txtGatePlant(cfg) {
             }
             return originalExecCommand(command, showUi, value);
         },
+    });
+}
+
+// El modo HTTP todavía puede copiar mediante un evento nativo. Para probar
+// el modal hay que hacer fallar ambas vías automáticas, sin tocar el DOM.
+async function disableAutomaticCopy(page) {
+    await page.evaluate(() => {
+        window.__tg.clipboardAvailable = false;
+        window.__tg.execArmed = true;
+        window.__tg.execResult = false;
     });
 }
 
@@ -850,14 +845,14 @@ async function readClipboardText(page) {
     });
 }
 
-async function clickCsvAndObserve(page) {
+async function clickCsvAndObserve(page, fieldCount = CSV_FIELD_COUNT) {
     const pre = await readClipboardText(page);
     await page.click('#btnEstructurarCSV');
     await page.waitForTimeout(900);
     const [obs, clip] = await Promise.all([readModalState(page), readClipboardText(page)]);
     const clipboardText = clip.ok ? clip.text : null;
     const freshClipboardRow = clip.ok && typeof clip.text === 'string'
-        && clip.text.split('\t').length === CSV_FIELD_COUNT
+        && clip.text.split('\t').length === fieldCount
         && !(pre.ok && pre.text === clip.text);
     const result = {
         bodyText: await page.evaluate(() => document.body.innerText),
@@ -876,17 +871,17 @@ async function clickCsvAndObserve(page) {
     return result;
 }
 
-function csvDelivered(obs) {
+function csvDelivered(obs, fieldCount = CSV_FIELD_COUNT) {
     const fromClipboard = obs.freshClipboardRow === true;
     const fromModal = obs.modalTitle.includes(CSV_MODAL_TITLE_TOKEN)
         && typeof obs.modalText === 'string'
-        && obs.modalText.split('\t').length === CSV_FIELD_COUNT;
+        && obs.modalText.split('\t').length === fieldCount;
     return fromClipboard || fromModal;
 }
 
 function csvDeliveredVia(obs) {
-    if (obs.freshClipboardRow === true) return 'clipboard-693';
-    if (obs.modalTitle.includes(CSV_MODAL_TITLE_TOKEN) && typeof obs.modalText === 'string' && obs.modalText.split('\t').length === CSV_FIELD_COUNT) return 'csv-manual-modal-693';
+    if (obs.freshClipboardRow === true) return 'clipboard-compatible';
+    if (obs.modalTitle.includes(CSV_MODAL_TITLE_TOKEN) && typeof obs.modalText === 'string' && obs.modalText.split('\t').length === CSV_FIELD_COUNT) return 'csv-manual-modal-compatible';
     return 'none';
 }
 
@@ -943,6 +938,12 @@ async function adapterReferenceRow(page, { kind, pathology }) {
                 return { ok: false, error: 'projection rejected' };
             }
             const extra = HubTools.reumaProfile.lab.columnas.map(k => datos.analiticaManual[k] ?? '');
+            // Oráculo de la fila compatible. El libro sintético no usa el puente R17.
+            const rx = HubTools.medicacionDatos.proyectar(datos.medicacion);
+            if (rx.error) throw new Error(rx.error);
+            const screening = HubTools.cribado.columnas.map(k => datos.cribado?.[k] || '');
+            const detail = HubTools.reumaProfile.tratamiento.cabeceras.filter(k => k.startsWith('T3_'));
+            extra.push(...rx.celdas, ...screening, ...rx.celdasFinalidad, ...detail.map(k => datos.detalleReuma?.[k] ?? ''));
             const row = [projection.row, datos.situacionDiagnostica || '', ...extra].join('\t');
             return { ok: true, row, fields: row.split('\t').length };
         } catch (error) {
@@ -1023,7 +1024,7 @@ try {
 
     browser = await chromium.launch({ headless: true, executablePath: chromiumExecutable() });
     console.log(`REUMA-TXT-GATE-MEMORY (chromium ${browser.version()}, node ${process.version})`);
-    console.log(`T20-01 + T20-02 + T20-03/C1 focused oracle. After T20-02 + the C1 correction: every witness (D0-D12, E1-E13) PASS. T21 frozen witnesses N1/N2 (no Clipboard API manual road) are RED on base 14d86a8 and turn GREEN with T21-01/T21-02. Train 22 / T22-02 additive witness G1 (not_found baseline payload vs the ephemeral TXT gate) is RED on the T22-02 base and GREEN after the unlock.\n`);
+    console.log('TXT → CSV. D/E memoria, N copia manual sin canales automáticos, G1 prescripción R17 tras edición.');
 
     // =====================================================================
     // J-LEGACY-MARKER (PV): planted matching legacy marker + direct CSV
@@ -1095,7 +1096,7 @@ try {
             if (!modalOpened) {
                 witnessFail(D2, `harness precondition failed: TXT reject did not open the real manual modal (modalCount=${modal.modalCount}, title=${JSON.stringify(modal.title)})`);
             } else if (!csvDelivered(obs) && bannedAfterClose.length === 0) {
-                witnessPass(D2, `reject + modal merely opened/closed: no 693 delivery (via=${csvDeliveredVia(obs)}) and no success claim after close`);
+                witnessPass(D2, `reject + modal merely opened/closed: no compatible delivery (via=${csvDeliveredVia(obs)}) and no success claim after close`);
             } else {
                 witnessFail(D2, `CSV delivered after reject + modal open/close (via=${csvDeliveredVia(obs)}) and/or success claims=${JSON.stringify(bannedAfterClose)}`);
             }
@@ -1108,7 +1109,7 @@ try {
     }
 
     // =====================================================================
-    // J-RESOLVE (PV): clipboard-resolving TXT authorizes; 693 byte equality;
+    // J-RESOLVE (PV): clipboard-resolving TXT authorizes; compatible byte equality;
     // same-instance re-export; reload loses authorization (stories 2/13/11/15).
     // =====================================================================
     {
@@ -1126,7 +1127,7 @@ try {
             await clickTxtAndWait(page);
             await checkpoint(page, jl, 'after-txt');
 
-            // D5 — CSV enabled + 693 byte equality.
+            // D5 — CSV enabled + compatible byte equality.
             const obs = await clickCsvAndObserve(page);
             await checkpoint(page, jl, 'after-csv-1');
             const ref = await adapterReferenceRow(page, { kind: 'primera_visita', pathology: 'espa' });
@@ -1138,7 +1139,7 @@ try {
             } else if (!ref.ok) {
                 witnessFail(D5, `CSV delivered but adapter reference unavailable: ${ref.error}`);
             } else if (actualRow === ref.row) {
-                witnessPass(D5, `693 CSV delivered (${csvDeliveredVia(obs)}) and byte-equals projectVisitAct497 row (${ref.fields} fields, ${ref.row.length} chars)`);
+                witnessPass(D5, `compatible CSV delivered (${csvDeliveredVia(obs)}) and byte-equals projectVisitAct497 row (${ref.fields} fields, ${ref.row.length} chars)`);
             } else {
                 witnessFail(D5, `byte inequality: delivered=${actualRow ? actualRow.length : 'null'} chars, reference=${ref.row.length} chars`);
             }
@@ -1199,7 +1200,7 @@ try {
             } else if (crashed) {
                 witnessFail(D8, `page errors during the empty-context attempt: ${JSON.stringify(entry.pageErrors.slice(0, 3))}`);
             } else {
-                witnessPass(D8, `no 693 delivery with empty CIP, no crash (via=${csvDeliveredVia(obs)})`);
+                witnessPass(D8, `no compatible delivery with empty CIP, no crash (via=${csvDeliveredVia(obs)})`);
             }
 
             auditCheckpoints(jl);
@@ -1277,7 +1278,7 @@ try {
             await armWriteMode(page, 'reject');
             await checkpoint(page, jl, 'after-fill');
 
-            await page.evaluate(() => { window.__tg.clipboardAvailable = false; });
+            await disableAutomaticCopy(page);
             await clickTxtAndWait(page);
             const bodyAfterTxt = await page.evaluate(() => document.body.innerText);
             // T21-01: the no-Clipboard-API TXT now legitimately offers the
@@ -1326,7 +1327,7 @@ try {
             await armWriteMode(page, 'reject');
             await checkpoint(page, jl, 'after-fill');
 
-            await page.evaluate(() => { window.__tg.clipboardAvailable = false; }); // no Clipboard API
+            await disableAutomaticCopy(page); // no Clipboard API
             const apiAbsent = await page.evaluate(() => !navigator.clipboard);
 
             const { opened, state } = await tryTxtExportAwaitModal(page);
@@ -1365,7 +1366,7 @@ try {
     // =====================================================================
     // J-NOAPI-CSV (PV, T21-02/story 5 frozen witness N2): after a VALID TXT
     // attestation, navigator.clipboard is ABSENT — the real Exportar CSV must
-    // open the 693-column manual CSV modal (byte-equal to
+    // open the full-width manual CSV modal (byte-equal to
     // projectVisitAct497) and must NOT show any success checklist/toast.
     // The TXT attestation itself uses the already-published reject path so
     // this witness isolates the CSV seam from T21-01. Baseline (14d86a8):
@@ -1399,7 +1400,7 @@ try {
             }
             await checkpoint(page, jl, 'after-attest');
 
-            await page.evaluate(() => { window.__tg.clipboardAvailable = false; }); // no Clipboard API for the CSV click
+            await disableAutomaticCopy(page); // no Clipboard API for the CSV click
             const apiAbsent = await page.evaluate(() => !navigator.clipboard);
             const obs = await clickCsvAndObserve(page);
             const post = await page.evaluate(() => ({
@@ -1418,7 +1419,7 @@ try {
             } else if (!apiAbsent) {
                 witnessFail(N2, 'harness precondition failed: navigator.clipboard was NOT absent at the CSV click');
             } else if (!csvModal497) {
-                witnessFail(N2, `clipboard API absent after a valid TXT attestation but Exportar CSV did NOT open the 693 manual CSV modal (modalCount=${obs.modalCount} title=${JSON.stringify(obs.modalTitle)} fields=${obs.modalText ? obs.modalText.split('\t').length : 0})`);
+                witnessFail(N2, `clipboard API absent after a valid TXT attestation but Exportar CSV did NOT open the compatible manual CSV modal (modalCount=${obs.modalCount} title=${JSON.stringify(obs.modalTitle)} fields=${obs.modalText ? obs.modalText.split('\t').length : 0})`);
             } else if (post.checklistCount !== 0 || genericSuccessToast) {
                 witnessFail(N2, `manual CSV modal shown but a false success indicator was present (checklist=${post.checklistCount} genericSuccessToast=${genericSuccessToast})`);
             } else if (!ref.ok) {
@@ -1426,7 +1427,7 @@ try {
             } else if (!byteEqual) {
                 witnessFail(N2, `manual CSV modal row differs from projectVisitAct497 (modal=${obs.modalText.length} chars, reference=${ref.row.length} chars)`);
             } else {
-                witnessPass(N2, `no-Clipboard-API Exportar CSV after TXT attestation opened the 693 manual CSV modal byte-equal to projectVisitAct497 with no success checklist/toast (via=${csvDeliveredVia(obs)})`);
+                witnessPass(N2, `no-Clipboard-API Exportar CSV after TXT attestation opened the compatible manual CSV modal byte-equal to projectVisitAct497 with no success checklist/toast (via=${csvDeliveredVia(obs)})`);
             }
 
             auditCheckpoints(jl);
@@ -1455,7 +1456,7 @@ try {
             await armWriteMode(page, 'reject');
             await checkpoint(page, jl, 'after-fill');
 
-            await page.evaluate(() => { window.__tg.clipboardAvailable = false; }); // no Clipboard API
+            await disableAutomaticCopy(page); // no Clipboard API
             const apiAbsent = await page.evaluate(() => !navigator.clipboard);
 
             const { opened, state } = await tryTxtExportAwaitModal(page);
@@ -1494,7 +1495,7 @@ try {
     // J-NOAPI-ATTEST (PV, T21-01/focal N4): navigator.clipboard ABSENT — the
     // real Exportar TXT opens the manual TXT modal; a real manual copy
     // (Ctrl+A/Ctrl+C) + the explicit «He copiado el TXT» attestation then
-    // authorizes the same-payload in-memory gate (story 3), so the 693 CSV
+    // authorizes the same-payload in-memory gate (story 3), so the compatible CSV
     // becomes deliverable. The transport is restored ONLY to observe that
     // authorization (the CSV-without-API transport is T21-02's seam): the
     // missing API must never be a dead end for the accepted manual road.
@@ -1512,7 +1513,7 @@ try {
             await armWriteMode(page, 'reject');
             await checkpoint(page, jl, 'after-fill');
 
-            await page.evaluate(() => { window.__tg.clipboardAvailable = false; }); // no Clipboard API
+            await disableAutomaticCopy(page); // no Clipboard API
             const apiAbsent = await page.evaluate(() => !navigator.clipboard);
 
             const { opened, state } = await tryTxtExportAwaitModal(page);
@@ -1552,7 +1553,7 @@ try {
             } else if (!copiado || !copiado.id) {
                 witnessFail(N4, `no explicit «He copiado el TXT» attestation control with an id in the no-API modal (controls=${JSON.stringify(controls.map((c) => c.label))})`);
             } else if (csvOk && attestationToast) {
-                witnessPass(N4, `no-Clipboard-API TXT modal + manual copy + attestation (${copiado.label}) authorized the same-payload 693 CSV (via=${csvDeliveredVia(obs)})`);
+                witnessPass(N4, `no-Clipboard-API TXT modal + manual copy + attestation (${copiado.label}) authorized the same-payload compatible CSV (via=${csvDeliveredVia(obs)})`);
             } else {
                 witnessFail(N4, `attestation control present (${copiado.label}) but csvOk=${csvOk} attestationToast=${attestationToast} (via=${obs ? csvDeliveredVia(obs) : 'n/a'})`);
             }
@@ -1567,7 +1568,7 @@ try {
     // =====================================================================
     // J-NOAPI-CSV-SEG (Seguimiento, T21-02/focal N5): after a VALID TXT
     // attestation, navigator.clipboard is ABSENT — the real Seguimiento
-    // Exportar CSV must open the 693-column manual CSV modal byte-equal to
+    // Exportar CSV must open the full-width manual CSV modal byte-equal to
     // projectVisitAct497 with NO success checklist/toast (story 5 on
     // Seguimiento). The TXT attestation uses the published reject path so this
     // witness isolates the CSV seam. RED on the frozen base (copyTextWithFallback
@@ -1588,7 +1589,7 @@ try {
             const auth = await authorizeTxtViaReject(page);
             await checkpoint(page, jl, 'after-attest');
 
-            await page.evaluate(() => { window.__tg.clipboardAvailable = false; }); // no Clipboard API for the CSV click
+            await disableAutomaticCopy(page); // no Clipboard API for the CSV click
             const apiAbsent = await page.evaluate(() => !navigator.clipboard);
             const obs = await clickCsvAndObserve(page);
             const post = await page.evaluate(() => ({
@@ -1607,15 +1608,15 @@ try {
             } else if (!apiAbsent) {
                 witnessFail(N5, 'harness precondition failed: navigator.clipboard was NOT absent at the CSV click');
             } else if (!csvModal497) {
-                witnessFail(N5, `clipboard API absent after a valid Seguimiento TXT attestation but Exportar CSV did NOT open the 693 manual CSV modal (modalCount=${obs.modalCount} title=${JSON.stringify(obs.modalTitle)} fields=${obs.modalText ? obs.modalText.split('\t').length : 0})`);
+                witnessFail(N5, `clipboard API absent after a valid Seguimiento TXT attestation but Exportar CSV did NOT open the compatible manual CSV modal (modalCount=${obs.modalCount} title=${JSON.stringify(obs.modalTitle)} fields=${obs.modalText ? obs.modalText.split('\t').length : 0})`);
             } else if (post.checklistCount !== 0 || genericSuccessToast) {
                 witnessFail(N5, `manual CSV modal shown on Seguimiento but a false success indicator was present (checklist=${post.checklistCount} genericSuccessToast=${genericSuccessToast})`);
             } else if (!ref.ok) {
                 witnessFail(N5, `manual CSV modal shown but the projectVisitAct497 reference is unavailable: ${ref.error}`);
             } else if (!byteEqual) {
-                witnessFail(N5, `Seguimiento 693 manual CSV modal row differs from projectVisitAct497 (modal=${obs.modalText.length} chars, reference=${ref.row.length} chars)`);
+                witnessFail(N5, `Seguimiento compatible manual CSV modal row differs from projectVisitAct497 (modal=${obs.modalText.length} chars, reference=${ref.row.length} chars)`);
             } else {
-                witnessPass(N5, `no-Clipboard-API Seguimiento Exportar CSV after TXT attestation opened the 693 manual CSV modal byte-equal to projectVisitAct497 with no success checklist/toast (via=${csvDeliveredVia(obs)})`);
+                witnessPass(N5, `no-Clipboard-API Seguimiento Exportar CSV after TXT attestation opened the compatible manual CSV modal byte-equal to projectVisitAct497 with no success checklist/toast (via=${csvDeliveredVia(obs)})`);
             }
 
             auditCheckpoints(jl);
@@ -1629,7 +1630,7 @@ try {
     // J-NOAPI-CSV-COMPAT (PV, T21-02/focal N6): the SECOND supported CSV
     // consumer, `exportarYCopiarCSV` (boundary-direct, frozen #457 C5), after a
     // VALID TXT attestation with navigator.clipboard ABSENT must open the SAME
-    // 693 manual CSV modal byte-equal to projectVisitAct497 with no success
+    // compatible manual CSV modal byte-equal to projectVisitAct497 with no success
     // checklist/toast. No page wires this consumer to a control (both screens'
     // Exportar CSV button uses `exportarAct497`), so it is reached through its
     // published HubTools.export surface with the real collected payload; the
@@ -1650,7 +1651,7 @@ try {
             const auth = await authorizeTxtViaReject(page);
             await checkpoint(page, jl, 'after-attest');
 
-            await page.evaluate(() => { window.__tg.clipboardAvailable = false; }); // no Clipboard API for the CSV delivery
+            await disableAutomaticCopy(page); // no Clipboard API for the CSV delivery
             const apiAbsent = await page.evaluate(() => !navigator.clipboard);
             const invoked = await page.evaluate(() => {
                 try {
@@ -1680,15 +1681,15 @@ try {
             } else if (!invoked.ok) {
                 witnessFail(N6, `compatibility consumer invocation failed: ${invoked.error}`);
             } else if (!csvModal497) {
-                witnessFail(N6, `clipboard API absent after a valid TXT attestation but the compatibility consumer did NOT open the 693 manual CSV modal (modalCount=${obs.modalCount} title=${JSON.stringify(obs.modalTitle)} fields=${obs.modalText ? obs.modalText.split('\t').length : 0})`);
+                witnessFail(N6, `clipboard API absent after a valid TXT attestation but the compatibility consumer did NOT open the compatible manual CSV modal (modalCount=${obs.modalCount} title=${JSON.stringify(obs.modalTitle)} fields=${obs.modalText ? obs.modalText.split('\t').length : 0})`);
             } else if (post.checklistCount !== 0 || genericSuccessToast) {
                 witnessFail(N6, `compatibility manual CSV modal shown but a false success indicator was present (checklist=${post.checklistCount} genericSuccessToast=${genericSuccessToast})`);
             } else if (!ref.ok) {
                 witnessFail(N6, `compatibility manual CSV modal shown but the projectVisitAct497 reference is unavailable: ${ref.error}`);
             } else if (!byteEqual) {
-                witnessFail(N6, `compatibility 693 manual CSV modal row differs from projectVisitAct497 (modal=${obs.modalText.length} chars, reference=${ref.row.length} chars)`);
+                witnessFail(N6, `compatibility compatible manual CSV modal row differs from projectVisitAct497 (modal=${obs.modalText.length} chars, reference=${ref.row.length} chars)`);
             } else {
-                witnessPass(N6, `no-Clipboard-API compatibility CSV consumer (exportarYCopiarCSV) opened the SAME 693 manual CSV modal byte-equal to projectVisitAct497 with no success checklist/toast (via=${csvDeliveredVia(obs)})`);
+                witnessPass(N6, `no-Clipboard-API compatibility CSV consumer (exportarYCopiarCSV) opened the SAME compatible manual CSV modal byte-equal to projectVisitAct497 with no success checklist/toast (via=${csvDeliveredVia(obs)})`);
             }
 
             auditCheckpoints(jl);
@@ -1716,7 +1717,7 @@ try {
             await fillClinicalBase(page, { cip, isSeguimiento: false });
             await checkpoint(page, jl, 'after-fill');
 
-            await page.evaluate(() => { window.__tg.clipboardAvailable = false; }); // no Clipboard API
+            await disableAutomaticCopy(page); // no Clipboard API
             const apiAbsent = await page.evaluate(() => !navigator.clipboard);
             const obs = await clickCsvAndObserve(page);
             const post = await page.evaluate(() => ({
@@ -1768,7 +1769,7 @@ try {
             await checkpoint(page, jl, 'after-attest');
 
             await setModalAvailable(page, false); // now the manual modal fallback cannot open
-            await page.evaluate(() => { window.__tg.clipboardAvailable = false; }); // and there is no Clipboard API
+            await disableAutomaticCopy(page); // and there is no Clipboard API
             const apiAbsent = await page.evaluate(() => !navigator.clipboard);
             const modalUnavailable = await page.evaluate(() => typeof HubTools.form.mostrarModalTexto !== 'function');
             const obs = await clickCsvAndObserve(page);
@@ -1821,7 +1822,7 @@ try {
             await checkpoint(page, jl, 'after-fill');
 
             const auth = await authorizeTxtViaReject(page);
-            await page.evaluate(() => { window.__tg.clipboardAvailable = false; }); // no Clipboard API
+            await disableAutomaticCopy(page); // no Clipboard API
             await page.click('#btnEstructurarCSV');
             const opened = await page.waitForSelector('#textoModalContainer .texto-modal__title', { timeout: 8000 })
                 .then(() => true)
@@ -1845,11 +1846,11 @@ try {
             if (!auth.attested || !auth.attestationToast) {
                 witnessFail(vp.witness, `harness precondition failed at ${vp.label}px: TXT attestation not observed (attested=${auth.attested} toast=${auth.attestationToast})`);
             } else if (!modal497) {
-                witnessFail(vp.witness, `at ${vp.label}px the no-API CSV modal did not open with the 693-field row (opened=${opened} fields=${modalText ? modalText.split('\t').length : 0})`);
+                witnessFail(vp.witness, `at ${vp.label}px the no-API CSV modal did not open with the full-width row (opened=${opened} fields=${modalText ? modalText.split('\t').length : 0})`);
             } else if (!clickable.textarea || !clickable.copiar || !clickable.cerrar) {
                 witnessFail(vp.witness, `at ${vp.label}px the existing CSV modal controls are not all visible/clickable (${JSON.stringify(clickable)})`);
             } else {
-                witnessPass(vp.witness, `at ${vp.label}px the no-API 693 CSV modal's existing controls (textarea, Copiar, Cerrar) are visible and clickable on the real 693-field row`);
+                witnessPass(vp.witness, `at ${vp.label}px the no-API compatible CSV modal's existing controls (textarea, Copiar, Cerrar) are visible and clickable on the real full-width row`);
             }
 
             auditCheckpoints(jl);
@@ -1889,7 +1890,7 @@ try {
             if (modal.modalCount !== 1 || !copySucceeded) {
                 witnessFail(E1, `harness precondition failed: modal=${modal.modalCount} copySuccessClaim=${copySucceeded}`);
             } else if (csvDelivered(obs)) {
-                witnessPass(E1, `modal Copiar real success enabled the 693 CSV (via=${csvDeliveredVia(obs)})`);
+                witnessPass(E1, `modal Copiar real success enabled the compatible CSV (via=${csvDeliveredVia(obs)})`);
             } else {
                 witnessFail(E1, `modal Copiar real success (claim shown) did NOT enable the CSV (via=${csvDeliveredVia(obs)})`);
             }
@@ -1985,7 +1986,7 @@ try {
             } else if (!copiado) {
                 witnessFail(E3, `real manual copy worked (${clip.text.length} chars) but NO explicit «He copiado el TXT» attestation control exists in the flow`);
             } else if (csvOk && attestationToast) {
-                witnessPass(E3, `manual copy + attestation control (${copiado.label}) enabled the 693 CSV (via=${csvDeliveredVia(obs)}) with the approved wording «TXT confirmado por el profesional»`);
+                witnessPass(E3, `manual copy + attestation control (${copiado.label}) enabled the compatible CSV (via=${csvDeliveredVia(obs)}) with the approved wording «TXT confirmado por el profesional»`);
             } else {
                 witnessFail(E3, `attestation control present (${copiado.label}) but csvOk=${csvOk} attestationToast=${attestationToast} (via=${obs ? csvDeliveredVia(obs) : 'n/a'})`);
             }
@@ -2077,7 +2078,7 @@ try {
             } else if (!guardado) {
                 witnessFail(E5, `NO explicit «He guardado el TXT» attestation control exists in the flow (controls=${JSON.stringify(controls.map((c) => c.label))})`);
             } else if (csvOk && attestationToast) {
-                witnessPass(E5, `saved-file attestation (${guardado.label}) enabled the 693 CSV (via=${csvDeliveredVia(obs)}) with the approved wording «TXT confirmado por el profesional»`);
+                witnessPass(E5, `saved-file attestation (${guardado.label}) enabled the compatible CSV (via=${csvDeliveredVia(obs)}) with the approved wording «TXT confirmado por el profesional»`);
             } else {
                 witnessFail(E5, `guardado attestation present but csvOk=${csvOk} attestationToast=${attestationToast} (via=${obs ? csvDeliveredVia(obs) : 'n/a'})`);
             }
@@ -2122,7 +2123,7 @@ try {
             if (downloadsAfterTxt < 1) {
                 witnessFail(E6, `harness precondition failed: no download fallback fired (downloads=${downloadsAfterTxt})`);
             } else if (csvDelivered(obs)) {
-                witnessPass(E6, `download fallback + explicit confirmation accepted enabled the 693 CSV (downloads=${downloadsAfterTxt}, via=${csvDeliveredVia(obs)})`);
+                witnessPass(E6, `download fallback + explicit confirmation accepted enabled the compatible CSV (downloads=${downloadsAfterTxt}, via=${csvDeliveredVia(obs)})`);
             } else {
                 witnessFail(E6, `download + accepted explicit confirmation did NOT enable the CSV (downloads=${downloadsAfterTxt}, via=${csvDeliveredVia(obs)})`);
             }
@@ -2510,7 +2511,7 @@ try {
             } else if (!csvDelivered(obs)) {
                 witnessFail(E13, `authorization semantics changed: the accepted explicit confirmation did NOT enable the CSV (via=${csvDeliveredVia(obs)})`);
             } else {
-                witnessPass(E13, `download confirmation is truthful (initiated, not completed) and accepting it still enables the 693 CSV (via=${csvDeliveredVia(obs)})`);
+                witnessPass(E13, `download confirmation is truthful (initiated, not completed) and accepting it still enables the compatible CSV (via=${csvDeliveredVia(obs)})`);
             }
 
             auditCheckpoints(jl);
@@ -2547,7 +2548,7 @@ try {
             if (!csvDelivered(firstCsv) || !csvDelivered(reCsv)) {
                 witnessFail(D11, `Seguimiento clipboard-confirmed TXT -> CSV delivered=${csvDelivered(firstCsv)} (${csvDeliveredVia(firstCsv)}); re-export delivered=${csvDelivered(reCsv)} (${csvDeliveredVia(reCsv)})`);
             } else {
-                witnessPass(D11, `Seguimiento 693 CSV delivered after clipboard-confirmed TXT (${csvDeliveredVia(firstCsv)}) and re-exported without repeating TXT (${csvDeliveredVia(reCsv)})`);
+                witnessPass(D11, `Seguimiento compatible CSV delivered after clipboard-confirmed TXT (${csvDeliveredVia(firstCsv)}) and re-exported without repeating TXT (${csvDeliveredVia(reCsv)})`);
             }
 
             auditCheckpoints(jl);
@@ -2558,104 +2559,66 @@ try {
     }
 
     // =====================================================================
-    // J-BASELINE-GATE (Seguimiento, Train 22 / T22-02, additive witness G1):
-    // real `not_found` journey (absent CIP, no demo mock) with the explicit
-    // preexisting-treatment baseline capture. The ephemeral TXT→CSV gate must
-    // keep its exact T20 semantics with the new payload keys: (a) TXT carries
-    // the typed values; (b) CSV 693 delivered with them; (c) editing
-    // #tratamientoActual after the authorized TXT blocks the CSV fail-closed
-    // with the EXISTING changed-data discrepancy message; (d) repeating TXT
-    // re-enables the CSV with the new value. Baseline RED: the two fields are
-    // readonly on `not_found`.
-    // =====================================================================
+    // El antiguo campo libre de tratamiento y su fecha única se retiraron.
+    // G1 sigue comprobando identidad, medicación fechada, bloqueo y reintento.
     {
-        const jl = 'J-BASELINE-GATE';
-        const cip = 'SYN-SEG-ABSENT-G1'; // not in the workbook -> real not_found, no demo mock
-        const TYPED_TREATMENT = 'FAME sintetico baseline G1';
-        const TYPED_DATE = '2020-03-04';
-        const EDITED_TREATMENT = 'FAME sintetico editado G1';
+        const jl = 'J-G1-R17-PRESCRIPTION';
+        const cip = 'SYN-SEG-ABSENT-G1';
+        const R = require('../modules/reumaR17.js');
+        const book = R.crearLibro(XLSX);
+        XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet([
+            { Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' },
+        ]), 'Profesionales');
+        const upload = { name: 'SYN-G1.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            buffer: Buffer.from(XLSX.write(book, { type: 'array', bookType: 'xlsx' })) };
         const { context, page, entry } = await openJourneyPage(browser, origin, `/${PAGE_SEGUIMIENTO}?id=${cip}`, {
             otherMarkerKey: SENTINEL_OTHER_KEY, otherMarkerValue: SENTINEL_OTHER_VALUE,
             pendingKey: SENTINEL_PENDING_KEY, pendingValue: SENTINEL_PENDING_VALUE,
             matchingMarker: false,
-        });
+        }, undefined, upload);
         try {
-            await fillClinicalBase(page, { cip, isSeguimiento: true }); // identity set by the real not_found branch
-
-            // Real typing of the baseline values (supported fill; the fields are
-            // unlocked ONLY by the real not_found branch, never globally).
-            const fillErrors = {};
-            for (const [selector, value] of [
-                ['#tratamientoActual', TYPED_TREATMENT],
-                ['#fechaInicioTratamiento', TYPED_DATE],
-            ]) {
-                try {
-                    await page.fill(selector, value, { timeout: 5000 });
-                } catch (err) {
-                    fillErrors[selector] = String(err && err.message || err).split('\n')[0].trim();
-                }
+            await fillClinicalBase(page, { cip, isSeguimiento: true });
+            await openAncestorCollapsibles(page, '#reuMedicacion');
+            await page.click('#reuMedicacion button.t2primario', { timeout: 8000 });
+            const card = page.locator('#reuMedicacion .t2card').first();
+            const search = card.locator('.drug-autocomplete__input');
+            await search.fill('metotrex');
+            await page.locator('.drug-autocomplete__item:not(.drug-autocomplete__item--clear):visible').first().click({timeout:8000});
+            const drug = await search.inputValue();
+            const dose = card.locator('.treatment-dose-input');
+            await dose.fill('11 mg ficticios');
+            await card.locator('.treatment-pauta-select').selectOption({index:1});
+            await card.locator('input[type=date]').fill('2026-02-13');
+            await checkpoint(page, jl, 'after-prescription-fill');
+            const keys = R.cabeceras.ESPA;
+            async function verifyPrescription(value) {
+                await disarmAllPlants(page);
+                await clickTxtAndWait(page);
+                const clip = await readClipboardText(page);
+                await checkpoint(page, jl, 'after-txt-' + value);
+                const obs = await clickCsvAndObserve(page, keys.length);
+                const fields = (obs.freshClipboardRow ? obs.clipboardText : obs.modalText || '').split('\t');
+                const cell = k => fields[keys.indexOf(k)];
+                return drug && clip.ok && clip.text.includes(drug) && clip.text.includes(value)
+                    && clip.text.includes('Efecto 13/02/2026') && csvDelivered(obs, keys.length)
+                    && fields.length === keys.length && cell('ID_Paciente') === cip
+                    && cell('Med_1_Decision') === 'Prescribir'
+                    && cell('Med_1_Prescrito_Farmaco') === drug && cell('Med_1_Prescrito_Dosis') === value
+                    && cell('Med_1_Fecha_Efectiva') === '2026-02-13';
             }
-            await checkpoint(page, jl, 'after-baseline-fill');
-
-            // (a) clipboard-confirmed TXT with the typed baseline values.
-            await armWriteMode(page, 'allow');
-            await clickTxtAndWait(page);
-            const txtClip = await readClipboardText(page);
-            const txtText = txtClip.ok && typeof txtClip.text === 'string' ? txtClip.text : null;
-            await checkpoint(page, jl, 'after-txt');
-
-            // (b) CSV delivered: 693 fields, contains the typed strings.
-            const obs1 = await clickCsvAndObserve(page);
+            const before = await verifyPrescription('11 mg ficticios');
             await checkpoint(page, jl, 'after-csv-1');
-            const csv1 = csvDelivered(obs1)
-                ? (typeof obs1.clipboardText === 'string' && obs1.clipboardText.split('\t').length === CSV_FIELD_COUNT
-                    ? obs1.clipboardText
-                    : (typeof obs1.modalText === 'string' && obs1.modalText.split('\t').length === CSV_FIELD_COUNT ? obs1.modalText : null))
-                : null;
-
-            // (c) REAL edit of #tratamientoActual -> authorization must die.
-            let editError = null;
-            try {
-                await page.fill('#tratamientoActual', EDITED_TREATMENT, { timeout: 5000 });
-            } catch (err) {
-                editError = String(err && err.message || err).split('\n').slice(-1)[0].trim();
-            }
+            await dose.fill('12 mg ficticios');
             await checkpoint(page, jl, 'after-edit');
-            await armWriteMode(page, 'reject'); // the delivery transport must not be the blocker
-            const obs2 = await clickCsvAndObserve(page);
+            await armWriteMode(page, 'reject');
+            const obs = await clickCsvAndObserve(page, keys.length);
             await checkpoint(page, jl, 'after-csv-2');
-            const changedShown = obs2.bodyText.includes(TXT_GATE_CHANGED_MSG);
-            const prereqShown = obs2.bodyText.includes(LEGAL_GATE_MESSAGE);
-
-            // (d) repeating the TXT re-enables the CSV with the new value.
-            await disarmAllPlants(page);
-            await clickTxtAndWait(page);
-            const obs3 = await clickCsvAndObserve(page);
+            const blocked = !csvDelivered(obs, keys.length) && obs.modalCount === 0
+                && obs.bodyText.includes(TXT_GATE_CHANGED_MSG) && !obs.bodyText.includes(LEGAL_GATE_MESSAGE);
+            const after = await verifyPrescription('12 mg ficticios');
             await checkpoint(page, jl, 'after-csv-3');
-            const csv3 = csvDelivered(obs3)
-                ? (typeof obs3.clipboardText === 'string' ? obs3.clipboardText : obs3.modalText)
-                : null;
-
-            if (Object.keys(fillErrors).length > 0) {
-                witnessFail(G1, `the baseline fields are not typable on the real not_found journey (readonly): fillErrors=${JSON.stringify(fillErrors)}`);
-            } else if (!txtText) {
-                witnessFail(G1, `harness precondition failed: TXT clipboard read failed (${txtClip.error})`);
-            } else if (!(txtText.includes(`Actual: ${TYPED_TREATMENT} (desde 04/03/2020)`))) {
-                witnessFail(G1, `copied TXT does not carry the typed baseline values (hasTratamientoLine=${txtText.includes(`Actual: ${TYPED_TREATMENT} (desde 04/03/2020)`)})`);
-            } else if (!csv1 || !(csv1.includes(TYPED_TREATMENT) && csv1.includes(TYPED_DATE)) || csv1.split('\t').length !== CSV_FIELD_COUNT) {
-                witnessFail(G1, `CSV after the authorized TXT is not a 693-field row carrying the typed values (delivered=${!!csv1} fields=${csv1 ? csv1.split('\t').length : 0})`);
-            } else if (editError) {
-                witnessFail(G1, `the real edit of #tratamientoActual failed: ${editError}`);
-            } else if (csvDelivered(obs2)) {
-                witnessFail(G1, `CSV delivered after an edited payload — no authorization may survive an edited payload (via=${csvDeliveredVia(obs2)})`);
-            } else if (!changedShown || prereqShown) {
-                witnessFail(G1, `CSV blocked after the edit but the fail-closed discrepancy message is wrong (changedShown=${changedShown} prereqShown=${prereqShown})`);
-            } else if (!csv3 || !(csv3.includes(EDITED_TREATMENT)) || csv3.split('\t').length !== CSV_FIELD_COUNT) {
-                witnessFail(G1, `repeating TXT did not re-enable the CSV with the new value (delivered=${!!csv3} fields=${csv3 ? csv3.split('\t').length : 0})`);
-            } else {
-                witnessPass(G1, `baseline TXT/CSV carry the typed treatment/date; the real edit blocked the CSV with the exact discrepancy message; the repeated TXT re-enabled the 693 CSV with the new value`);
-            }
-
+            if (before && blocked && after) witnessPass(G1, 'R17, fecha efectiva explícita, bloqueo tras edición y reintento');
+            else witnessFail(G1, JSON.stringify({before, blocked, after}));
             auditCheckpoints(jl);
             classifyJourneyErrors(jl, entry);
         } finally {
@@ -2663,7 +2626,6 @@ try {
         }
     }
 
-    // =====================================================================
     // Aggregated witnesses: sentinels byte-unchanged (D3), zero new storage
     // writes (D4), pageerror/console classification (D12).
     // =====================================================================
