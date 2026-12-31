@@ -1,0 +1,128 @@
+/* Vista rápida compartida entre Inicio y Panel. */
+#fhQuickViewPanel,.farmacia-paciente--dashboard,.fh-full{
+    --fh-line:#dce2e9;--fh-secondary:#515e72;--fh-teal:#00685e;--fh-accent:#3c117b;
+    color:#202735;font-size:1rem;
+}
+#fhQuickViewPanel:not(.hidden){
+    display:flex;flex-direction:column;width:min(56rem,94vw);max-width:94vw;
+    max-height:92vh;height:auto;padding:0;gap:0;overflow:hidden;border-radius:14px;background:white;
+}
+#fhQuickViewPanel .results-header{
+    display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;
+    background:#e6f5f2;padding:12px 24px;border-bottom:1px solid var(--fh-line);
+}
+#fhTitle,#fhSubtitle{display:inline;margin:0;font-size:.81rem;letter-spacing:.05em;color:var(--fh-teal);text-transform:uppercase;font-weight:700}
+#fhSubtitle:not(:empty)::before{content:' · '}
+#fhQuickViewPanel .fh-overlay-card{grid-column:1/-1;background:none;border:0;padding:0;box-shadow:none;margin:0}
+#fhQuickViewPanel .fh-overlay-card__summary{display:flex;align-items:center;gap:12px;padding:0;border:none}
+#fhQuickViewPanel :is(.patient-avatar,.patient-id-badge){display:none}
+#fhQuickViewPanel .patient-name{font-size:1.28rem;margin:0 0 4px;color:#202735}
+#fhQuickViewPanel .patient-meta{font-size:.92rem;color:#354051;display:flex;gap:12px;flex-wrap:wrap}
+#fhContent.results-content{flex:0 1 auto;min-height:0;overflow:auto;padding:16px 24px;display:block}
+#fhQvGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 0;margin:0}
+#fhQvGrid :is(h3,.fh-qv-span-full,.fh-dashboard-checks-wrapper){grid-column:1/-1}
+#fhQvGrid h3,.fh-events h3{margin:0;font-size:1.06rem}
+#fhQvGrid h3:not(:first-child),.fh-events,.fh-plots details{padding-top:14px;border-top:1px solid var(--fh-line)}
+#fhQvGrid>.info-field,#fhQvGrid>.fh-qv-farmaco-field{
+    padding:0 12px;border:0;border-left:1px solid var(--fh-line);border-radius:0;background:none;min-width:0;
+}
+#fhQvGrid>.fh-dashboard-checks-wrapper{padding:10px 0 0;border-left:0;border-top:1px solid var(--fh-line)}
+#fhQvGrid .info-field__label,#dashboardSummaryGrid .info-field__label{
+    display:block;color:var(--fh-secondary);font-size:.86rem;text-transform:none;letter-spacing:normal;font-weight:500;margin-bottom:5px;
+}
+#fhQvGrid .info-field__value,#dashboardSummaryGrid .info-field__value{
+    color:#202735;font-size:1rem;font-weight:650;white-space:normal;overflow-wrap:anywhere;display:block;
+}
+#fhQvGrid .fh-dashboard-checks,.fh-dashboard-checks-wrapper .fh-dashboard-checks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#fhQvGrid .fh-dashboard-check{padding:5px;flex-wrap:wrap;font-size:.87rem}
+#fhQvActions{position:static;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 24px;margin:0;border-top:1px solid var(--fh-line);background:#fff}
+#fhQvActions .nx-boton--discreto{margin-right:auto}
+#fhQvActions .btn{width:auto;min-height:40px;padding:8px 16px;border:1px solid #969fb0;background:white;color:var(--fh-accent);font-size:.95rem;font-weight:650;border-radius:8px}
+#fhQvActions .btn-primary,.fh-panel-actions .nx-boton--principal{order:2;background:var(--fh-accent);color:white;border-color:var(--fh-accent)}
+#fhQvActions .btn:hover,.fh-panel-actions .nx-boton:hover{background:#2b095c;color:white}
+.fh-panel-actions:not([hidden]){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fh-panel-actions [hidden],#longitudinal-section [hidden]{display:none}
+.farmacia-paciente--dashboard .nx-cabecera{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.farmacia-paciente--dashboard .nx-cabecera__estado{margin:0 auto 0 0}
+.farmacia-paciente--dashboard .nx-cabecera__ruta{color:var(--fh-teal);font-weight:700}
+.farmacia-paciente--dashboard .nx-tarjeta,#longitudinal-section{min-width:0;margin:0 0 16px;box-shadow:0 1px 3px #16223e14;border:1px solid var(--fh-line);border-radius:12px}
+.farmacia-paciente--dashboard .fh-panel-summary{background:none;border:0;box-shadow:none}
+.fh-panel-summary>.nx-tarjeta__cabecera{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.fh-panel-summary>.nx-tarjeta__cuerpo{padding:0}
+#dashboardSummaryGrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0}
+#dashboardSummaryGrid>.info-field{background:white;border:0;grid-column:span 4;padding:18px;border-radius:0;overflow-wrap:anywhere}
+#dashboardSummaryGrid>.fh-metric{order:-1;grid-column:span 3;border:1px solid var(--fh-line);border-radius:12px;margin:0 8px 16px 0;padding:14px;box-shadow:0 1px 3px #16223e14}
+#dashboardSummaryGrid .fh-metric .info-field__label{font-size:.94rem;font-weight:650}
+#dashboardSummaryGrid i{color:var(--fh-teal);margin-right:7px}
+#dashboardSummaryGrid .fh-metric .info-field__value{font-size:1.06rem}
+#dashboardSummaryGrid>.fh-dashboard-checks-wrapper{grid-column:1/-1;border-top:1px solid var(--fh-line);border-radius:0 0 12px 12px}
+#longitudinal-section .longitudinal-section-header,#longitudinal-section .longitudinal-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#longitudinal-section .longitudinal-section-header{padding:16px 20px;justify-content:space-between}
+#longitudinal-section .longitudinal-controls label{font-size:.82rem;font-weight:600;color:var(--fh-secondary)}
+#longitudinal-section select{display:block;width:auto;max-width:15rem;min-height:38px;margin-top:3px}
+#longitudinal-chart-container{position:relative;height:auto;max-height:none;min-height:0;overflow:visible;display:block}
+.fh-plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:16px}
+.fh-plot-title{display:flex;justify-content:space-between;align-items:center}
+.fh-plot{color:#145ac4}
+.fh-plot:nth-child(2){color:var(--fh-accent)}
+.fh-plot small,.fh-plot p{color:var(--fh-secondary)}
+.fh-plot svg{display:block;width:100%;font-size:12px}
+.fh-plots details,.fh-events{grid-column:1/-1;min-width:0}
+.fh-events ol{display:flex;list-style:none;padding:0;overflow:auto;margin:12px 0 0}
+.fh-events li{flex:1 0 150px;text-align:center;padding:0 6px;font-size:.91rem;overflow-wrap:anywhere}
+.fh-events li::before{content:'';display:block;height:14px;background:radial-gradient(circle,#00685e 5px,transparent 6px),linear-gradient(transparent 6px,#ced6e2 6px 8px,transparent 8px)}
+.fh-events strong{display:block;margin:6px}
+.fh-plots table{width:100%;font-size:.94rem;border-collapse:collapse}
+.fh-plots :is(th,td){text-align:left;padding:10px;border-bottom:1px solid var(--fh-line);overflow-wrap:anywhere}
+.fh-plots summary,.fh-dashboard-checks-wrapper summary{font-weight:650;cursor:pointer}
+.fh-full{width:94vw;max-width:none;max-height:92vh;border:none;border-radius:14px;padding:0}
+.fh-full::backdrop{background:#15203180}
+.fh-full #longitudinal-section{margin:0}
+@media(max-width:1050px){
+    #dashboardSummaryGrid>.fh-metric{grid-column:span 6}
+    .fh-plots{grid-template-columns:1fr}
+    #fhQvGrid .fh-dashboard-checks,.fh-dashboard-checks-wrapper .fh-dashboard-checks{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#fhQvGrid [data-fh-qv-raw-proms]>.info-field__label{text-transform:uppercase}
+#fhQuickViewPanel .patient-meta{gap:4px 10px;font-size:.86rem}
+#fhQuickViewPanel .patient-meta i{display:none}
+#fhQuickViewPanel .patient-meta span+span::before{content:'· ';color:var(--fh-secondary)}
+#fhQuickViewPanel #fhContent{padding:14px 24px;overscroll-behavior:contain}
+#fhQvGrid{gap:10px 0}
+#fhQvGrid .fh-qv-score-chip{border:0;border-left:1px solid var(--fh-line);border-radius:0;background:none;padding:0 12px;min-height:0}
+#fhQvGrid .fh-qv-score-chip__name{font-size:.8rem;text-transform:none;letter-spacing:normal}
+#fhQvGrid .fh-qv-farmaco-chip{border:none;border-radius:0;padding:0;min-height:0}
+#fhQvGrid .fh-qv-farmaco-field:not([data-fh-qv-raw-proms]):not([data-fh-qv-ea])>.info-field__label{display:none}
+#fhQvGrid .fh-qv-farmaco-chip__label{font-size:.85rem;text-transform:none;letter-spacing:normal}
+#fhQvGrid .fh-dashboard-check{border:none;padding:0}
+.farmacia-paciente--dashboard.nx-marco__contenido{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start}
+.farmacia-paciente--dashboard>*{grid-column:1/-1;min-width:0}
+.farmacia-paciente--dashboard :is(#clinical-activity-section,#proms-section,#adverse-events-section,#comorbidities-section){grid-column:span 1}
+.farmacia-paciente--dashboard>.nx-cabecera,.farmacia-paciente--dashboard>.nx-tarjeta,.farmacia-paciente--dashboard>#longitudinal-section{margin:0}
+.farmacia-paciente--dashboard .nx-cabecera__texto{font-size:.94rem;max-width:none}
+.farmacia-paciente--dashboard .fh-panel-summary>.nx-tarjeta__cuerpo,#dashboardSummaryGrid{padding:0;margin:0}
+#dashboardSummaryGrid>.fh-request{display:flex;flex-direction:column;justify-content:flex-start;gap:4px}
+#dashboardSummaryGrid>.fh-request small{font-size:.84rem;color:var(--fh-secondary)}
+#dashboardSummaryGrid>.fh-request:has(+.fh-dashboard-checks-wrapper):first-of-type{grid-column:1/-1}
+#dashboardSummaryGrid .fh-dashboard-checks-wrapper{padding:12px 18px}
+#dashboardSummaryGrid .fh-dashboard-check{padding:6px;flex-wrap:wrap}
+#dashboardSummaryGrid details{margin-top:8px}
+#dashboardSummaryGrid .fh-request-group{grid-column:1/-1;border-radius:12px 12px 0 0;background:white;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:16px}
+#dashboardSummaryGrid .fh-request-group h3{grid-column:1/-1;font-size:1.13rem;margin:0 0 12px}
+#dashboardSummaryGrid .fh-request-group>div{padding:0 14px;border-left:1px solid var(--fh-line)}
+#dashboardSummaryGrid .fh-request-group>div:first-of-type{border:none;padding-left:0}
+@media(max-width:850px){
+    #fhQvGrid{grid-template-columns:1fr}
+    #fhQuickViewPanel .patient-meta{font-size:.8rem}
+    #fhQuickViewPanel .fh-overlay-card__summary{flex-wrap:wrap}
+    #fhQvActions{padding:10px;justify-content:center;gap:4px}
+    #fhQvActions .nx-boton--discreto{margin:0}
+    .farmacia-paciente--dashboard.nx-marco__contenido{grid-template-columns:1fr}
+}
+.farmacia-paciente--dashboard .nx-tarjeta.fh-panel-summary{padding:0}
+#dashboardSummaryGrid .fh-request-group>.info-field{background:none;border-radius:0;border-top:0;border-bottom:0;border-right:0}
+#dashboardSummaryGrid .fh-request-group .info-field small,#dashboardSummaryGrid .fh-metric small{display:block;color:var(--fh-secondary);font-size:.85rem}
+#dashboardSummaryGrid .fh-metric details{font-size:.9rem}
+#dashboardSummaryGrid .fh-metric:has(details[open]){grid-column:1/-1}
+.fh-events li{flex-basis:175px}
+.fh-plot-title .longitudinal-axis-legend__item{color:inherit;font-size:1rem}

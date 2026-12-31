@@ -134,7 +134,7 @@
         var title = document.createElement('h2');
         title.className = 'results-title';
         title.id = 'fhTitle';
-        title.textContent = 'Quick View Farmacia';
+        title.textContent = 'Farmacia · Vista rápida';
         var subtitle = document.createElement('p');
         subtitle.className = 'results-subtitle';
         subtitle.id = 'fhSubtitle';
@@ -175,6 +175,14 @@
             if (e.key === 'Escape' && !overlay.classList.contains('hidden')) close();
         });
 
+        panel.addEventListener('keydown', function (e) {
+            if (e.key !== 'Tab') return;
+            const focusable = [...panel.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),summary')]
+                .filter(el => el.getClientRects().length);
+            const first = focusable[0], last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        });
         var open = function (triggerEl) {
             _triggerEl = triggerEl || null;
             panel.classList.remove('hidden');
@@ -427,49 +435,6 @@
         return wrapper;
     }
 
-    function createAnaliticaChecklist(patient) {
-        var wrapper = document.createElement('div');
-        wrapper.className = 'info-field fh-qv-span-full';
-        var label = document.createElement('span');
-        label.className = 'info-field__label';
-        label.textContent = 'Estado anal\u00edtica / vacunaci\u00f3n';
-        wrapper.appendChild(label);
-        var list = document.createElement('div');
-        list.className = 'fh-qv-checklist';
-        function item(iconCls, text, stateCls) {
-            var it = document.createElement('div');
-            it.className = 'fh-qv-checklist__item ' + stateCls;
-            var ic = document.createElement('i');
-            ic.className = 'fas ' + iconCls;
-            ic.setAttribute('aria-hidden', 'true');
-            var sp = document.createElement('span');
-            sp.textContent = text;
-            it.append(ic, sp);
-            return it;
-        }
-        var at = patient.analitica.toLowerCase();
-        var aOk = /completa|apto/i.test(at);
-        var aPend = /pendiente/i.test(at);
-        var vOk = /vacuna/i.test(at) && /completa|apto/i.test(at);
-        list.appendChild(item(
-            aOk ? 'fa-check-circle' : aPend ? 'fa-clock' : 'fa-exclamation-circle',
-            'Anal\u00edtica: ' + (aOk ? 'OK' : aPend ? 'Pendiente' : 'Revisar'),
-            aOk ? 'fh-qv-checklist__item--ok' : aPend ? 'fh-qv-checklist__item--pending' : 'fh-qv-checklist__item--review'
-        ));
-        list.appendChild(item(
-            vOk ? 'fa-check-circle' : 'fa-clock',
-            'Vacunaci\u00f3n: ' + (vOk ? 'OK' : 'Pendiente'),
-            vOk ? 'fh-qv-checklist__item--ok' : 'fh-qv-checklist__item--pending'
-        ));
-        wrapper.appendChild(list);
-        return wrapper;
-    }
-
-    // Bloque de EA de Quick View. Con modelo de pantalla disponible pinta el
-    // título y una línea por episodio sin cierre registrado tal como los publica
-    // `farmaciaEaScreenModel.quickView` (texto, nunca HTML). Un fallo de lectura
-    // se declara; cualquier otro estado sigue por el camino antiguo mientras dure
-    // la transición. Nunca se dice «activo».
     function createEaQuickViewField(patient) {
         var ea = patient.ea_episodes;
         var status = ea && typeof ea === 'object' ? ea.status : null;
@@ -508,6 +473,12 @@
 
     function renderFhQuickViewFields(grid, patient) {
         F.clearChildren(grid);
+        function heading(text) {
+            const h = document.createElement('h3');
+            h.textContent = text;
+            grid.appendChild(h);
+        }
+        heading('Solicitud y tratamiento');
         if (patient.__farmaciaRawPatient) {
             var request = patient.solicitud || {};
             var validation = patient.validacion || {};
@@ -515,26 +486,32 @@
             grid.appendChild(F.createField('Tratamiento solicitado', request.requested_drug_name));
             grid.appendChild(F.createField('Resultado de validación', validation.validation_result));
             grid.appendChild(F.createField('Tratamiento validado', validation.validated_drug_name));
-            grid.appendChild(F.createField('Tratamiento actual', patient.lineaActiva && patient.lineaActiva.nombre_linea));
-            grid.appendChild(F.createField('Líneas activas explícitas', patient.lineasActivas && patient.lineasActivas.length));
+            grid.appendChild(F.createField('Tratamiento actual', (patient.lineasActivas || []).map(window.FarmaciaResumenPaciente.lineText).join(' · ') || patient.lineaActiva?.nombre_linea));
+            grid.appendChild(F.createField('Líneas activas explícitas', Array.isArray(patient.lineasActivas) ? String(patient.lineasActivas.length) : null));
+            heading('Última valoración');
             grid.appendChild(F.createField('Última adherencia', patient.adherencia));
             grid.appendChild(createEaQuickViewField(patient));
             grid.appendChild(createRawPromsGroup(patient.proms_consulta || patient.proms));
+            grid.appendChild(window.FarmaciaResumenPaciente.createChecksVisualBlock(patient));
             return;
         }
         grid.appendChild(F.createField('\u00daltima solicitud FH', patient.ultimaSolicitud));
+        grid.appendChild(F.createField('Tratamiento solicitado',patient.solicitud?.requested_drug_name || 'No registrado'));
+        grid.appendChild(F.createField('Tratamiento validado',patient.validacion?.validated_drug_name || 'No registrado'));
         grid.appendChild(createFarmacoGroup(patient));
-        grid.appendChild(createAnaliticaChecklist(patient));
+        heading('Última valoración');
         var scores = parseScores(patient.scores);
+        var proms = parseProms(patient.proms);
         for (var si = 0; si < scores.length; si++) {
+            if (proms.some(p => p.name.split(' demo')[0] === scores[si].name && p.value === scores[si].value)) continue;
             grid.appendChild(createScoreChip(scores[si]));
         }
         grid.appendChild(createAdherenciaChip(parseAdherencia(patient.adherencia)));
         grid.appendChild(F.createField('Efectos adversos', patient.efectosAdversos));
-        var proms = parseProms(patient.proms);
         for (var pi = 0; pi < proms.length; pi++) {
             grid.appendChild(createPromCard(proms[pi]));
         }
+        grid.appendChild(window.FarmaciaResumenPaciente.createChecksVisualBlock(patient));
     }
 
     function renderPatientView(patient) {
@@ -563,7 +540,7 @@
 
         var nameEl = document.createElement('h3');
         nameEl.className = 'patient-name';
-        nameEl.textContent = patient.nombre;
+        nameEl.textContent = patient.nombre || 'Paciente actual';
 
         var meta = document.createElement('div');
         meta.className = 'patient-meta';
@@ -579,9 +556,9 @@
         }
         meta.appendChild(metaSpan('fa-stethoscope', patient.patologia));
         meta.appendChild(metaSpan('fa-hospital', patient.servicio));
-        meta.appendChild(metaSpan('fa-calendar-alt', '\u00daltima visita cl\u00ednica: ' + patient.ultimaVisita));
-        meta.appendChild(metaSpan('fa-birthday-cake', patient.edad + ' a\u00f1os'));
-        meta.appendChild(metaSpan('fa-venus-mars', patient.sexo));
+        if (patient.ultimaVisita) meta.appendChild(metaSpan('fa-calendar-alt', '\u00daltima visita cl\u00ednica: ' + patient.ultimaVisita));
+        if (patient.edad) meta.appendChild(metaSpan('fa-birthday-cake', patient.edad + ' a\u00f1os'));
+        if (patient.sexo) meta.appendChild(metaSpan('fa-venus-mars', patient.sexo));
 
         info.append(idBadge, nameEl, meta);
 
@@ -591,7 +568,9 @@
 
         summary.append(avatar, info, statusSpan);
         card.appendChild(summary);
-        mount.content.appendChild(card);
+        mount.panel.querySelector('.fh-overlay-card')?.remove();
+        mount.panel.querySelector('.results-header').appendChild(card);
+        mount.content.scrollTop = 0;
 
         var grid = document.createElement('div');
         grid.className = 'info-grid';
@@ -601,15 +580,16 @@
         var renovacionesDiv = document.createElement('div');
         renovacionesDiv.id = 'fhQvRenovaciones';
         renovacionesDiv.className = 'fh-qv-renovaciones';
-        mount.content.appendChild(renovacionesDiv);
+        mount.content.insertBefore(renovacionesDiv, grid);
         if (window.FarmaciaAvisoRenovacion) window.FarmaciaAvisoRenovacion.pintar(renovacionesDiv, patient.cip);
 
         var actionsDiv = document.createElement('div');
         actionsDiv.id = 'fhQvActions';
         actionsDiv.className = 'fh-overlay-card__actions';
-        mount.content.appendChild(actionsDiv);
+        mount.panel.querySelector('#fhQvActions')?.remove();
+        mount.panel.appendChild(actionsDiv);
 
-        mount.title.textContent = 'Quick View Farmacia';
+        mount.title.textContent = 'Farmacia · Vista rápida';
         mount.subtitle.textContent = patient.cip;
 
         renderFhQuickViewFields(document.getElementById('fhQvGrid'), patient);
@@ -619,7 +599,18 @@
         if (guidedPanel) guidedPanel.classList.add('hidden');
         var mainEl = document.querySelector('main.nx-marco__contenido');
         if (mainEl) mainEl.classList.remove('fh-intake-active');
-        var trigger = document.getElementById('fhSearchBtn');
+        var trigger = document.getElementById('fhVistaRapida') || document.getElementById('fhSearchBtn');
+        const other = document.createElement('button');
+        other.className = 'nx-boton nx-boton--discreto';
+        other.type = 'button';
+        other.textContent = 'Buscar otro paciente';
+        other.onclick = () => {
+            mount.close();
+            const field = document.getElementById('fhCipInput') || document.getElementById('patientSearch');
+            field?.focus();
+            field?.select();
+        };
+        actionsDiv.prepend(other);
         mount.open(trigger);
     }
 
@@ -1175,7 +1166,15 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-         ensureOverlay();
+        const quick = document.querySelector('.farmacia-paciente--dashboard #fhVistaRapida');
+        if (quick) {
+            quick.addEventListener('click', async () => {
+                const ctx = await F.readPatientContext({demoFallbackCip:''});
+                if (ctx.patient && !ctx.patientNotFound && ctx.patient.cip === document.getElementById('patientIdBadge').textContent) renderPatientView(ctx.patient);
+            });
+            return;
+        }
+        ensureOverlay();
         var searchBtn = document.getElementById('fhSearchBtn');
         var cipInput = document.getElementById('fhCipInput');
         // Correction cycle (#476): monotonic user-intent generation guard.

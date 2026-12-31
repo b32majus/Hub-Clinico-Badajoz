@@ -1,5 +1,7 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+31/12/2026 · [FH-UX-03](ops/tramos/FH-UX-03.md) · Vista rápida y panel de Farmacia con evolución longitudinal integrada. Validada en privado. Publicación de demo sujeta a NEXUS-OPS. Excel intactos.
+
 31/12/2026 · [FH-ACCESO-INT](ops/tramos/FH-ACCESO-INT-R2.md) · Home, acceso común y Farmacia FH-UX-02. Validación, Primera visita y Seguimiento validados. Excel intactos. Despliegue según la PR de integración.
 
 31/12/2026 · [NEXUS-PREP-INT](ops/tramos/NEXUS-PREP-INT-R2.md) · PREP-04A y 06A/B/C. SheetJS local 0.20.3, lectura R17, filtro de sexo en Estadísticas y CSV y actualización de pruebas. Libros intactos. Sjögren en observación. Consultar la issue de la entrega para el despliegue.

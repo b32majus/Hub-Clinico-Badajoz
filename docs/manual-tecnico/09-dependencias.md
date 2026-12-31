@@ -5,6 +5,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | Recurso | Lo cargan |
 |---|---|
 | css/farmacia_inicio.css | farmacia_style.css |
+| css/farmacia_paciente.css | farmacia_dashboard_paciente.html, farmacia_index.html |
 | css/farmacia_primera_visita.css | scripts/farmacia_primera_visita.js |
 | css/farmacia_seguimiento.css | farmacia_seguimiento.html |
 | css/farmacia_validacion.css | scripts/farmacia_validacion.js |
@@ -160,8 +161,8 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | scripts/farmacia_actividad_servicio.js | farmacia_actividad_servicio.html |
 | scripts/farmacia_adherence_presentation.js | farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html |
 | scripts/farmacia_application_data_port.js | farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
-| scripts/farmacia_aviso_renovacion.js | farmacia_actividad_servicio.html, farmacia_index.html, farmacia_renovaciones.html, farmacia_seguimiento.html |
-| scripts/farmacia_avisos_paciente.js | farmacia_actividad_servicio.html, farmacia_index.html, farmacia_renovaciones.html, farmacia_seguimiento.html |
+| scripts/farmacia_aviso_renovacion.js | farmacia_actividad_servicio.html, farmacia_dashboard_paciente.html, farmacia_index.html, farmacia_renovaciones.html, farmacia_seguimiento.html |
+| scripts/farmacia_avisos_paciente.js | farmacia_actividad_servicio.html, farmacia_dashboard_paciente.html, farmacia_index.html, farmacia_renovaciones.html, farmacia_seguimiento.html |
 | scripts/farmacia_bridge_ea_typed_codec.js | farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_bridge_raw_ea_v21_core.js | farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_bridge_raw_ea_v21_demo_context.js | farmacia_seguimiento.html |
@@ -187,12 +188,12 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | scripts/farmacia_export_v2_first_visit_adapter.js | farmacia_primera_visita.html |
 | scripts/farmacia_export_v2_followup_active_lines_adapter.js | farmacia_seguimiento.html |
 | scripts/farmacia_export_v2_validation_adapter.js | farmacia_validacion.html |
-| scripts/farmacia_index.js | farmacia_index.html |
+| scripts/farmacia_index.js | farmacia_dashboard_paciente.html, farmacia_index.html |
 | scripts/farmacia_inicio_avisos.js | farmacia_index.html |
 | scripts/farmacia_kisqali_informe_fixture.js | farmacia_estadisticas.html |
 | scripts/farmacia_kisqali_informe_model.js | farmacia_estadisticas.html |
 | scripts/farmacia_longitudinal_normalizer.js | farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html |
-| scripts/farmacia_longitudinal_raw_adapter.js | farmacia_dashboard_longitudinal.html |
+| scripts/farmacia_longitudinal_raw_adapter.js | farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html |
 | scripts/farmacia_modo.js | farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_patient_flow_runtime.js | farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_patient_read_contract_v2.js | farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_seguimiento.html, farmacia_validacion.html |
@@ -202,6 +203,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | scripts/farmacia_primera_visita.js | farmacia_primera_visita.html |
 | scripts/farmacia_raw_excel_data_source.js | farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_renovaciones.js | farmacia_renovaciones.html |
+| scripts/farmacia_resumen_paciente.js | farmacia_dashboard_paciente.html, farmacia_index.html |
 | scripts/farmacia_seguimiento.js | farmacia_seguimiento.html |
 | scripts/farmacia_seguimiento_ea_causality_state.js | farmacia_seguimiento.html |
 | scripts/farmacia_selector_profesional.js | farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
