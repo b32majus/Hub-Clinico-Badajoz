@@ -196,6 +196,17 @@
         return resultado;
     }
 
+    function evaluarFilas(filas, opciones) {
+        const lista = Array.isArray(filas) ? filas : [];
+        const contexto = resolverContexto(opciones);
+        const porFila = new WeakMap();
+        for (const fila of lista) {
+            const resultado = evaluarConMemo(fila, contexto);
+            if (fila && typeof fila === 'object') porFila.set(fila, resultado);
+        }
+        return porFila;
+    }
+
     function agregar(filas, opciones) {
         const lista = Array.isArray(filas) ? filas : [];
         const contexto = resolverContexto(opciones);
@@ -306,6 +317,7 @@
         TEXTO_NO_CONSTA,
         TEXTO_NO_EVALUABLE,
         agregar,
+        evaluarFilas,
         limpiarCache,
         formatearFecha,
         formatearPorcentaje,

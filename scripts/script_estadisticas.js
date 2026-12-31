@@ -451,13 +451,18 @@ function updateStatisticsOptionsByPathology() {
 function poblarFiltroFarmacos() {
     const select = document.getElementById('filterTtoSpecific');
     if (!select) return;
-    if (select.options.length > 1) return;
 
     try {
         const port = getEstadisticasPopulationPort();
         if (!port) return;
         const read = port.readDrugFilterOptions();
         const tratamientos = (read && Array.isArray(read.options)) ? read.options : [];
+        const seleccionada = select.value || 'Todos';
+
+        const todos = document.createElement('option');
+        todos.value = 'Todos';
+        todos.textContent = 'Todos los fármacos';
+        select.replaceChildren(todos);
 
         tratamientos.forEach(farmaco => {
             if (farmaco) {
@@ -467,6 +472,13 @@ function poblarFiltroFarmacos() {
                 select.appendChild(opt);
             }
         });
+
+        const sigueValida = seleccionada !== 'Todos'
+            && [...select.options].some(opt => opt.value === seleccionada);
+        select.value = sigueValida ? seleccionada : 'Todos';
+        if (seleccionada !== 'Todos' && !sigueValida) {
+            updateActiveFiltersDisplay();
+        }
     } catch (e) {
         console.warn('No se pudieron cargar los fármacos:', e);
     }
@@ -531,7 +543,7 @@ function updateActiveFiltersDisplay() {
 
     if (!chipsContainer) return;
 
-    chipsContainer.innerHTML = '';
+    chipsContainer.replaceChildren();
     let activeCount = 0;
     const tabCounts = { periodo: 0, demograficos: 0, clinicos: 0, terapeuticos: 0, historicos: 0 };
 
@@ -567,17 +579,23 @@ function updateActiveFiltersDisplay() {
                 : (key === 'sex' ? (SEX_DISPLAY_LABELS[value] || value) : value);
             const chip = document.createElement('span');
             chip.className = 'filter-chip';
-            chip.innerHTML = `
-                <span class="filter-chip-label">${config.label}:</span>
-                <span class="filter-chip-value">${displayValue}</span>
-                <button class="filter-chip-remove" data-filter="${key}">
-                    <i class="fas fa-times"></i>
-                </button>
-            `;
+            const label = document.createElement('span');
+            label.className = 'filter-chip-label';
+            label.textContent = config.label + ':';
+            const valueEl = document.createElement('span');
+            valueEl.className = 'filter-chip-value';
+            valueEl.textContent = displayValue;
+            const remove = document.createElement('button');
+            remove.className = 'filter-chip-remove';
+            remove.dataset.filter = key;
+            const icon = document.createElement('i');
+            icon.className = 'fas fa-times';
+            remove.appendChild(icon);
+            chip.append(label, valueEl, remove);
             chipsContainer.appendChild(chip);
 
             // Event para remover chip
-            chip.querySelector('.filter-chip-remove').addEventListener('click', () => {
+            remove.addEventListener('click', () => {
                 removeFilter(key);
             });
         }

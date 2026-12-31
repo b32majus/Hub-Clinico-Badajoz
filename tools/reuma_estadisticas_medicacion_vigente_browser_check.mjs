@@ -73,7 +73,8 @@ function crearLibroSintetico() {
         bio('Rinvoq', 'Upadacitinib', 'B4'), fame('Sulfasalazina', 'Sulfasalazina', 'F4'), sis('Prednisona', 'S3')
     ], { Nombre_Paciente: 'Demo sintético <b>tres</b>', Comorbilidad_HTA: 'SI', Comorbilidad_DM: 'SI', CDAI_Result: 6, PCR: 2, PCR_Unidad: 'mg/L' });
     acto('AR', 'SYN-22F-004', 'AR-04', '', '2026-01-10', [
-        bio('Enbrel', 'Etanercept', 'B5')
+        bio('Enbrel', 'Etanercept', 'B5'),
+        sis('Pauta finita demo', 'SFIN', { cantidad: '10', unidad: 'DIAS' })
     ], { Nombre_Paciente: 'Demo sintético cuatro' });
     acto('AR', 'SYN-22F-004', 'AR-05', 'AR-04', '2026-11-01', [
         bio('Enbrel', 'Etanercept', 'B5', { decision: 'Discontinuar', efectiva: '2026-11-01' })
@@ -190,6 +191,43 @@ try {
     check(estado.bTag === 0 && estado.tabla.includes('Demo sintético <b>tres</b>'), 'tabla usa textContent sin HTML crudo');
     check(estado.tabla.includes('4 de 7') === false && estado.tablaResumen === '8 pacientes · una ficha por persona y patología', 'resumen de tabla');
     check(estado.titulos[0].startsWith('Actividad') && estado.titulos.slice(1, 6).join('|') === 'Evolución en el periodo|Fármacos innovadores vigentes|Distribución por familia terapéutica|Comorbilidades más frecuentes|Correlación de índices', 'orden de tarjetas: ' + estado.titulos.join('|'));
+
+    // REU-23A: selector y filtro provienen de la misma historia vigente que el informe.
+    await page.click('#filtersHeader');
+    await page.click('.filter-tab[data-tab="terapeuticos"]');
+    const opciones = await page.locator('#filterTtoSpecific option').evaluateAll(os => os.map(o => ({value:o.value, label:o.textContent.trim().toLowerCase()})));
+    const nombresVigentes = ['adalimumab', 'upadacitinib', 'metotrexato', 'prednisona', 'sulfasalazina', 'secukinumab', 'hidroxicloroquina', 'lágrimas artificiales'].sort();
+    check(JSON.stringify(opciones.slice(1).map(o=>o.label).sort()) === JSON.stringify(nombresVigentes),
+        'opciones individuales vigentes, sin duplicados, cerrados, finalizados o futuros: '+ JSON.stringify(opciones));
+    const valor = nombre => opciones.find(o => o.label === nombre).value;
+    async function filtro(id, opcion, fichas, esperadoKpi) {
+        await page.selectOption(id, opcion);
+        await page.waitForFunction(({ids,kpi}) => {
+            const tabla = document.getElementById('cohortTableBody').textContent;
+            const cips = [...new Set(tabla.match(/SYN-22F-\d+/g) || [])].sort();
+            return document.getElementById('kpiTotalPatients').textContent === String(ids.length)
+                && JSON.stringify(cips) === JSON.stringify(ids)
+                && (!kpi || document.getElementById('kpiBiologicPercent').textContent === kpi);
+        }, {ids:fichas.map(n=>'SYN-22F-'+n).sort(),kpi:esperadoKpi}, {timeout:8000});
+        const vista = await page.evaluate(() => ({
+            tabla: document.getElementById('cohortTableBody').textContent,
+            kpi: document.getElementById('kpiBiologicPercent').textContent
+        }));
+        const cips = [...new Set(vista.tabla.match(/SYN-22F-\d+/g) || [])].sort();
+        check(JSON.stringify(cips) === JSON.stringify(fichas.map(n=>'SYN-22F-'+n).sort()) && (!esperadoKpi || vista.kpi === esperadoKpi),
+            'cohorte coherente '+id+'='+opcion+': '+JSON.stringify(cips)+' KPI '+vista.kpi);
+    }
+    await filtro('#filterTtoType','FAMEs',['001','002','003','006'],'75,0 %');
+    await filtro('#filterTtoType','Biológicos',['001','002','003','005'],'100,0 %');
+    await filtro('#filterTtoType','Sistémicos',['001','002','003','005'],'100,0 %');
+    await filtro('#filterTtoType','Todos',['001','002','003','004','005','006','008','009'],'57,1 %');
+    await filtro('#filterTtoSpecific',valor('metotrexato'),['001','002'],'100,0 %');
+    await filtro('#filterTtoSpecific',valor('adalimumab'),['001','002'],'100,0 %');
+    await filtro('#filterTtoType','FAMEs',[],'Sin datos');
+    await filtro('#filterTtoType','Biológicos',['001','002'],'100,0 %');
+    await filtro('#filterTtoType','Todos',['001','002'],'100,0 %');
+    await filtro('#filterTtoSpecific',valor('lágrimas artificiales'),['006'],'0,0 %');
+    await filtro('#filterTtoSpecific','Todos',['001','002','003','004','005','006','008','009'],'57,1 %');
 
     // Correlación: pares de la misma visita y unidades PCR.
     await page.selectOption('#scatterX', 'CDAI');
