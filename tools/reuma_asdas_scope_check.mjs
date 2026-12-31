@@ -137,6 +137,7 @@ for (const page of PAGES) {
 function makeClassList(initial) {
   const set = new Set(String(initial || '').split(/\s+/).filter(Boolean));
   return {
+    _set: set,
     add: (...classes) => { classes.forEach((c) => set.add(c)); },
     remove: (...classes) => { classes.forEach((c) => set.delete(c)); },
     contains: (c) => set.has(c),
@@ -149,9 +150,10 @@ function makeClassList(initial) {
 }
 
 function makeElement(id, options = {}) {
+  const attributes = new Map();
   const element = {
     id,
-    tagName: 'DIV',
+    tagName: options.tagName || 'DIV',
     style: {},
     dataset: {},
     value: '',
@@ -160,23 +162,71 @@ function makeElement(id, options = {}) {
     type: '',
     readOnly: options.readOnly === true,
     hidden: false,
+    open: false,
+    children: [],
+    parentElement: options.parentElement || null,
     listeners: {},
     classList: makeClassList(options.classList || ''),
     addEventListener(type, fn) {
       (this.listeners[type] = this.listeners[type] || []).push(fn);
     },
-    removeEventListener() {},
+    removeEventListener(type, fn) {
+      const list = this.listeners[type];
+      if (list) this.listeners[type] = list.filter((item) => item !== fn);
+    },
     setAttribute(name, value) {
-      if (name === 'class') { this.classList = makeClassList(value); }
-      this[name] = value;
+      if (name === 'class') { this.classList = makeClassList(value); return; }
+      attributes.set(name, String(value));
+      if (name === 'readonly') this.readOnly = true;
     },
     getAttribute(name) {
       if (name === 'class') return Array.from(this.classList._set).join(' ');
-      return Object.prototype.hasOwnProperty.call(this, name) ? this[name] : null;
+      return attributes.has(name) ? attributes.get(name) : null;
+    },
+    hasAttribute(name) {
+      if (name === 'class') return this.classList._set.size > 0;
+      return attributes.has(name);
+    },
+    removeAttribute(name) {
+      if (name === 'class') { this.classList = makeClassList(''); return; }
+      attributes.delete(name);
+      if (name === 'readonly') this.readOnly = false;
+    },
+    appendChild(child) {
+      child.parentElement = this;
+      this.children.push(child);
+      return child;
+    },
+    querySelector(selector) {
+      return this.querySelectorAll(selector)[0] || null;
+    },
+    querySelectorAll(selector) {
+      if (selector === ':scope > summary') {
+        return this.children.filter((child) => child.tagName === 'SUMMARY');
+      }
+      if (selector === ':scope > *') return this.children.slice();
+      if (/^[a-z][a-z0-9-]*$/i.test(selector)) {
+        return this.children.filter((child) => child.tagName === selector.toUpperCase());
+      }
+      return [];
     },
     closest() { return null; }
   };
   return element;
+}
+
+function elementMeta(html, id) {
+  const tag = openingTag(html, id);
+  if (!tag) return { tagName: 'DIV', hasSummary: false };
+  const nameMatch = tag.match(/^<\s*([a-z0-9-]+)/i);
+  const tagName = nameMatch ? nameMatch[1].toUpperCase() : 'DIV';
+  let hasSummary = false;
+  if (tagName === 'DETAILS') {
+    const start = html.indexOf(tag) + tag.length;
+    const rest = html.slice(start).replace(/^\s*(?:<!--[\s\S]*?-->\s*)*/, '');
+    hasSummary = /^<summary\b/i.test(rest);
+  }
+  return { tagName, hasSummary };
 }
 
 function makeDocument(html) {
@@ -191,10 +241,15 @@ function makeDocument(html) {
   function getElementById(id) {
     if (byId.has(id)) return byId.get(id);
     const watched = classAndReadonly(id);
+    const meta = elementMeta(html, id);
     const element = makeElement(id, {
       classList: watched ? watched.classList : '',
-      readOnly: watched ? watched.readOnly : false
+      readOnly: watched ? watched.readOnly : false,
+      tagName: meta.tagName
     });
+    if (meta.hasSummary) {
+      element.appendChild(makeElement(id + '__summary', { tagName: 'SUMMARY' }));
+    }
     byId.set(id, element);
     return element;
   }
@@ -233,7 +288,10 @@ function makeDocument(html) {
     querySelector: (selector) => matchSelector(selector)[0] || null,
     querySelectorAll: (selector) => matchSelector(selector),
     getElementsByClassName: (name) => allElements().filter((el) => el.classList.contains(name)),
-    body: makeElement('__body__'),
+    addEventListener() {},
+    removeEventListener() {},
+    body: makeElement('__body__', { tagName: 'BODY' }),
+    documentElement: makeElement('__html__', { tagName: 'HTML' }),
     createElement: (tag) => {
       const el = makeElement('__created__');
       el.tagName = String(tag).toUpperCase();
