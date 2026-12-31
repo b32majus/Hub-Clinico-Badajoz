@@ -1,0 +1,19 @@
+.fh-renovaciones .nx-pestanas__panel[hidden] { display:none }
+.fh-renovaciones .nx-pestanas__panel { margin-block-start:var(--nx-espacio-4);gap:var(--nx-espacio-4);padding:var(--nx-espacio-5) }
+.fh-renovaciones .nx-pestanas__pestana { font-size:var(--nx-texto-sm);font-weight:var(--nx-peso-semi) }
+.fh-renovaciones .nx-acciones { display:flex;flex-wrap:wrap;align-items:end;gap:var(--nx-espacio-2) }
+.fh-renovaciones .nx-acciones .nx-campo { flex:1 1 11rem;min-width:0 }
+.fh-renovaciones .nx-acciones .nx-boton { min-height:var(--nx-control-alto);padding-inline:var(--nx-espacio-3) }
+.fh-renovaciones .nx-tabla-marco { border:0;border-radius:0 }
+.fh-renovaciones .nx-tabla caption { position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden }
+.fh-renovaciones .nx-tabla :is(td,th) { text-align:left;padding:var(--nx-espacio-2);overflow-wrap:anywhere }
+.fh-renovaciones .nx-tabla td:last-child .nx-boton { display:flex;white-space:nowrap;justify-content:center;width:100%;margin:0 auto;padding-inline:var(--nx-espacio-2) }
+.fh-renovaciones .nx-tabla td:last-child {width:8rem}
+.fh-renovaciones .nx-tabla .nx-etiqueta { white-space:normal;line-height:1.35 }
+.fh-renovaciones #tablaRenovaciones td:is(:nth-child(5),:nth-child(6)),.fh-renovaciones #tablaRecogidas td:nth-child(3){white-space:nowrap}
+.fh-renovaciones #tablaRenovaciones td:is(:nth-child(6),:nth-child(3)),.fh-renovaciones #tablaRecogidas td:nth-child(2){font-weight:var(--nx-peso-semi)}
+.fh-renovaciones #tablaRenovaciones input { width:var(--nx-espacio-4);height:var(--nx-espacio-4);accent-color:var(--nx-color-principal);cursor:pointer }
+.fh-renovaciones #tablaRenovaciones tr:has(:checked) {background:var(--nx-color-principal-suave)}
+.fh-renovaciones #panelRenovaciones .nx-acciones:last-of-type {border-top:var(--nx-borde-fino) solid var(--nx-color-borde);padding-top:var(--nx-espacio-4);align-items:center}
+.fh-renovaciones #renovMarcarAyuda:empty {display:none}
+.fh-renovaciones .nx-tabla th {white-space:nowrap;overflow-wrap:normal}

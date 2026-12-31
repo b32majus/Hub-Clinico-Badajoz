@@ -1,0 +1,98 @@
+/* Gestión de Farmacia. Las reglas se limitan a las cinco vistas de consulta. */
+main.nx-marco__contenido.fh-gestion {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nx-espacio-4);
+    min-inline-size: 0;
+    inline-size: 100%;
+    max-inline-size: 90rem;
+    margin-inline: auto;
+    padding: var(--nx-espacio-6);
+    font-size: var(--nx-texto-sm);
+}
+.fh-gestion > * { min-inline-size: 0; }
+.fh-gestion > [hidden] { display: none; }
+.fh-gestion > .nx-cabecera {
+    margin: 0;
+    padding-block-end: var(--nx-espacio-4);
+    align-items: center;
+}
+.fh-gestion .nx-cabecera__ruta {
+    margin: 0 0 var(--nx-espacio-2);
+    font-size: var(--nx-texto-xs);
+    font-weight: var(--nx-peso-negrita);
+    letter-spacing: .085em;
+    text-transform: uppercase;
+    color: var(--nx-color-farmacia-texto);
+}
+.fh-gestion .nx-cabecera__titulo {
+    margin: 0;
+    font-size: var(--nx-texto-2xl);
+    letter-spacing: -.035em;
+    font-weight: var(--nx-peso-negrita);
+}
+.fh-gestion .nx-cabecera__estado { margin: 0; }
+.fh-gestion :is(.nx-cabecera__texto,.nx-tarjeta__subtitulo) { font-size: var(--nx-texto-sm); }
+.fh-gestion > nx-aviso[data-solo-demo] {
+    padding: var(--nx-espacio-2) var(--nx-espacio-3);
+    margin: 0;
+    font-size: var(--nx-texto-xs);
+    gap: var(--nx-espacio-1) var(--nx-espacio-2);
+}
+.fh-gestion > .nx-tarjeta {
+    margin: 0;
+    gap: var(--nx-espacio-4);
+    padding: var(--nx-espacio-5);
+}
+.fh-gestion .nx-tarjeta__cabecera { align-items: center; }
+.fh-gestion .nx-tarjeta__titulo {
+    font-size: var(--nx-texto-xl);
+    letter-spacing: -.025em;
+    font-weight: var(--nx-peso-negrita);
+}
+.fh-gestion .nx-boton { font-size: var(--nx-texto-sm); }
+.fh-gestion .nx-boton--principal:not(:disabled) {
+    background-color: var(--nx-color-principal);
+    color: var(--nx-color-sobre-principal);
+}
+.fh-gestion .nx-boton--principal:not(:disabled):hover { filter: brightness(.87); }
+.fh-gestion .nx-tabla { font-size: var(--nx-texto-sm); font-variant-numeric: tabular-nums; }
+.fh-gestion .nx-tabla thead th {
+    font-size: var(--nx-texto-xs);
+    color: var(--nx-color-texto-suave);
+    background-color: var(--nx-color-fondo);
+    text-transform: none;
+    letter-spacing: normal;
+}
+.fh-gestion .nx-tabla :is(td,th) {
+    padding: var(--nx-espacio-3) var(--nx-espacio-2);
+    border-color: var(--nx-color-borde);
+    vertical-align: middle;
+}
+.fh-directorio .nx-tabla-marco { border: 0; border-radius: 0; }
+.fh-directorio .nx-tabla :is(td,th) { text-align: start; }
+.fh-directorio .nx-tabla tbody th,
+.fh-directorio #tbodyProfesionales td:nth-child(2) { font-weight: var(--nx-peso-semi); }
+.fh-directorio .nx-tabla tbody th { background: inherit; }
+.fh-directorio .nx-tarjeta__cabecera small {
+    color: var(--nx-color-texto-suave);
+    font-size: var(--nx-texto-xs);
+}
+.fh-fuente {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--nx-espacio-3);
+}
+.fh-fuente strong { display: block; margin-block-end: var(--nx-espacio-1); }
+.fh-fuente p,.fh-nota-catalogo { margin: 0; }
+.fh-nota-catalogo {
+    display: flex;
+    align-items: baseline;
+    gap: var(--nx-espacio-2);
+    padding: var(--nx-espacio-3);
+    background-color: var(--nx-color-fondo);
+    border-radius: var(--nx-radio-md);
+}
+.fh-nota-catalogo i { color: var(--nx-color-farmacia-texto); }

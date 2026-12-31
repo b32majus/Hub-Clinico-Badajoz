@@ -19,6 +19,8 @@
     <link rel="modulepreload" href="modules/nexus/piezas/nx-aviso.js?v=3fb39ce7ceba">
     <link rel="stylesheet" href="style.css?v=b3f646493ab9">
     <link rel="stylesheet" href="farmacia_style.css?v=22b4eab9a509">
+    <link rel="stylesheet" href="css/farmacia_gestion.css?v=071cc591866d">
+    <link rel="stylesheet" href="css/farmacia_renovaciones.css?v=ba02eb9cc508">
 </head>
 <body class="nx-pagina">
     <div class="nx-marco">
@@ -50,13 +52,12 @@
     </div>
 </nx-shell>
 <script type="module" async src="modules/nexus/piezas/nx-shell.js?v=46cde2cc4440"></script>
-        <main class="nx-marco__contenido">
+        <main class="nx-marco__contenido fh-gestion fh-renovaciones">
         <nx-aviso tipo="aviso" role="note" data-solo-demo titulo="Demo de Farmacia con datos sintéticos.">Prototipo sin datos reales, sin conexión con JARA, SES ni Farmatool y sin la seguridad de un sistema en producción.</nx-aviso>
         <header class="nx-cabecera">
             <div>
                 <p class="nx-cabecera__ruta">Farmacia Hospitalaria · Gestión</p>
                 <h1 class="nx-cabecera__titulo">Renovaciones y recogidas</h1>
-                <p class="nx-cabecera__texto">Recetas que caducan y pacientes que no recogen la medicación, a partir del libro cargado.</p>
             </div>
         </header>
         <div class="nx-vacio hidden" id="avisosSinLibro" hidden>
@@ -70,7 +71,11 @@
                     <button type="button" role="tab" class="nx-pestanas__pestana" id="pestanaRenovaciones" aria-selected="true" aria-controls="panelRenovaciones">Renovaciones (0)</button>
                     <button type="button" role="tab" class="nx-pestanas__pestana" id="pestanaRecogidas" aria-selected="false" tabindex="-1" aria-controls="panelRecogidas">Recogidas (0)</button>
                 </div>
-                <div role="tabpanel" class="nx-pestanas__panel" id="panelRenovaciones" aria-labelledby="pestanaRenovaciones" tabindex="0">
+                <div role="tabpanel" class="nx-pestanas__panel nx-tarjeta" id="panelRenovaciones" aria-labelledby="pestanaRenovaciones" tabindex="0">
+                    <header class="nx-tarjeta__cabecera">
+                        <h2 class="nx-tarjeta__titulo">Recetas por renovar · <span id="totalRenovaciones"></span></h2>
+
+                    </header>
                     <div class="nx-acciones">
                         <div class="nx-campo">
                             <label class="nx-campo__etiqueta" for="renovServicio">Servicio</label>
@@ -92,7 +97,7 @@
                                     <th scope="col">Validado el</th>
                                     <th scope="col">Caduca el</th>
                                     <th scope="col">Plazo</th>
-                                    <th scope="col"><span class="nx-solo-lector">Acciones</span></th>
+                                    <th scope="col">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody></tbody>
@@ -108,13 +113,16 @@
                     </div>
                     <p class="nx-campo__ayuda" id="renovMarcarAyuda"></p>
                 </div>
-                <div role="tabpanel" class="nx-pestanas__panel" id="panelRecogidas" aria-labelledby="pestanaRecogidas" tabindex="0" hidden>
+                <div role="tabpanel" class="nx-pestanas__panel nx-tarjeta" id="panelRecogidas" aria-labelledby="pestanaRecogidas" tabindex="0" hidden>
+                    <header class="nx-tarjeta__cabecera">
+                        <h2 class="nx-tarjeta__titulo">Citas perdidas · <span id="totalRecogidas"></span></h2>
+                        <button type="button" class="nx-boton nx-boton--principal" id="recogNuevo">Paciente que no recoge</button>
+                    </header>
                     <div class="nx-acciones">
                         <div class="nx-campo">
                             <label class="nx-campo__etiqueta" for="recogServicio">Servicio</label>
                             <select class="nx-campo__control" id="recogServicio"></select>
                         </div>
-                        <button type="button" class="nx-boton nx-boton--principal" id="recogNuevo">Paciente que no recoge</button>
                         <button type="button" class="nx-boton nx-boton--secundario" id="recogCopiarExcel">Copiar para Excel</button>
                         <button type="button" class="nx-boton nx-boton--secundario" id="recogCopiarTexto">Copiar texto</button>
                     </div>
@@ -128,7 +136,7 @@
                                     <th scope="col">Cita perdida</th>
                                     <th scope="col">Días sin recoger</th>
                                     <th scope="col">Estado</th>
-                                    <th scope="col"><span class="nx-solo-lector">Acciones</span></th>
+                                    <th scope="col">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody></tbody>
@@ -192,6 +200,6 @@
             <script src="scripts/farmacia_avisos_paciente.js?v=5c4887f3fcf0" defer></script>
             <script src="scripts/farmacia_aviso_renovacion.js?v=917488f6453d" defer></script>
             <script type="module" src="modules/nexus/piezas/nx-pestanas.js?v=7aced34e83d5"></script>
-            <script type="module" src="scripts/farmacia_renovaciones.js?v=cc51d054b912"></script>
+            <script type="module" src="scripts/farmacia_renovaciones.js?v=a7af82c227a1"></script>
         </body>
 </html>

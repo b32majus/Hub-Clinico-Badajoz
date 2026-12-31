@@ -243,6 +243,7 @@ function pintarPestanas(renovaciones, recogidas) {
 function pintarRenovaciones() {
     const servicio = estado.renovServicio;
     const visibles = filasDeServicio(listaRenovaciones, servicio);
+    document.getElementById('totalRenovaciones').textContent = String(visibles.length);
     const caption = document.getElementById('tablaRenovacionesCaption');
     if (caption) {
         caption.textContent = (servicio === '' ? 'Todos los servicios' : servicio) + ': ' + visibles.length
@@ -290,6 +291,7 @@ function pintarRenovaciones() {
 function pintarRecogidas() {
     const servicio = estado.recogServicio;
     const visibles = filasDeServicio(listaRecogidas, servicio);
+    document.getElementById('totalRecogidas').textContent = String(visibles.length);
     const caption = document.getElementById('tablaRecogidasCaption');
     if (caption) {
         caption.textContent = (servicio === '' ? 'Todos los servicios' : servicio) + ': ' + visibles.length
