@@ -1341,6 +1341,26 @@ function getTreatmentText(record) {
     return normalizeString(record.Tratamiento_Actual || record.tratamientoActual || '');
 }
 
+function esPerfilR17() {
+    return appState.db?.__reumaLibro?.version === 'reuma-r17';
+}
+
+function evaluadorMedicacionR17() {
+    const evaluador = globalThis.ReumaEstadisticasMedicacion;
+    if (!evaluador || typeof evaluador.evaluarFilas !== 'function') {
+        throw new Error('Evaluador de medicación vigente R17 no disponible.');
+    }
+    return evaluador;
+}
+
+function claveFamiliaTerapeuticaR17(valor) {
+    const normalizado = normalizeString(valor).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (normalizado === 'fames') return 'FAMEs';
+    if (normalizado === 'biologicos') return 'Biologicos';
+    if (normalizado === 'sistemicos') return 'Sistemicos';
+    return null;
+}
+
 function getTreatmentCategory(record) {
     const text = getTreatmentText(record);
     if (!text) return 'other';
@@ -1423,6 +1443,17 @@ function applyFiltersToPatients(patients, filters) {
     const extraArticularFilter = (filters.extraArticular || '').toString().trim().toUpperCase();
     const adverseEffectOnly = !!filters.adverseEffect;
 
+    const perfilR17 = esPerfilR17();
+    const familiaTerapeuticaActiva = !!ttoTypeFilter && ttoTypeFilter !== 'todos';
+    const identidadTerapeutica = ttoSpecificFilter && ttoSpecificFilter !== 'todos' ? ttoSpecificFilter : '';
+    const filtroTerapeuticoActivo = perfilR17 && (familiaTerapeuticaActiva || !!identidadTerapeutica);
+    const familiaTerapeuticaEsperada = familiaTerapeuticaActiva
+        ? claveFamiliaTerapeuticaR17(ttoTypeFilter)
+        : null;
+    const evaluacionTerapeuticaR17 = filtroTerapeuticoActivo
+        ? evaluadorMedicacionR17().evaluarFilas(patients)
+        : null;
+
     const result = patients.filter(p => {
         if (normalizedPathology && !['all', 'todos'].includes(normalizedPathology)) {
             const pathologyValue = normalizeString(p.pathology || p.Diagnostico_Primario || p.diagnosticoPrimario);
@@ -1482,16 +1513,36 @@ function applyFiltersToPatients(patients, filters) {
             if (evaGlobalValue === null || evaGlobalValue > evaGlobalLimit) return false;
         }
 
-        if (ttoTypeFilter && ttoTypeFilter !== 'todos') {
-            const typeMap = { fames: 'fame', biologicos: 'biologic', sistemicos: 'systemic' };
-            const expectedCategory = typeMap[ttoTypeFilter];
-            const category = getTreatmentCategory(p);
-            if (expectedCategory && category !== expectedCategory) return false;
-        }
+        if (perfilR17) {
+            if (filtroTerapeuticoActivo) {
+                const resultado = evaluacionTerapeuticaR17.get(p);
+                if (!resultado || !resultado.evaluable) return false;
+                if (familiaTerapeuticaActiva) {
+                    if (!familiaTerapeuticaEsperada) return false;
+                    const familia = resultado.porFamilia?.[familiaTerapeuticaEsperada];
+                    if (!Array.isArray(familia)) return false;
+                    if (identidadTerapeutica) {
+                        if (!familia.includes(identidadTerapeutica)) return false;
+                    } else if (!familia.length) {
+                        return false;
+                    }
+                } else if (identidadTerapeutica) {
+                    const identidades = Array.isArray(resultado.identidades) ? resultado.identidades : [];
+                    if (!identidades.some(item => item && item.clave === identidadTerapeutica)) return false;
+                }
+            }
+        } else {
+            if (ttoTypeFilter && ttoTypeFilter !== 'todos') {
+                const typeMap = { fames: 'fame', biologicos: 'biologic', sistemicos: 'systemic' };
+                const expectedCategory = typeMap[ttoTypeFilter];
+                const category = getTreatmentCategory(p);
+                if (expectedCategory && category !== expectedCategory) return false;
+            }
 
-        if (ttoSpecificFilter && ttoSpecificFilter !== 'todos') {
-            const treatmentText = getTreatmentText(p);
-            if (!treatmentText || !treatmentText.includes(ttoSpecificFilter)) return false;
+            if (ttoSpecificFilter && ttoSpecificFilter !== 'todos') {
+                const treatmentText = getTreatmentText(p);
+                if (!treatmentText || !treatmentText.includes(ttoSpecificFilter)) return false;
+            }
         }
 
         if (comorbidityFilter && comorbidityFilter !== 'TODOS') {
@@ -2020,6 +2071,23 @@ function getTreatmentFilterOptions() {
     if (!appState.isLoaded) return [];
 
     const latestPatients = cohorteEstadistica(['ESPA', 'APS', 'AR', 'LES', 'SJOGREN']);
+
+    if (esPerfilR17()) {
+        const porFila = evaluadorMedicacionR17().evaluarFilas(latestPatients);
+        const identidades = new Map();
+        latestPatients.forEach(record => {
+            const resultado = porFila.get(record);
+            if (!resultado || !resultado.evaluable || resultado.estado !== 'vigente') return;
+            (resultado.identidades || []).forEach(identidad => {
+                if (!identidad || !identidad.clave || !identidad.etiqueta) return;
+                if (!identidades.has(identidad.clave)) identidades.set(identidad.clave, identidad.etiqueta);
+            });
+        });
+        return [...identidades.values()].sort((x, y) => {
+            const comparacion = x.localeCompare(y, 'es', { sensitivity: 'base' });
+            return comparacion !== 0 ? comparacion : x.localeCompare(y, 'es');
+        });
+    }
 
     const seen = new Map();
     latestPatients.forEach(record => {
