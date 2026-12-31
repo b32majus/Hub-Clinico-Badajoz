@@ -194,13 +194,15 @@
             const ws = libro?.Sheets?.[hoja];
             const fallo = detalle => ({ error: 'R17 · ' + hoja + ' · ' + detalle });
             if (!ws || !ws['!ref']) return fallo('Falta la hoja o su cabecera.');
+            // SheetJS 0.20 guarda las filas densas en !data. También admitir el worker anterior en caché.
+            const densas = Array.isArray(ws) ? ws : ws['!data'];
             const campos = cabeceras[hoja];
             const admitidos = new Set(campos);
             const vistos = new Set();
             const nombres = [];
             for (let c = 0; c < campos.length; c++) {
                 const ref = X.utils.encode_cell({ r: 0, c });
-                const celda = Array.isArray(ws) ? ws[0]?.[c] : ws[ref];
+                const celda = densas ? densas[0]?.[c] : ws[ref];
                 if (!celda || celda.f != null || celda.F != null || celda.t === 'e' || !admitidos.has(celda.v))
                     return fallo('Cabecera ausente o incorrecta en ' + ref + '.');
                 if (vistos.has(celda.v)) return fallo('Cabecera duplicada en ' + ref + '.');
@@ -212,12 +214,12 @@
             // Iterar solo celdas reales evita recorrer filas vacías por formato de Excel.
             const porFila = new Map();
             function* celdas() {
-                if (Array.isArray(ws)) {
-                    for (let r = 0; r < ws.length; r++) {
-                        const fila = ws[r];
+                if (densas) {
+                    for (let r = 0; r < densas.length; r++) {
+                        const fila = densas[r];
                         if (!fila) continue;
                         for (const col of Object.keys(fila)) yield [r, Number(col), fila[col]];
-                        ws[r] = null; // Solo para lectura densa, en el worker dedicado.
+                        densas[r] = null; // Solo para lectura densa, en el worker dedicado.
                     }
                 } else {
                     for (const ref of Object.keys(ws)) {

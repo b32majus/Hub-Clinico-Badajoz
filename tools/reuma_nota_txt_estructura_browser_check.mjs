@@ -10,8 +10,6 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import fs from 'node:fs';
-import os from 'node:os';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CIP = 'CIP-DEMO-FH-002';
@@ -92,18 +90,19 @@ await iniciarPagina();
 
 const R17 = createRequire(import.meta.url)(path.join(ROOT, 'modules/reumaR17.js'));
 const XLSX = createRequire(import.meta.url)(path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js'));
-let workbookPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reuma-nota-')), 'reuma_nota_sintetico.xlsx');
+let workbookInput;
 {
     const wb = XLSX.utils.book_new();
     for (const hoja of ['ESPA', 'APS', 'AR', 'LES', 'SJOGREN']) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ ID_Paciente: 'SYN-000-000' }]), hoja);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' }]), 'Profesionales');
-    fs.writeFileSync(workbookPath, XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }));
+    workbookInput = { name:'nota.xlsx', mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        buffer: Buffer.from(XLSX.write(wb, { type:'array', bookType:'xlsx' })) };
 }
 const workbookR17 = path.join(ROOT, 'data', 'ReumaNEXus_R17_DEMO.xlsx');
 let puertaPasada = false;
 async function pasarPuerta() {
     await page.goto(base + 'reuma_index.html', { waitUntil: 'load' });
-    await page.setInputFiles('#gateExcelInput', workbookPath);
+    await page.setInputFiles('#gateExcelInput', workbookInput);
     await page.waitForSelector('#gateStepSelect:not(.hidden)', { timeout: 20000 });
     const prof = await page.evaluate(() => [...document.getElementById('gateProfessionalSelect').options].map((o) => o.value).find(Boolean) || '');
     await page.selectOption('#gateProfessionalSelect', prof);
@@ -114,10 +113,10 @@ async function pasarPuerta() {
 // Se conserva la fixture de los casos históricos no afectados. Los casos
 // de salida R17 usan el libro de demo canónico en un contexto aislado.
 async function usarR17() {
-    if (workbookPath === workbookR17) return;
+    if (workbookInput === workbookR17) return;
     await context.close();
     await iniciarPagina();
-    workbookPath = workbookR17;
+    workbookInput = workbookR17;
     puertaPasada = false;
 }
 async function abrir(pagina, patologia) {
@@ -169,7 +168,7 @@ const VISITAS = { primera: 'primera_visita.html', seguimiento: 'seguimiento.html
 const PATOLOGIAS = ['ar', 'espa', 'aps', 'les', 'sjogren'];
 const NOMBRES = { ar: 'Artritis reumatoide', espa: 'Espondiloartritis axial', aps: 'Artritis psoriásica', les: 'Lupus eritematoso sistémico', sjogren: 'Síndrome de Sjögren' };
 const CIE10 = { ar: 'M06.9', espa: 'M45.9', aps: 'L40.50', les: 'M32.9', sjogren: 'M35.00' };
-const TITULOS = ['DIAGNÓSTICO', 'ANTECEDENTES', 'ANAMNESIS', 'MANIFESTACIONES', 'EXPLORACIÓN', 'PRUEBAS', 'ACTIVIDAD Y FUNCIÓN', 'TRATAMIENTO', 'PREBIOLÓGICO', 'PLAN', 'COMENTARIOS'];
+const TITULOS = ['DIAGNÓSTICO', 'ANTECEDENTES', 'ANAMNESIS', 'MANIFESTACIONES', 'EXPLORACIÓN', 'PRUEBAS', 'ACTIVIDAD Y FUNCIÓN', 'EVOLUCIÓN Y VALORACIÓN', 'TRATAMIENTO', 'PREBIOLÓGICO', 'PLAN', 'COMENTARIOS'];
 // «Ninguna»/«Sin hallazgos» marcados -> línea fija (texto del botón de cada bloque).
 const LINEA_NINGUNA = {
     comorbilidad: 'Comorbilidades: ninguna.', antecedentesFamiliares: 'Antecedentes familiares: ninguna.', toxicos: 'Tóxicos: ninguna.',
@@ -281,7 +280,8 @@ try {
             await test(`${visita} ${pat}: reglas en variantes a/b/c`, async () => {
                 const a = await nota(visita, pat, 'a');
                 const ra = reglas(a.texto, visita, pat, `${visita}/${pat}/a`);
-                assert.deepEqual(ra.titulos, ['DIAGNÓSTICO'], `a: casi vacío = solo DIAGNÓSTICO (${ra.titulos.join(',')})`);
+                assert.deepEqual(ra.titulos, pat === 'les' ? ['DIAGNÓSTICO', 'ACTIVIDAD Y FUNCIÓN'] : ['DIAGNÓSTICO']);
+                if (pat === 'les') assert.equal(ra.bloques.at(-1), 'ACTIVIDAD Y FUNCIÓN\nSLEDAI-2K pendiente.');
                 assert.ok(a.texto.includes(`${NOMBRES[pat]} (CIE-10 ${CIE10[pat]})`), 'a: diagnóstico legible con CIE-10');
                 assert.ok(!/\b0[.,]0+\b/.test(a.texto), 'a: sin 0,0 de índices sin datos');
 
@@ -423,7 +423,7 @@ try {
             'Sangre (sin fecha de muestra) · PCR 3,3 mg/L',
             '',
             'ACTIVIDAD Y FUNCIÓN',
-            'DAS28-PCR 2,1 (remisión) · CDAI 2,4 (remisión).',
+            'DAS28-PCR 2,1 (remisión) (sin articulaciones marcadas) · CDAI 2,4 (remisión) (sin articulaciones marcadas).',
             'HAQ 0,25.',
             'EVA global paciente 2 · EVA dolor 2.',
             '',
@@ -478,8 +478,8 @@ try {
         for (const frag of ['MANIFESTACIONES\nSistemas afectados: cutáneo, articular.', 'SLEDAI-2K 6', 'SLICC/ACR SDI 2', 'Prednisona: 5 mg/día', 'Brote actual: sí leve (cutáneo)',
             'ANA LES 1/320', 'Anti-DNA positivo', 'C3 80', 'artritis en manos']) assert.ok(r.texto.includes(frag), `falta «${frag}»\n${r.texto}`);
         assert.ok(!/Artritis, Rash|ítems activos|TRAZABILIDAD/i.test(r.texto), 'nada ítem a ítem del SLEDAI');
-        // Analítica separada de Inmunología (Sil 05-12): PCR, VSG, creatinina, proteinuria, sedimento, hemograma, lípidos -> «Analítica».
-        assert.ok(r.texto.includes('PRUEBAS\nAnalítica: PCR LES 2 mg/L · Creatinina 1 · Proteinuria 0,3 g/24h · Colesterol total 190 mg/dL.\nInmunología: ANA LES 1/320 · Anti-DNA positivo · C3 80 · C4 12.'), `LES: Analítica e Inmunología separadas\n${r.texto}`);
+        // El colesterol queda en Sangre. Conservar los valores de Analítica e Inmunología.
+        assert.ok(r.texto.includes('PRUEBAS\nSangre (sin fecha de muestra) · Colesterol total 190 mg/dL\nAnalítica: PCR LES 2 mg/L · Creatinina 1 · Proteinuria 0,3 g/24h.\nInmunología: ANA LES 1/320 · Anti-DNA positivo · C3 80 · C4 12.'), `LES: Analítica e Inmunología separadas\n${r.texto}`);
     });
     await test('Sjögren seguimiento: ESSDAI y ESSPRI solo total; pruebas', async () => {
         const r = await nota('seguimiento', 'sjogren', 'a', {
@@ -490,19 +490,22 @@ try {
         reglas(r.texto, 'seguimiento', 'sjogren', 'sjogren');
         for (const frag of ['ESSDAI 12', 'ESSPRI 5,3', 'ANA Sjögren 1/160', 'Anti-Ro positivo', 'Schirmer 4 mm', 'Sistemas afectados: ocular, oral.', 'Lágrimas artificiales 4 veces al día', 'xeroftalmia']) assert.ok(r.texto.includes(frag), `falta «${frag}»\n${r.texto}`);
         assert.ok(!/Sequedad: 6|Fatiga: 5|DOMINIOS|Glandular: 2/.test(r.texto), 'nada ítem a ítem de ESSDAI/ESSPRI');
-        assert.ok(r.texto.includes('Analítica: PCR Sjögren 5 mg/L · Colesterol total 200 mg/dL.\nInmunología: ANA Sjögren 1/160 · FR Sjögren negativo · Anti-Ro positivo.\nPruebas: Schirmer 4 mm'), `Sjögren: Analítica, Inmunología y Pruebas separadas\n${r.texto}`);
+        assert.ok(r.texto.includes('PRUEBAS\nSangre (sin fecha de muestra) · Colesterol total 200 mg/dL\nAnalítica: PCR Sjögren 5 mg/L.\nInmunología: ANA Sjögren 1/160 · FR Sjögren negativo · Anti-Ro positivo.\nPruebas: Schirmer 4 mm'), `Sjögren: Analítica, Inmunología y Pruebas separadas\n${r.texto}`);
     });
 
     // 6) Estados prebiológicos, tratamiento con cambio y chips con «Sin cambios» a la vez.
     await test('seguimiento AR: cambio de tratamiento, efectos adversos y prebiológico OK', async () => {
         const r = await nota('seguimiento', 'ar', 'a', {
-            decisionTerapeutica: 'cambiar',
-            tratamientoData: { continuar: { adherencia: '', ajusteTerapeutico: '' }, cambio: { motivoCambio: 'ineficacia', efectosAdversos: true, descripcionEfectos: 'náuseas', sistemicos: { farmaco: '', dosis: '' }, fames: { farmaco: '', dosis: '' }, biologicos: { farmaco: '', dosis: '' } } },
-            cambioBiologicosEntries: [{ farmaco: 'Adalimumab', dosis: '40 mg', pauta: 'OTRO', pautaOtro: 'cada 14 días' }],
+            medicacion: { lineas: [
+                { decision:'Discontinuar', anterior:{farmaco:'Previo sintético'}, actual:null,
+                  motivo:'Falta de eficacia', efectos:'Sí', detalle:'náuseas', fh:'' },
+                { decision:'Prescribir', anterior:null, actual:{farmaco:'Adalimumab', dosis:'40 mg',
+                  pauta:'OTRO', pautaOtro:'cada 14 días'}, fh:'' }
+            ] },
             estadoPrebiologicoAnalitica: 'OK', estadoPrebiologicoMedicinaPreventiva: 'NO_SOLICITADA', observacionesPrebiologico: 'Pendiente vacuna.'
         });
         reglas(r.texto, 'seguimiento', 'ar', 'cambio');
-        for (const frag of ['Decisión: cambiar tratamiento', 'Motivo del cambio: ineficacia', 'Efectos adversos: náuseas', 'Nuevo: biológico: Adalimumab 40 mg cada 14 días',
+        for (const frag of ['Discontinuar Previo sintético. Motivo: Falta de eficacia. Efectos adversos: Sí. náuseas.', 'Prescripción: Adalimumab · 40 mg · cada 14 días',
             'Analítica: correcta', 'Medicina preventiva: no solicitada', 'Observaciones: Pendiente vacuna.']) assert.ok(r.texto.includes(frag), `falta «${frag}»\n${r.texto}`);
     });
 

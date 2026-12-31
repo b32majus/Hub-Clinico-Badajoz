@@ -21,7 +21,7 @@
  *
  * Fixtures are synthetic only: `tools/fixtures/reuma_read/corpus_v1.json`
  * (ids SYN-*) plus synthetic `Profesionales` sheets materialized
- * into a temporary XLSX outside the repository. Exported identifiers use
+ * into a synthetic XLSX in memory. Exported identifiers use
  * `SYN-EXP-BROWSER-*`.
  *
  * Cases:
@@ -88,10 +88,9 @@
 
 import { COLUMNAS_VISITA_COMPLETA } from './reuma_columnas_del_codigo.mjs';
 import { prepararLibroV2 } from './reuma_synthetic_workbook.mjs';
-import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -165,8 +164,7 @@ function chromiumExecutable() {
 // Synthetic workbook (temporary, outside the repository) + repo-root HTTP server.
 // ---------------------------------------------------------------------------
 
-const tempDir = mkdtempSync(path.join(os.tmpdir(), 'reuma-export-boundary-browser-'));
-const workbookPath = path.join(tempDir, 'reuma_export_boundary_synthetic.xlsx');
+let upload;
 {
     const corpus = JSON.parse(fs.readFileSync(CORPUS_FILE, 'utf8'));
     const workbook = XLSX.utils.book_new();
@@ -177,7 +175,8 @@ const workbookPath = path.join(tempDir, 'reuma_export_boundary_synthetic.xlsx');
         { Nombre_Completo: 'Sintetico Profesional Uno', Cargo: 'Reumatologia' },
     ]), 'Profesionales');
     prepararLibroV2(XLSX, workbook);
-    fs.writeFileSync(workbookPath, XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }));
+    upload = { name:'export.xlsx', mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        buffer:Buffer.from(XLSX.write(workbook, {type:'array', bookType:'xlsx'})) };
 }
 
 const mime = new Map([
@@ -223,7 +222,7 @@ function errorsFor(entry, pageFile) {
 async function passSupportedGate(context) {
     const page = await context.newPage();
     await page.goto(`${origin}/reuma_index.html`, { waitUntil: 'load', timeout: 45000 });
-    await page.setInputFiles('#gateExcelInput', workbookPath);
+    await page.setInputFiles('#gateExcelInput', upload);
     await page.waitForSelector('#gateStepSelect:not(.hidden)', { timeout: 20000 });
     const professional = await page.evaluate(() => {
         const select = document.getElementById('gateProfessionalSelect');
@@ -379,7 +378,7 @@ try {
             entregarRegion.length > 0 && !entregarRegion.includes('Datos copiados al portapapeles. Pega en la hoja:'),
             `region=${entregarRegion.length} chars`);
         record('X8 static: entregarFilaProyectadaCSV keeps the post-export checklist as the success UX',
-            entregarRegion.includes('mostrarChecklistPostExport(hojaExcel)'),
+            /mostrarChecklistPostExport\(\s*hojaExcel\s*,/.test(entregarRegion),
             'checklist call missing from the shared delivery helper');
         record('X8 static: entregarFilaProyectadaCSV keeps the copy-error feedback',
             entregarRegion.includes('Error al copiar los datos al portapapeles.'),
@@ -518,7 +517,8 @@ try {
             const invariants = await page.evaluate(() => {
                 const checklistCount = document.querySelectorAll('#postExportChecklist').length;
                 const genericToastPresent = document.body.innerHTML.includes('Datos copiados al portapapeles. Pega en la hoja:');
-                return { checklistCount, genericToastPresent };
+                const mensaje = document.getElementById('postExportChecklist')?.innerText || '';
+                return { checklistCount, genericToastPresent, mensaje };
             });
             const rowT3 = await readExportedRow(page);
             const checksT3 = rowT3.source !== 'none'
@@ -526,6 +526,7 @@ try {
                 : { fields497: false, identity: false, visitMarker: false, pathologyToken: false };
             record('X5 Primera Visita success: exactly one checklist, no generic green success toast, unaltered legacy 693-field row delivered',
                 checklistAppeared && invariants.checklistCount === 1 && invariants.genericToastPresent === false &&
+                invariants.mensaje.includes(rowT3.text.split('\t').length + ' columnas') &&
                 rowT3.source !== 'none' && checksT3.fields497 && checksT3.identity && checksT3.visitMarker && checksT3.pathologyToken,
                 `checklist=${invariants.checklistCount} genericToast=${invariants.genericToastPresent} source=${rowT3.source} checks=${JSON.stringify(checksT3)}`);
             const retirement = await readRetirementState(page);
@@ -570,7 +571,8 @@ try {
             const invariants = await page.evaluate(() => {
                 const checklistCount = document.querySelectorAll('#postExportChecklist').length;
                 const genericToastPresent = document.body.innerHTML.includes('Datos copiados al portapapeles. Pega en la hoja:');
-                return { checklistCount, genericToastPresent };
+                const mensaje = document.getElementById('postExportChecklist')?.innerText || '';
+                return { checklistCount, genericToastPresent, mensaje };
             });
             const rowT3 = await readExportedRow(page);
             const checksT3 = rowT3.source !== 'none'
@@ -578,6 +580,7 @@ try {
                 : { fields497: false, identity: false, visitMarker: false, pathologyToken: false };
             record('X6 Seguimiento success: exactly one checklist, no generic green success toast, unaltered legacy 693-field row delivered',
                 checklistAppeared && invariants.checklistCount === 1 && invariants.genericToastPresent === false &&
+                invariants.mensaje.includes(rowT3.text.split('\t').length + ' columnas') &&
                 rowT3.source !== 'none' && checksT3.fields497 && checksT3.identity && checksT3.visitMarker && checksT3.pathologyToken,
                 `checklist=${invariants.checklistCount} genericToast=${invariants.genericToastPresent} source=${rowT3.source} checks=${JSON.stringify(checksT3)}`);
             const retirement = await readRetirementState(page);
@@ -683,7 +686,7 @@ try {
 } finally {
     if (browser) await browser.close().catch(() => {});
     await new Promise((resolve) => server.close(resolve));
-    rmSync(tempDir, { recursive: true, force: true });
+
 }
 
 const failed = results.filter((result) => !result.pass);

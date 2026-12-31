@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // #956 tramo 5, colocación: <nx-shell> en las 17 páginas de Reuma y Farmacia (ver nexus_shell_paginas_check.mjs).
 // Comprueba en navegador: la barra se monta con su menú y la página actual marcada, los ids que usa el código
-// siguen en su sitio, el pie (Terminar) se ve sin desplazar, nada desborda en 1440 y 360 px, el aviso de cambios
-// sin guardar sigue frenando los enlaces, Terminar pide confirmación, el enlace al panel del paciente conserva el
+// siguen en su sitio, el pie (Terminar) se ve sin desplazar, nada desborda en 1440 y 360 px, la visita sin exportar
+// se recupera desde Inicio y se protege al descartar, Terminar pide confirmación, el enlace al panel del paciente conserva el
 // CIP y la Home no lleva barra. Local (no corre en CI).
 // Solo datos sintéticos. Ejecutar con un PATH que exponga Playwright.
 
@@ -127,22 +127,34 @@ try {
         assert.deepEqual(problemas, []);
     });
 
-    await test('B2 el aviso de cambios sin guardar sigue frenando los enlaces de la barra (Reuma)', async () => {
+    await test('B2 Inicio conserva la visita y cancelar el descarte protege el borrador (Reuma)', async () => {
         await page.setViewportSize({ width: 1440, height: 900 });
-        await abrirFH(page, `${base}primera_visita.html`, { waitUntil: 'load' });
-        await page.waitForSelector('nx-shell a.nx-shell__enlace[data-nav-link]');
-        const mensajes = [];
-        const gestor = async (d) => { mensajes.push(d.message()); await d.dismiss(); };
-        page.removeAllListeners('dialog');
-        page.on('dialog', gestor);
-        await page.fill('#idPaciente','CIP-SYN-CAMBIOS');
-        await page.press('#idPaciente','Tab');
+        await page.goto(base + 'primera_visita.html');
+        await page.fill('#idPaciente', 'CIP-SYN-CAMBIOS');
+        await page.fill('#fechaVisita', '2026-12-31');
+        await page.fill('#nombrePaciente', 'Paciente de prueba');
         await page.click('nx-shell a.nx-shell__enlace[href="reuma_index.html"]');
-        await page.waitForTimeout(400);
-        page.removeListener('dialog', gestor);
-        page.on('dialog', (d) => d.accept());
-        assert.ok(mensajes.length >= 1 && /sin guardar/i.test(mensajes[0]), `sin aviso de cambios sin guardar: ${JSON.stringify(mensajes)}`);
-        assert.ok(page.url().endsWith('primera_visita.html'), `la página cambió: ${page.url()}`);
+        const volver = page.getByRole('button', { name: 'Volver a la visita', exact: true });
+        await volver.waitFor();
+        const aceptar = d => d.accept();
+        page.removeAllListeners('dialog');
+        try {
+            const confirmacion = page.waitForEvent('dialog', { timeout: 5000 }).then(async d => {
+                await d.dismiss();
+                return d;
+            });
+            const [aviso] = await Promise.all([confirmacion,
+                page.getByRole('button', { name: 'Descartar borrador', exact: true }).click()]);
+            assert.equal(aviso.type(), 'confirm');
+            assert.match(aviso.message(), /sin exportar/i);
+        } finally {
+            page.on('dialog', aceptar);
+        }
+        await volver.click();
+        await page.getByRole('button', { name: 'Continuar visita', exact: true }).click();
+        await page.waitForFunction(() => document.querySelector('#idPaciente')?.value === 'CIP-SYN-CAMBIOS');
+        assert.equal(await page.inputValue('#nombrePaciente'), 'Paciente de prueba');
+        assert.equal(await page.inputValue('#fechaVisita'), '2026-12-31');
     });
 
     await test('B3 Terminar pide confirmación; «Seguir aquí» no hace nada y «Terminar» olvida al profesional y va a la Home', async () => {

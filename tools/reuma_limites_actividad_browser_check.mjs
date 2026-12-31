@@ -17,6 +17,7 @@ const cases = {
 };
 const text = key => page.textContent('#' + key);
 async function choose(field, value) {
+    if (field === 'filterPathology') return page.selectOption('#filterPathology', value);
     await page.click('#' + field + ' + button');
     await page.click('.custom-select__option[data-value="' + value + '"]:visible');
 }

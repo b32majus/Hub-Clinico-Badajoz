@@ -180,7 +180,7 @@ const FAILURE_FEEDBACK_TEXT = 'Error al copiar desde el modal.';
 const GATE_BLOCK_TEXT = 'Debe exportar TXT de esta visita antes de exportar CSV.';
 const MANUAL_COPY_TITLE_TOKEN = 'Copia Manual'; // TXT modal title token ('...Generada - Copia Manual')
 const CSV_MODAL_TITLE_TOKEN = 'Copia manual de CSV';
-const FH_MODAL_TITLE_TOKEN = 'Solicitud a Farmacia Hospitalaria - Copia Manual';
+const FH_MODAL_TITLE_TOKEN = 'Comunicación a Farmacia Hospitalaria · Copia manual';
 import { COLUMNAS_VISITA_COMPLETA } from './reuma_columnas_del_codigo.mjs';
 const CSV_FIELD_COUNT = COLUMNAS_VISITA_COMPLETA; // frozen legacy row shape (reuma_export_boundary_check.mjs)
 const TXT_GATE_KEY_PREFIX = 'HubClinico_TxtExportDone_';
@@ -416,6 +416,29 @@ async function openAncestorCollapsibles(page, selector) {
         if (!clicked) return isReallyHitTestable(page, selector);
     }
     return isReallyHitTestable(page, selector);
+}
+
+async function prepararSolicitudFH(page, label, seguimiento) {
+    await openAncestorCollapsibles(page, '#btnSolicitudFH');
+    await page.click('#btnSolicitudFH');
+    await page.getByText('Revisa la selección de Farmacia.', { exact: false }).first().waitFor({timeout: 5000});
+    const empty = await readCopyObservation(page);
+    record(label + ' selección vacía bloqueada sin copiar ni abrir modal',
+        empty.modalCount === 0 && empty.writeAttempts === 0, JSON.stringify([empty.modalCount, empty.writeAttempts]));
+
+    const nombre = 'HUMIRA 40 MG SINTETICO';
+    await page.route('https://cima.aemps.es/**', route => route.fulfill({
+        headers: { 'access-control-allow-origin': '*' },
+        json: { totalFilas: 1, pagina: 1, tamanioPagina: 25, resultados: [{ nregistro: '90000', nombre }] }
+    }));
+    await openAncestorCollapsibles(page, '#reuMedicacion');
+    if (seguimiento) await page.click('.add-treatment-line-btn[data-type="cambio-biologico"]');
+    const selector = seguimiento ? '#cambioBiologicoSelect' : '#biologicoSelect';
+    const combo = page.locator('.drug-autocomplete:has(' + selector + ')');
+    await combo.locator('.drug-autocomplete__input').click();
+    await combo.locator('.drug-autocomplete__input').fill('humira');
+    await combo.getByText(nombre, { exact: true }).first().click({timeout: 8000});
+    await page.locator('#reuMedicacion [data-familia="Biologicos"]').getByRole('button', { name: 'Inicio', exact: true }).click();
 }
 
 /** Supported clinical base fill (same fields the FH handoff oracle uses;
@@ -1144,12 +1167,13 @@ try {
         const { context, page, entry } = await openJourneyPage(browser, origin, `/${PAGE_PRIMERA}`);
         try {
             await fillClinicalBase(page, { cip: 'CIP-SYN-FH-T3-001', isSeguimiento: false });
-            await openAncestorCollapsibles(page, '#btnSolicitudFH');
+            await prepararSolicitudFH(page, label, false);
             await page.click('#btnSolicitudFH');
             await page.waitForSelector('#textoModalContainer .texto-modal__title', { timeout: 10000 });
             await page.waitForTimeout(400);
             const before = await readModalState(page);
             recordJourney(label, before, 'CIP-SYN-FH-T3-001', FH_MODAL_TITLE_TOKEN);
+            record(label + ' prescripción explícita', before.text.includes('- Inicio: HUMIRA 40 MG SINTETICO'), before.title);
             await snap(page, 't3_c11_pv_fh_modal_open');
             await armRejectThenFalse(page);
             const failure = await observeAfterCopyClick(page);
@@ -1189,12 +1213,13 @@ try {
                 return el && el.value;
             }, null, { timeout: 15000 });
             await fillClinicalBase(page, { cip: 'SYN-SEG-200', isSeguimiento: true });
-            await openAncestorCollapsibles(page, '#btnSolicitudFH');
+            await prepararSolicitudFH(page, label, true);
             await page.click('#btnSolicitudFH');
             await page.waitForSelector('#textoModalContainer .texto-modal__title', { timeout: 10000 });
             await page.waitForTimeout(400);
             const before = await readModalState(page);
             recordJourney(label, before, 'SYN-SEG-200', FH_MODAL_TITLE_TOKEN);
+            record(label + ' prescripción explícita', before.text.includes('- Inicio: HUMIRA 40 MG SINTETICO'), before.title);
             await armRejectThenFalse(page);
             const after = await observeAfterCopyClick(page);
             record(`${label} truthful contract: writeText attempted twice; NO '${SUCCESS_CLAIM_TEXT}' claim; modal open with the byte-identical FULL FH request text and honest failure feedback`,

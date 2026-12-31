@@ -59,7 +59,7 @@
         if (typeof document === 'undefined') return Promise.reject(new Error('SheetJS no disponible.'));
         return new Promise(function (resolve, reject) {
             var script = document.createElement('script');
-            script.src = 'vendor/sheetjs/xlsx.full.min.js';
+            script.src = 'vendor/sheetjs/xlsx.full.min.js?v=0.20.3';
             script.onload = function () { resolve(); };
             script.onerror = function () { reject(new Error('No se pudo cargar SheetJS.')); };
             document.head.appendChild(script);
