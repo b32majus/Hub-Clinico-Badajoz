@@ -124,6 +124,45 @@ async function fill(page, sel, value) {
   await page.locator(sel).first().fill(value);
   await page.waitForTimeout(120);
 }
+// Contraste del panel MDA visible con la función publicada y las fuentes del DOM.
+async function readMdaPublished(page) {
+  return page.evaluate(() => {
+    const val = (id) => (document.getElementById(id) || {}).value || '';
+    const leiPoints = document.querySelectorAll('.lei-point');
+    const leiChecked = document.querySelectorAll('.lei-point:checked').length;
+    const lei = leiChecked > 0 ? leiChecked
+      : (leiPoints.length && window.NexusBloqueNinguna?.estado('lei') === 'SI' ? 0 : '');
+    const haqTotal = document.getElementById('haqTotal')?.textContent || '';
+    const pub = HubTools.scores.calcularMDA({
+      nat: val('asdasNAT'), nad: val('asdasNAD'),
+      pasiValue: val('pasiValue'), bsaValue: val('bsaValue'), lei,
+      evaDolor: val('evaDolor'), evaGlobal: val('evaGlobal'), haq: haqTotal
+    });
+    const ps = (pub.criterioEstados || []).find((c) => c.key === 'psoriasis') || {};
+    const status3 = document.getElementById('mdaStatus3');
+    const expectedGlyph = ps.estado === 'cumplido' ? '✓' : ps.estado === 'no_cumplido' ? '✗' : '—';
+    const expectedFinal = pub.veredicto === 'alcanzado' ? 'MDA ALCANZADO ✓'
+      : pub.veredicto === 'no_alcanzado' ? 'MDA NO ALCANZADO'
+        : 'MDA PENDIENTE — fuentes ausentes: ' + (pub.fuentesPendientes || []).join(', ');
+    const expectedCumplidos = pub.veredicto === 'pendiente' ? '—' : String(pub.cumplidosResueltos);
+    const observed = {
+      pasi: val('pasiValue'), bsa: val('bsaValue'),
+      estado3: status3 ? status3.getAttribute('data-estado') : null,
+      texto3: status3 ? status3.textContent.trim() : null,
+      valor3: document.getElementById('mdaPsoriasis')?.textContent || '',
+      final: document.getElementById('mdaResultadoFinal')?.textContent.trim() || '',
+      cumplidos: document.getElementById('mdaCumplidos')?.textContent.trim() || ''
+    };
+    return {
+      pub: { estado: ps.estado, glyph: expectedGlyph, valor: pub.psoriasis || '',
+        final: expectedFinal, cumplidos: expectedCumplidos },
+      observed,
+      coherent: observed.estado3 === ps.estado && observed.texto3 === expectedGlyph &&
+        observed.valor3 === (pub.psoriasis || '') && observed.final === expectedFinal &&
+        observed.cumplidos === expectedCumplidos
+    };
+  });
+}
 // Supported interaction: answer six real `.haq-score` categories (re-freeze
 // #516 correction: HAQ evidence must be captured, never a static 0.00).
 async function answerHAQ(page) {
@@ -156,10 +195,21 @@ for (const pagePath of ['primera_visita.html', 'seguimiento.html']) {
     await page.selectOption('#diagnosticoPrimario', 'espa');
     await page.waitForTimeout(300);
     const espaDisp = await page.evaluate(() => getComputedStyle(document.getElementById('mdaSection')).display);
+    const espaPsoriasisDisp = await page.evaluate(() => {
+      const el = document.getElementById('psoriasisSection');
+      return el ? getComputedStyle(el).display : null;
+    });
     await page.selectOption('#diagnosticoPrimario', 'aps');
     await page.waitForTimeout(300);
     const apsDisp = await page.evaluate(() => getComputedStyle(document.getElementById('mdaSection')).display);
+    const apsPsoriasisDisp = await page.evaluate(() => {
+      const el = document.getElementById('psoriasisSection');
+      return el ? getComputedStyle(el).display : null;
+    });
     check(`${pagePath} #mdaSection APs-only (none en EspA, visible en APs)`, espaDisp === 'none' && apsDisp !== 'none', `espa='${espaDisp}', aps='${apsDisp}'`);
+    check(`${pagePath} #psoriasisSection APs-only (none en EspA, visible en APs)`,
+      espaPsoriasisDisp === 'none' && apsPsoriasisDisp !== null && apsPsoriasisDisp !== 'none',
+      `espa='${espaPsoriasisDisp}', aps='${apsPsoriasisDisp}'`);
     const controls = await page.evaluate(() => document.querySelectorAll('#mdaSection input, #mdaSection select, #mdaSection textarea, #mdaSection button').length);
     check(`${pagePath} #mdaSection sin controles manuales`, controls === 0, `controls=${controls}`);
 
@@ -306,8 +356,42 @@ for (const pagePath of ['primera_visita.html', 'seguimiento.html']) {
       const crpAps = await page.locator('#asdasCrpResult').inputValue();
       check('seguimiento ASDAS-CRP vacío en APs (T1 intacto)', crpAps === '', `crp='${crpAps}'`);
     } else {
-      // --- (e) primera_visita: PASI/BSA and LEI stay '—' --------------------
-      check('primera_visita sin controles PASI/BSA/LEI', availability.pasi === false && availability.bsa === false && availability.lei === 0, JSON.stringify(availability));
+      // --- (e) primera_visita: controles PASI/BSA APs con contrato nuevo ----
+      check('primera_visita controles PASI/BSA presentes; LEI sigue sin controles',
+        availability.pasi === true && availability.bsa === true && availability.lei === 0, JSON.stringify(availability));
+      const block = await page.evaluate(() => {
+        const sec = document.getElementById('psoriasisSection');
+        const pasi = document.getElementById('pasiValue');
+        const bsa = document.getElementById('bsaValue');
+        const attrs = (el) => el ? { tag: el.tagName, type: el.type, min: el.min, max: el.max,
+          step: el.step, placeholder: el.placeholder, cls: el.className } : null;
+        const labels = ['pasiValue', 'bsaValue'].map((id) => {
+          const l = document.querySelector('label[for="' + id + '"]');
+          return l ? l.textContent.trim() : '';
+        });
+        const r = sec ? sec.getBoundingClientRect() : null;
+        return { exists: !!sec, cls: sec ? sec.className : '',
+          visible: !!r && r.width > 0 && r.height > 0,
+          beforeMda: !!sec && sec.nextElementSibling && sec.nextElementSibling.id === 'mdaSection',
+          inputs: sec ? sec.querySelectorAll('input').length : -1,
+          textareas: sec ? sec.querySelectorAll('textarea').length : -1,
+          heading: sec ? (sec.querySelector('h5')?.textContent || '').replace(/\s+/g, ' ').trim() : '',
+          pasi: attrs(pasi), bsa: attrs(bsa), labels };
+      });
+      check('primera_visita bloque APs «Evaluación cutánea de psoriasis» compacto antes de MDA',
+        block.exists && /\baps-only\b/.test(block.cls) && /\bindices-apartado\b/.test(block.cls) &&
+        block.visible && block.beforeMda && block.inputs === 2 && block.textareas === 0 &&
+        /Evaluación cutánea de psoriasis/i.test(block.heading) &&
+        block.labels[0].includes('PASI Score (0-72)') && block.labels[1].includes('BSA - Body Surface Area (%)'),
+        JSON.stringify(block));
+      check('primera_visita PASI/BSA numéricos con rango, step, placeholder y nx-campo__control',
+        block.pasi && block.pasi.tag === 'INPUT' && block.pasi.type === 'number' &&
+        block.pasi.min === '0' && block.pasi.max === '72' && block.pasi.step === '0.1' &&
+        block.pasi.placeholder === 'Opcional' && /\bnx-campo__control\b/.test(block.pasi.cls) &&
+        block.bsa && block.bsa.tag === 'INPUT' && block.bsa.type === 'number' &&
+        block.bsa.min === '0' && block.bsa.max === '100' && block.bsa.step === '1' &&
+        block.bsa.placeholder === 'Opcional' && /\bnx-campo__control\b/.test(block.bsa.cls),
+        JSON.stringify({ pasi: block.pasi, bsa: block.bsa }));
       // Re-freeze #516 correction: HAQ is not answered here either, so only
       // criterios 1,2,5,6 resolve; psoriasis/LEI/HAQ stay pendiente.
       const four = [0, 1, 4, 5].every((i) => mid.statuses[i] === '✓');
@@ -322,6 +406,116 @@ for (const pagePath of ['primera_visita.html', 'seguimiento.html']) {
       check('primera_visita #mdaStatus4 nombra LEI como fuente ausente',
         (label4.title + ' ' + label4.aria).includes('LEI') && mid.final.includes('LEI') && mid.final.includes('PASI o BSA') && mid.final.includes('HAQ') && !mid.final.toUpperCase().includes('ALCANZADO'),
         JSON.stringify({ label4, final: mid.final }));
+
+      // Ausencia: en blanco nunca es cero; contraste con calcularMDA publicada.
+      const noneCut = await readMdaPublished(page);
+      check('primera_visita PASI/BSA en blanco -> psoriasis pendiente, valor vacío y MDA coherente',
+        noneCut.observed.pasi === '' && noneCut.observed.bsa === '' &&
+        noneCut.observed.estado3 === 'pendiente' && noneCut.observed.texto3 === '—' &&
+        noneCut.observed.valor3 === '' && noneCut.coherent, JSON.stringify(noneCut));
+
+      // Cero real: PASI 0.
+      await fill(page, '#pasiValue', '0');
+      const zero = await readMdaPublished(page);
+      check('primera_visita PASI 0 válido -> psoriasis cumplido, valor PASI: 0.0 y MDA coherente',
+        zero.observed.pasi === '0' && zero.observed.estado3 === 'cumplido' &&
+        zero.observed.texto3 === '✓' && zero.observed.valor3 === 'PASI: 0.0' && zero.coherent,
+        JSON.stringify(zero));
+      const expCero = await page.evaluate(() => {
+        const data = HubTools.form.recopilarDatosFormulario();
+        const row = HubTools.export.generarFilaCSV_APs_PrimeraVisita(JSON.parse(JSON.stringify(data))).split('\t');
+        const nota = HubTools.export.generarNotaClinica(JSON.parse(JSON.stringify(data)));
+        const headers = HubTools.reumaProfile.cabeceras;
+        return { pasiDato: data.pasiScore, bsaDato: data.bsaPercentage, len: row.length,
+          pasiCol: row[headers.indexOf('PASI_Score')], bsaCol: row[headers.indexOf('BSA_Percentage')],
+          r17Pasi: HubTools.reumaR17.cabeceras.APS.includes('PASI_Score'),
+          r17Bsa: HubTools.reumaR17.cabeceras.APS.includes('BSA_Percentage'),
+          txtPasi: nota.includes('PASI 0'), txtBsa: nota.includes('BSA '), txtMda: /MDA: alcanzado/.test(nota) };
+      });
+      check('primera_visita PASI 0 en TXT y columnas PASI_Score/BSA_Percentage existentes; BSA ausente no se inventa',
+        expCero.pasiDato === '0' && expCero.bsaDato === '' && expCero.len === 646 &&
+        expCero.pasiCol === '0' && expCero.bsaCol === '' && expCero.r17Pasi && expCero.r17Bsa &&
+        expCero.txtPasi && !expCero.txtBsa && expCero.txtMda, JSON.stringify(expCero));
+
+      // Otro valor válido: PASI 12.5 + BSA 15.
+      await fill(page, '#pasiValue', '12.5');
+      await fill(page, '#bsaValue', '15');
+      const valid = await readMdaPublished(page);
+      check('primera_visita PASI 12.5 + BSA 15 válidos -> psoriasis no cumplido y MDA coherente',
+        valid.observed.pasi === '12.5' && valid.observed.bsa === '15' &&
+        valid.observed.estado3 === 'no_cumplido' && valid.observed.texto3 === '✗' && valid.coherent,
+        JSON.stringify(valid));
+      const expValid = await page.evaluate(() => {
+        const data = HubTools.form.recopilarDatosFormulario();
+        const row = HubTools.export.generarFilaCSV_APs_PrimeraVisita(JSON.parse(JSON.stringify(data))).split('\t');
+        const nota = HubTools.export.generarNotaClinica(JSON.parse(JSON.stringify(data)));
+        const headers = HubTools.reumaProfile.cabeceras;
+        return { pasiDato: data.pasiScore, bsaDato: data.bsaPercentage,
+          pasiCol: row[headers.indexOf('PASI_Score')], bsaCol: row[headers.indexOf('BSA_Percentage')],
+          txtPasi: nota.includes('PASI 12,5'), txtBsa: nota.includes('BSA 15 %') };
+      });
+      check('primera_visita otro valor válido llega a TXT y fila en columnas existentes',
+        expValid.pasiDato === '12.5' && expValid.bsaDato === '15' &&
+        expValid.pasiCol === '12.5' && expValid.bsaCol === '15' &&
+        expValid.txtPasi && expValid.txtBsa, JSON.stringify(expValid));
+
+      // Una sola fuente presente que no satisface -> pendiente, no negativo.
+      await fill(page, '#pasiValue', '');
+      const bsaOnlyHigh = await readMdaPublished(page);
+      check('primera_visita PASI ausente + BSA 15 -> psoriasis pendiente (no negativo) y MDA coherente',
+        bsaOnlyHigh.observed.pasi === '' && bsaOnlyHigh.observed.bsa === '15' &&
+        bsaOnlyHigh.observed.estado3 === 'pendiente' && bsaOnlyHigh.observed.texto3 === '—' &&
+        bsaOnlyHigh.coherent, JSON.stringify(bsaOnlyHigh));
+
+      // BSA sola satisfactoria sin PASI.
+      await fill(page, '#bsaValue', '3');
+      const bsaOnlyOk = await readMdaPublished(page);
+      check('primera_visita BSA 3 sin PASI -> psoriasis cumplido, valor BSA: 3% y MDA coherente',
+        bsaOnlyOk.observed.pasi === '' && bsaOnlyOk.observed.bsa === '3' &&
+        bsaOnlyOk.observed.estado3 === 'cumplido' && bsaOnlyOk.observed.texto3 === '✓' &&
+        bsaOnlyOk.observed.valor3 === 'BSA: 3%' && bsaOnlyOk.coherent, JSON.stringify(bsaOnlyOk));
+
+      // Vaciar devuelve ausencia y pendiente.
+      await fill(page, '#bsaValue', '');
+      const absentAgain = await readMdaPublished(page);
+      check('primera_visita tras vaciar PASI/BSA vuelve ausencia y psoriasis pendiente',
+        absentAgain.observed.pasi === '' && absentAgain.observed.bsa === '' &&
+        absentAgain.observed.estado3 === 'pendiente' && absentAgain.observed.valor3 === '' &&
+        absentAgain.coherent, JSON.stringify(absentAgain));
+
+      // Cambiar diagnóstico no arrastra valores ajenos y no los exporta.
+      await fill(page, '#pasiValue', '12.5');
+      await fill(page, '#bsaValue', '15');
+      await page.selectOption('#diagnosticoPrimario', 'espa');
+      await page.waitForTimeout(300);
+      const otroDx = await page.evaluate(() => {
+        const sec = document.getElementById('psoriasisSection');
+        const data = HubTools.form.recopilarDatosFormulario();
+        const row = HubTools.export.generarFilaCSV_EspA_PrimeraVisita(JSON.parse(JSON.stringify(data))).split('\t');
+        const nota = HubTools.export.generarNotaClinica(JSON.parse(JSON.stringify(data)));
+        const headers = HubTools.reumaProfile.cabeceras;
+        return { display: sec ? getComputedStyle(sec).display : null,
+          pasi: document.getElementById('pasiValue')?.value, bsa: document.getElementById('bsaValue')?.value,
+          dataPasi: data.pasiScore, dataBsa: data.bsaPercentage,
+          rowPasi: row[headers.indexOf('PASI_Score')], rowBsa: row[headers.indexOf('BSA_Percentage')],
+          txtPasi: nota.includes('PASI'), txtBsa: nota.includes('BSA') };
+      });
+      check('primera_visita otro diagnóstico oculta bloque y no exporta datos cutáneos ajenos',
+        otroDx.display === 'none' && otroDx.pasi === '' && otroDx.bsa === '' &&
+        otroDx.dataPasi === '' && otroDx.dataBsa === '' &&
+        otroDx.rowPasi === '' && otroDx.rowBsa === '' && !otroDx.txtPasi && !otroDx.txtBsa,
+        JSON.stringify(otroDx));
+      await page.selectOption('#diagnosticoPrimario', 'aps');
+      await page.waitForTimeout(300);
+      const vuelveAps = await readMdaPublished(page);
+      const vuelve = await page.evaluate(() => ({
+        display: getComputedStyle(document.getElementById('psoriasisSection')).display,
+        pasi: document.getElementById('pasiValue')?.value, bsa: document.getElementById('bsaValue')?.value
+      }));
+      check('primera_visita volver a APs no arrastra valores y psoriasis queda pendiente',
+        vuelve.display !== 'none' && vuelve.pasi === '' && vuelve.bsa === '' &&
+        vuelveAps.observed.estado3 === 'pendiente' && vuelveAps.coherent,
+        JSON.stringify({ vuelve, vuelveAps }));
     }
 
     check(`${pagePath} console.error=0 pageerror=0`, errs.length === 0 && perrs.length === 0, JSON.stringify([...errs, ...perrs].slice(0, 3)));
@@ -347,6 +541,33 @@ for (const pagePath of ['primera_visita.html', 'seguimiento.html']) {
     log(`    seguimiento EspA: asdasNAT='${fresh.asdasNAT}' haqTotal='${fresh.haem}' -> ${JSON.stringify(st)}`);
     check('seguimiento EspA: MDA oculto (APs-only)', st.disp === 'none', JSON.stringify(st));
     check('seguimiento EspA console.error=0 pageerror=0', errs.length === 0 && perrs.length === 0, JSON.stringify([...errs, ...perrs].slice(0, 3)));
+  } finally { await ctx.close(); }
+}
+
+// --- Primera visita: borrador/recarga conserva PASI/BSA y recalcula MDA ---
+{
+  const { ctx, page, errs, perrs } = await open('primera_visita.html');
+  try {
+    await page.selectOption('#diagnosticoPrimario', 'aps');
+    await page.waitForTimeout(300);
+    await fill(page, '#idPaciente', 'SYN-000-000');
+    await openCollapsibles(page, '#mdaSection');
+    await fill(page, '#pasiValue', '0');
+    await fill(page, '#bsaValue', '3');
+    await page.waitForTimeout(700);
+    await page.reload({ waitUntil: 'load' });
+    await page.getByRole('button', { name: 'Continuar visita', exact: true }).click({ timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('pasiValue')?.value === '0' &&
+      document.getElementById('bsaValue')?.value === '3', null, { timeout: 10000 });
+    await page.waitForTimeout(400);
+    const restored = await readMdaPublished(page);
+    const visible = await page.evaluate(() => getComputedStyle(document.getElementById('psoriasisSection')).display);
+    check('primera_visita recarga restaura PASI/BSA y recalcula psoriasis cumplido',
+      visible !== 'none' && restored.observed.pasi === '0' && restored.observed.bsa === '3' &&
+      restored.observed.estado3 === 'cumplido' && restored.observed.texto3 === '✓' &&
+      restored.coherent, JSON.stringify(restored));
+    check('primera_visita recarga console.error=0 pageerror=0', errs.length === 0 && perrs.length === 0,
+      JSON.stringify([...errs, ...perrs].slice(0, 3)));
   } finally { await ctx.close(); }
 }
 
