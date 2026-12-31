@@ -51,6 +51,14 @@
  *       (Train 29 sex-filter defect: `#filterSex` sent `Hombre`/`Mujer` while
  *       the corpus carries physical `M`/`F` codes compared for equality, so
  *       S1/S2/S3/S5 fail on the unfixed base with 0 patients.)
+ *   F1  pathology chip-remove while another valid filter (sex=Mujer) stays
+ *       active leaves the same controls as selecting `Todos`: cohort 5,
+ *       ASDAS option visible, KPI card restored, activity index/state, chips,
+ *       badges and perspectives coherent.
+ *   F2  clear-all resets defaults, restores all 6 identities, clears chips and
+ *       badges, restores pathology-dependent options and keeps console clean.
+ *   F3  selecting another pathology (ESPA) after clear-all restores its
+ *       2-patient cohort and coherent controls.
  *
  * Exit code 0 = every case PASS, 1 = at least one FAIL or environment failure.
  * Usage: node tools/reuma_estadisticas_csv_filtered_cohort_browser_check.mjs
@@ -292,6 +300,56 @@ async function readChips(page) {
         .map((chip) => (chip.textContent || '').replace(/\s+/g, ' ').trim()));
 }
 
+async function readFilterControls(page) {
+    return page.evaluate(() => {
+        const asdasOption = document.querySelector('#filterActivityIndex option[value="ASDAS"]');
+        const asdasCard = document.getElementById('kpiAsdasCard');
+        const state = document.getElementById('filterActivityState');
+        const bar = document.getElementById('activeFiltersBar');
+        const countBadge = document.getElementById('filtersCountBadge');
+        const tabBadge = document.getElementById('badge-demograficos');
+        return {
+            pathology: document.getElementById('filterPathology').value,
+            sex: document.getElementById('filterSex').value,
+            activityIndex: document.getElementById('filterActivityIndex').value,
+            activityState: state.value,
+            activityStateOptions: Array.from(state.options).map((option) => option.textContent),
+            activityStateDisabled: state.disabled,
+            asdasOptionHidden: !!asdasOption?.hidden,
+            asdasCardDisplay: asdasCard?.style.display || '',
+            perspectivesHidden: !!document.getElementById('perspectivas')?.hidden,
+            chipFilters: Array.from(document.querySelectorAll('#activeFiltersChips .filter-chip-remove'))
+                .map((button) => button.dataset.filter),
+            barDisplay: bar ? getComputedStyle(bar).display : '',
+            countBadge: countBadge ? countBadge.textContent.trim() : '',
+            countBadgeDisplay: countBadge ? getComputedStyle(countBadge).display : '',
+            tabBadge: tabBadge ? tabBadge.textContent.trim() : '',
+            tabBadgeDisplay: tabBadge ? getComputedStyle(tabBadge).display : '',
+            dateFrom: document.getElementById('filterDateFrom').value,
+            dateTo: document.getElementById('filterDateTo').value,
+            ageFrom: document.getElementById('filterAgeFrom').value,
+            ageTo: document.getElementById('filterAgeTo').value,
+            biomarker: document.getElementById('filterBiomarker').value,
+            ttoType: document.getElementById('filterTtoType').value,
+            ttoSpecific: document.getElementById('filterTtoSpecific').value,
+            comorbidity: document.getElementById('filterComorbidity').value,
+            extraArticular: document.getElementById('filterExtraArticular').value,
+            adverseEffect: document.getElementById('filterAdverseEffect').checked,
+            evaDolor: document.getElementById('filterEVADolor').value,
+            evaGlobal: document.getElementById('filterEVAGlobal').value,
+        };
+    });
+}
+
+function sameControlState(a, b) {
+    const keys = [
+        'pathology', 'sex', 'activityIndex', 'activityState', 'activityStateOptions',
+        'activityStateDisabled', 'asdasOptionHidden', 'asdasCardDisplay', 'perspectivesHidden',
+        'chipFilters', 'barDisplay', 'countBadge', 'countBadgeDisplay', 'tabBadge', 'tabBadgeDisplay',
+    ];
+    return keys.every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
+}
+
 let browser;
 let origin = '';
 try {
@@ -410,6 +468,91 @@ try {
                 `controlChildren=${JSON.stringify(controls.controlChildren)} exportVisible=${controls.exportVisible} ` +
                 `kpiTotal=${state.kpiTotal} rows=${state.tableRows} tableIds=${JSON.stringify(state.tableIds)} ` +
                 `downloaded=${JSON.stringify(ids)}`);
+        }
+
+        // F1-F3 — REU-23B: chip removal and clear-all execute the same pathology
+        // synchronization as selecting \"Todos\" in the dropdown.
+        {
+            const errorBaseline = entry.consoleErrors.length + entry.pageErrors.length;
+            await resetFormalFilters(entry.page);
+            await entry.page.click('.filter-tab[data-tab="demograficos"]');
+            await entry.page.selectOption('#filterPathology', 'AR');
+            await selectSexByLabel(entry.page, 'Mujer');
+            await waitForTotal(entry.page, 1);
+            const arState = await dashboardState(entry.page);
+            const arControls = await readFilterControls(entry.page);
+
+            // Reference: selecting \"Todos\" through the supported dropdown path.
+            await entry.page.selectOption('#filterPathology', 'Todos');
+            await waitForTotal(entry.page, 5);
+            const referenceState = await dashboardState(entry.page);
+            const referenceControls = await readFilterControls(entry.page);
+
+            // Re-select AR keeping sex=Mujer, then remove only the pathology chip.
+            await entry.page.selectOption('#filterPathology', 'AR');
+            await waitForTotal(entry.page, 1);
+            await entry.page.click('.filter-chip-remove[data-filter="pathology"]');
+            await waitForTotal(entry.page, 5);
+            const afterChipState = await dashboardState(entry.page);
+            const afterChipControls = await readFilterControls(entry.page);
+            record('F1 pathology chip-remove keeps sex=Mujer and matches selecting Todas (cohort, ASDAS, index, state, chips/badges, perspectives)',
+                arState.kpiTotal === '1' && multisetEqual([...arState.tableIds].sort(), ['SYN-AR-001']) &&
+                arControls.activityIndex === 'DAS28_CRP' && arControls.asdasOptionHidden === true &&
+                arControls.asdasCardDisplay === 'none' &&
+                referenceState.kpiTotal === '5' && multisetEqual([...referenceState.tableIds].sort(), SEX_F_FIVE) &&
+                afterChipState.kpiTotal === '5' && multisetEqual(afterChipState.tableIds, SEX_F_FIVE) &&
+                multisetEqual(afterChipControls.chipFilters, ['sex']) &&
+                afterChipControls.pathology === 'Todos' && afterChipControls.sex === 'F' &&
+                sameControlState(afterChipControls, referenceControls),
+                `arState=${arState.kpiTotal}/${JSON.stringify(arState.tableIds)} arControls=${JSON.stringify(arControls)} ` +
+                `afterChip=${afterChipState.kpiTotal}/${JSON.stringify(afterChipState.tableIds)} ` +
+                `afterChipControls=${JSON.stringify(afterChipControls)} referenceControls=${JSON.stringify(referenceControls)}`);
+
+            // LES keeps sex=Mujer; clear-all is reachable because two filters are active.
+            await entry.page.click('.filter-tab[data-tab="demograficos"]').catch(() => {});
+            await entry.page.selectOption('#filterPathology', 'LES');
+            await waitForTotal(entry.page, 1);
+            const lesState = await dashboardState(entry.page);
+            const lesControls = await readFilterControls(entry.page);
+            await entry.page.click('#clearAllFiltersBtn');
+            await waitForTotal(entry.page, 6);
+            const clearState = await dashboardState(entry.page);
+            const clearControls = await readFilterControls(entry.page);
+            const errorsDuring = entry.consoleErrors.length + entry.pageErrors.length;
+            record('F2 clear-all resets defaults, cohort, chips/badges, dependent options and console',
+                lesState.kpiTotal === '1' && multisetEqual([...lesState.tableIds].sort(), ['SYN-LES-001']) &&
+                lesControls.activityIndex === 'SLEDAI-2K' && lesControls.asdasOptionHidden === true &&
+                lesControls.perspectivesHidden === false &&
+                clearState.kpiTotal === '6' && multisetEqual([...clearState.tableIds].sort(), ALL_SIX) &&
+                clearControls.pathology === 'Todos' && clearControls.sex === 'Todos' &&
+                clearControls.activityIndex === 'BASDAI' && clearControls.activityState === 'Todos' &&
+                clearControls.asdasOptionHidden === false && clearControls.asdasCardDisplay === '' &&
+                clearControls.chipFilters.length === 0 && clearControls.countBadge === '0' &&
+                clearControls.barDisplay === 'none' && clearControls.perspectivesHidden === false &&
+                clearControls.dateFrom === '' && clearControls.dateTo === '' &&
+                clearControls.ageFrom === '' && clearControls.ageTo === '' &&
+                clearControls.biomarker === 'Todos' && clearControls.ttoType === 'Todos' &&
+                clearControls.ttoSpecific === 'Todos' && clearControls.comorbidity === 'Todos' &&
+                clearControls.extraArticular === 'Todos' && clearControls.adverseEffect === false &&
+                errorsDuring === errorBaseline && entry.consoleErrors.length === 0 && entry.pageErrors.length === 0,
+                `lesState=${lesState.kpiTotal}/${JSON.stringify(lesState.tableIds)} lesControls=${JSON.stringify(lesControls)} ` +
+                `clearState=${clearState.kpiTotal}/${JSON.stringify(clearState.tableIds)} ` +
+                `clearControls=${JSON.stringify(clearControls)} errors=${errorsDuring - errorBaseline}`);
+
+            // Re-select another pathology after clear-all through the supported select.
+            await entry.page.click('.filter-tab[data-tab="demograficos"]').catch(() => {});
+            await entry.page.selectOption('#filterPathology', 'ESPA');
+            await waitForTotal(entry.page, 2);
+            const espaState = await dashboardState(entry.page);
+            const espaControls = await readFilterControls(entry.page);
+            record('F3 selecting ESPA after clear-all restores its 2-patient cohort and coherent controls',
+                espaState.kpiTotal === '2' && multisetEqual(espaState.tableIds, ESPA_TWO) &&
+                espaControls.pathology === 'ESPA' && espaControls.sex === 'Todos' &&
+                espaControls.activityIndex === 'BASDAI' && espaControls.activityState === 'Todos' &&
+                espaControls.asdasOptionHidden === false && espaControls.asdasCardDisplay === '' &&
+                multisetEqual(espaControls.chipFilters, ['pathology']) &&
+                espaControls.perspectivesHidden === false,
+                `espaState=${espaState.kpiTotal}/${JSON.stringify(espaState.tableIds)} espaControls=${JSON.stringify(espaControls)}`);
         }
 
         // S1 — Train 29: sex=Hombre through the supported visible label.
