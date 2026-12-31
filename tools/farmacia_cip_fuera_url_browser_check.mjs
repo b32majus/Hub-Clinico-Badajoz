@@ -194,6 +194,7 @@ try {
         await abrirFH(page, `${base}farmacia_seguimiento.html?cip=${CIP}`, { waitUntil: 'load' });
         await page.waitForFunction((value) => (document.getElementById('fhSegCip') || {}).value === value, CIP, { timeout: 10000 });
         await abrirFH(page, `${base}farmacia_index.html`, { waitUntil: 'load' });
+        await page.getByRole('button', { name: 'Casos de prueba', exact: true }).click();
         const link = page.locator('#demoCaseFh004 a[href*="farmacia_dashboard_paciente.html"]');
         assert.deepEqual(patientKeysIn(await link.getAttribute('href')), []);
         await Promise.all([page.waitForURL(/farmacia_dashboard_paciente\.html/, { timeout: 15000 }), link.click()]);

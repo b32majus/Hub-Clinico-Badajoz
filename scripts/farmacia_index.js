@@ -1,4 +1,111 @@
 'use strict';
+(function () {
+    // Presentación de Inicio. Se reutilizan los controles enlazados por los módulos de FH.
+    const id = key => document.getElementById(key);
+    const main = document.querySelector('main.nx-marco__contenido');
+    function pieza(tag, atributos = {}, ...contenido) {
+        const nodo = document.createElement(tag);
+        for (const [clave, valor] of Object.entries(atributos)) nodo.setAttribute(clave, valor);
+        nodo.append(...contenido);
+        return nodo;
+    }
+    function ayuda(parent, titulo, ...contenido) {
+        const boton = pieza('button', {"type": "button", "class": "fh-link", "aria-haspopup": "dialog"});
+        boton.textContent = titulo;
+        const modal = pieza('dialog', {"class": "fh-ayuda"}, pieza('form', {"method": "dialog"}, pieza('h2', {}), pieza('button', {"class": "nx-boton nx-boton--secundario", "aria-label": "Cerrar"}, 'Cerrar')));
+        modal.querySelector('h2').textContent = titulo;
+        modal.setAttribute('aria-label', titulo);
+        modal.append(...contenido);
+        main.append(modal);
+        parent.append(boton);
+        boton.addEventListener('click', () => modal.showModal());
+    }
+    function montarInicio() {
+        main.classList.add('fh-inicio');
+        const cab = main.querySelector('.nx-cabecera');
+        cab.className = 'fh-box fh-portada';
+        cab.replaceChildren(pieza('div', {}, pieza('div', {"class": "fh-kicker"}, 'Centro de control clínico ', pieza('span', {"data-solo-demo": ""}, '· Demo')), pieza('h1', {}, 'HUB Clínico de ', pieza('span', {}, 'Farmacia'))));
+        const catalogo = id('catalogSidebarStatus').closest('.catalog-sidebar-block');
+        cab.append(catalogo);
+        const aviso = main.querySelector('nx-aviso[data-solo-demo]');
+        if (aviso) main.append(aviso);
+        const busqueda = id('fhLegacySearchPanel');
+        busqueda.className = 'fh-box fh-trabajo';
+        const campo = busqueda.querySelector('.nx-buscador');
+        const bloque = pieza('div', {}, pieza('div', {"class": "fh-fila"}, pieza('h2', {"id": "fhBuscarTitulo"}, 'Buscar paciente')));
+        id('fhCipInput').placeholder = 'CIP del paciente';
+        id('fhSearchBtn').lastChild.textContent = ' Buscar';
+        const caso = id('demoCaseFh004');
+        if (caso && window.FARMACIA_MODO?.pacientesDemo !== false) {
+            ayuda(bloque.firstElementChild, 'Casos de prueba', busqueda.querySelector('p:last-child:not(#fhSearchStatus)'), caso);
+        }
+        bloque.append(campo, id('fhSearchStatus'));
+        busqueda.replaceChildren(bloque, pieza('div', {"class": "fh-rapido"}, pieza('h2', {}, 'Acceso rápido'), pieza('div', {}, pieza('a', {"href": "farmacia_validacion.html"}, 'Validación'), pieza('a', {"href": "farmacia_primera_visita.html"}, 'Primera visita'), pieza('a', {"href": "farmacia_seguimiento.html"}, 'Seguimiento'))));
+        const titulo = id('inicioResumenTitle').parentElement;
+        titulo.className = 'fh-fila';
+        titulo.querySelector('p').remove();
+        ayuda(titulo, 'Cómo se cuentan', pieza('p', {}, 'El total de solicitudes reúne las bandejas de Enfermería y de validación pendiente. Solo las de Enfermería se desglosan por estado. Por eso las tres cifras pueden sumar menos que el total.'),
+            pieza('p', {}, 'Renovaciones y recogidas se calculan con el libro de Farmacia. Cada tarjeta tiene su propio total.'));
+        const notas = ['Total de ambas bandejas. Desglose de Enfermería.', 'Validaciones caducadas o que vencen en 60 días o menos.', 'Pacientes que faltaron a su cita de recogida.'];
+        main.querySelectorAll('.inicio-resumen-card').forEach((card, i) => {
+            const fila = pieza('div', {"class": "fh-fila"});
+            fila.append(card.querySelector('h3'), card.querySelector('.inicio-resumen-card__total'));
+            card.querySelector('.nx-tarjeta__subtitulo')?.remove();
+            const nota = pieza('p', {"class": "fh-nota"});
+            nota.textContent = notas[i];
+            card.prepend(fila, nota);
+            const link = card.querySelector('a');
+            link.classList.remove('nx-boton--principal');
+            link.append(pieza('i', {"class": "fas fa-arrow-right", "aria-hidden": "true"}));
+        });
+        const archivos = id('modCargaDatosProyecto');
+        const encabezado = pieza('header', {"class": "fh-fila"}, pieza('h2', {"id": "cargaDatosTitulo"}, 'Archivos de la sesión'));
+        const filas = pieza('div', {"class": "fh-box", "aria-live": "polite"});
+        const plantilla = archivos.querySelector('a[download]');
+        const instrucciones = plantilla.parentElement;
+        plantilla.textContent = 'Plantilla · 168 columnas';
+        plantilla.className = 'fh-link';
+        plantilla.setAttribute('data-solo-demo', '');
+        plantilla.remove();
+        instrucciones.textContent = instrucciones.textContent.trim().replace(/^· /, '');
+        ayuda(encabezado, 'Uso de los Excel', archivos.querySelector('.nx-tarjeta__subtitulo'), instrucciones);
+        const tipos = ['Farmacia','Enfermeria'];
+        for (const tipo of tipos) {
+            const estado = id('estadoCarga'+tipo);
+            const seccion = estado.closest('section');
+            const boton = id('btnCargarExcel'+tipo);
+            const acciones = boton.parentElement;
+            const texto = pieza('div', {});
+            texto.append(seccion.querySelector('h3'), estado, id('detalleCarga'+tipo));
+            if (tipo === 'Farmacia') acciones.prepend(plantilla, id('btnQuitarLibroFarmacia'));
+            boton.setAttribute('aria-label', 'Cargar o cambiar ' + texto.firstChild.textContent);
+            boton.className = 'nx-boton nx-boton--secundario';
+            texto.firstChild.append(pieza('span', {id: 'fhNombre' + tipo}));
+            seccion.className = 'fh-archivo';
+            seccion.prepend(pieza('i', {"class": "fas fa-file-excel", "aria-hidden": "true"}), texto);
+            filas.append(seccion);
+        }
+        archivos.className = 'fh-archivos';
+        archivos.replaceChildren(encabezado, filas);
+        function refrescar() {
+            for (const tipo of tipos) {
+                const cargado = window.FarmaciaDataImports?.hasImportData(tipo.toLowerCase());
+                const nombre = cargado && window.FarmaciaDataImports.getState(tipo.toLowerCase())?.fileName;
+                id('fhNombre'+tipo).textContent = nombre ? ' · ' + nombre : '';
+                id('btnCargarExcel'+tipo).lastChild.textContent = cargado ? ' Cambiar Excel' : ' Cargar Excel';
+            }
+        }
+        function colores() {
+            main.querySelectorAll('.inicio-status-row > :last-child').forEach(n => n.classList.toggle('fh-cero', n.textContent.trim() === '0'));
+        }
+        const observer = new MutationObserver(colores);
+        observer.observe(id('inicioResumen'), {childList:true, subtree:true});
+        document.addEventListener('farmacia:data-imported', refrescar);
+        colores();
+        refrescar();
+    }
+    if (main?.querySelector?.('#inicioResumen') && id('fhLegacySearchPanel')) montarInicio();
+})();
 
 (function () {
     const F = window.FarmaciaDemo;

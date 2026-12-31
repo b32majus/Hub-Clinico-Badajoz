@@ -1,0 +1,99 @@
+/* El acceso entre especialidades se realiza desde la portada global. */
+nx-shell[modulo="farmacia"] .nx-shell__lista > li:has(> a[href$="reuma_index.html"]),
+nx-shell[modulo="farmacia"] .nx-shell__seccion:has(#nx-shell-otros-modulos):not(:has(a:not([href$="reuma_index.html"]))) {display:none}
+
+main.fh-inicio {
+    --fh-verde:var(--nx-color-farmacia-texto);
+    --fh-linea:1px solid var(--nx-color-borde);
+    --fh-gap:var(--nx-espacio-4);
+    --fh-sm:var(--nx-espacio-2);
+    --fh-p:var(--nx-color-principal);
+    --fh-gris:var(--nx-color-texto-suave);
+    display:flex;flex-direction:column;gap:var(--fh-gap);
+    padding-block:var(--nx-espacio-5);font-size:var(--nx-texto-sm);
+}
+.fh-inicio :is(h1,h2,h3,p,ul){margin:0}
+.fh-inicio .fh-box,.fh-inicio .inicio-resumen-card,.fh-inicio dialog.fh-ayuda {
+    background:var(--nx-color-superficie);border:var(--fh-linea);border-radius:var(--nx-radio-lg);
+    padding:var(--fh-gap) var(--nx-espacio-5);box-shadow:var(--nx-sombra-sm);min-width:0;
+}
+.fh-inicio :is(.fh-portada,.fh-fila,.fh-ayuda form,.inicio-status-row,.inicio-resumen-card__cta){
+    display:flex;align-items:center;justify-content:space-between;gap:var(--fh-sm);
+}
+.fh-inicio h1{font-size:var(--nx-texto-3xl);letter-spacing:-.04em;line-height:1.16}
+.fh-inicio h1 span,.fh-inicio .fh-kicker,.fh-inicio .catalog-sidebar-status{color:var(--fh-verde)}
+.fh-inicio .fh-kicker{font-size:var(--nx-texto-xs);font-weight:750;text-transform:uppercase;letter-spacing:.1em}
+.fh-inicio .catalog-sidebar-block{background:none;margin:0;padding:0;border:0;max-width:38%;width:auto}
+.fh-inicio .catalog-sidebar-header,.fh-inicio .inicio-resumen-card__total-label,.fh-inicio label[for="fhCipInput"]{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.fh-inicio .catalog-sidebar-status{font-size:var(--nx-texto-xs);font-weight:700}
+.fh-inicio .catalog-sidebar-note{color:var(--fh-gris);font-size:var(--nx-texto-xs)}
+.fh-inicio h2{font-size:var(--nx-texto-xl);letter-spacing:-.025em}
+.fh-inicio h3,.fh-inicio .fh-trabajo h2{font-size:var(--nx-texto-base);letter-spacing:-.02em;line-height:1.25}
+.fh-inicio .fh-link,.fh-inicio #btnQuitarLibroFarmacia{
+    background:none;padding:0;height:auto;border:none;min-height:0;
+    font:inherit;font-weight:600;font-size:var(--nx-texto-xs);color:var(--fh-p);cursor:pointer;text-decoration:none;
+}
+.fh-inicio :is(.fh-link,#btnQuitarLibroFarmacia,.inicio-resumen-card__cta):hover{text-decoration:underline}
+.fh-inicio .fh-trabajo{display:grid;grid-template-columns:1.25fr 1fr;gap:var(--fh-gap);align-items:center}
+.fh-inicio .fh-rapido{border-left:var(--fh-linea);padding-left:var(--nx-espacio-5)}
+.fh-inicio .fh-rapido div,.fh-inicio .fh-trabajo .nx-buscador{display:flex;gap:var(--fh-sm);margin-top:var(--fh-sm);align-items:center}
+.fh-inicio .fh-rapido a{
+    flex:1;display:grid;place-items:center;white-space:nowrap;min-height:var(--nx-control-alto);
+    font-weight:600;text-decoration:none;color:var(--fh-p);background:var(--nx-color-principal-suave);
+    border-radius:var(--nx-radio-md);padding-inline:var(--nx-espacio-3);
+}
+.fh-inicio .fh-rapido a:hover{outline:1px solid var(--fh-p)}
+.fh-inicio #fhSearchStatus:empty{display:none}
+.fh-inicio #inicioResumen,.fh-inicio .fh-archivos{display:grid;gap:var(--nx-espacio-3);margin:0}
+.fh-inicio .inicio-resumen__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--fh-gap)}
+.fh-inicio .inicio-resumen-card{display:flex;flex-direction:column;gap:0;padding:var(--fh-gap)}
+.fh-inicio .inicio-resumen-card__total-value,.fh-inicio .fh-fila:has(.inicio-resumen-card__total[hidden])::after{
+    color:var(--fh-verde);font-size:var(--nx-texto-3xl);font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;
+}
+.fh-inicio .fh-fila:has(.inicio-resumen-card__total[hidden])::after{content:"—";color:var(--fh-gris)}
+.fh-inicio .fh-nota{color:var(--fh-gris);font-size:var(--nx-texto-xs);margin:var(--fh-sm) 0;min-height:3em;line-height:1.45}
+.fh-inicio .inicio-status-list{display:block;list-style:none;padding:0 0 var(--nx-espacio-3)}
+.fh-inicio .inicio-status-row{
+    min-height:var(--nx-control-alto-sm);color:var(--nx-color-texto);background:none;
+    padding:0;border:0;font-size:var(--nx-texto-sm);line-height:1.3;font-weight:400;
+}
+.fh-inicio .inicio-status-row > :last-child{
+    border:none;display:inline-block;text-align:center;border-radius:var(--nx-radio-md);min-width:var(--nx-espacio-5);
+    font-size:inherit;font-weight:700;line-height:var(--nx-espacio-5);padding:0;
+    color:var(--nx-color-texto);background:var(--nx-color-superficie-suave);font-variant-numeric:tabular-nums;
+}
+.fh-inicio :is([data-tramo="caducada"],[data-tramo="error"],[data-estado="avisar"]) > :last-child{color:var(--nx-color-error);background:var(--nx-color-error-fondo)}
+.fh-inicio :is([data-tramo="plazo-2"],.inicio-status-row--vigilancia) > :last-child{color:var(--nx-color-aviso);background:var(--nx-color-aviso-fondo)}
+.fh-inicio [data-estado="vigilancia"] > :last-child{color:var(--nx-color-info);background:var(--nx-color-info-fondo)}
+.fh-inicio .inicio-status-row > .fh-cero:last-child{background:none;color:var(--fh-gris)}
+.fh-inicio .inicio-resumen-card__cta{margin-top:auto;border-top:var(--fh-linea);padding-top:var(--nx-espacio-3);width:100%;font-weight:600;color:var(--fh-p);text-decoration:none}
+.fh-inicio .fh-archivo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--nx-espacio-3)}
+.fh-inicio .fh-archivo+.fh-archivo{margin-top:var(--nx-espacio-3);padding-top:var(--nx-espacio-3);border-top:var(--fh-linea)}
+.fh-inicio .fh-archivo>i{color:var(--fh-verde);font-size:var(--nx-texto-xl)}
+.fh-inicio .fh-archivo p{font-size:var(--nx-texto-xs);color:var(--fh-gris);line-height:1.35;overflow-wrap:anywhere}
+.fh-inicio .fh-archivo>div:nth-child(3){display:flex;align-items:center;gap:var(--nx-espacio-3)}
+.fh-inicio .fh-archivo .nx-boton{font-size:var(--nx-texto-xs);min-height:var(--nx-control-alto-sm);height:auto;padding-block:var(--nx-espacio-1)}
+.fh-inicio dialog.fh-ayuda{margin:auto;width:min(90vw,var(--nx-ancho-dialogo));color:inherit}
+.fh-inicio .fh-ayuda>*+*{margin-top:var(--fh-gap)}
+.fh-inicio dialog::backdrop{background:color-mix(in srgb,var(--nx-color-texto) 38%,transparent)}
+.fh-inicio [hidden],.fh-inicio .hidden{display:none}
+@media(max-width:66em){
+    .fh-inicio .fh-trabajo,.fh-inicio .inicio-resumen__grid{grid-template-columns:1fr}
+    .fh-inicio .fh-rapido{padding:0;border:0}
+    .fh-inicio .fh-archivo{grid-template-columns:auto 1fr}
+    .fh-inicio .fh-archivo>div:nth-child(3){grid-column:2;flex-wrap:wrap}
+}
+.fh-inicio .inicio-status-row.inicio-status-row--cero{background:none}
+.fh-inicio .inicio-status-row--bloqueadas > :last-child:not(.fh-cero){background:var(--nx-color-error-fondo);color:var(--nx-color-error)}
+.fh-inicio .fh-archivo h3 span{font-size:var(--nx-texto-xs);font-weight:400;color:var(--fh-gris);overflow-wrap:anywhere;letter-spacing:normal}
+@media(max-height:850px){
+    main.fh-inicio{--fh-gap:var(--nx-espacio-3);padding-block:var(--fh-gap)}
+    .fh-inicio .fh-archivo+.fh-archivo{margin-top:var(--fh-sm);padding-top:var(--fh-sm)}
+    .fh-inicio .fh-nota{margin-block:var(--nx-espacio-1)}
+}
+
+.fh-inicio a.nx-boton.inicio-resumen-card__cta {
+    justify-content:space-between; height:auto; min-height:0; padding:var(--nx-espacio-3) 0 0;
+    border:0; border-top:var(--fh-linea); border-radius:0; background:none; color:var(--fh-p);
+}
+.fh-inicio .inicio-resumen-card {min-height:var(--nx-ancho-lateral);padding-inline:var(--nx-espacio-4)}

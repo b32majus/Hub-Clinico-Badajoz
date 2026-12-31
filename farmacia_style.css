@@ -1,4 +1,5 @@
 @layer nx.vendor, nx.tokens, nx.base, nx.piezas, modulo;
+@import url("css/farmacia_inicio.css?v=9c960dc32d27") layer(modulo);
 @layer modulo {
 /* Farmacia Hospitalaria v0.1 — estilos del módulo.
    Extiende style.css y reutiliza paleta SES: --ses-green #008777. */

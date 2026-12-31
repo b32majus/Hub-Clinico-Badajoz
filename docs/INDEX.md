@@ -1,5 +1,7 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+31/12/2026 · [FH-UX-01 · Inicio de Farmacia y navegación lateral](ops/tramos/FH-UX-01.md). Inicio de Farmacia validado por Sil. Mantener tres colas, nueve desgloses, dos cargas independientes, búsqueda y accesos clínicos. Retirar el enlace directo a Reumatología sin cambiar los servicios clínicos. Sin cambios en Excel, acceso común ni formularios.
+
 ## Reuma · REU-23B/C/D (#1250)
 
 [REU-24ABC · informe para paciente, relectura PASI/BSA y cierre de fase técnica](ops/tramos/REU-24ABC.md). Candidatos aceptados por Sil y autorizados para publicación. Consultar issue para integración y despliegue.
