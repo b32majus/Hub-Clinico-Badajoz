@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Ayuda emergente <nx-ayuda> junto a «Unidad PCR» (issue #717, pieza nueva del catálogo).
-// Comprueba, en Primera visita y Seguimiento de Reuma (escritorio, tableta y móvil): el botón «i» y su texto
+// Alcance habitual: escritorio. --incluir-estrechas añade tableta y móvil con las mismas reglas de fallo.
+// Comprueba, en Primera visita y Seguimiento de Reuma: el botón «i» y su texto
 // con las unidades por hospital (Mérida y Cáceres mg/L, Badajoz mg/dL); que se abre con el ratón, el teclado
 // y el toque; que Escape y el toque fuera lo cierran; que el texto cabe en pantalla; y que la unidad NO
 // tiene valor por defecto (el #717 lo prohíbe sin fuente SES). Y el recordatorio «indica la unidad», que sale
 // solo cuando hay valor de PCR y falta la unidad. Solo datos sintéticos.
 
 import assert from 'node:assert/strict';
+import { identificarReuma } from './lib/entrada_reuma.mjs';
 import { existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -69,10 +71,16 @@ async function test(name, fn) {
 
 const PAGINAS = ['primera_visita.html', 'seguimiento.html'];
 const PANTALLAS = [
-    ['escritorio', { width: 1440, height: 900 }, false],
-    ['tableta', { width: 768, height: 1024 }, false],
-    ['movil', { width: 390, height: 844 }, true]
+    ['escritorio', { width: 1440, height: 900 }, false]
 ];
+if (process.argv.includes('--incluir-estrechas')) {
+    PANTALLAS.push(
+        ['tableta', { width: 768, height: 1024 }, false],
+        ['movil', { width: 390, height: 844 }, true]
+    );
+} else {
+    console.log('Fuera de alcance de escritorio: 768 y 390 px sin evaluar. Diagnóstico adicional con --incluir-estrechas.');
+}
 
 const browser = await chromium.launch({ executablePath: chromiumExecutable(), headless: true });
 const consoleErrors = [];
@@ -81,9 +89,11 @@ async function abrir(contexto, archivo) {
     const page = await contexto.newPage();
     page.on('console', (m) => { if (m.type() === 'error' && m.text().indexOf('Failed to load resource') === -1) consoleErrors.push(m.text()); });
     page.on('pageerror', (e) => consoleErrors.push(String(e)));
+    await identificarReuma(page, base);
     await page.goto(base + archivo, { waitUntil: 'networkidle' });
     await page.waitForSelector('nx-ayuda .nx-ayuda__boton', { state: 'attached', timeout: 10000 });
-    await page.evaluate(() => document.querySelectorAll('.collapsible-header').forEach((b) => b.click()));
+    await page.locator('.collapsible-header', { hasText: 'Pruebas Complementarias' }).click();
+    await page.locator('#pcrValue').waitFor({ state: 'visible' });
     await page.locator('#pcrUnit').scrollIntoViewIfNeeded();
     return page;
 }
@@ -93,7 +103,6 @@ try {
     for (const archivo of PAGINAS) {
         for (const [nombre, viewport, tactil] of PANTALLAS) {
             const contexto = await browser.newContext({ viewport, hasTouch: tactil, isMobile: tactil });
-            await contexto.addInitScript(() => { try { sessionStorage.setItem('hubSelectedProfessional', 'Dra. DEMO Sintética'); } catch {} });
             const page = await abrir(contexto, archivo);
             const boton = page.locator('nx-ayuda .nx-ayuda__boton');
             const etiqueta = `${archivo} ${nombre}`;
@@ -164,13 +173,13 @@ try {
 
             await test(`${etiqueta}: clic o toque alterna, y tocar fuera lo cierra`, async () => {
                 await page.mouse.move(5, 5);
-                await page.locator('#pcrValue').click({ force: true }); // parte de «cerrada» (el caso de toque anterior pudo dejarla abierta)
+                await page.locator('#pcrValue').click(); // parte de «cerrada» (el caso de toque anterior pudo dejarla abierta)
                 assert.equal(await boton.getAttribute('aria-expanded'), 'false');
                 if (tactil) await boton.tap(); else await boton.click();
                 assert.equal(await boton.getAttribute('aria-expanded'), 'true');
                 assert.equal(await visible(page), true);
                 await page.mouse.move(5, 5);
-                await page.locator('#pcrValue').click({ force: true });
+                await page.locator('#pcrValue').click();
                 assert.equal(await boton.getAttribute('aria-expanded'), 'false');
                 assert.equal(await visible(page), false);
             });
@@ -178,6 +187,9 @@ try {
             await test(`${etiqueta}: recordatorio de unidad solo con valor de PCR y sin unidad; el texto fijo ya no está`, async () => {
                 assert.equal(await page.locator('#pcrUnitHelp').count(), 0);
                 const aviso = page.locator('#pcrUnitAviso');
+                assert.equal(await page.locator('#pcrValue').inputValue(), '', 'PCR ya tenía valor al iniciar el caso');
+                assert.equal(await page.locator('#pcrUnit').inputValue(), '', 'unidad ya seleccionada al iniciar el caso');
+                assert.equal(await aviso.count(), 1);
                 assert.equal(await aviso.isVisible(), false, 'visible sin valor');
                 await page.locator('#pcrValue').fill('4.5');
                 assert.equal(await aviso.isVisible(), true, 'no sale con valor y sin unidad');

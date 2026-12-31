@@ -65,6 +65,7 @@ try{
         await page.selectOption('#diagnosticoSecundario',secundario);
         if(ms) await page.waitForTimeout(ms);
         await page.reload();
+        await page.getByRole('button',{name:'Continuar visita',exact:true}).click();
         await page.waitForFunction(v=>document.querySelector('#diagnosticoSecundario')?.value===v,secundario);
     }
     page.removeAllListeners('dialog');
@@ -103,6 +104,7 @@ try{
         await page.fill('#nombrePaciente','MARCADOR-'+ms);
         if(ms) await page.waitForTimeout(ms);
         await page.reload();
+        await page.getByRole('button',{name:'Continuar visita',exact:true}).click();
         await page.waitForFunction(v=>document.querySelector('#nombrePaciente').value===v,'MARCADOR-'+ms);
         assert.equal(await page.inputValue('#diagnosticoSecundario'),'__otro');
         assert.equal(await page.inputValue('#secundarioOtro'),'SINTETICO-ANTERIOR');

@@ -4,7 +4,7 @@
  * Browser QA for WO-REUMA-EXPORT-SAFETY-18D (T4, TRAIN-NEXUS-REUMA-EXPORT-
  * SAFETY-18): integrated retirement browser check proving that the Reuma
  * pending-rows affordances are GONE from every supported page/journey while
- * the TXT→CSV 693 transport, its TXT gate, the fail-closed boundary path,
+ * the TXT→CSV compatible transport, its TXT gate, the fail-closed boundary path,
  * the manual-copy modal and the post-export checklist keep working.
  *
  * RETIRED CONTRACT under test (decisions 1–6 of the train handoff): the
@@ -42,9 +42,9 @@
  *
  * Cases:
  *   R1  Primera Visita happy path (les): real fill → TXT export → CSV export;
- *       copied row is a 693-field TSV with identity, 'Primera Visita' marker
+ *       copied row is a full-width TSV with identity, 'Primera Visita' marker
  *       and 'les' token, and is BYTE-IDENTICAL (full string equality, F3) to
- *       the legacy 693 row recomputed in-page from the same collected payload;
+ *       the legacy compatible row recomputed in-page from the same collected payload;
  *       exactly ONE checklist whose header is
  *       'CSV copiado al portapapeles'; dismiss works; pageerror=0 and
  *       console.error=0 for the page; #pendingRowsIndicator absent and no
@@ -57,12 +57,12 @@
  *       storage write, pageerror=0.
  *   R4  Planted boundary failure (init-script double, #457 pattern):
  *       fail-closed 'frontera de compatibilidad' alert, no checklist, no
- *       693-field row copied; expected console errors explicitly classified
+ *       full-width row copied; expected console errors explicitly classified
  *       ('Error en exportarYCopiarCSV' / 'Error al exportar CSV'); pageerror=0.
  *   R5  Clipboard rejected (planted writeText rejection armed AFTER the TXT
  *       step, right before the CSV click, so the TXT happy path stays
  *       clean): the manual modal 'Copia manual de CSV' is visible with the
- *       FULL 693-field row, the info text 'No se pudo copiar automáticamente'
+ *       full-width row, the info text 'No se pudo copiar automáticamente'
  *       is present, #postExportChecklist is ABSENT, no visible claim that the
  *       CSV was copied; pageerror=0 and any console.error of the controlled
  *       failure explicitly classified (never reported as a clean-route zero).
@@ -78,7 +78,7 @@
  *       cleared, not rewritten) and no new storage key is added.
  *   R7  Web Storage failure/denial: localStorage.setItem/getItem throw
  *       (armed after page load, so the page itself initializes with its real
- *       storage); the supported export still completes safely (693 copy +
+ *       storage); the supported export still completes safely (compatible copy +
  *       checklist); any attempted clinical write would surface through the
  *       throwing storage, so pageerror=0 plus classified console errors
  *       proves no clinical storage was written.
@@ -96,7 +96,7 @@
  *   W1–W5  negative-witness self-tests (mandatory, repo convention): a real
  *       page dispatch of `pendingRowsUpdated` (W1), a real page write of
  *       `hubPendingRows` (W2), a tampered legacy sentinel (W3), a falsified
- *       693 row including a MIDDLE-field corruption caught by the
+ *       compatible row including a MIDDLE-field corruption caught by the
  *       byte-equality evaluator (W4) and a planted 533-field partial
  *       delivery caught by the fail-closed no-row evaluator (W5) must each
  *       be detected as FAIL by the corresponding evaluator, while the clean
@@ -316,12 +316,12 @@ async function readExportedRow(page) {
 }
 
 /**
- * F3 byte-equality source: recompute the projected legacy 693 row IN-PAGE for
+ * F3 byte-equality source: recompute the projected legacy compatible row IN-PAGE for
  * the same collected payload via the supported re-collection
  * (`HubTools.form.recopilarDatosFormulario` / `…Seguimiento`) and the real
  * boundary `HubTools.reumaExportBoundary.generateLegacyRow497`, exactly the
- * inputs the supported delivery used (WO:48 'copia/portapapeles de 693
- * valores byte-iguales'). Read-only observation after the supported
+ * inputs the supported delivery used (WO:48, copia íntegra de la fila
+ * compatible). Read-only observation after the supported
  * interaction; nothing is injected.
  */
 function recomputeLegacyRow497(page, { kind, pathology }) {
@@ -338,6 +338,12 @@ function recomputeLegacyRow497(page, { kind, pathology }) {
         try { result = boundary.generateLegacyRow497({ datos: datos, pathology: pathology, tipoVisita: kind }); } catch (error) { return { ok: false, reason: 'boundary crashed: ' + error.message }; }
         if (!result || result.ok !== true || typeof result.row !== 'string') return { ok: false, reason: 'boundary rejected the re-collection' };
         const extra = HubTools.reumaProfile.lab.columnas.map(k => datos.analiticaManual[k] ?? '');
+        // Oráculo de la fila compatible. El libro sintético no usa el puente R17.
+        const rx = HubTools.medicacionDatos.proyectar(datos.medicacion);
+        if (rx.error) throw new Error(rx.error);
+        const screening = HubTools.cribado.columnas.map(k => datos.cribado?.[k] || '');
+        const detail = HubTools.reumaProfile.tratamiento.cabeceras.filter(k => k.startsWith('T3_'));
+        extra.push(...rx.celdas, ...screening, ...rx.celdasFinalidad, ...detail.map(k => datos.detalleReuma?.[k] ?? ''));
         const row = [result.row, datos.situacionDiagnostica || '', ...extra].join('\t');
         return { ok: true, row, fields: row.split('\t').length };
     }, { kind, pathology });
@@ -499,12 +505,12 @@ function evaluateRetirementState(state, options = {}) {
     return { pass: problems.length === 0, problems };
 }
 
-/** 693-row evaluator: field count + identity + visit marker + pathology token. */
+/** compatible-row evaluator: field count + identity + visit marker + pathology token. */
 function evaluateRow497(rowText, { id, marker, token }) {
     if (typeof rowText !== 'string' || rowText.length === 0) return { pass: false, problems: ['row is empty'] };
     const fields = rowText.split('\t');
     const problems = [];
-    if (fields.length !== COLUMNAS_VISITA_COMPLETA) problems.push(`fields=${fields.length}, expected 693`);
+    if (fields.length !== COLUMNAS_VISITA_COMPLETA) problems.push(`fields=${fields.length}, expected ${COLUMNAS_VISITA_COMPLETA}`);
     if (fields[0] !== id) problems.push(`identity=${JSON.stringify(fields[0])}, expected ${JSON.stringify(id)}`);
     if (fields[4] !== marker) problems.push(`visitMarker=${JSON.stringify(fields[4])}, expected ${JSON.stringify(marker)}`);
     if (fields[6] !== token) problems.push(`pathologyToken=${JSON.stringify(fields[6])}, expected ${JSON.stringify(token)}`);
@@ -512,7 +518,7 @@ function evaluateRow497(rowText, { id, marker, token }) {
 }
 
 /**
- * F3 byte-equality evaluator (WO:48 '693 valores byte-iguales'): FULL string
+ * F3 byte-equality evaluator (WO:48): FULL string
  * equality between the delivered text and the row recomputed in-page from the
  * same collected payload. Count/index sampling cannot detect corruption of any
  * other field; this can. A recompute that is not byte-stable fails closed
@@ -570,14 +576,14 @@ async function runHappyPathCase(browser, origin, { label, pageFile, id, patholog
         });
         const row = await readExportedRow(page);
         const rowVerdict = row.text ? evaluateRow497(row.text, { id, marker, token: pathology }) : { pass: false, problems: ['no row captured'] };
-        record(`${label} ${pageFile}: copied row is a 693-field TSV with identity, '${marker}' marker and '${pathology}' token`,
+        record(`${label} ${pageFile}: copied row is a full-width TSV with identity, '${marker}' marker and '${pathology}' token`,
             row.source !== 'none' && rowVerdict.pass,
             `source=${row.source} problems=${JSON.stringify(rowVerdict.problems)} fields=${row.text ? row.text.split('\t').length : 0}`);
         // F3 byte-equality (WO:48): the delivered text must be byte-identical to
-        // the legacy 693 row recomputed in-page from the same collected payload.
+        // the legacy compatible row recomputed in-page from the same collected payload.
         const recomputed = await recomputeLegacyRow497(page, { kind, pathology });
         const byteVerdict = evaluateRowByteEqual(row.source !== 'none' ? row.text : '', recomputed);
-        record(`${label} ${pageFile}: copied row (source=${row.source}) is BYTE-IDENTICAL (full string equality) to the legacy 693 row recomputed in-page from the same collected payload`,
+        record(`${label} ${pageFile}: copied row (source=${row.source}) is BYTE-IDENTICAL (full string equality) to the legacy compatible row recomputed in-page from the same collected payload`,
             row.source !== 'none' && byteVerdict.pass,
             `source=${row.source} recompute=${recomputed.ok === true ? 'ok' : recomputed.reason} problems=${JSON.stringify(byteVerdict.problems)}`);
         record(`${label} ${pageFile}: exactly one checklist with header '${CHECKLIST_HEADER_TEXT}', dismiss works`,
@@ -755,14 +761,14 @@ try {
                 txtAttempts.attempts === 1 && txtAttempts.armed === false &&
                 csvAttempts.attempts === 2 && csvAttempts.armed === true,
                 `txtAttempts=${JSON.stringify(txtAttempts)} csvAttempts=${JSON.stringify(csvAttempts)}`);
-            record(`R5 clipboard rejected: manual modal '${MANUAL_COPY_MODAL_TITLE}' visible with the FULL 693-field row and info text '${MANUAL_COPY_INFO_TEXT}'`,
+            record(`R5 clipboard rejected: manual modal '${MANUAL_COPY_MODAL_TITLE}' visible with the full-width row and info text '${MANUAL_COPY_INFO_TEXT}'`,
                 modal.title.includes(MANUAL_COPY_MODAL_TITLE) && modal.message.includes(MANUAL_COPY_INFO_TEXT) && rowVerdict.pass,
                 `title=${JSON.stringify(modal.title)} message=${JSON.stringify(modal.message)} rowProblems=${JSON.stringify(rowVerdict.problems)} fields=${modal.row ? modal.row.split('\t').length : 0}`);
             // F3 byte-equality on the manual-modal source (WO:48): the modal must
-            // carry the same byte-identical legacy 693 row.
+            // carry the same byte-identical legacy compatible row.
             const recomputedModal = await recomputeLegacyRow497(page, { kind: 'primera', pathology: 'les' });
             const byteVerdictModal = evaluateRowByteEqual(modal.row, recomputedModal);
-            record(`R5 clipboard rejected: manual-modal row is BYTE-IDENTICAL (full string equality) to the legacy 693 row recomputed in-page from the same collected payload`,
+            record(`R5 clipboard rejected: manual-modal row is BYTE-IDENTICAL (full string equality) to the legacy compatible row recomputed in-page from the same collected payload`,
                 byteVerdictModal.pass,
                 `recompute=${recomputedModal.ok === true ? 'ok' : recomputedModal.reason} problems=${JSON.stringify(byteVerdictModal.problems)} fields=${modal.row ? modal.row.split('\t').length : 0}`);
             record('R5 clipboard rejected: #postExportChecklist ABSENT and no visible claim that the CSV was copied',
@@ -830,7 +836,7 @@ try {
             record('R5b stale-checklist transition (F1): first export shows the real success checklist and the second export opens the manual modal inside the checklist window',
                 firstChecklist && transition.title.includes(MANUAL_COPY_MODAL_TITLE) && transition.message.includes(MANUAL_COPY_INFO_TEXT),
                 `firstChecklist=${firstChecklist} title=${JSON.stringify(transition.title)} message=${JSON.stringify(transition.message)}`);
-            record('R5b stale-checklist transition (F1): the stale success claim is GONE (no checklist, no visible copy claim) while the modal shows the FULL byte-identical 693-field failure row',
+            record('R5b stale-checklist transition (F1): the stale success claim is GONE (no checklist, no visible copy claim) while the modal shows the byte-identical full-width failure row',
                 transition.checklistCount === 0 && transition.copiedClaimVisible === false && transitionRowVerdict.pass && transitionByteVerdict.pass,
                 `checklist=${transition.checklistCount} copiedClaimVisible=${transition.copiedClaimVisible} rowProblems=${JSON.stringify(transitionRowVerdict.problems)} byteProblems=${JSON.stringify(transitionByteVerdict.problems)} recompute=${recomputedTransition.ok === true ? 'ok' : recomputedTransition.reason}`);
             record('R5b stale-checklist transition (F1): pageerror=0 for the whole transition',
@@ -891,7 +897,7 @@ try {
             const rowVerdict = row.text ? evaluateRow497(row.text, { id: 'SYN-RETIRE-007', marker: 'Primera Visita', token: 'les' }) : { pass: false, problems: ['no row captured'] };
             const retirement = await readRetirementState(page);
             const retirementVerdict = evaluateRetirementState(retirement, { storageReadable: false });
-            record('R7 storage denial: localStorage.setItem/getItem throw and the supported export still completes safely (693 copy + checklist)',
+            record('R7 storage denial: localStorage.setItem/getItem throw and the supported export still completes safely (compatible copy + checklist)',
                 denialArmed === true && checklistAppeared && row.source !== 'none' && rowVerdict.pass && retirementVerdict.pass,
                 `denialArmed=${denialArmed} checklist=${checklistAppeared} source=${row.source} rowProblems=${JSON.stringify(rowVerdict.problems)} retirementProblems=${JSON.stringify(retirementVerdict.problems)}`);
             const pageConsoleErrors = errorsFor(entry, PAGE_PRIMERA);
@@ -923,7 +929,7 @@ try {
             const rowVerdict = row.text ? evaluateRow497(row.text, { id: 'SYN-RETIRE-008', marker: 'Seguimiento', token: 'espa' }) : { pass: false, problems: ['no row captured'] };
             const retirement = await readRetirementState(page);
             const retirementVerdict = evaluateRetirementState(retirement);
-            record('R8 empty context: session gate + export work from zero (693 copy + checklist), no residual panel and no clinical storage',
+            record('R8 empty context: session gate + export work from zero (compatible copy + checklist), no residual panel and no clinical storage',
                 checklistAppeared && row.source !== 'none' && rowVerdict.pass && residualPanel === 0 && retirementVerdict.pass,
                 `checklist=${checklistAppeared} source=${row.source} rowProblems=${JSON.stringify(rowVerdict.problems)} startingKeys=${JSON.stringify(startingKeys)} retirementProblems=${JSON.stringify(retirementVerdict.problems)}`);
             record('R8 empty context: pageerror=0 and console.error=0 for the page',
@@ -1041,7 +1047,7 @@ try {
             record('W3 witness: a rewritten legacy hubPendingRows sentinel FAILS the byte-unchanged evaluator', false, `crashed: ${error.message}`);
         }
 
-        // W4 — a falsified 693 row (field dropped / field altered / MIDDLE
+        // W4 — a falsified compatible row (field dropped / field altered / MIDDLE
         // field corrupted) FAILS the corresponding evaluator; a well-formed
         // synthetic row passes it. The byte-equality evaluator is the one that
         // catches a MIDDLE-field corruption invisible to count/index sampling.
@@ -1058,19 +1064,19 @@ try {
             const alter = evaluateRow497(alteredRow, expected);
             const cleanByte = evaluateRowByteEqual(cleanRow, { ok: true, row: cleanRow });
             const middleByte = evaluateRowByteEqual(middleRow, { ok: true, row: cleanRow });
-            record('W4 witness: a falsified 693 row (field dropped or altered) FAILS the row evaluator',
+            record('W4 witness: a falsified compatible row (field dropped or altered) FAILS the row evaluator',
                 clean.pass === true && drop.pass === false && alter.pass === false,
                 `cleanPass=${clean.pass} dropPass=${drop.pass} alterPass=${alter.pass}`);
             record('W4 witness: a plant corrupting a MIDDLE field (index 250) is DETECTED as FAIL by the full-string byte-equality evaluator while the clean row passes it',
                 cleanByte.pass === true && middleByte.pass === false,
                 `cleanBytePass=${cleanByte.pass} middleBytePass=${middleByte.pass} middleProblems=${JSON.stringify(middleByte.problems)}`);
         } catch (error) {
-            record('W4 witness: a falsified 693 row (field dropped or altered) FAILS the row evaluator', false, `crashed: ${error.message}`);
+            record('W4 witness: a falsified compatible row (field dropped or altered) FAILS the row evaluator', false, `crashed: ${error.message}`);
         }
 
         // W5 — F4 partial-copy negative witness: a planted 533-field partial
         // delivery FAILS the fail-closed no-row evaluator used by R4 (any
-        // delivered row is a violation even when it is not a 693-field row),
+        // delivered row is a violation even when it is not a full-width row),
         // while a true no-delivery state passes it.
         try {
             const partialRow = { source: 'clipboard', text: Array.from({ length: 533 }, (_, i) => `F${i}`).join('\t') };

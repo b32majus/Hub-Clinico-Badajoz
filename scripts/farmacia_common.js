@@ -3231,13 +3231,13 @@
         function normalizeTsvLine(line) {
             return normalizeSnapshotCells(String(line).split('\t'));
         }
-        function snapshotSourceIdIndex(snapshot) {
+        function snapshotColumnIndex(snapshot, column) {
             if (!snapshot || !snapshot.sheets || typeof snapshot.sheets !== 'object') return -1;
             var names = Object.keys(snapshot.sheets);
             for (var i = 0; i < names.length; i += 1) {
                 var rows = snapshot.sheets[names[i]];
                 if (!Array.isArray(rows) || !Array.isArray(rows[0])) continue;
-                var index = rows[0].indexOf('source_event_id');
+                var index = rows[0].indexOf(column);
                 if (index !== -1) return index;
             }
             return -1;
@@ -3331,16 +3331,32 @@
                 if (typeof tsv !== 'string' || !tsv || !model) return { status: 'invalid', source_event_id: null };
                 var snapshot = snapshotByModel.get(model);
                 if (!snapshot) return { status: 'invalid', source_event_id: null };
-                var idIndex = snapshotSourceIdIndex(snapshot);
+                var idIndex = snapshotColumnIndex(snapshot, 'source_event_id');
                 if (idIndex === -1) return { status: 'invalid', source_event_id: null };
                 var tsvRows = tsvRowsById(tsv, idIndex);
                 if (!tsvRows) return { status: 'invalid', source_event_id: null };
                 var sourceRaw = tsvRows.firstId;
                 var sourceId = decodeSourceEventId(sourceRaw);
-                var map = snapshotRowsById(snapshot, false);
-                if (!Object.prototype.hasOwnProperty.call(map, sourceRaw)) return { status: 'absent', source_event_id: sourceId };
+                // Solo el libro de continuidad exige e indica hoja de destino al copiar.
+                var continuity = model.metadata?.continuity_demo === true;
+                var map = snapshotRowsById(snapshot, continuity);
                 var actual = tsvRows.map[sourceRaw];
                 var stored = map[sourceRaw];
+                if (continuity) {
+                    var keys = Object.keys(map).filter(function (key) { return key.endsWith('\u0000' + sourceRaw); });
+                    if (!keys.length) return { status: 'absent', source_event_id: sourceId };
+                    // Usar el servicio explícito del TSV con la misma regla del exportador.
+                    var serviceIndex = snapshotColumnIndex(snapshot, 'service_label');
+                    var service = JSON.parse(actual[0].split('\t')[serviceIndex]);
+                    var sheet = window.FarmaciaBridgeV2Reader.openingSheet({ service_label: service });
+                    if (!sheet || Object.keys(tsvRows.map).length !== 1) return { status: 'invalid', source_event_id: sourceId };
+                    stored = map[sheet + '\u0000' + sourceRaw];
+                    if (!stored || keys.length !== 1) {
+                        var sheets = keys.map(function (key) { return key.split('\u0000')[0]; });
+                        return { status: 'wrong_sheet', source_event_id: sourceId, expected_sheet: sheet, observed_sheets: sheets };
+                    }
+                }
+                if (!stored) return { status: 'absent', source_event_id: sourceId };
                 var same = actual.length === stored.length && actual.every(function (row, i) { return row === stored[i]; });
                 return { status: same ? 'match' : 'different', source_event_id: sourceId };
             } catch (error) {
