@@ -111,6 +111,7 @@ const step = async (name, fn) => { try { await fn(); ok(name); } catch (error) {
 try {
     const page = await context.newPage();
     await estadisticasTres(page, BASE + 'farmacia_estadisticas.html');
+    await page.locator('#quick-filters-section details > summary').click();
     await waitForMode(page, 'raw', 3);
     const optionValues = id => page.locator('#' + id + ' option').evaluateAll(o => o.map(x => x.value).filter(Boolean));
 
