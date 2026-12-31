@@ -4,6 +4,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 
 | Recurso | Lo cargan |
 |---|---|
+| css/farmacia_inicio.css | farmacia_style.css |
 | css/nexus_base.css | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, index.html, manage_professionals.html, modules/r17/sesion.html, nexus_home.html, primera_visita.html, reuma_index.html, seguimiento.html |
 | css/nexus_paletas.css | estadisticas.html, farmacia_estadisticas.html |
 | css/nexus_piezas.css | dashboard_paciente.html, dashboard_search.html, estadisticas.html, farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_profesionales.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html, manage_professionals.html, modules/r17/sesion.html, primera_visita.html, reuma_index.html, seguimiento.html |

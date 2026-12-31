@@ -1,5 +1,7 @@
 # DECISIONES — registro único (27-10-2026)
 
+31/12/2026 · [FH-UX-01 · Inicio de Farmacia y navegación lateral](ops/tramos/FH-UX-01.md). Inicio de Farmacia validado por Sil. Mantener tres colas, nueve desgloses, dos cargas independientes, búsqueda y accesos clínicos. Retirar el enlace directo a Reumatología sin cambiar los servicios clínicos. Sin cambios en Excel, acceso común ni formularios.
+
 31/12/2026 · [REU-23B/C/D · #1250](ops/tramos/REU-23BCD.md). Sil valida B/C y autoriza integración/publicación. Reutilizar sincronización de filtros y PASI/BSA existentes, sin motor clínico ni Excel nuevos. D reconciliado sin cambios de nota.
 
 30/12/2026 · [REU-20 · #1242](ops/tramos/REU-20.md), validado por Sil y autorizado para cierre. Sil acuerda que en AR BBDD y Solicitud FH no bloqueen por índices, exploración o pruebas ausentes; conservar identidad, formato y coherencia de los datos, compuerta TXT para BBDD y selección explícita para FH. No se altera el contrato R17 ni las categorías clínicas de estadísticas.

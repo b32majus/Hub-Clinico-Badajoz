@@ -1,5 +1,7 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+31/12/2026 · [FH-UX-01 · Inicio de Farmacia y navegación lateral](tramos/FH-UX-01.md). Inicio de Farmacia validado por Sil. Mantener tres colas, nueve desgloses, dos cargas independientes, búsqueda y accesos clínicos. Retirar el enlace directo a Reumatología sin cambiar los servicios clínicos. Sin cambios en Excel, acceso común ni formularios.
+
 [REU-24ABC](tramos/REU-24ABC.md) · Informe para paciente y relectura PASI/BSA aceptados por Sil; fase de desarrollo activo de Reuma cerrada tras publicación, sin autorización de piloto. XLSX intactos. La issue acredita integración y despliegue.
 
 [REU-23B/C/D · #1250](tramos/REU-23BCD.md) · Candidatos B/C validados; D diagnóstico sin pérdida demostrada. XLSX intactos. Issue acredita integración/despliegue.
