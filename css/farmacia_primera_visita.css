@@ -57,3 +57,11 @@ main.fh-pv-r01 {
 @container (min-width: 931px){
     .fh-pv-r01 #fhPvTratamientoGrid{grid-template-columns:1fr 1fr 1fr 1.3fr 1fr}
 }
+/* Reservar sitio para Hoy sin desplazar la fecha de la fila del acto. */
+.fh-pv-r01 .nx-tarjeta>.pv-acto{align-items:end}
+@container (min-width: 931px){
+    .fh-pv-r01 .nx-tarjeta>.pv-acto:not(:has(.hidden #fhPvProms)){grid-template-columns:1.35fr 1fr 1fr 1fr}
+}
+@container (max-width: 590px){
+    .fh-pv-r01 .nx-tarjeta>.pv-acto,.fh-pv-r01 .nx-tarjeta>.pv-acto:has(.hidden #fhPvProms){grid-template-columns:minmax(0,1fr)}
+}

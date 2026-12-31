@@ -176,8 +176,10 @@
             document.body.appendChild(p.dialogo);
             p.dialogo.showModal();
             (guardado ? p.archivo : p.nombre).focus();
-            import('../modules/nexus/acceso.js?v=644789_73846d').then(function (vista) {
-                vista.farmacia(p, window.FARMACIA_MODO?.pacientesDemo ? nombres() : [], actualizar);
+            import('../modules/nexus/acceso.js?v=d74582dea300').then(function (vista) {
+                vista.farmacia(p, window.FARMACIA_MODO?.pacientesDemo ? nombres() : [], actualizar, function () {
+                    return fetch('templates/PROMueve_FH_Continuidad_DEMO.xlsx');
+                });
             }).catch(function () { /* El diálogo de origen sigue disponible. */ });
         }
         var guardado = leerGuardado();

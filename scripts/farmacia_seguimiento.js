@@ -3578,6 +3578,7 @@
             control.checked = !!currentFollowupVisit && currentFollowupVisit.selected_line_ids.indexOf(line.linea_id) >= 0;
             control.addEventListener('change', function () { toggleBiologicLineSelection(line.linea_id, control.checked); });
             var body = createElement('span', 'seg-line-card__body');
+            if (selectable) body.appendChild(createElement('span', 'seg-status'));
             body.appendChild(createElement('strong', 'seg-line-card__name', line.nombre_linea || line.nombre_comercial || line.principio_activo || 'Línea sin nombre'));
             body.appendChild(createElement('code', 'seg-line-card__id', line.linea_id));
             body.appendChild(createElement('span', 'seg-line-card__meta', biologicRelationLabel(line.tipo_relacion) + ' · ' + biologicStateLabel(line.estado_linea)));
@@ -3602,11 +3603,9 @@
                     if (currentFollowupVisit?.editing_line_id !== line.linea_id) setEditingLine(line.linea_id);
                     byId('fhSegDispensado')?.focus({preventScroll:true});
                 });
-                const status = createElement('span','seg-status');
-                body.prepend(status);
-                body.append(createElement('span','seg-dose'));
+                body.appendChild(createElement('span','seg-dose'));
                 const source = biologicSourceLabel(line.source_type, line.fuente, '');
-                if (source) body.append(createElement('span','seg-source',source === 'seguimiento_otro_farmaco' ? 'Otros fármacos' : source));
+                if (source) body.appendChild(createElement('span','seg-source',source === 'seguimiento_otro_farmaco' ? 'Otros fármacos' : source));
                 row.appendChild(card);
                 row.appendChild(createElement('div','seg-metrics'));
                 row.appendChild(open);

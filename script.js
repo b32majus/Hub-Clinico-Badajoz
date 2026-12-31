@@ -269,7 +269,7 @@ function initSessionGate() {
     var gateProfSelect = document.getElementById('gateProfessionalSelect');
     var gateConfirmBtn = document.getElementById('gateConfirmBtn');
 
-    import('./modules/nexus/acceso.js?v=644789_73846d').then(function (vista) {
+    import('./modules/nexus/acceso.js?v=d74582dea300').then(function (vista) {
         vista.reuma(gate);
     }).catch(function () { /* Se conserva la entrada R17 original. */ });
 

@@ -2786,7 +2786,7 @@
         if (!main?.querySelector?.('#fhPvCip') || main.classList.contains('fh-pv-r01')) return;
         const sheet = document.createElement('link');
         sheet.rel = 'stylesheet';
-        sheet.href = 'css/farmacia_primera_visita.css?v=1d949c7f4388';
+        sheet.href = 'css/farmacia_primera_visita.css?v=624ed8d77fcb';
         document.head.append(sheet);
         main.classList.add('fh-pv-r01');
         const find = selector => main.querySelector(selector);

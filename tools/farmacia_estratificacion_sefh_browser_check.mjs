@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // tools/farmacia_estratificacion_sefh_browser_check.mjs
 // WO-FH-ESTRATIFICACION-SEFH-20260916 — supported-route browser QA.
-// 1. Primera Visita: the three controls of the first "Registro de primera visita"
+// 1. Primera Visita: the three controls of the first "Registro de la visita"
 //    row (Fecha / ¿Se realiza inducción? / Estratificación) stay visually aligned
 //    (same top and bottom edges, 1px tolerance).
 // 2. Primera Visita + Seguimiento: a single secondary access "Acceso a Estratificación SEFH"
@@ -109,7 +109,7 @@ try {
   await abrirFH(pv.page, new URL(`farmacia_primera_visita.html?cip=${INITIAL_CIP}`, BASE_URL).href, { waitUntil: 'domcontentloaded' });
   await pv.page.waitForFunction(() => window.FarmaciaPrimeraVisita);
 
-  const rowSelector = 'section:has(h2.nx-tarjeta__titulo:text("Registro de primera visita")) .nx-formulario--alinear-abajo';
+  const rowSelector = 'section:has(h2.nx-tarjeta__titulo:text("Registro de la visita")) .nx-formulario--alinear-abajo';
   const pvRow = pv.page.locator(rowSelector);
   assert.equal(await pvRow.count(), 1, 'exactly one aligned first-visit row');
 
@@ -145,7 +145,7 @@ try {
   assert.equal(await pv.page.locator('#fhPvInduccionRealizada').inputValue(), 'Sí');
   assert.equal(await pv.page.locator('#fhPvEstratificacion').inputValue(), 'Nivel 2');
 
-  const pvLink = await assertSefhAccess(pv.page, 'section:has(h2.nx-tarjeta__titulo:text("Registro de primera visita"))');
+  const pvLink = await assertSefhAccess(pv.page, 'section:has(h2.nx-tarjeta__titulo:text("Registro de la visita"))');
 
   // Keyboard: the access is reachable by keyboard focus.
   await pvLink.focus();
@@ -170,9 +170,8 @@ try {
   await abrirFH(seg.page, new URL(`farmacia_seguimiento.html?cip=${INITIAL_CIP}`, BASE_URL).href, { waitUntil: 'domcontentloaded' });
   await seg.page.waitForFunction(() => window.FarmaciaSeguimiento);
 
-  const evoHeading = seg.page.locator('h2.nx-tarjeta__titulo', { hasText: 'Evolución farmacoterapéutica' });
-  assert.equal(await evoHeading.count(), 1, '"Evolución farmacoterapéutica" block is present');
-  const evoSection = seg.page.locator('section:is(.nx-tarjeta, .dashboard-card)', { has: evoHeading });
+  const evoSection = seg.page.locator('.fh30-act-header:has(#fhSegFecha):has(#fhSegCambiaNivel)');
+  assert.equal(await evoSection.count(), 1, 'una única cabecera del acto con fecha y estratificación');
 
   const segLink = evoSection.locator(':is(a.nx-boton, a.btn)', { hasText: BUTTON_TEXT });
   assert.equal(await segLink.count(), 1, 'exactly one SEFH access in the evolución block');

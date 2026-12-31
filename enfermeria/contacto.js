@@ -193,7 +193,7 @@ function gestionar(j,i,k){
 }
 window.clave=clave
 
-import('../modules/nexus/acceso.js?v=644789_73846d').then(({enfermeria}) => {
+import('../modules/nexus/acceso.js?v=d74582dea300').then(({enfermeria}) => {
   enfermeria(el('enfGate'), () => {
     el('enf').hidden = false;
     cambiar(5);

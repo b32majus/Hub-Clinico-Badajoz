@@ -64,7 +64,7 @@ function fileButton(button, caption, detail) {
         action.textContent = file ? 'Cambiar' : 'Elegir Excel';
     };
 }
-export function farmacia(p, namesList, actualizar) {
+export function farmacia(p, namesList, actualizar, leerPlantilla) {
     const gate = p.dialogo;
     if (!gate.isConnected || gate.classList.contains('na-gate')) return;
     const download = gate.querySelector('a[download]');
@@ -114,7 +114,7 @@ export function farmacia(p, namesList, actualizar) {
             const prev = p.archivo.files[0];
             p.aviso.textContent = 'Preparando el libro de prueba…';
             try {
-                const response = await fetch(download.href);
+                const response = await leerPlantilla();
                 if (!response.ok) throw new Error();
                 const data = await response.blob();
                 if (prev !== p.archivo.files[0] || !gate.isConnected) return;
