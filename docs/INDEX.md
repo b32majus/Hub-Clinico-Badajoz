@@ -1,5 +1,9 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+## Reuma · REU-23B/C/D (#1250)
+
+[Filtros, PASI/BSA y notas](ops/tramos/REU-23BCD.md). Candidatos B/C validados por Sil y autorizados para publicación; D reconciliado sin parche clínico. Consultar issue para integración y despliegue.
+
 ## Reuma · REU-23A (#1248)
 
 [Filtros de medicación vigente R17](ops/tramos/REU-23A.md). Candidato validado por Sil; selector y cohorte reutilizan motor REU-22F, Excel intactos. Consultar issue para integración y despliegue.

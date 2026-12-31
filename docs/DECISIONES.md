@@ -1,5 +1,7 @@
 # DECISIONES — registro único (27-10-2026)
 
+31/12/2026 · [REU-23B/C/D · #1250](ops/tramos/REU-23BCD.md). Sil valida B/C y autoriza integración/publicación. Reutilizar sincronización de filtros y PASI/BSA existentes, sin motor clínico ni Excel nuevos. D reconciliado sin cambios de nota.
+
 30/12/2026 · [REU-20 · #1242](ops/tramos/REU-20.md), validado por Sil y autorizado para cierre. Sil acuerda que en AR BBDD y Solicitud FH no bloqueen por índices, exploración o pruebas ausentes; conservar identidad, formato y coherencia de los datos, compuerta TXT para BBDD y selección explícita para FH. No se altera el contrato R17 ni las categorías clínicas de estadísticas.
 
 30/12/2026 · [REU-19A/C · #1240](ops/tramos/REU-19AC.md). Sil confirma la periodicidad acordada con los profesionales: actividad y PRO cada 6 meses, función y daño cada 12. Indicador BASDAI orientativo en captura por umbral habitual 4; no altera clasificación formal de N22 ni uso preferente de ASDAS. Validado el candidato con retorno a la ficha, borrador protegido, filas de medicación por estado, tres salidas simplificadas y chips sin pseudoopción vacía. Excel y motor terapéutico intactos. Autorizado cierre.
