@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = 'modules/nexus';
-const FILES = ['index.js', 'texto.js', 'fechas.js', 'avisos.js', 'piezas/nx-aviso.js', 'piezas/nx-ayuda.js', 'piezas/nx-pestanas.js', 'piezas/nx-shell.js', 'menus.js', 'version.js'];
+const FILES = ['acceso.js', 'index.js', 'texto.js', 'fechas.js', 'avisos.js', 'piezas/nx-aviso.js', 'piezas/nx-ayuda.js', 'piezas/nx-pestanas.js', 'piezas/nx-shell.js', 'menus.js', 'version.js'];
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 const load = (rel) => import(pathToFileURL(path.join(ROOT, DIR, rel)).href);
 function walk(dir) {
@@ -63,10 +63,15 @@ await test('M2 módulos ES: imports solo relativos y con .js; nada de innerHTML,
     assert.deepEqual(problems, []);
 });
 
-await test('M3 solo las 17 páginas con barra cargan modules/nexus, y solo piezas/nx-shell.js; ningún script lo usa', async () => {
+await test('M3 solo las 17 páginas con barra cargan modules/nexus, y solo piezas/nx-shell.js; acceso común solo en las tres entradas', async () => {
     const scripts = [...walk('scripts'), ...walk('modules').filter((f) => !f.startsWith(DIR + '/'))]
         .filter((f) => /\.js$/.test(f) && read(f).includes('modules/nexus'));
-    assert.deepEqual(scripts, [], 'ningún script de producto usa modules/nexus todavía');
+    assert.deepEqual(scripts, ['scripts/farmacia_selector_profesional.js']);
+    for (const entry of [...scripts, 'script.js', 'enfermeria/contacto.js']) {
+        const refs = read(entry).split('\n').filter(line => line.includes('modules/nexus'));
+        assert.equal(refs.length, 1, entry);
+        assert.match(refs[0], /^\s*import\('\.\.?\/modules\/nexus\/acceso\.js\?v=[\w-]+'\)\.then\(/, entry);
+    }
     const mal = readdirSync(ROOT).filter((f) => f.endsWith('.html'))
         .filter((f) => {
             let html = read(f)

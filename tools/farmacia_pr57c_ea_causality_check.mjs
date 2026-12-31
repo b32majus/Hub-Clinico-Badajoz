@@ -27,6 +27,7 @@ class Node {
   get className() { return this._className || ''; }
   get text() { return this.textContent; }
   get selectedIndex() { const index = this.options.findIndex((option) => option.value === this.value); return index < 0 ? 0 : index; }
+  replaceChildren(...items) { this.children = []; this.options = []; for (const item of items) this.appendChild(item); }
   appendChild(child) { this.children.push(child); if (this.tagName === 'SELECT') this.options.push(child); return child; }
   setAttribute(key, value) { this.attrs[key] = String(value); }
   getAttribute(key) { return this.attrs[key] ?? null; }

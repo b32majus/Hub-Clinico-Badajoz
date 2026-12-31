@@ -1,0 +1,67 @@
+/* FH-UX-02 · Primera visita. Los cuestionarios conservan sus propios componentes. */
+main.fh-pv-r01 {
+    --pv-gap:var(--nx-espacio-4);
+    --pv-sm:var(--nx-espacio-2);
+    --pv-linea:1px solid var(--nx-color-borde);
+    --pv-verde:var(--nx-color-farmacia-texto);
+    display:flex;flex-direction:column;gap:var(--pv-gap);container-type:inline-size;
+    padding-block:var(--nx-espacio-5);font-size:var(--nx-texto-sm);
+}
+.fh-pv-r01 :is(.hidden,[hidden]),.fh-pv-r01 :is(#fhPvTratamientoGrid,#fhPvCodigosPatologia):empty{display:none!important}
+.fh-pv-r01 > :is(.nx-cabecera,.nx-tarjeta){
+    display:flex;flex-direction:column;align-items:stretch;gap:var(--nx-espacio-3);
+    background:var(--nx-color-superficie);border:var(--pv-linea);border-radius:var(--nx-radio-lg);
+    margin:0;padding:var(--pv-gap) var(--nx-espacio-5);box-shadow:var(--nx-sombra-sm);min-width:0;overflow:visible;
+}
+.fh-pv-r01 :is(.nx-cabecera__ruta,.nx-cabecera__titulo,.nx-cabecera__texto,.nx-tarjeta__titulo,.nx-tarjeta__cabecera){margin:0;padding:0;border:0}
+.fh-pv-r01 .nx-cabecera__titulo{font-size:var(--nx-texto-2xl);line-height:1.2;letter-spacing:-.04em}
+.fh-pv-r01 :is(.nx-cabecera__ruta,h1 span){color:var(--pv-verde)}
+.fh-pv-r01 .nx-cabecera__ruta{font-size:var(--nx-texto-xs);font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.fh-pv-r01 .nx-cabecera__texto{font-size:var(--nx-texto-sm);margin-top:var(--pv-sm)}
+.fh-pv-r01 .nx-tarjeta__cabecera{display:flex;align-items:center;justify-content:space-between;gap:var(--pv-sm);flex-wrap:wrap}
+.fh-pv-r01 .nx-tarjeta__cabecera a{border:0;background:transparent;color:var(--nx-color-principal);padding:0;min-height:0}
+.fh-pv-r01 .nx-tarjeta__cabecera a:hover{text-decoration:underline}
+.fh-pv-r01 h2.nx-tarjeta__titulo{font-size:var(--nx-texto-xl);letter-spacing:-.025em}
+.fh-pv-r01 > .pv-tratamiento{border-top:var(--nx-espacio-1) solid var(--pv-verde)}
+.fh-pv-r01 .nx-tarjeta>.nx-formulario,.fh-pv-r01 .pv-identificacion,.fh-pv-r01 #fhPvTratamientoGrid{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:var(--pv-gap);margin:0;
+}
+.fh-pv-r01 .nx-tarjeta>.pv-paciente{grid-template-columns:1.3fr 1.15fr 1.55fr .7fr .9fr;gap:var(--nx-espacio-3)}
+.fh-pv-r01 .pv-tratamiento>.nx-formulario{grid-template-columns:1.45fr 1fr 1.15fr .7fr}
+.fh-pv-r01 .nx-tarjeta>.pv-acto:not(:has(#fhPvProms:where(.hidden),.hidden #fhPvProms)){align-items:end}
+.fh-pv-r01 .nx-tarjeta>.pv-acto:has(.hidden #fhPvProms){grid-template-columns:repeat(3,minmax(0,1fr))}
+.fh-pv-r01 #fhPvCipSearchNotice{grid-column:1/-1;order:1}
+.fh-pv-r01 .nx-tarjeta>.nx-formulario>.nx-campo,.fh-pv-r01 .nx-tarjeta>.nx-campo{margin:0;min-width:0}
+.fh-pv-r01 .nx-campo__control{font-size:var(--nx-texto-sm);min-width:0;max-width:100%}
+.fh-pv-r01 :is(.nx-campo__etiqueta,.nx-boton){font-size:var(--nx-texto-sm);font-weight:600}
+.fh-pv-r01 :is(.nx-campo__ayuda,#fhContinuidadEstado){margin:0;color:var(--nx-color-texto-suave);font-size:var(--nx-texto-xs)}
+.fh-pv-r01 #fhPvTratamientoGrid,.fh-pv-r01 .nx-campo:has(>#fhPvNotas),.fh-pv-r01 #fhPvPromsExpanded{
+    border-top:var(--pv-linea);padding-top:var(--pv-gap)
+}
+.fh-pv-r01 #fhPvTratamientoGrid .info-field{background:transparent;padding:0;border:0;min-width:0;overflow-wrap:anywhere}
+.fh-pv-r01 #fhPvTratamientoGrid .info-field__label{text-transform:none;letter-spacing:normal;color:var(--nx-color-texto-suave);font-size:var(--nx-texto-xs)}
+.fh-pv-r01 #fhPvTratamientoGrid .info-field__value{font-size:var(--nx-texto-sm);font-weight:550}
+.fh-pv-r01 #fhPvTratamientoGrid>details{grid-column:1/-1}
+.fh-pv-r01 summary{cursor:pointer;color:var(--nx-color-principal);font-weight:600}
+.fh-pv-r01 .pv-identificacion{margin-top:var(--pv-gap)}
+.fh-pv-r01 .pv-salidas{justify-content:flex-end;gap:var(--nx-espacio-3);margin:0;flex-wrap:wrap}
+.fh-pv-r01 #fhPvExcelExportBtn:enabled{color:white;background:var(--nx-color-principal)}
+.fh-pv-r01 #fhPvExcelExportBtn:enabled:hover{background:var(--pv-verde)}
+.fh-pv-r01 .pv-salidas button:disabled{opacity:1;color:var(--nx-color-texto-suave);background:var(--nx-color-superficie-suave)}
+@container (max-width: 930px){
+    .fh-pv-r01 .nx-tarjeta>.nx-formulario,.fh-pv-r01 .pv-identificacion,.fh-pv-r01 #fhPvTratamientoGrid,
+    .fh-pv-r01 .nx-tarjeta>.pv-acto:has(.hidden #fhPvProms){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.fh-pv-r01 .cip-search-icon{display:none}
+.fh-pv-r01 .cip-search-wrap #fhPvCip{padding-inline-start:var(--nx-espacio-3)}
+@container (min-width: 931px){
+    .fh-pv-r01 #fhPvTratamientoGrid{grid-template-columns:1fr 1fr 1fr 1.3fr 1fr}
+}
+/* Reservar sitio para Hoy sin desplazar la fecha de la fila del acto. */
+.fh-pv-r01 .nx-tarjeta>.pv-acto{align-items:end}
+@container (min-width: 931px){
+    .fh-pv-r01 .nx-tarjeta>.pv-acto:not(:has(.hidden #fhPvProms)){grid-template-columns:1.35fr 1fr 1fr 1fr}
+}
+@container (max-width: 590px){
+    .fh-pv-r01 .nx-tarjeta>.pv-acto,.fh-pv-r01 .nx-tarjeta>.pv-acto:has(.hidden #fhPvProms){grid-template-columns:minmax(0,1fr)}
+}

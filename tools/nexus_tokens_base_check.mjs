@@ -72,18 +72,15 @@ for (const page of pages) {
 }
 record(`C6 las ${pages.length} páginas enlazan tokens+base en su sitio`, pages.length === 20 && bad.length === 0, bad.join(' | '));
 
-// C7 la Home: alias solo donde coinciden valor y papel; el resto intacto
-const hv = vars(read('nexus_home.css'));
-const alias = {
-  '--nexus-home-surface': 'var(--nx-color-fondo)', '--nexus-home-ink': 'var(--nx-color-texto)',
-  '--nexus-home-muted': 'var(--nx-color-texto-suave)', '--nexus-home-faint': 'var(--nx-color-tenue)',
-  '--nexus-home-border': 'var(--nx-color-borde)', '--nexus-home-card': 'var(--nx-color-superficie)',
-  '--nexus-home-card-muted': 'var(--nx-color-superficie-suave)', '--nexus-home-danger': 'var(--nx-color-error)',
-  '--nexus-home-accent-magenta': '#b83280', '--nexus-home-accent-purple': '#6d4fc2',
-  '--nexus-home-accent-cyan': '#0e8fa8', '--nexus-home-accent-green': '#1e9e6a', '--nexus-home-focus': '#0e8fa8',
-};
-const aliasBad = Object.entries(alias).filter(([k, v]) => hv[k] !== v).map(([k, v]) => `${k}=${hv[k]} (esperado ${v})`);
-record('C7 nexus_home.css: alias correctos y acentos sin tocar', aliasBad.length === 0, aliasBad.join('; '));
+// C7. La nueva Home utiliza directamente los tokens del sistema, sin paleta local.
+const portada = read('nexus_home.css').replace(/\/\*[\s\S]*?\*\//g,'');
+const necesarios = ['fondo','texto','texto-suave','borde','superficie','superficie-suave','error',
+  'principal','principal-suave','farmacia-texto','farmacia-suave','reuma-texto','reuma-suave'];
+const ausentes = necesarios.filter(t => !portada.includes('var(--nx-color-'+t+')'));
+const coloresLocales = portada.match(/#[0-9a-f]{3,8}\b|(?:rgb|hsl)a?\(|--nexus-home-[\w-]+:/gi) || [];
+record('C7 nexus_home.css usa colores del sistema y foco de teclado',
+  !ausentes.length && !coloresLocales.length && /:focus-visible\s*\{[^}]*outline:[^}]*var\(--nx-color-principal\)/.test(portada),
+  [...ausentes,...coloresLocales].join('; '));
 
 // C8 la herramienta de release de la Home incluye los dos ficheros (lista ordenada)
 const build = read('tools/home_release_build.mjs') || '';

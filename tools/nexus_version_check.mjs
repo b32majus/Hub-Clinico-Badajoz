@@ -21,8 +21,8 @@ function plan(roots, read) {
         visiting.add(file);
         const source = read(file);
         files.set(file, source);
-        function link(match, start, url) {
-            const dep = path.join(path.dirname(file),url);
+        function link(match, start, url, rootRelative = false) {
+            const dep = rootRelative === true ? url : path.join(path.dirname(file),url);
             if (!/^(?:modules\/|scripts\/|css\/|enfermeria\/|[\w-]+\.(?:css|js)$)/.test(dep)) return match;
             if (!consumers.has(dep)) consumers.set(dep,new Set());
             consumers.get(dep).add(file);
@@ -31,6 +31,13 @@ function plan(roots, read) {
         let text = source.replace(/((?:src|href)=["']|(?:from|import)\s+["']|@import url\(["'])([\w./-]+\.(?:js|css))(?:\?v=[\w.-]+)?(?=["'])/g, link);
         if (['modules/reumaMemoria.js','modules/reumaWorker.js','modules/reumaHoja.js'].includes(file)) {
             text = text.replace(/((?:new URL|new Worker|importScripts)\(['"])(reuma\w+\.js)(?:\?v=[\w.-]+)?(?=["'])/g, link);
+        }
+        if (['script.js','scripts/farmacia_selector_profesional.js','enfermeria/contacto.js'].includes(file)) {
+            text = text.replace(/(import\(['"])((?:\.\.?\/)modules\/nexus\/acceso\.js)(?:\?v=[\w.-]+)?(?=["'])/g, link);
+        }
+        if (['modules/nexus/acceso.js','scripts/farmacia_validacion.js','scripts/farmacia_primera_visita.js'].includes(file)) {
+            text = text.replace(/(["'])(css\/(?:nexus_acceso|farmacia_validacion|farmacia_primera_visita)\.css)(?:\?v=[\w.-]+)?(?=["'])/g,
+                (match,start,url)=>link(match,start,url,true));
         }
         if (file === 'enfermeria/contacto.js') {
             text = text.replace(/(["'])([\w-]+\.html)(?:\?v=[\w.-]+)?(?=["'])/g, link);
@@ -64,7 +71,7 @@ function comprobarAislamiento() {
         ['modules/reumaCabecera.js', ['primera_visita.html','seguimiento.html'], ['farmacia_validacion.html','enfermeria/index.html']],
         ['scripts/farmacia_validacion.js', ['farmacia_validacion.html'], ['primera_visita.html','enfermeria/index.html']],
         ['enfermeria/comun.js', ['enfermeria/comun.html','enfermeria/contacto.js','enfermeria/index.html'], ['farmacia_validacion.html','primera_visita.html']],
-        ['css/nexus_base.css', ['primera_visita.html','farmacia_validacion.html'], ['modules/nexus/piezas/nx-shell.js','enfermeria/index.html']],
+        ['css/nexus_base.css', ['primera_visita.html','farmacia_validacion.html','enfermeria/index.html'], ['modules/nexus/piezas/nx-shell.js','css/nexus_acceso.css']],
         ['modules/nexus/menus.js', ['modules/nexus/piezas/nx-shell.js','primera_visita.html','farmacia_validacion.html'], ['enfermeria/index.html']]
     ]) {
         const trial = plan(entries,file=>first.get(file)+(file===leaf?'\n/* prueba */':'')).output;

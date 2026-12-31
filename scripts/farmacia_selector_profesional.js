@@ -147,7 +147,7 @@
             function elegido() { return p.nombre.value.trim() || p.selector.value; }
             function actualizar() {
                 var valor = elegido();
-                p.boton.disabled = ocupado || !valor || /^(sin identificar|no consta)$/i.test(valor) ||
+                p.boton.disabled = ocupado || p.preparando || !valor || /^(sin identificar|no consta)$/i.test(valor) ||
                     /^[=+@-]/.test(valor) || !p.archivo.files.length;
             }
             p.nombre.addEventListener('input', function () { p.selector.value = ''; actualizar(); });
@@ -176,6 +176,11 @@
             document.body.appendChild(p.dialogo);
             p.dialogo.showModal();
             (guardado ? p.archivo : p.nombre).focus();
+            import('../modules/nexus/acceso.js?v=d74582dea300').then(function (vista) {
+                vista.farmacia(p, window.FARMACIA_MODO?.pacientesDemo ? nombres() : [], actualizar, function () {
+                    return fetch('templates/PROMueve_FH_Continuidad_DEMO.xlsx');
+                });
+            }).catch(function () { /* El diálogo de origen sigue disponible. */ });
         }
         var guardado = leerGuardado();
         var disponible = false;

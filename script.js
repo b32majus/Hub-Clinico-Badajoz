@@ -269,6 +269,10 @@ function initSessionGate() {
     var gateProfSelect = document.getElementById('gateProfessionalSelect');
     var gateConfirmBtn = document.getElementById('gateConfirmBtn');
 
+    import('./modules/nexus/acceso.js?v=d74582dea300').then(function (vista) {
+        vista.reuma(gate);
+    }).catch(function () { /* Se conserva la entrada R17 original. */ });
+
     function populateGateSelect() {
         if (!gateProfSelect || typeof HubTools === 'undefined') return;
         var pros = HubTools.data.getProfesionales() || [];
@@ -292,7 +296,7 @@ function initSessionGate() {
         showSelectStep();
     }
 
-    window.r17CargarDemo = file => loadDatabaseFromFile(file,{onSuccess:showSelectStep,onError:message=>alert(message)});
+    window.r17CargarDemo = file => loadDatabaseFromFile(file,{onSuccess:()=>{ gate.dataset.libro = 'Libro R17 · Cinco casos de prueba'; showSelectStep(); },onError:message=>alert(message)});
     if (gateLoadBtn && gateExcelInput) {
         gateLoadBtn.addEventListener('click', function() {
             gateExcelInput.value = '';
@@ -306,6 +310,7 @@ function initSessionGate() {
                     if (gateError) gateError.classList.add('hidden');
                 },
                 onSuccess: function() {
+                    gate.dataset.libro = file.name;
                     showSelectStep();
                 },
                 onError: function(message) {

@@ -65,7 +65,7 @@
   var home = root.PromueveHome = root.PromueveHome || {};
 
   // Single primary instruction shown in the hero. No subtitle is rendered.
-  var HOME_INSTRUCTION = 'Selecciona tu espacio de trabajo';
+  var HOME_INSTRUCTION = 'Elige tu espacio de trabajo';
 
   // Availability states shown on module cards. Readiness vocabulary stays
   // hidden from the ordinary user: only these two human states exist here.
@@ -239,7 +239,8 @@
 
     var state = document.createElement('p');
     state.className = 'nexus-home__module-state';
-    state.textContent = navigable ? STATE_AVAILABLE : STATE_UNAVAILABLE;
+    var descriptions = {farmacia: 'Farmacia Hospitalaria', reuma: 'Reumatología', enfermeria: 'Consulta de Enfermería'};
+    state.textContent = navigable ? (descriptions[moduleId] || STATE_AVAILABLE) : STATE_UNAVAILABLE;
     card.appendChild(state);
 
     if (navigable) {
@@ -247,6 +248,7 @@
       action.className = 'nexus-home__tile';
       action.setAttribute('data-module-id', moduleId);
       action.textContent = ACTION_LABEL;
+      action.setAttribute('aria-label', ACTION_LABEL + ' en ' + name);
       wireTile(action, context, moduleId, rootEl, document);
       card.appendChild(action);
     }
@@ -278,6 +280,10 @@
 
     var state = document.createElement('p');
     state.className = 'nexus-home__module-state nexus-home__module-state--future';
+    var subtitle = document.createElement('p');
+    subtitle.className = 'nexus-home__description';
+    subtitle.textContent = 'Dermatología';
+    card.appendChild(subtitle);
     state.textContent = STATE_FUTURE;
     card.appendChild(state);
 
@@ -309,13 +315,19 @@
     var instruction = document.createElement('p');
     instruction.className = 'nexus-home__instruction';
     instruction.textContent = HOME_INSTRUCTION;
-    header.appendChild(instruction);
+    rootEl.appendChild(instruction);
 
     var site = document.createElement('p');
     site.className = 'nexus-home__site-name';
     site.textContent = readString(branding.siteName);
     header.appendChild(site);
 
+    if (context.getSiteId && context.getSiteId() === 'BAD') {
+      var hospital = document.createElement('p');
+      hospital.className = 'nexus-home__hospital';
+      hospital.textContent = 'Hospital Universitario de Badajoz';
+      header.appendChild(hospital);
+    }
     rootEl.appendChild(header);
 
     var registered = registeredModules(context);

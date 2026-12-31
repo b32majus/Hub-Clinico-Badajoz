@@ -736,6 +736,9 @@
         syncEditorOptions();
         restoreEditingLineState();
         applySelectedBiologicLine();
+        document.querySelectorAll('#fhSegLineCards .fh30-card-open').forEach(function (button) {
+            button.setAttribute('aria-current', String(button.dataset.lineId === currentFollowupVisit.editing_line_id));
+        });
         return getCurrentSelectedLine();
     }
 
@@ -3476,6 +3479,7 @@
             syncEditorOptions();
             if (estadoLinea) estadoLinea.value = '';
             if (cards) F.clearChildren(cards);
+            refreshLineSummary();
             F.clearChildren(document.getElementById('fhSegTratamientoGrid'));
             restoreEditingLineState();
             updateExportInterlock();
@@ -3498,10 +3502,69 @@
         updateExportInterlock();
     }
 
+    // Solo lectura. La línea abierta usa controles vivos, las demás su estado capturado.
+    function refreshLineSummary() {
+        const review = byId('segReview');
+        if (!review) return;
+        const visit = currentFollowupVisit;
+        const editing = visit?.editing_line_id;
+        const selected = visit?.selected_line_ids || [];
+        const movement = byId('fhSegTipoRelacionTerapia');
+        review.replaceChildren();
+        byId('segName').textContent = 'Selecciona una línea';
+        const cards = byId('fhSegLineCards');
+        if (!cards?.querySelectorAll) return;
+        const lines = new Map(currentBiologicLines.map(line => [line.linea_id, line]));
+        cards.querySelectorAll('.fh30-card-row').forEach(row => {
+            const button = row.querySelector('button');
+            const id = button.dataset.lineId;
+            const line = lines.get(id);
+            if (!line) return;
+            const here = editing === id;
+            const on = selected.includes(id);
+            const name = line.farmaco_nombre || line.nombre_comercial || line.nombre_linea || line.principio_activo || 'Línea sin nombre';
+            if (here) byId('segName').textContent = name;
+            row.querySelector('.seg-line-card__name').textContent = name;
+            row.querySelector('.seg-status').textContent = here ? 'En edición' : on ? 'En esta visita' : 'Incluir en la visita';
+            button.hidden = here;
+            button.textContent = on ? 'Editar línea' : 'Incluir y editar';
+            button.setAttribute('aria-current', String(here));
+            const label = line.pauta_codigo === 'OTRO' ? line.pauta_otro_texto : currentTreatmentPautaLabel(line.pauta_codigo);
+            row.querySelector('.seg-dose').textContent = [
+                line.dosis || line.dosis_texto || 'Dosis sin registrar', line.via || 'Vía sin registrar',
+                label || line.pauta || 'Pauta sin registrar'
+            ].join(' · ');
+            const box = row.querySelector('.seg-metrics');
+            box.replaceChildren();
+            box.hidden = !on;
+            if (!on) return;
+            const state = here ? readVisibleLineState() : visit.line_state[id];
+            const value = state?.controls?.fhSegTipoRelacionTerapia;
+            const disp = isLineDispensed(id) ? 'Sí' : visit.line_recorded?.[id]?.fhSegDispensado ? 'No' : 'No consta';
+            const move = Array.from(movement.options).find(o => o.value === value)?.textContent || 'No consta';
+            const answers = Object.keys(state?.morisky || {}).length + ' de 4';
+            const summary = createElement('div', 'seg-summary');
+            summary.append(createElement('strong', '', name), createElement('small', '', id));
+            const metrics = [['Dispensado',disp],['Movimiento',move],['Adherencia',answers]];
+            for (const [title, text] of metrics) {
+                const field = createElement('div', 'seg-metric');
+                field.append(createElement('span','',title),createElement('strong','',text));
+                box.append(field);
+                summary.append(createElement('span','',title+' · '+text));
+            }
+            review.append(summary);
+        });
+    }
+
     function renderBiologicLineCards() {
         var container = document.getElementById('fhSegLineCards');
         if (!container) return;
         F.clearChildren(container);
+        var activeCount = currentBiologicLines.filter(function (line) { return line.estado_linea === 'active'; }).length;
+        if (activeCount) container.appendChild(createElement('p', 'seg-line-cards__empty', (currentFollowupVisit ? currentFollowupVisit.selected_line_ids.length : 0) + ' de ' + activeCount + ' líneas activas seleccionadas'));
+        var historical = createElement('details', 'fh30-historical');
+        var historicalCount = currentBiologicLines.length - activeCount;
+        historical.appendChild(createElement('summary', '', 'Históricas (' + historicalCount + ')'));
         currentBiologicLines.forEach(function (line) {
             var selectable = line.estado_linea === 'active';
             var card = createElement('label', 'seg-line-card' + (selectable ? '' : ' seg-line-card--disabled'));
@@ -3515,6 +3578,7 @@
             control.checked = !!currentFollowupVisit && currentFollowupVisit.selected_line_ids.indexOf(line.linea_id) >= 0;
             control.addEventListener('change', function () { toggleBiologicLineSelection(line.linea_id, control.checked); });
             var body = createElement('span', 'seg-line-card__body');
+            if (selectable) body.appendChild(createElement('span', 'seg-status'));
             body.appendChild(createElement('strong', 'seg-line-card__name', line.nombre_linea || line.nombre_comercial || line.principio_activo || 'Línea sin nombre'));
             body.appendChild(createElement('code', 'seg-line-card__id', line.linea_id));
             body.appendChild(createElement('span', 'seg-line-card__meta', biologicRelationLabel(line.tipo_relacion) + ' · ' + biologicStateLabel(line.estado_linea)));
@@ -3528,8 +3592,28 @@
             }
             card.appendChild(control);
             card.appendChild(body);
-            container.appendChild(card);
+            if (selectable) {
+                var row = createElement('div', 'fh30-card-row');
+                var open = createElement('button', 'nx-boton nx-boton--secundario fh30-card-open', control.checked ? 'Ver detalle' : 'Seleccionar y ver detalle');
+                open.type = 'button';
+                open.dataset.lineId = line.linea_id;
+                open.setAttribute('aria-current', String(!!currentFollowupVisit && currentFollowupVisit.editing_line_id === line.linea_id));
+                open.addEventListener('click', function () {
+                    selectBiologicLineById(line.linea_id);
+                    if (currentFollowupVisit?.editing_line_id !== line.linea_id) setEditingLine(line.linea_id);
+                    byId('fhSegDispensado')?.focus({preventScroll:true});
+                });
+                body.appendChild(createElement('span','seg-dose'));
+                const source = biologicSourceLabel(line.source_type, line.fuente, '');
+                if (source) body.appendChild(createElement('span','seg-source',source === 'seguimiento_otro_farmaco' ? 'Otros fármacos' : source));
+                row.appendChild(card);
+                row.appendChild(createElement('div','seg-metrics'));
+                row.appendChild(open);
+                container.appendChild(row);
+            } else historical.appendChild(card);
         });
+        if (historicalCount) container.appendChild(historical);
+        refreshLineSummary();
         if (!currentBiologicLines.length) container.appendChild(createElement('p', 'seg-line-cards__empty', 'No hay líneas activas o históricas disponibles.'));
     }
 
@@ -3728,6 +3812,7 @@
         var tags = snap && Object.prototype.hasOwnProperty.call(snap, 'etiquetas') ? snap.etiquetas : line && line.etiquetas;
         setSegValue('fhSegEtiquetas', formatLineTags(tags));
         setSegValue('fhSegOrigenCatalogo', biologicSourceLabel(snap && snap.source_type, snap && snap.fuente, snap ? '' : line ? biologicSourceLabel(line.source_type, line.fuente, 'Demo') : ''));
+        refreshLineSummary();
         updateSuspectDrugSelector();
     }
 
@@ -6288,6 +6373,13 @@
     };
 
     document.addEventListener('DOMContentLoaded', async () => {
+        const panel = byId('segTrat');
+        if (panel?.addEventListener) {
+            panel.addEventListener('change', () => queueMicrotask(refreshLineSummary));
+            panel.addEventListener('click', event => {
+                if (event.target.closest('.mg-chip')) queueMicrotask(refreshLineSummary);
+            });
+        }
         populatePautaSelectSeg('fhSegNuevaPauta', 'fhSegNuevaPautaOtro');
         populatePautaSelectSeg('fhSegPautaActual', 'fhSegPautaActualOtro');
         initCurrentTreatmentEditListeners();

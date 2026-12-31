@@ -312,7 +312,7 @@ try {
       s1 = productName === expectedDisplay.productName &&
         siteName === expectedDisplay.siteName &&
         tileCount === 3 && await page.locator('.nexus-home__tile[data-module-id="enfermeria"]').count() === 1 && reumaTiles === 1 && farmaciaTiles === 1 &&
-        reumaState === 'Disponible' && farmaciaState === 'Disponible' &&
+        reumaState === 'Reumatología' && farmaciaState === 'Farmacia Hospitalaria' &&
         futureCardCount === 1 && futureInteractive === 0 &&
         emptyCount === 0 && errorCount === 0 &&
         anchorCount === 0 && hrefCount === 0 && !homeRootHtml.includes('.html') &&
@@ -389,7 +389,7 @@ try {
     } finally {
       if (context) await context.close();
     }
-    record('S1 happy path: branding + three available tiles (reuma + farmacia + enfermeria) Disponible + Derma non-interactive + clean console', s1, s1Detail);
+    record('S1 happy path: branding + three available tiles (reuma + farmacia + enfermeria) with service names + Derma non-interactive + clean console', s1, s1Detail);
     record('S2 exact <origin>/farmacia_index.html same-tab navigation + Back re-render', s2, s2Detail);
     record('S6 zero patient/dataset transport (requests, storage, cookies, postMessage)', s6, s6Detail);
   }
