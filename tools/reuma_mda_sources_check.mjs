@@ -471,6 +471,7 @@ function makeElement(id, options = {}) {
       if (name === 'class') return Array.from(this.classList._set).join(' ');
       return Object.prototype.hasOwnProperty.call(this, name) ? this[name] : null;
     },
+    querySelector() { return null; },
     closest() { return null; }
   };
 }
