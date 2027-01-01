@@ -1,5 +1,7 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+01/01/2027 · [FH-30B.1](tramos/FH-30B1.md) · Concordancia visual de tratamientos en Seguimiento, procedencia de catálogo y decisión por línea. F18. Excel intactos.
+
 01/01/2027 · [FH-30A.3](tramos/FH-30A3.md) · Consulta CIMA y BIFIMED en Primera visita y Seguimiento, incluidas las líneas históricas. F18 ya integrado en FH-UX-02 (#1259).
 
 01/01/2027 · [FH-30A2](tramos/FH-30A2.md) · Consulta CIMA y BIFIMED por envase en Validación (#1067). Copia literal con fecha y preparación semanal. La promoción pública del catálogo es independiente. Excel intactos.

@@ -146,7 +146,7 @@ assert(api.getSelectedLine().selected_drug_id === 'DRUG-SYN-A' && elements.fhSeg
 assert(elements.fhSegOrigenCatalogo.value === 'SYNTHETIC_SOURCE' && elements.fhSegOrigenCatalogo.value !== 'Demo' && elements.fhSegEtiquetas.value === 'Sintético', 'línea explícita conserva origen no Demo y etiquetas');
 api.selectLineById('SYN-META-B');
 assert(elements.fhSegPresentacion.value === '' && elements.fhSegDosisActual.value === '20 mg', 'línea con dosis sin presentación mantiene presentación vacía');
-assert(elements.fhSegCodigoNacional.value === '' && elements.fhSegNregistro.value === '' && elements.fhSegEtiquetas.value === '' && elements.fhSegOrigenCatalogo.value === 'Demo' && api.getSelectedLine().selected_drug_id === '', 'cambiar a línea sin metadatos limpia identidad, etiquetas, presentación y contexto previo');
+assert(elements.fhSegCodigoNacional.value === '' && elements.fhSegNregistro.value === '' && elements.fhSegEtiquetas.value === '' && elements.fhSegOrigenCatalogo.value === '' && api.getSelectedLine().selected_drug_id === '', 'cambiar a línea sin metadatos limpia identidad, etiquetas, presentación y contexto previo');
 
 assert(api.canonicalLineStatus('añadido') === 'unknown' && api.canonicalRelationship('tratamiento_añadido') === 'unknown', 'añadido genérico no se traduce como activo o adicional');
 assert(api.getCanonicalLinesForPatient({ cip: 'CIP-DESCONOCIDO', farmaco: 'Contexto manual' }).length === 0, 'CIP desconocido no fabrica línea ni identificador');

@@ -79,3 +79,9 @@ main.fh-seg-r01{
 .fh-seg-r01 .fh30-act-header .nx-campo button{margin:0}
 .fh-seg-r01 .fh30-line-act h3{margin:0}
 .fh-seg-r01 #fhSegCambioCip:not([hidden]){padding:var(--sg);border:var(--sg-border);background:var(--nx-color-aviso-fondo);color:var(--nx-color-aviso)}
+
+/* FH-30B.1: decisiones de la visita legibles a la misma escala que el editor. */
+.fh-seg-r01 .fh30-card-row:has([aria-current=true]){background:var(--nx-color-farmacia-suave)}
+.fh-seg-r01 .seg-metrics{font-size:var(--nx-texto-sm);display:grid;gap:var(--nx-espacio-1)}
+.fh-seg-r01 .seg-metric{flex-wrap:wrap}
+.fh-seg-r01 .fh30-identification input::placeholder{color:var(--nx-color-texto-suave);opacity:1}
