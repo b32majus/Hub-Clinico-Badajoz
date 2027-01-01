@@ -170,6 +170,12 @@ try {
      assert.ok(await secondaryText.isHidden());
 
      await reload('Descartar borrador');
+     // El evento close resuelve confirmar() después de ocultarse el diálogo.
+     // Esperar al efecto observable de startEmptyVisit antes de leer la cabecera.
+     await page.waitForFunction(() => {
+      const cip = document.querySelector('#patientCip');
+      return cip && cip.value === '' && document.activeElement === cip;
+     }, null, {timeout: 3000});
      assert.equal(await input('#patientCip'), '');
      assert.ok(await $('#visitForm').isHidden());
      assert.ok(await $('#d02Bar').isVisible());
