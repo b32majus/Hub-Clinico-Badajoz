@@ -239,7 +239,7 @@
 
     var state = document.createElement('p');
     state.className = 'nexus-home__module-state';
-    var descriptions = {farmacia: 'Farmacia Hospitalaria', reuma: 'Reumatología', enfermeria: 'Consulta de Enfermería'};
+    var descriptions = {derma: 'Dermatología', farmacia: 'Farmacia Hospitalaria', reuma: 'Reumatología', enfermeria: 'Consulta de Enfermería'};
     state.textContent = navigable ? (descriptions[moduleId] || STATE_AVAILABLE) : STATE_UNAVAILABLE;
     card.appendChild(state);
 
@@ -347,7 +347,7 @@
       var isNavigable = navigableIds[readString(descriptor && descriptor.moduleId)] === true;
       list.appendChild(renderModuleCard(context, descriptor, isNavigable, rootEl, document));
     }
-    list.appendChild(renderFutureDermaCard(document));
+    if (!registered.some(m => m.moduleId === 'derma')) list.appendChild(renderFutureDermaCard(document));
     rootEl.appendChild(list);
 
     if (navigableCount === 0) {

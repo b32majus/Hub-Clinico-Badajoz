@@ -15,6 +15,11 @@
       "moduleId": "enfermeria",
       "release": "4.0.0",
       "readiness": "demonstrated"
+    },
+    {
+      "moduleId": "derma",
+      "release": "4.0.0",
+      "readiness": "demonstrated"
     }
   ]
 }

@@ -59,8 +59,8 @@
  * - Every contribution keeps its predecessor provenance verbatim.
  */
 
-import { segmentClinicalIntake } from './fh_intake_segmenter.js?v=bf050ccb29f9';
-import { parseDermaEOrdenUnit } from './fh_eorden_parser.js?v=87322e7572c9';
+import { segmentClinicalIntake } from './fh_intake_segmenter.js?v=9b551e2e2638';
+import { parseDermaEOrdenUnit } from './fh_eorden_parser.js?v=e749ad114b4a';
 import { parsePreSaludUnit, BLOCK_MULTI_RECORD_UNSUPPORTED } from './fh_presalud_parser.js?v=102d3dce631a';
 
 export const SOURCE_EORDEN = 'e-orden';

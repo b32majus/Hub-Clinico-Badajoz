@@ -311,9 +311,9 @@ try {
       const homeUrl = page.url();
       s1 = productName === expectedDisplay.productName &&
         siteName === expectedDisplay.siteName &&
-        tileCount === 3 && await page.locator('.nexus-home__tile[data-module-id="enfermeria"]').count() === 1 && reumaTiles === 1 && farmaciaTiles === 1 &&
+        tileCount === 4 && await page.locator('.nexus-home__tile[data-module-id="enfermeria"]').count() === 1 && reumaTiles === 1 && farmaciaTiles === 1 &&
         reumaState === 'Reumatología' && farmaciaState === 'Farmacia Hospitalaria' &&
-        futureCardCount === 1 && futureInteractive === 0 &&
+        futureCardCount === 0 && await page.locator('.nexus-home__tile[data-module-id="derma"]').count() === 1 && futureInteractive === 0 &&
         emptyCount === 0 && errorCount === 0 &&
         anchorCount === 0 && hrefCount === 0 && !homeRootHtml.includes('.html') &&
         s1ConsoleErrors.length === 0 && s1PageErrors.length === 0 &&
@@ -344,7 +344,7 @@ try {
       s2 = navigatedUrl === expectedNavUrl &&
         sameTab &&
         legacyPageErrors.length === 0 &&
-        tilesAfterBack === 3 &&
+        tilesAfterBack === 4 &&
         homeConsoleErrors.length === 0;
       s2Detail = `navigated=${JSON.stringify(navigatedUrl)} expected=${JSON.stringify(expectedNavUrl)} ` +
         `sameTab=${sameTab} pagesOpened=${pagesOpened.length} tabs=${context.pages().length} ` +
@@ -389,7 +389,7 @@ try {
     } finally {
       if (context) await context.close();
     }
-    record('S1 happy path: branding + three available tiles (reuma + farmacia + enfermeria) with service names + Derma non-interactive + clean console', s1, s1Detail);
+    record('S1 happy path: branding + four available tiles (reuma + farmacia + enfermeria + derma) with service names + clean console', s1, s1Detail);
     record('S2 exact <origin>/farmacia_index.html same-tab navigation + Back re-render', s2, s2Detail);
     record('S6 zero patient/dataset transport (requests, storage, cookies, postMessage)', s6, s6Detail);
   }
@@ -558,7 +558,7 @@ try {
       const draftPreserved = after.draftSession === 'draft-v1' && after.draftLocal === 'draft-v1';
       const noHomeKeys = JSON.stringify({ ls: after.ls, ss: after.ss }) ===
         JSON.stringify({ ls: seeded.ls, ss: seeded.ss });
-      pass = tileAtEntry === 3 && draftPreserved && noHomeKeys && pageErrors.length === 0;
+      pass = tileAtEntry === 4 && draftPreserved && noHomeKeys && pageErrors.length === 0;
       detail = `tileAtEntry=${tileAtEntry} draftSession=${JSON.stringify(after.draftSession)} ` +
         `draftLocal=${JSON.stringify(after.draftLocal)} seeded=${JSON.stringify(seeded)} ` +
         `after=${JSON.stringify({ ls: after.ls, ss: after.ss })} ` +

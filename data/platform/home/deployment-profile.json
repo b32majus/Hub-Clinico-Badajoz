@@ -25,6 +25,12 @@
       "enabled": true,
       "qualificationState": "QUALIFIED_FOR_SITE",
       "qualificationEvidence": "Synthetic demonstration only (#1191). No clinical site qualification."
+    },
+    {
+      "moduleId": "derma",
+      "enabled": true,
+      "qualificationState": "QUALIFIED_FOR_SITE",
+      "qualificationEvidence": "DRET-UX-11. Demostración con datos sintéticos validada por Sil. Sin uso clínico."
     }
   ]
 }

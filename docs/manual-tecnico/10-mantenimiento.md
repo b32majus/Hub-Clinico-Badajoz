@@ -85,3 +85,28 @@ Para integrar, conserva los cambios funcionales, regenera las URLs y el mapa 09,
 5. **Corregir una sola vez.** Buscar contrato, función compartida y consumidores. Añadir una regresión que falle en la base afectada y comprobar el recorrido vecino, las versiones de recursos, el libro reabierto y la consola. Volver a contrastar el SHA de Pages tras integrar. Distinguir prueba automática, comprobación manual y aptitud para piloto.
 
 Ejemplo de [R29](../ops/tramos/WO-FH-R29-281226.md). La visita ordinaria mantiene sus pasos. El motivo se pide únicamente si se intenta vincular una visita anterior a la solicitud o validación. Si una prueba usa una validación creada hoy y una visita con fecha fija, primero comprobar si está ensayando sin querer la excepción retrospectiva.
+
+## Dermatología · HS · #1181
+
+| Cambio | Propietario y consumidores | Comprobar |
+|---|---|---|
+| [DRET-UX-11](../ops/tramos/DRET-UX-11.md) · privado | Editor R17 adaptado en tarjetas_derma.js y motor2a.js común en lectura. review.js serializa la plantilla HTML D19. | Comprobar el texto pegado. DRET-INT admite D19 de PsO y HS y conserva la lectura D17. No alterar etiquetas silenciosamente. |
+| [DRET-UX-10](../ops/tramos/DRET-UX-10.md) · privado | Home de ensayo basada en afeb8a34, registro y perfil de prueba aislados. Fármacos por acto y revisión local de Farmacia. | Conservar el acceso publicado de los demás servicios al integrar. No trasladar el perfil privado. |
+| [DRET-UX-09](../ops/tramos/DRET-UX-09.md) · privado | cohorte.js reúne 24 casos sintéticos de 2026 independientes de las tres fichas anteriores. longitudinal.js y estadisticas.js comparten la fuente, sin leer borradores. | Verificar cero, ausencia, filtros, retorno y cronología HS. |
+| [DRET-UX-07](../ops/tramos/DRET-UX-07.md) · privado | En las monográficas, abrir los apartados por sus títulos. Mantener los accesos internos dirigidos. | En HS, comprobar el DLQI con la fecha de visita, el detalle de la pregunta 7 y la nota de la conjunta. |
+| [DRET-UX-06](../ops/tramos/DRET-UX-06.md) · privado | Conservar la navegación de escritorio en PsO y en el componente aislado de HS. Reutiliza rejillas y acciones de Reuma. | Comprobar el foco al saltar y plegar, las flechas de IHS4 y la restauración del borrador. |
+| [DRET-UX-05](../ops/tramos/DRET-UX-05.md) · privado | Mantener cimaSearch y hubTools comunes en lectura. CIMA solo bajo petición expresa. Si falla, conservar la entrada manual y el catálogo local. | Comprobar que escoger presentación no rellena pautas y que el informe exige revisión antes de imprimir. |
+| [DRET-UX-04](../ops/tramos/DRET-UX-04.md) · privado | Primera y seguimiento PsO y HS comparten scripts/farmacia_pautas_catalog.js en lectura. | Conservar el recurso en la lista de la vista privada. Revisar la opción libre tras F5 y las presentaciones explícitas de prueba de PsO tras relectura. El lector UX03 no acepta las nuevas claves de presentación. |
+| PsO y cierre de visita | [DRET-UX-03](../ops/tramos/DRET-UX-03.md) · candidato privado | Revisar PASI en pantalla, TXT y FH. Comprobar medicación con dos líneas, F5 y relectura. UX03 amplía answers de la fila de prueba v2 con extra_psomed_*. Los lectores anteriores no admiten esas claves. No cambian los Excel. |
+| Identidad y turno | `modules/derma/pso_prototype.js` coordina PsO y HS con `hs_visitas.js`. | Comprobar Tab tras el CIP, protección de cambios, reanudación, descarte y fin de turno. En PsO, validar TXT y contexto de fila v2 en `pso_nota_fila.js`, leyendo v1 sin completar ausencias. Ver [DRET-UX-02](../ops/tramos/DRET-UX-02.md). |
+| Localización, actividad y basal | `modules/derma/hs_actividad.mjs` usa `ihs4.mjs`. La interfaz muestra el índice en exploración, revisión y resumen. | Orden estable, ceros, datos parciales, doble recuento, referencias y línea. Ver [contrato](11-flujos-funcionales.md#derma-hs). |
+
+## Consulta multidisciplinar de HS · #1186
+
+| Entrada | Responsabilidad y comprobación |
+| --- | --- |
+| previews/derma/index.html y modules/derma/menu.js | Mantener el importmap de la vista alineado con la URL versionada de menus.js que consume nx-shell. Verificar barra lateral y portada. |
+| modules/derma/pso_prototype.js | Control de visita, identificación y separación del circuito D19. |
+| modules/derma/hs_visitas.js y hs_visitas.css | Historia y exploración compartidas en Derma, foco de la matriz y estilos de la conjunta. |
+| modules/derma/hs_conjunta.js | Etapas, participantes, estados condicionales, acuerdos por zona, tareas y resumen. [Contrato del borrador](11-flujos-funcionales.md#derma-hs-multidisciplinar). |
+| tools/derma_hs_multi_browser_check.mjs | Ejecutar con node en Chromium. Verificar también derma_hs_check, derma_hs_browser_check y derma_pso_browser_check en tools. |

@@ -1,4 +1,4 @@
-import { runUnifiedIntake } from './fh_intake_pipeline.js?v=8f382f00ec05';
+import { runUnifiedIntake } from './fh_intake_pipeline.js?v=221e960f15c3';
 import {
   STATE_CURRENT_EMPTY,
   STATE_ALREADY_MATCHES_CURRENT,
@@ -100,6 +100,8 @@ const CONCEPT_LABELS = {
   derma_comorb_hba1c: 'HbA1c (comorbilidades)',
   derma_comorb_metabolic_syndrome: 'Síndrome metabólico (comorbilidades)',
   derma_comorb_other: 'Otras comorbilidades (comorbilidades)',
+  derma_d19_flags: 'Condicionantes terapéuticos',
+  derma_d19_other: 'Otros antecedentes o condicionantes',
   // C2 (issue #340): shared analítica/vacunación concepts.
   derma_lab_date: 'Fecha analítica',
   derma_lab_complete_lt3m: 'Analítica <3 meses',
@@ -248,7 +250,7 @@ function renderSource(unit, association, confirmed, rerender, selectedPatient) {
     const list = element('dl', 'fh-intake-concepts');
     for (const contribution of contributions) {
       const row = element('div', 'fh-intake-concept');
-      row.append(element('dt', '', contribution.concept || 'concepto'), element('dd', '', displayValue(contribution.value, contribution.value_state || 'NO_VALUE')));
+      row.append(element('dt', '', (contribution.concept?.startsWith('derma_d19_') && CONCEPT_LABELS[contribution.concept]) || contribution.concept || 'concepto'), element('dd', '', displayValue(contribution.value, contribution.value_state || 'NO_VALUE')));
       const provenance = element('small', 'fh-intake-provenance', `Origen ${label} · línea ${Number(contribution.line_index ?? 0) + 1} · ${contribution.semantic_status || 'SIN_ESTADO'}`);
       provenance.dataset.fhProvenance = '';
       row.appendChild(provenance);

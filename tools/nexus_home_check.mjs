@@ -286,7 +286,7 @@ console.log('PROMueve Nexus Home F3.2 WU-A — frozen acceptance oracle');
       outcome && outcome.ok === true &&
       products.length === 1 && products[0].textContent === branding.productName &&
       sites.length === 1 && sites[0].textContent === branding.siteName &&
-      tiles.length === 3 && tiles.some((t) => t.getAttribute("data-module-id") === "enfermeria") && reumaTiles.length === 1 && farmaciaTiles.length === 1 &&
+      tiles.length === 4 && tiles.some((t) => t.getAttribute("data-module-id") === "enfermeria") && reumaTiles.length === 1 && farmaciaTiles.length === 1 &&
       hrefs === 0 && routeStrings === 0 &&
       findAllByClass(root, 'nexus-home__error').length === 0 &&
       findAllByClass(root, 'nexus-home__empty').length === 0;

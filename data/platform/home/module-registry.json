@@ -21,6 +21,15 @@
         "static-delivery",
         "session-scoped-state"
       ]
+    },
+    {
+      "moduleId": "derma",
+      "label": "Dermatología",
+      "entryPath": "previews/derma/index.html",
+      "platformCapabilities": [
+        "static-delivery",
+        "session-scoped-state"
+      ]
     }
   ]
 }

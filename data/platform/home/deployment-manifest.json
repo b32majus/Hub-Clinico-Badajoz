@@ -45,13 +45,25 @@
         "static-delivery",
         "session-scoped-state"
       ]
+    },
+    {
+      "moduleId": "derma",
+      "label": "Dermatología",
+      "entryPath": "previews/derma/index.html",
+      "enabled": true,
+      "qualificationState": "QUALIFIED_FOR_SITE",
+      "available": true,
+      "platformCapabilities": [
+        "static-delivery",
+        "session-scoped-state"
+      ]
     }
   ],
   "provenance": {
     "registryVersion": "1",
     "profileVersion": "1",
-    "registrySha256": "16065b870ede3324e5bf694475e3d37843a0a874b5d3957f48a6bf2b60b09c90",
-    "profileSha256": "03aef99027a65e4204ec6af431f4393e7129a91aacb2fcb98062c863284b64cf",
+    "registrySha256": "7cbde15f0982bcc25bb4ceea917f6ed414d06e4f84b1a8d6b3fd55281d7d9302",
+    "profileSha256": "97ed5ec9d3f584395418bbf4c4bf0c7204c952e99be4405fc3470ac1ac4888d9",
     "generator": "tools/deployment_manifest_build.mjs v1"
   }
 }
