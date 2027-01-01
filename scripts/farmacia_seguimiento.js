@@ -3626,7 +3626,7 @@
                 container.appendChild(row);
             } else historical.appendChild(card);
             // Fuera de la etiqueta de selección. Consultar no cambia la visita.
-            card.parentNode.appendChild(fichaButton(() => ({
+            (selectable ? row : historical).appendChild(fichaButton(() => ({
                 name: selectable
                     ? line.farmaco_nombre || line.nombre_comercial || line.nombre_linea || line.principio_activo
                     : [...new Set([line.nombre_linea, line.nombre_comercial, line.farmaco_nombre].filter(Boolean))].join(' · ') || line.principio_activo,
