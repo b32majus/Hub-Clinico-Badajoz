@@ -11,7 +11,7 @@
  * { ok: false, failure: { code, message } }. start() never throws and never
  * falls back to a legacy entrypoint.
  *
- * Dual browser/Node classic script (no import/export, no framework, no CDN,
+ * Dual browser/Node classic script (no framework, no CDN,
  * no remote configuration). It attaches to the PromueveHome namespace only;
  * it transports no clinical data.
  *
@@ -105,13 +105,24 @@
 
   function start() {
     try {
-      return Promise.resolve(run()).catch(function (err) {
+      return cierreListo.then(run).catch(function (err) {
         return renderFailure(root.document, toFailure(err));
       });
     } catch (err) {
       return Promise.resolve(renderFailure(root.document, toFailure(err)));
     }
   }
+
+  // Una copia que vuelve a la portada conserva el mismo turno. No cargar la
+  // barra en una portada nueva ni transportar el contenido de la sesión.
+  var cierreListo = Promise.resolve();
+  try {
+    if (root.sessionStorage && root.sessionStorage.getItem('nexus.turno.cierre')) {
+      cierreListo = import('../nexus/piezas/nx-shell.js?v=5775118ad39a').then(function (barra) {
+        barra.escucharCierreEnInicio();
+      });
+    }
+  } catch (error) { /* El navegador no ofrece almacenamiento de sesión. */ }
 
   home.Page = { start: start };
 })(typeof window !== 'undefined' ? window : globalThis);

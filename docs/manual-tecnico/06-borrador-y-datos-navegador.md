@@ -9,7 +9,9 @@ Fuentes: `modules/reumaBorrador.js`, `modules/reumaCurrentPatient.js`,
 
 ## 1. Regla de oro
 
-En R16 local la pestaña puede contener datos clínicos en `sessionStorage` para navegar y recuperar una recarga. Una ficha recuperada no equivale a una visita exportada. Antes de ceder el puesto, usar **Terminar**. La salida confirmada elimina el contexto de ambos módulos de esta pestaña. Cancelar mantiene el trabajo. No se toca el archivo de disco, el portapapeles ni otras pestañas.
+En R16 local la pestaña puede contener datos clínicos en `sessionStorage` para navegar y recuperar una recarga. Una ficha recuperada no equivale a una visita exportada. Antes de ceder el puesto, usar **Terminar**. Al confirmar se descarta el trabajo sin exportar de esta pestaña y se avisa a las copias activas del mismo turno para que lo descarten también. Cancelar mantiene el trabajo. Los turnos independientes, el archivo de disco y el portapapeles quedan fuera del cierre.
+
+En Reuma, Farmacia e Inicio, la señal de cierre usa BroadcastChannel y una clave aleatoria de sesión. No transmite datos del paciente. Sin receptor activo no hay garantía de entrega. Antes del relevo, comprobar todas las ventanas, incluidas las suspendidas o restauradas. Véase [PREP-08A.1](../ops/tramos/NEXUS-PREP-08A.1.md).
 
 Al abrir una pestaña independiente desde cero hay que volver a elegir el profesional y cargar el Excel. No usar cerrar la ventana como garantía de borrado ante restauración de pestañas, duplicación o recuperación del navegador tras un fallo. La política del centro y la caducidad siguen pendientes.
 
@@ -112,9 +114,8 @@ npx --yes --package=playwright node tools/nexus_datos_navegador_browser_check.mj
 
 ## 7. Trampas
 
-- `sessionStorage` es por origen y por pestaña: dos pestañas del mismo sitio no
-  comparten los datos de paciente, pero una navegación en la misma pestaña sí
-  los conserva.
+- `sessionStorage` es por origen y por pestaña: una duplicada puede recibir una copia inicial.
+  Después los cambios de datos son independientes. Navegar en la misma pestaña los conserva.
 - Copiar el Excel o el borrador a `localStorage` «para no perderlo al cerrar»
   rompe la regla de privacidad y el check.
 - Confirmar «Terminar» borra el borrador; no es un guardado clínico.

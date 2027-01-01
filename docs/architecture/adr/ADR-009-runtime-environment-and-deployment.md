@@ -50,7 +50,7 @@ No hay incidentes reales del hospital registrados en GitHub: las restricciones d
 
 - Se retiran las restricciones que imponía `file://`: scripts ES5 con globales, orden manual de `<script>` y prohibición de `fetch`. Lo que las sustituye está en ADR-010.
 - R2 concreta F6.3 (#715) para la interfaz.
-- R5 depende de #713. Hasta que se decida, el botón no borra nada que no borre ya «cerrar sesión» en Reuma.
+- R5 · #713 y Q28, ampliación de 01/01/2027. En Reuma y Farmacia confirmar «Terminar» avisa también a las copias activas del mismo turno, incluida la portada. Cancelar conserva el trabajo. Sin revocación persistente ni garantía en pestañas suspendidas. Ver [manual 06](../../manual-tecnico/06-borrador-y-datos-navegador.md) y [T02](../../ops/NEXUS_PENDIENTES_TRANSVERSALES.md).
 - Cada hospital sigue teniendo un despliegue fijo y se cualifica por separado, hospital por módulo (Freeze; F7 #724-#726).
 
 ## Pendiente de confirmar (no bloquea)
