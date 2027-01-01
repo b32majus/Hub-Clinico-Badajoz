@@ -11,7 +11,6 @@ import re
 import subprocess
 import tempfile
 
-import xlrd
 
 SOURCE = "https://www.sanidad.gob.es/farmacia/medicamentos.do"
 LEGAL = "https://www.sanidad.gob.es/avisoLegal/"
@@ -50,13 +49,17 @@ def rows(sheet, headers):
             raise ValueError(f"Tipo de dato inesperado en {sheet.name}, fila {i+1}")
         yield row
 
+def open_workbook(path, **kwargs):
+    import xlrd
+    return xlrd.open_workbook(path, **kwargs)
+
 def build(directory, baseline=BASELINE):
     by_cn, files = {}, {}
     for status, expected in STATUS.items():
         p = directory / ("bif_" + status + ".xls")
         if not p.is_file():
             raise ValueError(f"Falta situación {status}")
-        book = xlrd.open_workbook(p, on_demand=True)
+        book = open_workbook(p, on_demand=True)
         try:
             if book.sheet_names() != ["MEDICAMENTOS", "INDICACIONES CENTRALIZADOS"]:
                 raise ValueError(f"Hojas inesperadas en situación {status}")

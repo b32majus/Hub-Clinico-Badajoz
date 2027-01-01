@@ -36,14 +36,14 @@ with tempfile.TemporaryDirectory() as directory:
         (d / f"bif_{status}.xls").write_bytes(b"fixture")
     baseline = dict.fromkeys(m.STATUS, 1)
     output = d / "catalogo.json"
-    with patch.object(m.xlrd, "open_workbook", loader()):
+    with patch.object(m, "open_workbook", loader()):
         result = m.build(d, baseline)
         assert result["total_cn"] == 6 and result["por_cn"]["000001"]["indicaciones_centralizadas"][0][1] == "literal"
         assert "999999" not in result["por_cn"]
         m.write_atomic(result, output)
         original = output.read_bytes()
     for bad in ({"duplicate": True}, {"orphan": True}, {"bad_header": True}):
-        with patch.object(m.xlrd, "open_workbook", loader(**bad)):
+        with patch.object(m, "open_workbook", loader(**bad)):
             try:
                 m.write_atomic(m.build(d, baseline), output)
             except ValueError:
@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as directory:
             else:
                 raise AssertionError(bad)
     (d / "bif_666.xls").unlink()
-    with patch.object(m.xlrd, "open_workbook", loader()):
+    with patch.object(m, "open_workbook", loader()):
         try:
             m.write_atomic(m.build(d, baseline), output)
         except ValueError:
