@@ -5,7 +5,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | Recurso | Lo cargan |
 |---|---|
 | css/farmacia_estadisticas.css | farmacia_estadisticas.html |
-| css/farmacia_ficha.css | farmacia_validacion.html |
+| css/farmacia_ficha.css | farmacia_primera_visita.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | css/farmacia_gestion.css | farmacia_actividad_servicio.html, farmacia_estadisticas.html, farmacia_farmacos.html, farmacia_profesionales.html, farmacia_renovaciones.html |
 | css/farmacia_inicio.css | farmacia_style.css |
 | css/farmacia_paciente.css | farmacia_dashboard_paciente.html, farmacia_index.html |
@@ -194,7 +194,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | scripts/farmacia_export_v2_first_visit_adapter.js | farmacia_primera_visita.html |
 | scripts/farmacia_export_v2_followup_active_lines_adapter.js | farmacia_seguimiento.html |
 | scripts/farmacia_export_v2_validation_adapter.js | farmacia_validacion.html |
-| scripts/farmacia_ficha.js | farmacia_validacion.html |
+| scripts/farmacia_ficha.js | farmacia_primera_visita.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_index.js | farmacia_dashboard_paciente.html, farmacia_index.html |
 | scripts/farmacia_inicio_avisos.js | farmacia_index.html |
 | scripts/farmacia_kisqali_informe_fixture.js | farmacia_estadisticas.html |

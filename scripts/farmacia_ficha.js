@@ -1,7 +1,52 @@
 // Solo consulta. Nunca leer identificadores de pacientes ni escribir en el acto.
 const id = key => document.getElementById(key);
-const dialog = id('fhFicha');
-const envase = id('fhValidadoEnvase');
+const validation = id('fhValidadoEnvase');
+const dialog = buildDialog();
+document.body.append(dialog);
+
+function buildDialog() {
+    function add(parent, tag, attrs, text) {
+        const child = node(tag, text);
+        for (const [key, value] of Object.entries(attrs || {})) child.setAttribute(key, value);
+        parent.append(child);
+        return child;
+    }
+    function closeButton(parent, text, primary) {
+        const form = add(parent, 'form', {method:'dialog'});
+        const button = add(form, 'button', {class:'nx-boton nx-boton--' + (primary ? 'principal' : 'secundario')}, text);
+        if (!primary) button.autofocus = true;
+    }
+    const modal = node('dialog');
+    modal.id = 'fhFicha';
+    modal.className = 'nx-dialogo';
+    modal.setAttribute('aria-labelledby', 'fhFichaNombre');
+    const header = add(modal, 'header');
+    const title = add(header, 'div');
+    add(title, 'p', {class:'ff-k'}, 'Ficha de fármaco · Solo consulta');
+    add(title, 'h2', {class:'nx-dialogo__titulo', id:'fhFichaNombre'});
+    closeButton(header, 'Cerrar', false);
+    const scroll = add(modal, 'div', {class:'ff-scroll', tabindex:'0'});
+    function section(key, source, heading) {
+        const block = add(scroll, 'section', {'aria-labelledby':key});
+        const row = add(block, 'div', {class:'ff-row'});
+        add(row, 'h3', {id:key}, source + ' · ' + heading);
+        add(row, 'a', {id:key + 'Link', target:'_blank', rel:'noopener noreferrer'}, 'Consultar ' + source + ' ↗');
+        return block;
+    }
+    const identification = section('ffCima', 'CIMA', 'Identificación');
+    add(identification, 'div', {id:'ffIdent', 'aria-live':'polite'});
+    const financing = section('ffBifi', 'BIFIMED', 'Financiación del envase');
+    add(financing, 'div', {id:'ffEnvases'});
+    add(financing, 'p', {id:'ffFuente'});
+    add(financing, 'p', {id:'ffEstado', role:'status'});
+    add(financing, 'div', {id:'ffOriginal'});
+    const footer = add(modal, 'footer');
+    add(footer, 'span', {}, 'NEXus · Copia de consulta. No acredita la financiación individual del paciente.');
+    closeButton(footer, validation ? 'Volver a Validación'
+        : id('fhPvVerFicha') ? 'Volver a Primera visita' : 'Volver a Seguimiento', true);
+    return modal;
+}
+
 const official = 'https://www.sanidad.gob.es/farmacia/medicamentos.do';
 const cima = 'https://cima.aemps.es/cima/';
 let active;
@@ -37,7 +82,7 @@ async function identification(reg, cn, signal) {
         if (String(drug.nregistro) !== reg || !drug.nombre) throw Error();
         const pack = cn && drug.presentaciones?.find(p => String(p.cn) === cn);
         target.replaceChildren(fields([['Principio activo', drug.pactivos], ['Registro', reg],
-            ['Código nacional', cn || 'Sin seleccionar'], ['Medicamento', drug.nombre, true]]));
+            ['Código nacional del acto', cn || 'Sin seleccionar'], ['Medicamento', drug.nombre, true]]));
         if (cn && !pack) target.append(node('p','NEXus · CIMA no ha confirmado este envase en la consulta actual.'));
         const links = node('div');
         links.className = 'ff-links';
@@ -135,23 +180,85 @@ async function financing(cn, signal) {
     }
 }
 
-function openSheet() {
+// Sin CN del acto, la elección dura solo mientras la ficha está abierta.
+async function consultationPackages(reg, signal) {
+    const status = id('ffEstado');
+    status.textContent = 'NEXus · Consultando envases de CIMA…';
+    const result = await window.HubTools?.cimaSearch?.presentations?.(reg);
+    if (signal.aborted) return;
+    const rows = result?.source === 'aemps' ? result.results.filter(row => /^[0-9]{6}$/.test(row.cn)) : [];
+    if (!rows.some(row => row.comercializado)) {
+        status.textContent = 'NEXus · Sin código nacional en el acto y sin envases disponibles para consultar.';
+        return;
+    }
+    const label = node('label', 'Envase para consultar BIFIMED');
+    label.htmlFor = 'ffEnvase';
+    label.className = 'nx-campo__etiqueta';
+    const select = node('select');
+    select.className = 'nx-campo__control';
+    select.id = label.htmlFor;
+    select.add(new Option('Selecciona un envase · No se guarda en el acto', ''));
+    for (const row of rows) {
+        const option = new Option('CN ' + row.cn + ' · ' + row.nombre +
+            (row.problemaSuministro ? ' (problema de suministro)' : '') +
+            (row.comercializado ? '' : ' (no comercializado)'), row.cn);
+        option.disabled = !row.comercializado;
+        select.add(option);
+    }
+    status.textContent = '';
+    let pending;
+    select.addEventListener('change', () => {
+        pending?.abort();
+        const code = select.value;
+        id('ffFuente').replaceChildren();
+        id('ffOriginal').replaceChildren();
+        status.textContent = '';
+        id('ffBifiLink').href = code ? official + '?cn=' + code + '&metodo=verDetalle' : official;
+        if (!code) return;
+        pending = new AbortController();
+        financing(code, AbortSignal.any([signal, pending.signal]));
+    });
+    id('ffEnvases').append(label, select);
+}
+
+function openSheet({name, registration, code}) {
     active?.abort();
     active = new AbortController();
-    const reg = envase.dataset.registroCima || '';
-    const option = envase.selectedOptions[0];
-    const cn = reg && !envase.disabled && option && !option.disabled && /^[0-9]{6}$/.test(option.value) ? option.value : '';
-    id('fhFichaNombre').textContent = cn ? option.title : id('fhValidadoFarmaco').value || 'Consulta del medicamento';
+    const reg = String(registration ?? '').trim();
+    const cn = /^[0-9]{6}$/.test(code) ? String(code) : '';
+    id('fhFichaNombre').textContent = name || 'Consulta del medicamento';
     id('ffBifiLink').href = cn ? official + '?cn=' + cn + '&metodo=verDetalle' : official;
     id('ffCimaLink').href = reg ? cima + 'publico/detalle.html?nregistro=' + encodeURIComponent(reg) : cima + 'publico/home.html';
     id('ffFuente').replaceChildren();
     id('ffOriginal').replaceChildren();
+    id('ffEnvases').replaceChildren();
     id('ffIdent').textContent = 'NEXus · Selecciona un medicamento de CIMA en el formulario.';
     id('ffEstado').textContent = 'NEXus · Selecciona un envase con código nacional para consultar BIFIMED.';
     dialog.showModal();
     dialog.querySelector('.ff-scroll').scrollTop = 0;
     if (reg) identification(reg, cn, active.signal);
+    else if (!validation) id('ffIdent').textContent = 'NEXus · Sin registro CIMA para este tratamiento.';
+    if (!cn && !validation) id('ffEstado').textContent = 'NEXus · Sin código nacional de seis dígitos para este tratamiento.';
     if (cn) financing(cn, active.signal);
+    else if (!validation && reg) consultationPackages(reg, active.signal);
 }
-id('fhVerFicha').addEventListener('click', openSheet);
-dialog.addEventListener('close', () => active?.abort());
+if (validation) {
+    id('fhVerFicha').addEventListener('click', () => {
+        const registration = validation.dataset.registroCima;
+        const option = validation.selectedOptions[0];
+        const code = registration && !validation.disabled && option && !option.disabled && /^[0-9]{6}$/.test(option.value) ? option.value : '';
+        openSheet({registration, code, name: code ? option.title : id('fhValidadoFarmaco').value});
+    });
+} else {
+    document.addEventListener('farmacia:consultar-ficha', ({detail}) => {
+        const number = String(detail.registration ?? '').trim();
+        openSheet({...detail, registration: /^(?:[0-9]{1,12}|EU\/1\/[0-9]{2}\/[0-9]{3,4}(?:\/[0-9]{3})?)$/.test(number) ? number : ''});
+    });
+}
+// El selector de consulta no participa en los eventos del acto ni sus borradores.
+for (const type of ['input', 'change']) dialog.addEventListener(type, event => event.stopPropagation());
+dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    active?.abort();
+    for (const key of ['ffEnvases', 'ffFuente', 'ffOriginal', 'ffIdent', 'ffEstado', 'fhFichaNombre']) id(key).replaceChildren();
+});

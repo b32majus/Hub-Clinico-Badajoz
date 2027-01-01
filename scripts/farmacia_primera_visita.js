@@ -7,6 +7,7 @@
     // la última propuesta del catálogo (lo propuesto no es dato escrito).
     var pvDrugAutocompleteClear = null;
     var pvTransientProposal = null;
+    const consultationByProposal = new WeakMap();
     var activePatientCip = '';
     var evaDolorInteractedV2 = false;
     var evaPruritoInteractedV2 = false;
@@ -2233,6 +2234,10 @@
             proposal_values: assignObjects({}, reconciled.proposal_values),
             selected_name: reconciled.values.farmaco_nombre || ''
         };
+        // Una selección sin CIP no crea un snapshot clínico ni se incorpora al borrador.
+        if (!contextValid) consultationByProposal.set(pvTransientProposal, {
+            code: drug.codigo_nacional, registration: drug.nregistro
+        });
         if (pendingTreatmentReview && !Object.keys(pendingTreatmentReview.fields).length) {
             pendingTreatmentReview = null;
         }
@@ -2263,6 +2268,17 @@
     }
 
     function initDrugAutocomplete() {
+        document.getElementById('fhPvVerFicha')?.addEventListener('click', function () {
+            const snap = exactVisibleSnapshotForCurrentName();
+            const transient = !fv('fhPvCip') && pvTransientProposal?.selected_name === fv('fhPvFarmaco')
+                ? consultationByProposal.get(pvTransientProposal) : null;
+            const treatment = snap || transient ? null : getCurrentPrimaryTreatment();
+            document.dispatchEvent(new CustomEvent('farmacia:consultar-ficha', {detail: {
+                name: fv('fhPvFarmaco'),
+                registration: snap ? snap.nregistro_snapshot : transient ? transient.registration : treatment.nregistro,
+                code: snap ? snap.codigo_nacional_snapshot : transient ? transient.code : treatment.codigo_nacional
+            }}));
+        });
         var input = document.getElementById('fhPvFarmaco');
         if (!input) return;
         // Sin widget no se engancha nada (nada de una segunda copia de reserva).
