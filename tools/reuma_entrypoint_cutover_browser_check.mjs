@@ -198,9 +198,10 @@ async function main() {
             const reumaTiles = await page.locator('.nexus-home__tile[data-module-id="reuma"]').count();
             const farmaciaTiles = await page.locator('.nexus-home__tile[data-module-id="farmacia"]').count();
             const enfermeriaTiles = await page.locator('.nexus-home__tile[data-module-id="enfermeria"]').count();
-            record('A1 root index.html renders the real Home (reuma + farmacia + enfermeria tiles)',
-                tiles === 3 && reumaTiles === 1 && farmaciaTiles === 1 && enfermeriaTiles === 1,
-                `tiles=${tiles} reuma=${reumaTiles} farmacia=${farmaciaTiles} enfermeria=${enfermeriaTiles}`);
+            const dermaTiles = await page.locator('.nexus-home__tile[data-module-id="derma"]').count();
+            record('A1 root index.html renders the real Home (reuma + farmacia + enfermeria + derma tiles)',
+                tiles === 4 && dermaTiles === 1 && reumaTiles === 1 && farmaciaTiles === 1 && enfermeriaTiles === 1,
+                `tiles=${tiles} reuma=${reumaTiles} farmacia=${farmaciaTiles} enfermeria=${enfermeriaTiles} derma=${dermaTiles}`);
             const gate = await gateState(page);
             const errors = await page.locator('.nexus-home__error').count();
             record('A2 root index.html carries no Reuma session gate and no Home error',

@@ -178,7 +178,24 @@ await test('S11 <nx-shell>: los menús apuntan a páginas que existen, con icono
     }
     const manifiesto = JSON.parse(read('data/platform/home/deployment-manifest.json'));
     const entradas = new Set(manifiesto.modules.map((m) => m.entryPath));
-    for (const m of manifiesto.modules) assert.ok(MENUS[m.moduleId], `módulo ${m.moduleId} del perfil sin menú`);
+    // Derma usa el mismo shell con menú acotado por el importmap de su entrada.
+    const derma = manifiesto.modules.find(m => m.moduleId === 'derma');
+    assert.equal(derma?.entryPath, 'previews/derma/index.html');
+    const entrada = read(derma.entryPath);
+    assert.match(entrada, /<nx-shell modulo="derma"/);
+    const mapa = JSON.parse(entrada.match(/<script type="importmap">(.+?)<\/script>/)[1]);
+    const version = read('modules/nexus/piezas/nx-shell.js').match(/from '\.\.\/(menus\.js[^']*)'/)[1];
+    const destino = mapa.scopes['./modules/nexus/piezas/']['./modules/nexus/' + version];
+    assert.equal(destino, './modules/derma/menu.js');
+    const local = (await import(path.join(ROOT, destino))).MENUS;
+    assert.ok(fa.includes(`.${local.derma.icono}:before`));
+    const enlaces = local.derma.secciones.flatMap(s => s.enlaces);
+    assert.deepEqual(enlaces.map(e => e.href), ['inicio', 'primera', 'seguimiento', 'multidisciplinar', 'estadisticas', 'profesionales']);
+    for (const e of enlaces) assert.ok(fa.includes(`.${e.icono}:before`), e.icono);
+    for (const m of manifiesto.modules) {
+        const menus = m === derma ? local : MENUS;
+        assert.ok(menus[m.moduleId], `módulo ${m.moduleId} del perfil sin menú`);
+    }
     // Enlaces que tenían las barras viejas (inventario del 21-11, antes de colocar <nx-shell>): ninguno puede perderse.
     const hoy = ['reuma_index.html', 'primera_visita.html', 'seguimiento.html', 'estadisticas.html', 'manage_professionals.html',
         'farmacia_index.html', 'farmacia_validacion.html', 'farmacia_primera_visita.html', 'farmacia_seguimiento.html',
