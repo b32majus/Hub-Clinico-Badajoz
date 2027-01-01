@@ -1,34 +1,51 @@
 // Solo consulta. Nunca leer identificadores de pacientes ni escribir en el acto.
 const id = key => document.getElementById(key);
-const template = document.createElement('template');
-template.innerHTML = `    <dialog class="nx-dialogo" id="fhFicha" aria-labelledby="fhFichaNombre">
-        <header>
-            <div><p class="ff-k">Ficha de fármaco · Solo consulta</p><h2 class="nx-dialogo__titulo" id="fhFichaNombre"></h2></div>
-            <form method="dialog"><button class="nx-boton nx-boton--secundario" autofocus>Cerrar</button></form>
-        </header>
-        <div class="ff-scroll" tabindex="0">
-            <section aria-labelledby="ffCima">
-                <div class="ff-row"><h3 id="ffCima">CIMA · Identificación</h3><a id="ffCimaLink" target="_blank" rel="noopener noreferrer">Consultar CIMA ↗</a></div>
-                <div id="ffIdent" aria-live="polite"></div>
-            </section>
-            <section aria-labelledby="ffBifi">
-                <div class="ff-row"><h3 id="ffBifi">BIFIMED · Financiación del envase</h3><a id="ffBifiLink" target="_blank" rel="noopener noreferrer">Consultar BIFIMED ↗</a></div>
-                <div id="ffEnvases"></div>
-                <p id="ffFuente"></p>
-                <p id="ffEstado" role="status"></p>
-                <div id="ffOriginal"></div>
-            </section>
-        </div>
-        <footer><span>NEXus · Copia de consulta. No acredita la financiación individual del paciente.</span>
-            <form method="dialog"><button class="nx-boton nx-boton--principal">Volver al formulario</button></form>
-        </footer>
-    </dialog>
-`;
-const dialog = template.content.firstElementChild;
-document.body.append(dialog);
 const validation = id('fhValidadoEnvase');
-dialog.querySelector('footer button').textContent = validation ? 'Volver a Validación'
-    : id('fhPvVerFicha') ? 'Volver a Primera visita' : 'Volver a Seguimiento';
+const dialog = buildDialog();
+document.body.append(dialog);
+
+function buildDialog() {
+    function add(parent, tag, attrs, text) {
+        const child = node(tag, text);
+        for (const [key, value] of Object.entries(attrs || {})) child.setAttribute(key, value);
+        parent.append(child);
+        return child;
+    }
+    function closeButton(parent, text, primary) {
+        const form = add(parent, 'form', {method:'dialog'});
+        const button = add(form, 'button', {class:'nx-boton nx-boton--' + (primary ? 'principal' : 'secundario')}, text);
+        if (!primary) button.autofocus = true;
+    }
+    const modal = node('dialog');
+    modal.id = 'fhFicha';
+    modal.className = 'nx-dialogo';
+    modal.setAttribute('aria-labelledby', 'fhFichaNombre');
+    const header = add(modal, 'header');
+    const title = add(header, 'div');
+    add(title, 'p', {class:'ff-k'}, 'Ficha de fármaco · Solo consulta');
+    add(title, 'h2', {class:'nx-dialogo__titulo', id:'fhFichaNombre'});
+    closeButton(header, 'Cerrar', false);
+    const scroll = add(modal, 'div', {class:'ff-scroll', tabindex:'0'});
+    function section(key, source, heading) {
+        const block = add(scroll, 'section', {'aria-labelledby':key});
+        const row = add(block, 'div', {class:'ff-row'});
+        add(row, 'h3', {id:key}, source + ' · ' + heading);
+        add(row, 'a', {id:key + 'Link', target:'_blank', rel:'noopener noreferrer'}, 'Consultar ' + source + ' ↗');
+        return block;
+    }
+    const identification = section('ffCima', 'CIMA', 'Identificación');
+    add(identification, 'div', {id:'ffIdent', 'aria-live':'polite'});
+    const financing = section('ffBifi', 'BIFIMED', 'Financiación del envase');
+    add(financing, 'div', {id:'ffEnvases'});
+    add(financing, 'p', {id:'ffFuente'});
+    add(financing, 'p', {id:'ffEstado', role:'status'});
+    add(financing, 'div', {id:'ffOriginal'});
+    const footer = add(modal, 'footer');
+    add(footer, 'span', {}, 'NEXus · Copia de consulta. No acredita la financiación individual del paciente.');
+    closeButton(footer, validation ? 'Volver a Validación'
+        : id('fhPvVerFicha') ? 'Volver a Primera visita' : 'Volver a Seguimiento', true);
+    return modal;
+}
 
 const official = 'https://www.sanidad.gob.es/farmacia/medicamentos.do';
 const cima = 'https://cima.aemps.es/cima/';
