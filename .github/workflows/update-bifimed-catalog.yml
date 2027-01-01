@@ -1,0 +1,33 @@
+name: Actualizar copia de consulta BIFIMED
+on:
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bifimed-semanal
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    if: github.ref == 'refs/heads/promueve/nexus-v4'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install xlrd==2.0.2
+      - run: python tools/bifimed_catalog_check.py
+      - name: Descargar las seis situaciones y sustituir solo la copia validada
+        run: python tools/update_bifimed_catalog.py --output data/catalogos/farmacia/bifimed/catalogo.json.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bifimed-validado
+          path: data/catalogos/farmacia/bifimed/catalogo.json.gz
+          if-no-files-found: error
+          retention-days: 30

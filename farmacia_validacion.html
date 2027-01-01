@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="style.css?v=b3f646493ab9">
     <link rel="stylesheet" href="farmacia_style.css?v=22b4eab9a509">
     <script defer src="modules/confirmarDescarte.js?v=6f10095d24f8"></script>
+    <link rel="stylesheet" href="css/farmacia_ficha.css?v=e608c9afdb1d">
 </head>
         <body class="nx-pagina">
             <div class="nx-marco">
@@ -443,6 +444,7 @@
             </div>
         </div>
         <div class="nx-acciones">
+            <button type="button" class="nx-boton nx-boton--principal" aria-haspopup="dialog" aria-controls="fhFicha" id="fhVerFicha"><i class="fas fa-book-open" aria-hidden="true"></i> Ver ficha de fármaco</button>
             <a class="nx-boton nx-boton--secundario" id="fhValidadoBifimed" href="https://www.sanidad.gob.es/farmacia/medicamentos.do" target="_blank" rel="noopener noreferrer">Buscar en BIFIMED<span class="nx-solo-lector"> (se abre en otra pestaña)</span></a>
         </div>
         <div>
@@ -671,7 +673,30 @@
     <script type="module" src="scripts/farmacia_tratamiento_common.js?v=b408aae76311"></script>
     <script type="module" src="scripts/farmacia_drug_autocomplete.js?v=93c4a56cf0ea"></script>
     <script type="module" src="scripts/farmacia_continuidad.js?v=0bb0036dff5e"></script>
-    <script type="module" src="scripts/farmacia_validacion.js?v=b9a3c52f3a8b"></script>
+    <script type="module" src="scripts/farmacia_validacion.js?v=a6099b363eea"></script>
     <script type="module" src="scripts/fh_intake_review_ui.js?v=50e58a26c6d3"></script>
-        </body>
+
+    <dialog class="nx-dialogo" id="fhFicha" aria-labelledby="fhFichaNombre">
+        <header>
+            <div><p class="ff-k">Ficha de fármaco · Solo consulta</p><h2 class="nx-dialogo__titulo" id="fhFichaNombre"></h2></div>
+            <form method="dialog"><button class="nx-boton nx-boton--secundario" autofocus>Cerrar</button></form>
+        </header>
+        <div class="ff-scroll" tabindex="0">
+            <section aria-labelledby="ffCima">
+                <div class="ff-row"><h3 id="ffCima">CIMA · Identificación</h3><a id="ffCimaLink" target="_blank" rel="noopener noreferrer">Consultar CIMA ↗</a></div>
+                <div id="ffIdent" aria-live="polite"></div>
+            </section>
+            <section aria-labelledby="ffBifi">
+                <div class="ff-row"><h3 id="ffBifi">BIFIMED · Financiación del envase</h3><a id="ffBifiLink" target="_blank" rel="noopener noreferrer">Consultar BIFIMED ↗</a></div>
+                <p id="ffFuente"></p>
+                <p id="ffEstado" role="status"></p>
+                <div id="ffOriginal"></div>
+            </section>
+        </div>
+        <footer><span>NEXus · Copia de consulta. No acredita la financiación individual del paciente.</span>
+            <form method="dialog"><button class="nx-boton nx-boton--principal">Volver a Validación</button></form>
+        </footer>
+    </dialog>
+    <script type="module" src="scripts/farmacia_ficha.js?v=0392be0be8d0"></script>
+</body>
         </html>

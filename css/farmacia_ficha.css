@@ -1,0 +1,53 @@
+#fhFicha {
+    --pad:var(--nx-espacio-5);
+    --gap:var(--nx-espacio-3);
+    --edge:1px solid var(--nx-color-borde);
+    inline-size:min(69rem,94vw);max-inline-size:94vw;max-block-size:92vh;
+    padding:0;overflow:hidden;font-size:var(--nx-texto-sm);text-align:left;
+}
+#fhFicha[open] {display:flex;flex-direction:column}
+#fhFicha :is(header,footer,.ff-row) {display:flex;align-items:center;justify-content:space-between;gap:var(--gap)}
+#fhFicha :is(header,footer,section) {padding:var(--pad);margin:0}
+#fhFicha :is(header,section:first-child) {border-bottom:var(--edge)}
+#fhFicha footer {border-top:var(--edge);font-size:var(--nx-texto-xs)}
+#fhFicha form {margin:0;flex:none}
+#fhFicha .ff-scroll {overflow:auto;overscroll-behavior:contain}
+#fhFicha :is(h2,h3,p,dd,dl) {margin:0;overflow-wrap:anywhere}
+#fhFicha h2 {font-size:var(--nx-texto-xl);font-weight:700;line-height:1.25;text-wrap:balance}
+#fhFicha h3 {font-size:var(--nx-texto-lg);font-weight:700;color:var(--nx-color-farmacia-texto)}
+#fhFicha .ff-k {color:var(--nx-color-farmacia-texto);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:var(--nx-texto-xs)}
+#fhFicha :is(a,summary) {color:var(--nx-color-principal);font-weight:600;cursor:pointer}
+#fhFicha .nx-boton--principal,#fhVerFicha {color:white;background:var(--nx-color-principal)}
+#fhFicha :is(section,#ffOriginal,#ffIdent) {display:grid;gap:var(--gap);min-width:0;grid-template-columns:minmax(0,1fr)}
+#fhFicha .ff-row {
+    background:var(--nx-color-farmacia-suave);
+    margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+    padding:var(--nx-espacio-3) var(--pad);
+}
+#fhFicha #ffFuente {color:var(--nx-color-texto);font-size:var(--nx-texto-sm)}
+#fhFicha #ffIdent {grid-template-columns:1fr auto;align-items:start}
+#fhFicha #ffIdent .ff-links {flex-direction:column;gap:var(--gap);align-items:end}
+#fhFicha #ffOriginal > dl:first-child {grid-template-columns:1.45fr 1fr 1fr}
+#fhFicha :is(dl,.ff-links) {min-width:0}
+#fhFicha header {padding-block:var(--nx-espacio-4)}
+#fhFicha footer {padding-block:var(--nx-espacio-3);font-size:var(--nx-texto-sm)}
+#fhFicha :is(#ffFuente,#ffEstado):empty {display:none}
+#fhFicha #ffEstado:not(:empty) {padding:var(--gap);background:var(--nx-color-superficie-suave);border-radius:var(--nx-radio-md)}
+#fhFicha dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+#fhFicha dd:empty {min-block-size:1.5em}
+#fhFicha dt {color:var(--nx-color-texto);font-size:var(--nx-texto-sm);font-weight:700;margin-bottom:var(--nx-espacio-1)}
+#fhFicha .ff-full {grid-column:1/-1}
+#fhFicha :is(dd,td) {white-space:pre-wrap;overflow-wrap:anywhere;text-transform:none;font-weight:400;line-height:1.5}
+#fhFicha table {width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font:inherit}
+#fhFicha :is(th,td) {text-align:left;padding:var(--gap);border-bottom:var(--edge);vertical-align:top}
+#fhFicha th {position:sticky;top:0;z-index:1;background:var(--nx-color-farmacia-texto);color:var(--nx-color-superficie);font-weight:700;font-size:var(--nx-texto-sm);white-space:normal;overflow-wrap:anywhere}
+#fhFicha th:first-child {width:34%}
+#fhFicha th:last-child {width:29%}
+#fhFicha details {padding-block:var(--gap);border-top:var(--edge)}
+#fhFicha details[open] summary {margin-bottom:var(--gap)}
+#fhFicha .ff-links {display:flex;gap:var(--pad)}
+#fhFicha :focus-visible {outline:var(--nx-foco-ancho) solid var(--nx-color-principal);outline-offset:-2px}
+#fhFicha tbody tr:nth-child(even) {background:var(--nx-color-fondo)}
+#fhFicha td + td {border-left:var(--edge)}
+#fhFicha th + th {border-left:1px solid var(--nx-color-farmacia-suave)}
+#fhFicha #ffIdent > p {grid-column:1/-1}
