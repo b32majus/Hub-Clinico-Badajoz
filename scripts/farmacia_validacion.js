@@ -2725,6 +2725,7 @@
     function resetValidatedEnvase(ayuda) {
         var select = byId("fhValidadoEnvase");
         if (!select) return;
+        select.removeAttribute("data-registro-cima");
         envaseRequestSeq += 1;
         setEnvaseOptions(select, "Elige primero un fármaco de CIMA", []);
         select.disabled = true;
@@ -2777,6 +2778,7 @@
             resetValidatedEnvase();
             return;
         }
+        select.setAttribute("data-registro-cima", registro);
         var seq = ++envaseRequestSeq;
         setEnvaseOptions(select, ENVASE_AYUDA.cargando, []);
         select.disabled = true;
