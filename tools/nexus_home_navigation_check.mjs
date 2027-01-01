@@ -351,12 +351,12 @@ try {
     });
     const ok =
       packagedOutcome && packagedOutcome.ok === true &&
-      tiles.length === 3 && reuma.length === 1 && farmacia.length === 1 &&
+      tiles.length === 4 && reuma.length === 1 && farmacia.length === 1 &&
       hrefs === 0 && targetBlank === 0 && routeStrings === 0;
-    record('CASO 1 composed start: exactly three available tiles (reuma + farmacia + enfermeria), no embedded routes', ok,
+    record('CASO 1 composed start: exactly four available tiles (reuma + farmacia + enfermeria + derma), no embedded routes', ok,
       `outcome=${JSON.stringify(packagedOutcome && packagedOutcome.ok)} tiles=${tiles.length} reuma=${reuma.length} farmacia=${farmacia.length} hrefs=${hrefs} targetBlank=${targetBlank} routeStrings=${routeStrings}`);
   } catch (err) {
-    record('CASO 1 composed start: exactly three available tiles (reuma + farmacia + enfermeria), no embedded routes', false, err.message);
+    record('CASO 1 composed start: exactly four available tiles (reuma + farmacia + enfermeria + derma), no embedded routes', false, err.message);
   }
 }
 
@@ -421,8 +421,8 @@ try {
     const reumaTiles = tiles.filter((t) => t.getAttribute('data-module-id') === 'reuma');
     const ok =
       farmaciaTiles.length === 1 && reumaTiles.length === 1 &&
-      wired.length === tiles.length && wired.length === 3 &&
-      JSON.stringify([...wired].sort()) === JSON.stringify(['enfermeria', 'farmacia', 'reuma']);
+      wired.length === tiles.length && wired.length === 4 &&
+      JSON.stringify([...wired].sort()) === JSON.stringify(['derma', 'enfermeria', 'farmacia', 'reuma']);
     record('CASO 4 all available modules: tile + click listener, nothing else wired', ok,
       `farmaciaTiles=${farmaciaTiles.length} reumaTiles=${reumaTiles.length} tiles=${tiles.length} wired=${JSON.stringify(wired)}`);
   } catch (err) {

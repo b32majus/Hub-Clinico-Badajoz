@@ -190,6 +190,21 @@ const EXT_COMMON_FIELDS = Object.freeze({
 // Canonical section order: pathology → analítica → comorbilidades. Sections
 // serialize only with explicit content, so present sections must form a
 // duplicate-free subsequence of this order.
+// D19 conserva la envolvente V1. Los dos bloques comunes tienen su propio
+// vocabulario. La lista compuesta se conserva íntegra, sin deducir negativos.
+const D19_PRE = 'VERIFICACIÓN PREVIA AL INICIO';
+const D19_FLAGS = 'CONDICIONANTES CLÍNICOS RELEVANTES';
+const D19_FIELDS = Object.freeze({
+    [D19_PRE]: [
+        extField('Analítica completa <3 meses', 'derma_lab_complete_lt3m', 'enum', { values: ['SÍ', 'NO'] }),
+        extField('Vacunación completa/revisada antes del inicio', 'derma_vaccination_review', 'enum', { values: ['SÍ', 'NO', 'Pendiente'] }),
+    ],
+    [D19_FLAGS]: [
+        ...EXT_COMMON_FIELDS[EXT_SECTION_COMORBILIDADES].slice(0, 3),
+        extField('Condicionantes terapéuticos', 'derma_d19_flags', 'text'),
+        extField('Otros antecedentes o condicionantes', 'derma_d19_other', 'text'),
+    ],
+});
 const EXT_CANONICAL_SECTIONS = Object.freeze(['PATHOLOGY', EXT_SECTION_ANALITICA, EXT_SECTION_COMORBILIDADES]);
 
 // Farmacia-only controls without a Dermatology source: intentionally absent
@@ -259,7 +274,8 @@ function serialization(lines) {
             if (item.line === 'PROGRAMA SES') { parsed.push({ ...item, kind: 'section' }); continue; }
             if (item.line === EXT_MARKER) { parsed.push({ ...item, kind: 'EXT_MARKER' }); continue; }
             if (item.line === EXT_TERMINATOR) { parsed.push({ ...item, kind: 'EXT_TERMINATOR' }); continue; }
-            if (item.line === EXT_SECTION_ANALITICA || item.line === EXT_SECTION_COMORBILIDADES
+            if ((['PSORIASIS', 'HIDRADENITIS SUPURATIVA'].includes(title) && [D19_PRE, D19_FLAGS].includes(item.line))
+                || item.line === EXT_SECTION_ANALITICA || item.line === EXT_SECTION_COMORBILIDADES
                 || (item.line.startsWith(EXT_SECTION_PATHOLOGY_PREFIX)
                     && item.line.length > EXT_SECTION_PATHOLOGY_PREFIX.length)) {
                 parsed.push({ ...item, kind: 'EXT_SECTION' }); continue;
@@ -412,7 +428,10 @@ function ses(result, parsed) {
             current.fields.push(item);
         }
         if (!structuralError) {
+            const d19 = sections.some(({ header }) => header === D19_PRE || header === D19_FLAGS);
             const sectionKey = (header) => {
+                if (header === D19_PRE || header === D19_FLAGS) return header;
+                if (d19 && (header === EXT_SECTION_ANALITICA || header === EXT_SECTION_COMORBILIDADES)) return null;
                 if (header === EXT_SECTION_ANALITICA) return EXT_SECTION_ANALITICA;
                 if (header === EXT_SECTION_COMORBILIDADES) return EXT_SECTION_COMORBILIDADES;
                 if (header.startsWith(EXT_SECTION_PATHOLOGY_PREFIX)) return 'PATHOLOGY';
@@ -426,7 +445,8 @@ function ses(result, parsed) {
             } else if (!keys.length) {
                 structuralError = { code: EXT_EMPTY_BLOCK, message: 'D17_EXT_V1 extension block between marker and terminator has no sections.' };
             } else {
-                const canonical = EXT_CANONICAL_SECTIONS.filter((key) => keys.includes(key));
+                const order = d19 ? ['PATHOLOGY', D19_PRE, D19_FLAGS] : EXT_CANONICAL_SECTIONS;
+                const canonical = order.filter((key) => keys.includes(key));
                 if (keys.length !== canonical.length || keys.some((key, index) => key !== canonical[index])) {
                     structuralError = { code: EXT_SECTION_ORDER_INVALID, message: 'D17_EXT_V1 sections are duplicated or outside the canonical order (pathology, analítica, comorbilidades).' };
                 } else if (keys.includes('PATHOLOGY')) {
@@ -456,7 +476,7 @@ function ses(result, parsed) {
             const isPathology = section.header.startsWith(EXT_SECTION_PATHOLOGY_PREFIX);
             const schema = isPathology
                 ? EXT_PATHOLOGY_FIELDS[section.header.slice(EXT_SECTION_PATHOLOGY_PREFIX.length)]
-                : EXT_COMMON_FIELDS[section.header];
+                : D19_FIELDS[section.header] || EXT_COMMON_FIELDS[section.header];
             const accepted = new Map(); // concept -> explicit value so far
             let lastOrder = -1;
             for (const item of section.fields) {

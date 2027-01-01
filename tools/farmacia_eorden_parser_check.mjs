@@ -13,6 +13,8 @@ import {
     EXT_EXPLICIT_NON_SOURCE_TARGETS,
 } from '../scripts/fh_eorden_parser.js';
 
+import { runUnifiedIntake } from '../scripts/fh_intake_pipeline.js';
+
 let passed = 0; let failed = 0;
 function ok(label, condition) { if (condition) { console.log(`  ✓ ${label}`); passed += 1; } else { console.log(`  ✗ ${label}`); failed += 1; } }
 function assert(condition, label) { ok(label, condition); }
@@ -315,6 +317,22 @@ negativeExtended('parent condition wrong value', ['DATOS CLÍNICOS — PSORIASIS
     const detail = x.contributions.find((c) => c.concept === 'derma_ad_prior_cyclosporine_detail');
     assert(detail?.value === 'Detalle sintético ciclosporina' && detail.target === 'NONE' && detail.proposal_status === 'NO_PROPOSAL', 'DA da_detalle stays ONE composite concept (never split)');
     assert(!x.contributions.some((c) => ['derma_ad_prior_dose', 'derma_ad_prior_duration', 'derma_ad_prior_reason'].includes(c.concept)), 'no fabricated split concepts for da_detalle');
+}
+
+for (const [title, code, score] of [['PSORIASIS', 'SES_PSOR', 'PASI'], ['HIDRADENITIS SUPURATIVA', 'SES_HS', 'IHS4']]) {
+    const raw = [body(title, [code, title]), 'EXTENSIÓN CLÍNICA DERMATOLOGÍA V1', 'DATOS CLÍNICOS — ' + title,
+        '• ' + score + ': 0', 'VERIFICACIÓN PREVIA AL INICIO', '• Analítica completa <3 meses: NO',
+        '• Vacunación completa/revisada antes del inicio: Pendiente', 'CONDICIONANTES CLÍNICOS RELEVANTES',
+        '• Condicionantes terapéuticos: Diabetes; Insuficiencia cardíaca', 'FIN EXTENSIÓN CLÍNICA DERMATOLOGÍA V1'].join('\n');
+    const x = parseDermaEOrdenRaw(raw);
+    const intake = runUnifiedIntake(raw);
+    assert(x.unit_state === UNIT_STATE_RECOGNIZED && intake.recognized_units.length === 1 &&
+        !intake.unrecognized_fragments.length && intake.recognized_units[0].raw === raw, title + ' D19 íntegro');
+    assert(x.contributions.some(c => c.target === 'fhAnaliticaVacunacion' && c.value === 'Pendiente') &&
+        x.contributions.some(c => c.concept === 'derma_d19_flags' && c.target === 'NONE') &&
+        x.contributions.some(c => c.value === '0') && !x.can_apply, title + ' D19 respeta valores y procedencia');
+    assert(parseDermaEOrdenRaw(raw.replace('CONDICIONANTES CLÍNICOS RELEVANTES', 'COMORBILIDADES')).blocking_states.length > 0,
+        title + ' D19 rechaza mezcla de formatos');
 }
 
 console.log(`\nRESULTADO: ${passed} OK / ${failed} FALLIDO`);

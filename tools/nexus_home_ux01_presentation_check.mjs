@@ -274,37 +274,17 @@ const tree = serializeTree(root);
   const cards = findAllByClass(root, 'nexus-home__module-card');
   const futureCards = cards.filter((c) => c.getAttribute('data-future-module') === 'derma');
   const registeredDerma = cards.filter((c) => c.getAttribute('data-module-id') === 'derma');
-  let futureTiles = 0;
-  let futureListeners = 0;
-  let futureHrefs = 0;
-  let futureButtons = 0;
-  let futureState = '';
-  walk(futureCards[0], (el) => {
-    if (typeof el.className === 'string') {
-      const classes = el.className.split(/\s+/);
-      if (classes.includes('nexus-home__tile')) futureTiles += 1;
-      if (classes.includes('nexus-home__module-state--future')) futureState = el.textContent;
-    }
-    if (el.__listeners && (el.__listeners.click || el.__listeners.keydown)) futureListeners += 1;
-    if (el.attributes && el.attributes.href) futureHrefs += 1;
-    if (el !== futureCards[0] && (el.tagName === 'BUTTON' || el.tagName === 'A')) futureButtons += 1;
-  });
-  const futureClassOk = futureCards.length === 1 &&
-    String(futureCards[0].className || '').split(/\s+/).includes('nexus-home__module-card--future');
   const ok = names.length === 4 && names.includes('Enfermería de Reuma') &&
     names.includes('ReumaNEXus') && names.includes('FarmaNEXus') && names.includes('DermaNEXus') &&
-    futureCards.length === 1 && futureClassOk && registeredDerma.length === 0 &&
-    futureTiles === 0 && futureListeners === 0 && futureHrefs === 0 && futureButtons === 0 &&
-    futureState === 'Próximamente';
-  record('P4 aliases + future card: Reuma/Farma registered, DermaNEXus future-only "Próximamente", non-interactive', ok,
-    `names=${JSON.stringify(names)} future=${futureCards.length} regDerma=${registeredDerma.length} tiles=${futureTiles} listeners=${futureListeners} hrefs=${futureHrefs} buttons=${futureButtons} state=${JSON.stringify(futureState)}`);
+    futureCards.length === 0 && registeredDerma.length === 1;
+  record('P4 four aliases, Derma registered exactly once', ok, JSON.stringify(names));
 }
 
-// --- P5: available cards — service name + native Entrar button, exactly three tiles
+// --- P5: available cards — service name + native Entrar button, exactly four tiles
 {
   const cards = findAllByClass(root, 'nexus-home__module-card');
   const tiles = findAllByClass(root, 'nexus-home__tile');
-  const availableIds = ['reuma', 'farmacia', 'enfermeria'];
+  const availableIds = ['reuma', 'farmacia', 'enfermeria', 'derma'];
   const stateById = {};
   for (const id of availableIds) {
     const card = cards.filter((c) => c.getAttribute('data-module-id') === id);
@@ -325,9 +305,9 @@ const tree = serializeTree(root);
       button.tagName === 'BUTTON' && button.textContent === 'Entrar' &&
       typeof (button.__listeners && button.__listeners.click) === 'function';
   });
-  const ok = cards.length === 4 && tiles.length === 3 &&
-    availableIds.every((id) => stateById[id] === ({reuma:'Reumatología',farmacia:'Farmacia Hospitalaria',enfermeria:'Consulta de Enfermería'})[id]) && buttonsOk;
-  record('P5 available cards: service name + native Entrar buttons (three tiles, 4 cards total)', ok,
+  const ok = cards.length === 4 && tiles.length === 4 &&
+    availableIds.every((id) => stateById[id] === ({reuma:'Reumatología',farmacia:'Farmacia Hospitalaria',enfermeria:'Consulta de Enfermería',derma:'Dermatología'})[id]) && buttonsOk;
+  record('P5 available cards: service name + native Entrar buttons (four tiles, 4 cards total)', ok,
     `cards=${cards.length} tiles=${tiles.length} states=${JSON.stringify(stateById)} buttonsOk=${buttonsOk}`);
 }
 
@@ -385,7 +365,7 @@ const tree = serializeTree(root);
     farmaState === 'No disponible en este entorno' &&
     JSON.stringify(routeCalls) === JSON.stringify(['reuma']) &&
     JSON.stringify(assignCalls) === JSON.stringify(['route-for-reuma']) &&
-    !availabilityCalls.includes('derma') && !routeCalls.includes('derma');
+    findAllByClass(view, 'nexus-home__module-card--future').length === 1 && !availabilityCalls.includes('derma') && !routeCalls.includes('derma');
   record('P6 unavailable card: visible + muted, no tile/listener/href, no route call, Derma never consults the facade', ok,
     `farmaTiles=${farmaTiles} listeners=${farmaListeners} hrefs=${farmaHrefs} state=${JSON.stringify(farmaState)} routeCalls=${JSON.stringify(routeCalls)} assign=${JSON.stringify(assignCalls)} availabilityCalls=${JSON.stringify(availabilityCalls)}`);
 }
@@ -404,7 +384,7 @@ const tree = serializeTree(root);
   });
   const css = readText('nexus_home.css');
   const focusVisible = css.includes(':focus-visible');
-  const ok = tiles.length === 3 && tiles.every((t) => t.tagName === 'BUTTON') &&
+  const ok = tiles.length === 4 && tiles.every((t) => t.tagName === 'BUTTON') &&
     keyHandlers === 0 && tabindex === 0 && focusVisible;
   record('P7 keyboard: native buttons, no key handlers/tabindex hacks, visible focus', ok,
     `tiles=${tiles.length} keyHandlers=${keyHandlers} tabindex=${tabindex} focusVisible=${focusVisible}`);
@@ -472,7 +452,7 @@ const tree = serializeTree(root);
   const stub = createDomStub();
   const view = Renderer.renderHome(context, stub);
   const names = findAllByClass(view, 'nexus-home__module-name').map((el) => el.textContent);
-  const ok = names.includes('Fisioterapia') && names.includes('DermaNEXus');
+  const ok = names.includes('Fisioterapia') && names.filter(x => x === 'DermaNEXus').length === 1;
   record('P9 aliases: unaliased module falls back to label, derma alias is conditional', ok,
     `names=${JSON.stringify(names)}`);
 }

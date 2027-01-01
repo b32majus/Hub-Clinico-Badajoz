@@ -43,6 +43,19 @@
         "session-scoped-state"
       ],
       "release": "4.0.0"
+    },
+    {
+      "moduleId": "derma",
+      "label": "Dermatología",
+      "route": "previews/derma/index.html",
+      "available": true,
+      "qualificationState": "QUALIFIED_FOR_SITE",
+      "readiness": "demonstrated",
+      "platformCapabilities": [
+        "static-delivery",
+        "session-scoped-state"
+      ],
+      "release": "4.0.0"
     }
   ]
 }

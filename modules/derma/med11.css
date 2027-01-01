@@ -1,0 +1,47 @@
+.t2med{font:14px/1.45 system-ui;color:#123751;display:grid;gap:12px}
+.t2med [hidden]{display:none!important}
+.t2med .t2head,.t2med .t2acciones,.t2med .t2par{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.t2med .t2head>strong{font-size:15px;flex:1;overflow-wrap:anywhere;min-width:145px}
+.t2med .t2resumen{color:#486573;font-size:13px}
+.t2med .t2resumen{margin:6px 0}
+.t2med .t2lista{display:grid;gap:10px}
+.t2med .t2card{background:white;border:1px solid #d5e1e4;border-radius:12px;padding:14px}
+.t2med .t2btn{cursor:pointer;background:white;font:600 13px system-ui;color:#095f59;padding:8px 11px;border:1px solid #bad5d2;border-radius:8px}
+.t2med .t2btn:hover{background:#e8f6f3}
+.t2med .t2primario,.t2med .t2btn[aria-pressed=true]{color:white;background:#08786d;border-color:#08786d}
+.t2med .t2quitar{color:var(--nx-color-error);border-color:var(--nx-color-error);background:var(--nx-color-error-fondo);display:inline-flex;align-items:center;gap:var(--nx-espacio-2)}
+.t2med .t2quitar:hover{background:var(--nx-color-error);color:white}
+.t2med .t2grid{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.t2med .t2campo{min-width:0;display:grid;align-content:start;gap:4px;font:600 12px system-ui;color:#426070}
+.t2med .t2zona[inert]{opacity:.66}
+.t2med .t2wide,.t2med .t2dur{grid-column:span 2}
+.t2med .t2par{flex-wrap:nowrap}
+.t2med .t2par>input{width:30%}
+.t2med input,.t2med select{font:400 14px system-ui;min-width:0;box-sizing:border-box;width:100%;height:38px;border:1px solid #c6d6db;border-radius:7px;padding:6px 8px;color:#123751;background:#fff}
+.t2med :disabled{background:#f3f6f8}
+.t2med .t2fin{font-size:12px;color:#08786d}
+.t2med .drug-autocomplete__list{position:fixed;z-index:10005;overflow:auto;max-height:240px;background:#fff;box-shadow:0 10px 24px #12375121;border:1px solid #aecaca;border-radius:8px}
+.t2med .drug-autocomplete__item{cursor:pointer;display:block;text-align:left;width:100%;font-size:13px;color:#123751;background:white;border:0;border-bottom:1px solid #e4eded;padding:9px}
+.t2med .drug-autocomplete__detalle{display:block;color:#546f7f}
+.t2med .drug-autocomplete__item:hover,.t2med .drug-autocomplete__item[aria-selected=true]{background:#e8f6f3}
+
+.t2med .drug-autocomplete__item.is-active{background:#e8f6f3}
+
+.t2med{color:var(--nx-color-texto);font-family:inherit}
+.t2med .t2btn{color:var(--nx-color-principal)}
+.t2med .t2primario,.t2med .t2btn[aria-pressed=true]{background:var(--nx-color-principal);border-color:transparent;color:white}
+.t2med .t2acciones .t2quitar{color:var(--nx-color-error)}
+.t2med .t2grid{gap:12px}
+.t2med .t2campo{min-width:0}
+.t2med .t2campo :is(input,select){max-width:100%;box-sizing:border-box}
+.t2med .t2campo>span{display:block}
+.t2med .t2fh{grid-column:1/-1;background:var(--nx-color-fondo);padding:12px;border-radius:10px}
+.t2med .t2flags{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+.t2med .t2flags label{display:flex;align-items:center;gap:5px;border:1px solid var(--nx-color-borde);border-radius:16px;padding:4px 10px}
+.t2med .t2flags label:has(:checked){background:var(--nx-color-derma-suave)}
+.t2med .t2flags input[type=checkbox]{width:15px;height:15px;margin:0}
+.t2med .t2busca{display:flex;gap:6px;align-items:center}
+.t2med .t2busca input{min-width:0;flex:1}
+
+.hs11anteriores .sub,.hs11anteriores [id^="tx-seccion-"]:not(#tx-seccion-previos){display:none}
+#estadoFH11{padding:10px 14px;background:var(--nx-color-fondo);color:var(--nx-color-texto);font-weight:600;grid-column:1/-1}

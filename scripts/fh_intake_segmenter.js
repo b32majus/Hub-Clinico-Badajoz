@@ -210,6 +210,7 @@ function countEOrdenFieldLines(lines) {
  */
 function isEOrdenExtensionLine(c) {
     if (c === EORDEN_EXT_MARKER || c === EORDEN_EXT_TERMINATOR) return true;
+    if (c === 'VERIFICACIÓN PREVIA AL INICIO' || c === 'CONDICIONANTES CLÍNICOS RELEVANTES') return true;
     if (c === EORDEN_EXT_SECTION_ANALITICA || c === EORDEN_EXT_SECTION_COMORBILIDADES) return true;
     return c.startsWith(EORDEN_EXT_SECTION_PATHOLOGY_PREFIX)
         && c.length > EORDEN_EXT_SECTION_PATHOLOGY_PREFIX.length;

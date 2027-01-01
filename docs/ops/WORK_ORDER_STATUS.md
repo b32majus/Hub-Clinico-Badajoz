@@ -1,5 +1,7 @@
 # Work Order Status — Hub Clínico Badajoz / PROMueve Nexus
 
+01/01/2027 · [DRET-INT](tramos/DRET-INT.md) · Demostración de DermaNEXus desde Inicio y lectura D19 de PsO y HS en Farmacia. UX11 validada en privado. BBDD en pausa y Excel intactos.
+
 31/12/2026 · [FH-UX-04](tramos/FH-UX-04.md) · Gestión de Farmacia. Pendientes, Renovaciones y recogidas, Estadísticas del servicio, Fármacos y Profesionales. Validación privada completada. Excel intactos. Estado de publicación en la PR.
 
 31/12/2026 · [PREP-07](tramos/NEXUS-PREP-07-INT.md) · Protección de la hoja de destino en continuidad DEMO de Farmacia, pruebas de escritorio y [pendientes transversales](NEXUS_PENDIENTES_TRANSVERSALES.md). Excel intactos. Estado de publicación en la PR.

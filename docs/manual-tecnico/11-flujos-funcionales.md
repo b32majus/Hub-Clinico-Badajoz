@@ -192,3 +192,57 @@ En la plantilla de 168 columnas se mantiene una primera visita por paciente. La 
 4. Abrir Seguimiento y contrastar la fecha de la primera visita de FH. Solo mostrar el inicio de línea si se conoce. Comparar la indicación y la pauta con la fila guardada. Repetir con Digestivo → Otro desde Inicio. Confirmar que los códigos de otro paciente desaparecen al cambiar de CIP.
 
 [Casos sintéticos y límites de R29](../ops/tramos/WO-FH-R29-281226.md) · [Prueba de navegador](../../tools/farmacia_primera_visita_r29_browser_check.mjs).
+
+## Derma HS
+
+En el candidato privado DRET-UX-01BC, PsO y HS reutilizan controles y jerarquía comunes de NEXus; HS conserva su raíz aislada con la hoja de piezas común. El panel existente de salida/restauración PsO queda después de la captura clínica. La matriz IHS4, los campos clínicos, las acciones, los pasos de la conjunta y sus contratos no cambian. Ver [ficha privada](../ops/tramos/DRET-UX-01BC.md). Pendiente aceptación visual; no publicado.
+
+D04 · #1181. En [la vista de Derma](../../previews/derma/index.html), abrir turno con profesional y libro de prueba. En primera o seguimiento, escribir un CIP ficticio como DEMO-NUEVO-123 y pulsar Tab. Sin coincidencia se habilita la ficha, sin crear historia. Para un paciente conocido, elegir el diagnóstico del acto o usar Registrar seguimiento desde la ficha. DEMO-HS-001 y DEMO-PSO-001 tienen referencia acreditada, DEMO-PSO-002 no tiene patología acreditada. La fecha de seguimiento es editable. La situación y el secundario se consignan por acto. La opción Otro permite especificar un diagnóstico diferente del primario.
+
+El cambio de CIP bloquea la edición hasta cancelar, rectificar la misma identidad cuando proceda o confirmar el descarte. Cambiar de patología mantiene la identidad y la fecha, sin respuestas clínicas. Nuevo Paciente al pie limpia el acto y mantiene turno y tipo de visita. Al recargar un borrador de PsO o HS se elige continuar o descartar. La conjunta enlazada abre su propio acto. En un nuevo seguimiento no se rellenan las mediciones ni la prescripción con los datos del histórico. Para el basal de HS debe documentarse y revisarse la línea actual coincidente y confirmarse el basal. Ver [DRET-UX-02](../ops/tramos/DRET-UX-02.md).
+
+En [DRET-UX-11](../ops/tramos/DRET-UX-11.md), marcar Inicio o Switch en la tarjeta de prescripción y completar los datos D19 en ella. Solicitud FH copia directamente con CIP y sin nombre. La baja se comunica aparte. La fila experimental de PsO no admite estas tarjetas.
+
+En [DRET-UX-10](../ops/tramos/DRET-UX-10.md), entrar desde la Home de ensayo y consultar los casos 001 de PsO y HS. Cada persona cuenta una vez por familia vigente en su última visita. En PsO marcar la prescripción, elegir la línea en Solicitud FH y revisar los datos temporales antes de cerrar. En HS escoger una propuesta revisada. Sin envío.
+
+En [DRET-UX-09](../ops/tramos/DRET-UX-09.md), abrir Vista rápida desde Inicio con DEMO-SIM-PSO-001 o DEMO-SIM-HS-001, consultar el panel, elegir una fecha y registrar seguimiento sin trasladar mediciones. Desde Estadísticas, filtrar, abrir el panel del paciente y volver con los filtros activos. El CSV solo contiene agregados.
+
+En [DRET-UX-07](../ops/tramos/DRET-UX-07.md), abrir o cerrar cada apartado pulsando su título. Se retira la barra de UX06. En HS, identificación solo en cabecera, cuatro grupos de comorbilidades y alergias, síntomas sin estado manual y DLQI con la fecha del acto. Se mantiene «Arriba».
+
+En [DRET-UX-06](../ops/tramos/DRET-UX-06.md), usar «Ir a un bloque» para navegar sin cerrar otras secciones. «Arriba» devuelve el foco al CIP. En HS, las flechas verticales recorren zonas sin cambiar el recuento y «Sin responder» deja vacía la elección. En PsO, los grupos de historia y plan comparten la jerarquía de primera y seguimiento según corresponda.
+
+En [DRET-UX-05](../ops/tramos/DRET-UX-05.md), desde una tarjeta de medicamento, buscar en CIMA por nombre o principio activo sin introducir datos de pacientes. Elegir el medicamento y, si procede, la presentación. El código nacional identifica el envase. Consignar por separado los datos de prescripción. En primera y seguimiento de PsO y HS, revisar el informe para paciente antes de imprimir o volver a la visita. En HS, las propuestas no pasan al informe como prescripciones.
+
+En [DRET-UX-04](../ops/tramos/DRET-UX-04.md), usar Ir a un bloque, Desplegar todo, Plegar todo y Arriba en las dos monográficas. En PsO, la cabecera diferencia la referencia de la visita actual. La recuperación de antecedentes se limita a casillas explícitas con fecha posterior y respuesta sin consignar. No se asigna vigencia al tratamiento histórico. El editor presenta las cuatro familias en ambas visitas. Si el catálogo de ensayo ofrece presentación se elige de forma independiente, sin asignar dosis, vía o pauta. Otra pauta permite escribir y recuperar un detalle en PsO y HS. Revisión FH en PsO abre los requisitos y marcados. En HS se abre el apartado D19. Ningún acceso envía información.
+
+En el candidato privado [DRET-UX-03](../ops/tramos/DRET-UX-03.md), los tratamientos previos se recogen en Historia de psoriasis. Se distinguen del tratamiento de entrada y de la prescripción. En seguimiento, registrar por medicamento la decisión y el motivo que consten. Quitar elimina una tarjeta del borrador. Discontinuar conserva la decisión clínica. El catálogo local identifica el producto sin proponer una pauta. La fototerapia se documenta como modalidad.
+
+En PsO, Historia Clínica prepara texto para copiar. Revisar con FH requiere selección explícita por tarjeta y no implica envío o validación. En HS, Solicitud FH abre el apartado propio. La fila JSON está separada para ensayar la relectura de PsO. No hay exportación a Excel en este circuito.
+
+| Paso | Datos y reglas | Prueba de aceptación |
+|---|---|---|
+| Primera | Historia de inicio, riesgo, evolución, actividad, síntomas, DLQI, ecografía, tratamientos, prebiológico, cirugía, solicitud y plan. | Sin basal heredado. Ninguna lesión viene precargada. |
+| Seguimiento | La evolución se presenta primero. Solo el caso HS de ejemplo aporta una visita previa con valor 12 y una línea con basal 20. | Con IHS4 de 9, la reducción es del 25 % respecto a la anterior. Con la misma línea y el basal confirmados es del 55 % respecto al inicio. |
+| Exploración | `hs_actividad.mjs` identifica 18 localizaciones. Por fila se anotan nódulos inflamatorios, abscesos, fístulas no drenantes y drenantes. Subtotal en vivo. `ihs4.mjs` es el mismo cálculo de #1177. | Un nódulo, dos abscesos y una fístula drenante suman 9. Variar las no drenantes no altera el índice. Ni ecografía ni antecedentes se suman. |
+| Cobertura | Cada región iniciada requiere cuatro enteros no negativos. Se pueden confirmar sus ceros. Otras regiones quedan vacías. La ausencia global se confirma por separado. | Solo la exploración completa y confirmada permite cerrar la cifra. Si coinciden ambos tipos de fístula en una zona, confirmar que son distintas. Un cambio en los recuentos invalida la confirmación. |
+| Salidas | Resumen parcial TXT con DLQI completo y revisión local de los campos D19. El nombre se comprueba localmente. | El diagnóstico secundario y el DLQI no se añaden a D19. No se envía, firma, valida en Farmacia ni exporta una fila. |
+
+### Contrato del borrador
+
+`pso_prototype.js` conserva la propiedad del turno y la identidad. El objeto `hs` versión 1 solo vive en la sesión de la pestaña. Se comprueban turno, CIP, acto, visita y patología al restaurar. Cada `zona_i_j` es texto vacío o el recuento introducido. El orden regional y de lesiones de esta versión debe conservarse o migrarse expresamente. Se vuelve a calcular al mostrarlo. Una edición de CIP bloquea la visita hasta resolverla. Descartar, cambiar de patología o cerrar el turno no transfiere el mapa. No hay persistencia clínica ni reconstrucción de visitas desde un Excel.
+
+Ejecutar `tools/derma_hs_check.mjs`, `tools/derma_hs_browser_check.mjs` y `tools/derma_pso_browser_check.mjs` con Node y Chromium disponible para navegador. El servidor local de pruebas de Derma sirve ambos archivos .mjs como JavaScript. También debe hacerlo el alojamiento privado. Pendientes la revisión asistencial de la vista, permisos de cuestionarios, la consulta conjunta completa, D03.4–8 y D06. No apto para piloto clínico.
+
+## Derma HS multidisciplinar
+
+Candidato #1186. En la vista privada de Dermatología, seleccionar profesional y libro de prueba. Entrar desde portada o menú en Multidisciplinar HS. Buscar DEMO-HS-001 para ver la referencia monográfica de solo lectura o DEMO-HS-002 para empezar sin ella. HS queda fija. Cambiar de CIP bloquea la edición hasta resolver la identidad. El borrador sintético de sesión de esta pestaña amplía el de HS con mVersion 1, paso, participantes, zonas y tareas. Recargar restaura la visita. Nuevo paciente descarta el contenido tras confirmación.
+
+También se puede abrir desde Cirugía y derivación a consulta conjunta en una primera visita o seguimiento de HS. En Proponer valoración conjunta, indicar fecha de visita, motivo, procedencia y estado Solicitada o Citada. Abrir la conjunta en una segunda pestaña. El origen permanece abierto. La nueva pestaña conserva la identificación y una referencia de solo lectura al episodio de origen. Se crea un acto distinto, sin dar por hechas la asistencia, la fecha de sesión ni las mediciones de hoy. Si se bloquean las ventanas emergentes o el almacenamiento, revisar el aviso en la pestaña original. Los borradores son independientes y cada turno de prueba se cierra en su pestaña.
+
+1. Identificar sesión y asistencia. Si no acude, registrar contacto y reprogramación. El comité sin paciente recoge su discusión y acción. Cambiar asistencia con confirmación reinicia la información incompatible. Solo la asistencia presencial habilita la historia clínica de hoy.
+2. Revisar la referencia y valorar al paciente. Las observaciones actuales se registran expresamente. Ver [HS](#derma-hs). La valoración focal conserva la zona sin puntuar un IHS4 global.
+3. Identificar profesionales de Dermatología y Cirugía y sus conclusiones. Documentar la decisión conjunta y el plan médico aunque no se indique cirugía.
+4. Si se propone intervenir, distinguir por región la indicación, aceptación, lista y programación. En revisión posquirúrgica identificar aparte el acto acreditado y su informe, la fecha y el equipo real. El alta quirúrgica y la continuidad dermatológica son independientes.
+5. Vincular las actuaciones con responsable, plazo y evidencia del cierre. Una cita confirmada requiere referencia y fecha. El retorno efectivo exige una visita acreditada. Revisar resumen distingue campos pendientes y avisos de coordinación.
+
+Alcance de demostración. Sin agenda real, parte operatorio completo, envío, exportación ni seguimiento automático de tareas. D19 solo en primera visita y seguimiento. Volver a la vista de #1183 si se retira la de #1186. No fusionar hasta revisión.

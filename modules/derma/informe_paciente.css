@@ -1,0 +1,186 @@
+.nx-informe-paciente {
+  width: min(46rem, 94vw);
+  max-height: 92dvh;
+  padding: 0;
+  border: var(--nx-borde-fino) solid var(--nx-color-borde);
+  border-radius: var(--nx-radio-lg);
+  background: var(--nx-color-superficie);
+  color: var(--nx-color-texto);
+}
+
+.nx-informe-paciente::backdrop {
+  background: rgb(13 33 45 / 68%);
+}
+
+.nx-informe-paciente > .nx-informe-paciente__cabecera {
+  padding: var(--nx-espacio-3) var(--nx-espacio-5);
+  background: var(--nx-color-superficie);
+  border-bottom: var(--nx-borde-fino) solid var(--nx-color-borde);
+}
+
+.nx-informe-paciente__cabecera h2 {
+  margin: 0;
+  font-size: var(--nx-texto-base);
+}
+
+.nx-informe-paciente__vista {
+  padding: var(--nx-espacio-4) var(--nx-espacio-5);
+  background: var(--nx-color-fondo);
+}
+
+.nx-informe-paciente__papel {
+  padding: var(--nx-espacio-5);
+  border: var(--nx-borde-fino) solid var(--nx-color-borde);
+  border-radius: var(--nx-radio-md);
+  background: var(--nx-color-superficie);
+  overflow-wrap: anywhere;
+}
+
+.nx-informe-paciente__portada {
+  padding-bottom: .75em;
+  margin-bottom: .75em;
+  border-bottom: 1px solid var(--nx-color-borde, #aaa);
+}
+
+.nx-informe-paciente__papel :is(h2, h3, p, dl, dd) {
+  margin: 0;
+}
+
+.nx-informe-paciente__papel p {
+  line-height: 1.5;
+}
+
+.nx-informe-paciente__demostracion {
+  color: var(--nx-color-modulo-texto, #111);
+  font-size: .88em;
+  font-weight: 700;
+}
+
+.nx-informe-paciente__papel .nx-informe-paciente__portada h2 {
+  margin-block: .2em;
+  font-size: 1.5em;
+  line-height: 1.2;
+}
+
+.nx-informe-paciente__diagnostico {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.nx-informe-paciente__apartado {
+  margin-top: 1em;
+}
+
+.nx-informe-paciente__apartado h3 {
+  margin-bottom: .25em;
+  font-size: 1.05em;
+}
+
+.nx-informe-paciente__filas > div {
+  padding-block: .3em;
+}
+
+.nx-informe-paciente__filas dt {
+  font-weight: 650;
+}
+
+.nx-informe-paciente__filas dd {
+  white-space: pre-wrap;
+}
+
+.nx-informe-paciente__pie {
+  margin-top: 1em;
+  padding-top: .75em;
+  border-top: 1px solid var(--nx-color-borde, #aaa);
+  font-size: .88em;
+}
+
+.nx-informe-paciente__controles {
+  display: grid;
+  gap: var(--nx-espacio-3);
+  padding: var(--nx-espacio-4) var(--nx-espacio-5);
+}
+
+.nx-informe-paciente__estado {
+  margin: 0;
+  color: var(--nx-color-texto-suave);
+}
+
+.nx-informe-paciente__revision {
+  display: flex;
+  align-items: center;
+  gap: var(--nx-espacio-2);
+  min-height: 2rem;
+  cursor: pointer;
+}
+
+.nx-informe-paciente__revision input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--nx-color-modulo-texto);
+}
+
+.nx-informe-paciente__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--nx-espacio-2);
+}
+
+.nx-informe-paciente__impresion {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  inset: auto auto 0 -2px;
+  border: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 32rem) {
+  .nx-informe-paciente > .nx-informe-paciente__cabecera,
+  .nx-informe-paciente__vista,
+  .nx-informe-paciente__controles,
+  .nx-informe-paciente__papel {
+    padding-inline: var(--nx-espacio-3);
+  }
+
+  .nx-informe-paciente__acciones > .nx-boton {
+    flex: 1 1 100%;
+  }
+}
+
+@page informeDermaPaciente {
+  size: A4;
+  margin: 14mm 16mm;
+}
+
+@media print {
+  body:has(> .nx-informe-paciente[open]) > * {
+    display: none !important;
+  }
+
+  .nx-informe-paciente-pagina {
+    margin: 0;
+    background: white;
+    color: #111;
+    font: 11pt/1.45 system-ui, sans-serif;
+  }
+
+  .nx-informe-paciente-pagina .nx-informe-paciente__papel {
+    page: informeDermaPaciente;
+    padding: 0;
+    border: 0;
+  }
+
+  .nx-informe-paciente__portada,
+  .nx-informe-paciente__filas > div,
+  .nx-informe-paciente__pie {
+    break-inside: avoid;
+  }
+
+  .nx-informe-paciente__diagnostico,
+  .nx-informe-paciente__apartado h3 {
+    break-after: avoid;
+  }
+}

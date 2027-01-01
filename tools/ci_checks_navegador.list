@@ -97,3 +97,6 @@ enf_sidebar_browser_check.mjs
 enf_longitudinal_browser_check.mjs
 reuma_informe_paciente_browser_check.mjs
 reuma_pasi_bsa_consulta_browser_check.mjs
+derma_pso_browser_check.mjs
+derma_hs_browser_check.mjs
+derma_hs_multi_browser_check.mjs

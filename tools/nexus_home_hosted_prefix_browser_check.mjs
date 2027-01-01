@@ -9,7 +9,7 @@ import { identificarFH } from './lib/entrada_fh.mjs';
  *
  * Scenarios (all must PASS):
  *   H1 Project root and explicit index.html both load the real Home: branding
- *      markers, exactly the three available tiles (reuma + farmacia + enfermeria), zero
+ *      markers, exactly the four available tiles (reuma + farmacia + enfermeria + derma), zero
  *      error, zero anchor/href/route in #home-root, no Reuma session gate.
  *   H2 Direct loads work and survive refresh: nexus_home.html (Home),
  *      reuma_index.html (real Reuma gate, no session) and farmacia_index.html
@@ -248,7 +248,7 @@ try {
     const gate = await page.evaluate(() => !!document.getElementById('sessionGate'));
     const homeRootHtml = await page.locator('#home-root').innerHTML();
     const ok = productName === expectedDisplay.productName && siteName === expectedDisplay.siteName &&
-      tiles === 3 && await page.locator('.nexus-home__tile[data-module-id="enfermeria"]').count() === 1 && reuma === 1 && farmacia === 1 && errors === 0 &&
+      tiles === 4 && await page.locator('.nexus-home__tile[data-module-id="enfermeria"]').count() === 1 && reuma === 1 && farmacia === 1 && errors === 0 &&
       anchors === 0 && hrefs === 0 && !homeRootHtml.includes('.html') && gate === false;
     return {
       ok,
@@ -427,7 +427,7 @@ try {
     await page.goBack({ waitUntil: 'domcontentloaded' });
     await page.locator('.nexus-home__tile').first().waitFor({ state: 'visible', timeout: 15000 });
     const backTiles = await page.locator('.nexus-home__tile').count();
-    record('H4c browser Back restores Home with three tiles', page.url() === BASE && backTiles === 3,
+    record('H4c browser Back restores Home with four tiles', page.url() === BASE && backTiles === 4,
       `url=${page.url()} tiles=${backTiles}`);
     await context.close();
   }
