@@ -32,6 +32,9 @@ function plan(roots, read) {
         if (['modules/reumaMemoria.js','modules/reumaWorker.js','modules/reumaHoja.js'].includes(file)) {
             text = text.replace(/((?:new URL|new Worker|importScripts)\(['"])(reuma\w+\.js)(?:\?v=[\w.-]+)?(?=["'])/g, link);
         }
+        if (file === 'modules/home/home-page.js') {
+            text = text.replace(/(import\(['"])(\.\.\/nexus\/piezas\/nx-shell\.js)(?:\?v=[\w.-]+)?(?=['"])/g, link);
+        }
         if (['script.js','scripts/farmacia_selector_profesional.js','enfermeria/contacto.js'].includes(file)) {
             text = text.replace(/(import\(['"])((?:\.\.?\/)modules\/nexus\/acceso\.js)(?:\?v=[\w.-]+)?(?=["'])/g, link);
         }
@@ -72,7 +75,7 @@ function comprobarAislamiento() {
         ['scripts/farmacia_validacion.js', ['farmacia_validacion.html'], ['primera_visita.html','enfermeria/index.html']],
         ['enfermeria/comun.js', ['enfermeria/comun.html','enfermeria/contacto.js','enfermeria/index.html'], ['farmacia_validacion.html','primera_visita.html']],
         ['css/nexus_base.css', ['primera_visita.html','farmacia_validacion.html','enfermeria/index.html'], ['modules/nexus/piezas/nx-shell.js','css/nexus_acceso.css']],
-        ['modules/nexus/menus.js', ['modules/nexus/piezas/nx-shell.js','primera_visita.html','farmacia_validacion.html'], ['enfermeria/index.html']]
+        ['modules/nexus/menus.js', ['modules/nexus/piezas/nx-shell.js','primera_visita.html','farmacia_validacion.html','modules/home/home-page.js','index.html'], ['enfermeria/index.html']]
     ]) {
         const trial = plan(entries,file=>first.get(file)+(file===leaf?'\n/* prueba */':'')).output;
         for (const file of changed) if (!first.has(file) || trial.get(file)===first.get(file)) throw Error('Falta propagar '+leaf+' a '+file);

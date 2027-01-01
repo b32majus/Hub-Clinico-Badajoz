@@ -53,8 +53,18 @@ await test('M2 módulos ES: imports solo relativos y con .js; nada de innerHTML,
         if (/#[0-9a-fA-F]{3,8}\b|rgba?\(|style\s*=|\.style\./.test(srcEstilo)) problems.push(`${f}: color o estilo escrito a mano (va en CSS, tramo 4)`);
         if (/window\.[A-Za-z]+\s*=|globalThis\.[A-Za-z]+\s*=/.test(src)) problems.push(`${f}: crea un global`);
         // Única excepción (tramo 5, ADR-009 R5 y ADR-010 §3): <nx-shell> lee el perfil del hospital y «Terminar» olvida el profesional.
+        if (f === 'piezas/nx-shell.js') {
+            assert.match(src, /const CLAVE_CIERRE = 'nexus\.turno\.cierre';/);
+            assert.match(src, /id = crypto\.getRandomValues\(new Uint32Array\(4\)\)\.join\('-'\);/);
+            assert.deepEqual(src.match(/\.postMessage\([^;]*\);/g), [".postMessage('terminar');"]);
+        }
         const sinExcepciones = f === 'piezas/nx-shell.js'
             ? src.replace('fetch(raiz + RUTA_MANIFIESTO', '').replace('localStorage.removeItem(CLAVE_PROFESIONAL)', '').replace('for (const key of DATOS_TURNO) sessionStorage.removeItem(key)', '')
+                // PREP-08A.1. Solo el identificador aleatorio de cierre y existencia de un turno.
+                .replace('id = sessionStorage.getItem(CLAVE_CIERRE);', '')
+                .replace('const claves = Object.keys(sessionStorage);', '')
+                .replace('sessionStorage.setItem(CLAVE_CIERRE, id);', '')
+                .replace('if (sessionStorage.getItem(CLAVE_CIERRE) !== id) return;', '')
                 .replace("for (const key of Object.keys(sessionStorage)) {", '')
                 .replace("if (key.startsWith('HubClinico_Prebiologic_')) sessionStorage.removeItem(key)", '')
             : src;

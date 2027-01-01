@@ -1,5 +1,7 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+01/01/2027 · [NEXUS-PREP-08A/B y ajustes](ops/tramos/NEXUS-PREP-08-PUB.md) · Cierre de copias activas del mismo turno y comprobación del destino de Seguimiento FH.
+
 01/01/2027 · [DRET-INT](ops/tramos/DRET-INT.md) · Demostración de DermaNEXus desde Inicio y lectura D19 de PsO y HS en Farmacia. UX11 validada en privado. BBDD en pausa y Excel intactos.
 
 31/12/2026 · [FH-UX-04](ops/tramos/FH-UX-04.md) · Gestión de Farmacia. Pendientes, Renovaciones y recogidas, Estadísticas del servicio, Fármacos y Profesionales. Validación privada completada. Excel intactos. Estado de publicación en la PR.

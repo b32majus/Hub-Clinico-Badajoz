@@ -16,7 +16,7 @@
 // «Otros módulos» sale del perfil del hospital (deployment-manifest.json de la Home): solo los
 // activos y disponibles; si no se puede leer, no se enseña ninguno.
 // «Terminar» (R5): lanza «nx-terminar» (cancelable: la página puede impedirlo si hay cambios sin
-// guardar), pide confirmación, cierra el trabajo de Nexus en esta pestaña (ADR-009 R5).
+// guardar), pide confirmación, cierra las copias activas del turno tras advertir sobre los cambios sin exportar.
 // No borra el Excel en disco, preferencias visuales ni claves de otras aplicaciones.
 
 import { MENUS } from '../menus.js?v=5e410346_7591';
@@ -42,8 +42,75 @@ function icono(clase) {
     return i;
 }
 
+// La duplicación nativa copia el almacenamiento de sesión. El identificador del canal
+// se crea tras el acceso, nunca por nombre, paciente o libro. No se guarda fuera de la pestaña.
+const CLAVE_CIERRE = 'nexus.turno.cierre';
+function coordinarCierre(raiz, soloEscuchar = false) {
+    let canal;
+    let id;
+    const profesional = document.getElementById('currentProfessional');
+    const observador = new MutationObserver(conectar);
+    function conectar() {
+        if (canal || typeof BroadcastChannel !== 'function') return;
+        try {
+            id = sessionStorage.getItem(CLAVE_CIERRE);
+            if (!id) {
+                if (soloEscuchar) return;
+                const claves = Object.keys(sessionStorage);
+                if (!claves.includes('nexus.reuma.turno') && !claves.includes('promueve.fh.profesional.sesion')) return;
+                id = crypto.getRandomValues(new Uint32Array(4)).join('-');
+                sessionStorage.setItem(CLAVE_CIERRE, id);
+            }
+            if (!/^\d{1,10}(-\d{1,10}){3}$/.test(id)) return;
+            canal = new BroadcastChannel('nexus.cierre.' + id);
+            canal.onmessage = event => {
+                if (event.data !== 'terminar') return;
+                try {
+                    if (sessionStorage.getItem(CLAVE_CIERRE) !== id) return;
+                    cerrarTurno();
+                    volverAlInicio(raiz);
+                } catch {
+                    avisar('No se pudo finalizar el turno. Cierra esta pestaña antes de entregar el puesto.', { tipo: 'error' });
+                }
+            };
+            observador.disconnect();
+        } catch { /* Si el canal no está disponible, avisar antes del cierre local. */ }
+    }
+    if (profesional) observador.observe(profesional, { childList: true });
+    conectar();
+    // Atrás no debe reactivar una copia congelada antes del cierre.
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) location.reload();
+    });
+    window.addEventListener('pagehide', () => {
+        observador.disconnect();
+        canal?.close();
+    }, { once: true });
+    return () => {
+        conectar();
+        return canal;
+    };
+}
+
+// La portada mantiene el turno al cambiar de módulo. Solo una copia ya abierta
+// necesita recibir el cierre, sin añadir datos de sesión al modelo de la portada.
+export function escucharCierreEnInicio() {
+    coordinarCierre('', true);
+}
+
+function volverAlInicio(raiz) {
+    // R17 mantiene el libro grande en el marco exterior. Abandonar también ese marco.
+    const destino = new URL(raiz + INICIO, document.baseURI);
+    if (window.frameElement && window.parent.location.pathname.endsWith('/modules/r17/sesion.html')) {
+        window.parent.location.replace(destino.href);
+    } else {
+        location.replace(destino.href);
+    }
+}
+
 // Lista cerrada de datos de trabajo. Revisar junto al manual técnico 06.
 const DATOS_TURNO = [
+    CLAVE_CIERRE, 'nexus.reuma.consulta', 'nexus.reuma.busquedaLateral',
     CLAVE_PROFESIONAL, 'nexus.reuma.turno', 'promueve.fh.profesional.sesion',
     'HubClinico_PacienteActual', 'HubClinico_PrebiologicoActual',
     'HubClinico_BorradorPrimeraVisita', 'HubClinico_BorradorSeguimiento',
@@ -61,20 +128,18 @@ function cerrarTurno() {
         if (key.startsWith('HubClinico_Prebiologic_')) sessionStorage.removeItem(key);
     }
     // Migración del selector anterior. Nunca se lee el nombre persistente.
-    localStorage.removeItem(CLAVE_PROFESIONAL);
+    try { localStorage.removeItem(CLAVE_PROFESIONAL); } catch { /* No impedir el cierre de sesión. */ }
+    document.getElementById('nxAvisoBorrador')?.remove();
     window.resetFormDirty?.();
 }
 
 export class NxShell extends HTMLElement {
     #armado = false;
+    #canal;
 
     connectedCallback() {
         if (this.#armado) return;
         this.#armado = true;
-        // No reactivar una pantalla clínica congelada antes del cierre.
-        window.addEventListener('pageshow', event => {
-            if (event.persisted) location.reload();
-        });
         const raiz = this.getAttribute('raiz') || '';
         const modulo = MENUS[this.getAttribute('modulo')] ? this.getAttribute('modulo') : '';
         const menu = modulo ? MENUS[modulo] : null;
@@ -108,6 +173,7 @@ export class NxShell extends HTMLElement {
         }
         partes.push(nav, pie);
         this.replaceChildren(...partes);
+        this.#canal = coordinarCierre(raiz);
         this.#otrosModulos(raiz, modulo, nav, version);
     }
 
@@ -161,9 +227,13 @@ export class NxShell extends HTMLElement {
     async #terminar(raiz) {
         const seguir = this.dispatchEvent(new CustomEvent('nx-terminar', { bubbles: true, cancelable: true }));
         if (!seguir) return;
+        const canal = this.#canal();
+        const alcance = canal
+            ? 'Se cerrará este turno en esta pestaña y en sus copias activas. Revisa las demás pestañas antes de entregar el puesto.'
+            : 'Solo se cerrará esta pestaña. Cierra también las demás antes de entregar el puesto.';
         const si = await confirmar({
             titulo: '¿Terminar en este ordenador?',
-            texto: 'Se olvida el profesional elegido y se vuelve al inicio de Nexus. Se cerrarán los libros, las fichas y los borradores de esta pestaña. Se perderán los cambios sin exportar. Los archivos originales no se modifican.',
+            texto: alcance + ' Se perderán los borradores y los cambios sin exportar de las pestañas que se cierren. Los archivos originales no se modifican.',
             aceptar: 'Terminar',
             cancelar: 'Seguir aquí',
         });
@@ -174,7 +244,12 @@ export class NxShell extends HTMLElement {
             avisar('No se pudo cerrar el trabajo. Cierra la pestaña antes de cambiar de profesional.', { tipo: 'error' });
             return;
         }
-        location.replace(raiz + INICIO);
+        try {
+            canal?.postMessage('terminar');
+        } catch {
+            avisar('No se pudo avisar a las copias del turno. Cierra las demás pestañas antes de entregar el puesto.', { tipo: 'error' });
+        }
+        volverAlInicio(raiz);
     }
 }
 

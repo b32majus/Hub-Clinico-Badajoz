@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Pruebas de identidad y destino. Solo plantillas sintéticas y controles visibles.
-import { abrirFH } from './lib/entrada_fh.mjs';
+import { abrirFH, identificarFH, cargarLibroFH } from './lib/entrada_fh.mjs';
 import historico from './lib/fh_historico.cjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -195,6 +195,7 @@ try {
     await boxes.first().check();
     assert.ok(await page.isDisabled(button), await status());
     console.log('PASS dos líneas, reselección explícita de una y bloqueo del cambio tras copiar');
+    await comprobarHojaPendiente();
     assert.deepEqual(consoleErrors, []);
 } catch (error) {
     console.error(await page.locator('#fhSegExportBridgeRawStatus').allTextContents(), prompts.slice(-3), consoleErrors.slice(-3));
@@ -202,4 +203,135 @@ try {
 } finally {
     await browser.close();
     server.close();
+}
+
+// PREP-08B. Una transferencia y tres consumidores. La pestaña empieza sin sesión.
+// Las dos cargas parten de la misma plantilla, sin escribir un libro en disco.
+async function comprobarHojaPendiente() {
+    const tab = await context.newPage();
+    tab.setDefaultTimeout(10000);
+    const dialogs = [];
+    tab.on('dialog', async d => {
+        dialogs.push({ type: d.type(), message: d.message() });
+        await d.accept();
+    });
+    tab.on('pageerror', e => consoleErrors.push(String(e)));
+    tab.on('console', m => {
+        if (m.type() === 'error' && !m.text().includes('Failed to load resource')) consoleErrors.push(m.text());
+    });
+    const inicio = () => tab.goto(base + 'farmacia_index.html');
+    const clipboard = () => tab.evaluate(() => navigator.clipboard.readText());
+    const pendiente = () => tab.evaluate(() => window.FarmaciaContinuidad.leerPendiente());
+    const destino = () => tab.evaluate(() => {
+        const fc = window.FarmaciaContinuidad;
+        return fc.estadoPendienteEnLibro(fc.leerPendiente(), window.FarmaciaDataImports.getBridgeReadModel());
+    });
+    const copiar = '[data-fh-continuidad]';
+    const aviso = tab.locator('#fhContinuidadEstado');
+    const bloqueo = /Copia bloqueada.*03_DIGESTIVO.*01_DERMA.*No vuelvas a pegarlo/;
+    async function visita(primera, fecha, seguimiento = cip) {
+        const id = primera ? 'DEMO-CIP-DER-002' : seguimiento;
+        const prefix = primera ? '#fhPv' : '#fhSeg';
+        await tab.goto(base + (primera ? 'farmacia_primera_visita.html' : 'farmacia_seguimiento.html'));
+        await tab.fill(prefix + 'Cip', id);
+        await tab.press(prefix + 'Cip', 'Enter');
+        await tab.waitForFunction(c => window.FarmaciaPatientFlowRuntime.getCurrentEnvelope()?.identifier?.identifier_value === c, id);
+        await tab.selectOption(prefix + 'Servicio', 'Dermatología');
+        await tab.selectOption(prefix + 'Patologia', 'Psoriasis');
+        await tab.fill(prefix + 'Fecha', fecha);
+        await tab.press(prefix + 'Fecha', 'Tab');
+        if (primera) await tab.fill('#fhPvFarmaco', 'PRUEBA-08B');
+    }
+    async function validar() {
+        await tab.goto(base + 'farmacia_validacion.html');
+        await tab.selectOption('#fhServicioManual', 'derma');
+        await tab.selectOption('#fhPatologiaManual', 'Psoriasis');
+        await tab.fill('#fhManualCip', 'DEMO-CIP-PREP08B-003');
+        await tab.fill('#fhManualFarmaco', 'PRUEBA-08B');
+        await tab.selectOption('#fhTipoValidacion', 'inicio_nuevo');
+        await tab.selectOption('#fhValEstado', 'pending');
+        await tab.fill('#fhManualFecha', '2026-12-29');
+        await tab.fill('#fhValPendingReason', 'Informe sintético');
+    }
+    try {
+        await inicio();
+        await identificarFH(tab, current);
+        await visita(false, '2026-12-27');
+        await tab.click(button);
+        await tab.locator('#fhSegExportBridgeRawStatus').filter({ hasText: /copiadas.*01_DERMA/ }).waitFor();
+        const original = await clipboard();
+        const tsv = original.replace(/\r\n/g, '\n').replace(/\n$/, '');
+        const cells = tsv.split('\n').map(line => line.split('\t'));
+        assert.equal(cells.length, 2);
+        assert.ok(cells.every(row => row.length === 168));
+        const first = await pendiente();
+        assert.equal(first.form, 'followup');
+        assert.ok(first.tsv === tsv, 'El pendiente debe coincidir con la copia completa');
+        async function recargar(hoja) {
+            const wb = book();
+            XLSX.utils.sheet_add_aoa(wb.Sheets[hoja], cells, { origin: -1 });
+            await inicio();
+            await cargarLibroFH(tab, file(wb));
+        }
+        await recargar('03_DIGESTIVO');
+        for (const pantalla of ['Validación', 'Primera visita', 'Seguimiento']) {
+            if (pantalla === 'Validación') await validar();
+            else await visita(pantalla === 'Primera visita', '2026-12-28', 'DEMO-CIP-DER-006');
+            assert.equal(await destino(), 'wrong_sheet', pantalla);
+            dialogs.length = 0;
+            if (pantalla === 'Seguimiento') {
+                assert.ok(await tab.isEnabled(button), await tab.textContent('#fhSegExportBridgeRawStatus'));
+                await tab.click(button);
+                assert.deepEqual(dialogs.map(d => d.type), ['alert']);
+                assert.match(dialogs[0].message, bloqueo);
+            } else {
+                await tab.click(copiar);
+                await aviso.filter({ hasText: bloqueo }).waitFor();
+                assert.equal(dialogs.length, 0, 'No debe proponer descartar ni confirmar otra copia');
+            }
+            assert.ok((await clipboard()) === original, 'Debe conservar el portapapeles íntegro');
+            const actual = await pendiente();
+            assert.ok(actual?.source === first.source && actual?.tsv === tsv, 'Debe conservar el acto y su contenido');
+            console.log('PASS destino incorrecto y copia conservada en ' + pantalla);
+        }
+        // Con la propia línea en la hoja equivocada se bloquea antes del clic.
+        // Comparamos la misma fecha, indicación y selección con el libro corregido.
+        async function mismoPaciente() {
+            await visita(false, '2026-12-28', cip);
+            const selected = await tab.locator('#fhSegLineCards input:checked').evaluateAll(nodes => nodes.map(n => n.value));
+            assert.ok(selected.length > 0);
+            assert.deepEqual(selected, first.selected_line_ids);
+        }
+        await mismoPaciente();
+        const estado = tab.locator('#fhSegExportBridgeRawStatus');
+        await estado.filter({ hasText: /La línea seleccionada figura en otra hoja o indicación/ }).waitFor();
+        assert.ok(await tab.isDisabled(button));
+        assert.equal(await destino(), 'wrong_sheet');
+        const retenido = await pendiente();
+        assert.ok(retenido?.source === first.source && retenido?.tsv === tsv, 'La línea en conflicto debe conservar su copia');
+        assert.ok((await clipboard()) === original);
+        console.log('PASS mismo paciente con la línea en otra hoja: aviso antes del clic y copia conservada');
+
+        await recargar('01_DERMA');
+        await validar();
+        assert.equal(await destino(), 'match');
+        dialogs.length = 0;
+        await tab.click(copiar);
+        await aviso.filter({ hasText: /Copia lista.*01_DERMA/ }).waitFor();
+        assert.deepEqual(dialogs.map(d => d.type), ['confirm']);
+        assert.match(dialogs[0].message, /Crear paciente ficticio/);
+        assert.equal((await pendiente()).form, 'validation');
+        const nueva = await clipboard();
+        assert.ok(nueva !== original);
+        console.log('PASS destino corregido y una sola confirmación ordinaria');
+
+        await mismoPaciente();
+        await tab.locator(button + ':enabled').waitFor();
+        assert.doesNotMatch(await estado.innerText(), /Copia no disponible/);
+        assert.ok((await clipboard()) === nueva);
+        assert.equal((await pendiente()).form, 'validation');
+        console.log('PASS misma línea y paciente habilitados tras corregir la hoja, sin repetir el pegado');
+    } finally {
+        await tab.close();
+    }
 }
