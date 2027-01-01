@@ -1,7 +1,35 @@
 // Solo consulta. Nunca leer identificadores de pacientes ni escribir en el acto.
 const id = key => document.getElementById(key);
-const dialog = id('fhFicha');
-const envase = id('fhValidadoEnvase');
+const template = document.createElement('template');
+template.innerHTML = `    <dialog class="nx-dialogo" id="fhFicha" aria-labelledby="fhFichaNombre">
+        <header>
+            <div><p class="ff-k">Ficha de fármaco · Solo consulta</p><h2 class="nx-dialogo__titulo" id="fhFichaNombre"></h2></div>
+            <form method="dialog"><button class="nx-boton nx-boton--secundario" autofocus>Cerrar</button></form>
+        </header>
+        <div class="ff-scroll" tabindex="0">
+            <section aria-labelledby="ffCima">
+                <div class="ff-row"><h3 id="ffCima">CIMA · Identificación</h3><a id="ffCimaLink" target="_blank" rel="noopener noreferrer">Consultar CIMA ↗</a></div>
+                <div id="ffIdent" aria-live="polite"></div>
+            </section>
+            <section aria-labelledby="ffBifi">
+                <div class="ff-row"><h3 id="ffBifi">BIFIMED · Financiación del envase</h3><a id="ffBifiLink" target="_blank" rel="noopener noreferrer">Consultar BIFIMED ↗</a></div>
+                <div id="ffEnvases"></div>
+                <p id="ffFuente"></p>
+                <p id="ffEstado" role="status"></p>
+                <div id="ffOriginal"></div>
+            </section>
+        </div>
+        <footer><span>NEXus · Copia de consulta. No acredita la financiación individual del paciente.</span>
+            <form method="dialog"><button class="nx-boton nx-boton--principal">Volver al formulario</button></form>
+        </footer>
+    </dialog>
+`;
+const dialog = template.content.firstElementChild;
+document.body.append(dialog);
+const validation = id('fhValidadoEnvase');
+dialog.querySelector('footer button').textContent = validation ? 'Volver a Validación'
+    : id('fhPvVerFicha') ? 'Volver a Primera visita' : 'Volver a Seguimiento';
+
 const official = 'https://www.sanidad.gob.es/farmacia/medicamentos.do';
 const cima = 'https://cima.aemps.es/cima/';
 let active;
@@ -37,7 +65,7 @@ async function identification(reg, cn, signal) {
         if (String(drug.nregistro) !== reg || !drug.nombre) throw Error();
         const pack = cn && drug.presentaciones?.find(p => String(p.cn) === cn);
         target.replaceChildren(fields([['Principio activo', drug.pactivos], ['Registro', reg],
-            ['Código nacional', cn || 'Sin seleccionar'], ['Medicamento', drug.nombre, true]]));
+            ['Código nacional del acto', cn || 'Sin seleccionar'], ['Medicamento', drug.nombre, true]]));
         if (cn && !pack) target.append(node('p','NEXus · CIMA no ha confirmado este envase en la consulta actual.'));
         const links = node('div');
         links.className = 'ff-links';
@@ -135,23 +163,85 @@ async function financing(cn, signal) {
     }
 }
 
-function openSheet() {
+// Sin CN del acto, la elección dura solo mientras la ficha está abierta.
+async function consultationPackages(reg, signal) {
+    const status = id('ffEstado');
+    status.textContent = 'NEXus · Consultando envases de CIMA…';
+    const result = await window.HubTools?.cimaSearch?.presentations?.(reg);
+    if (signal.aborted) return;
+    const rows = result?.source === 'aemps' ? result.results.filter(row => /^[0-9]{6}$/.test(row.cn)) : [];
+    if (!rows.some(row => row.comercializado)) {
+        status.textContent = 'NEXus · Sin código nacional en el acto y sin envases disponibles para consultar.';
+        return;
+    }
+    const label = node('label', 'Envase para consultar BIFIMED');
+    label.htmlFor = 'ffEnvase';
+    label.className = 'nx-campo__etiqueta';
+    const select = node('select');
+    select.className = 'nx-campo__control';
+    select.id = label.htmlFor;
+    select.add(new Option('Selecciona un envase · No se guarda en el acto', ''));
+    for (const row of rows) {
+        const option = new Option('CN ' + row.cn + ' · ' + row.nombre +
+            (row.problemaSuministro ? ' (problema de suministro)' : '') +
+            (row.comercializado ? '' : ' (no comercializado)'), row.cn);
+        option.disabled = !row.comercializado;
+        select.add(option);
+    }
+    status.textContent = '';
+    let pending;
+    select.addEventListener('change', () => {
+        pending?.abort();
+        const code = select.value;
+        id('ffFuente').replaceChildren();
+        id('ffOriginal').replaceChildren();
+        status.textContent = '';
+        id('ffBifiLink').href = code ? official + '?cn=' + code + '&metodo=verDetalle' : official;
+        if (!code) return;
+        pending = new AbortController();
+        financing(code, AbortSignal.any([signal, pending.signal]));
+    });
+    id('ffEnvases').append(label, select);
+}
+
+function openSheet({name, registration, code}) {
     active?.abort();
     active = new AbortController();
-    const reg = envase.dataset.registroCima || '';
-    const option = envase.selectedOptions[0];
-    const cn = reg && !envase.disabled && option && !option.disabled && /^[0-9]{6}$/.test(option.value) ? option.value : '';
-    id('fhFichaNombre').textContent = cn ? option.title : id('fhValidadoFarmaco').value || 'Consulta del medicamento';
+    const reg = String(registration ?? '').trim();
+    const cn = /^[0-9]{6}$/.test(code) ? String(code) : '';
+    id('fhFichaNombre').textContent = name || 'Consulta del medicamento';
     id('ffBifiLink').href = cn ? official + '?cn=' + cn + '&metodo=verDetalle' : official;
     id('ffCimaLink').href = reg ? cima + 'publico/detalle.html?nregistro=' + encodeURIComponent(reg) : cima + 'publico/home.html';
     id('ffFuente').replaceChildren();
     id('ffOriginal').replaceChildren();
+    id('ffEnvases').replaceChildren();
     id('ffIdent').textContent = 'NEXus · Selecciona un medicamento de CIMA en el formulario.';
     id('ffEstado').textContent = 'NEXus · Selecciona un envase con código nacional para consultar BIFIMED.';
     dialog.showModal();
     dialog.querySelector('.ff-scroll').scrollTop = 0;
     if (reg) identification(reg, cn, active.signal);
+    else if (!validation) id('ffIdent').textContent = 'NEXus · Sin registro CIMA para este tratamiento.';
+    if (!cn && !validation) id('ffEstado').textContent = 'NEXus · Sin código nacional de seis dígitos para este tratamiento.';
     if (cn) financing(cn, active.signal);
+    else if (!validation && reg) consultationPackages(reg, active.signal);
 }
-id('fhVerFicha').addEventListener('click', openSheet);
-dialog.addEventListener('close', () => active?.abort());
+if (validation) {
+    id('fhVerFicha').addEventListener('click', () => {
+        const registration = validation.dataset.registroCima;
+        const option = validation.selectedOptions[0];
+        const code = registration && !validation.disabled && option && !option.disabled && /^[0-9]{6}$/.test(option.value) ? option.value : '';
+        openSheet({registration, code, name: code ? option.title : id('fhValidadoFarmaco').value});
+    });
+} else {
+    document.addEventListener('farmacia:consultar-ficha', ({detail}) => {
+        const number = String(detail.registration ?? '').trim();
+        openSheet({...detail, registration: /^(?:[0-9]{1,12}|EU\/1\/[0-9]{2}\/[0-9]{3,4}(?:\/[0-9]{3})?)$/.test(number) ? number : ''});
+    });
+}
+// El selector de consulta no participa en los eventos del acto ni sus borradores.
+for (const type of ['input', 'change']) dialog.addEventListener(type, event => event.stopPropagation());
+dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    active?.abort();
+    for (const key of ['ffEnvases', 'ffFuente', 'ffOriginal', 'ffIdent', 'ffEstado', 'fhFichaNombre']) id(key).replaceChildren();
+});

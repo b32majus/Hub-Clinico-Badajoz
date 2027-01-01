@@ -1,5 +1,7 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+01/01/2027 · [FH-30A.3](ops/tramos/FH-30A3.md) · Consulta CIMA y BIFIMED en Primera visita y Seguimiento, incluidas las líneas históricas. F18 ya integrado en FH-UX-02 (#1259).
+
 01/01/2027 · [FH-30A2](ops/tramos/FH-30A2.md) · Consulta CIMA y BIFIMED por envase en Validación (#1067). Copia literal con fecha y preparación semanal. La promoción pública del catálogo es independiente. Excel intactos.
 
 01/01/2027 · [NEXUS-PREP-08A/B y ajustes](ops/tramos/NEXUS-PREP-08-PUB.md) · Cierre de copias activas del mismo turno y comprobación del destino de Seguimiento FH.

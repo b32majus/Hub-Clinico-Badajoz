@@ -1074,6 +1074,17 @@
         return true;
     }
 
+    function fichaButton(readIdentity) {
+        const button = createElement('button', 'nx-boton nx-boton--secundario', 'Ver ficha de fármaco');
+        button.type = 'button';
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-controls', 'fhFicha');
+        button.addEventListener('click', function () {
+            document.dispatchEvent(new CustomEvent('farmacia:consultar-ficha', {detail: readIdentity()}));
+        });
+        return button;
+    }
+
     function renderFollowupOtherDrugRow(drug) {
         var card = createElement('section', 'other-drug-card');
         var header = createElement('div', 'other-drug-card__header');
@@ -1169,6 +1180,9 @@
         });
 
         card.appendChild(grid);
+        card.appendChild(fichaButton(() => ({
+            name: drug.farmaco, code: drug.codigoNacional, registration: drug.nregistro
+        })));
         return card;
     }
 
@@ -3611,6 +3625,13 @@
                 row.appendChild(open);
                 container.appendChild(row);
             } else historical.appendChild(card);
+            // Fuera de la etiqueta de selección. Consultar no cambia la visita.
+            card.parentNode.appendChild(fichaButton(() => ({
+                name: selectable
+                    ? line.farmaco_nombre || line.nombre_comercial || line.nombre_linea || line.principio_activo
+                    : [...new Set([line.nombre_linea, line.nombre_comercial, line.farmaco_nombre].filter(Boolean))].join(' · ') || line.principio_activo,
+                code: line.codigo_nacional, registration: line.nregistro
+            })));
         });
         if (historicalCount) container.appendChild(historical);
         refreshLineSummary();

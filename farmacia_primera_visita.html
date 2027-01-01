@@ -28,6 +28,7 @@
     }
     </style>
     <script defer src="modules/confirmarDescarte.js?v=6f10095d24f8"></script>
+    <link rel="stylesheet" href="css/farmacia_ficha.css?v=e608c9afdb1d">
 </head>
         <body class="nx-pagina">
             <div class="nx-marco">
@@ -110,7 +111,7 @@
             <input type="text" class="nx-campo__control" id="fhPvSes" readonly placeholder="Se rellena con la patología">
         </div>
     </div></section>
-    <section class="nx-tarjeta" data-pv-captura><header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo">Tratamiento de la primera visita</h2></header>
+    <section class="nx-tarjeta" data-pv-captura><header class="nx-tarjeta__cabecera"><h2 class="nx-tarjeta__titulo">Tratamiento de la primera visita</h2><button type="button" class="nx-boton nx-boton--secundario" aria-haspopup="dialog" aria-controls="fhFicha" id="fhPvVerFicha"><i class="fas fa-book-open" aria-hidden="true"></i> Ver ficha de fármaco</button></header>
         <div class="nx-formulario"><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhPvFarmaco">Fármaco principal</label><div class="autocomplete-wrapper"><input type="text" id="fhPvFarmaco" class="nx-campo__control" placeholder="Buscar por marca, principio activo, presentación o código..." autocomplete="off"><div id="fhPvAutocompleteDropdown" class="autocomplete-dropdown hidden"></div></div></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhPvDosis">Presentación / dosis</label><input class="nx-campo__control" id="fhPvDosis"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhPvPauta">Pauta</label><select class="nx-campo__control" id="fhPvPauta"><option value="">Seleccionar...</option></select><input type="text" class="nx-campo__control hidden" id="fhPvPautaOtro" placeholder="Especificar otra pauta"></div><div class="nx-campo"><label class="nx-campo__etiqueta" for="fhPvVia">Vía</label><select class="nx-campo__control" id="fhPvVia"><option value="">Seleccionar…</option><option>SC</option><option>IV</option><option>Oral</option><option>IM</option><option>Otra</option></select></div></div>
         <div class="resumen-datos" id="fhPvTratamientoGrid"></div>
     </section>
@@ -217,6 +218,7 @@
     <script src="modules/buscadorFarmacos.js?v=5d6279a89091" defer></script>
     <script type="module" src="scripts/farmacia_drug_autocomplete.js?v=93c4a56cf0ea"></script>
     <script type="module" src="scripts/farmacia_continuidad.js?v=0bb0036dff5e"></script>
-    <script type="module" src="scripts/farmacia_primera_visita.js?v=c97b0928dafc"></script>
+    <script type="module" src="scripts/farmacia_ficha.js?v=18c8d3413e3b"></script>
+    <script type="module" src="scripts/farmacia_primera_visita.js?v=5d3adb0ff63e"></script>
         </body>
         </html>
