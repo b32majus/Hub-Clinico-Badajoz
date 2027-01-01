@@ -56,22 +56,23 @@
         if (!container) return;
         F.clearChildren(container);
         if (!hasMeaningfulTreatment(treatment)) return;
-        var helper = getTreatmentHelper();
-        var summary = helper && typeof helper.buildTreatmentSummary === 'function'
-            ? helper.buildTreatmentSummary(treatment)
-            : { titulo: treatment.farmaco_nombre || treatment.nombre_comercial || '—', subtitulo: '', meta: [] };
-        var fields = [
-            { label: 'Tratamiento actual', value: summary.titulo || '—' },
-            { label: 'Principio activo', value: treatment.principio_activo || '—' },
-            { label: 'Presentación / dosis', value: treatment.dosis_texto || treatment.presentacion || '—' },
-            { label: 'Vía', value: treatment.via || '—' },
-            { label: 'Pauta / intervalo', value: treatment.pauta || '—' },
-            { label: 'Estado línea', value: treatment.estado_linea || '—' },
-            { label: 'Movimiento', value: treatment.tipo_movimiento || '—' },
-            { label: 'Relación', value: treatment.tipo_relacion || '—' },
-            { label: 'Origen catálogo', value: treatment.source_type || (treatment.fuente || '—') }
-        ];
-        if (treatment.fecha_inicio) fields.push({ label: 'Inicio de la línea', value: treatment.fecha_inicio });
+        // Mantener la fecha y los valores registrados que no reproduce el editor.
+        // Una decisión del acto solo se representa en su control y en la tarjeta.
+        var fields = [];
+        function registered(label, value, visible) {
+            if (value && String(value).trim() !== String(visible || '').trim())
+                fields.push({ label: label, value: value });
+        }
+        registered('Nombre registrado', treatment.nombre_linea || treatment.farmaco_nombre || treatment.nombre_comercial, fv('fhSegFarmaco'));
+        registered('Principio activo registrado', treatment.principio_activo, fv('fhSegPrincipioActivo'));
+        registered('Presentación registrada', treatment.presentacion, fv('fhSegPresentacion'));
+        registered('Dosis registrada', treatment.dosis || treatment.dosis_texto, fv('fhSegDosisActual'));
+        registered('Vía registrada', treatment.via, fv('fhSegVia'));
+        var pauta = document.getElementById('fhSegPautaActual');
+        var visiblePauta = pauta?.selectedOptions?.[0]?.textContent || fv('fhSegPautaActual');
+        if (fv('fhSegPautaActual') === 'OTRO') visiblePauta = fv('fhSegPautaActualOtro');
+        registered('Pauta registrada', treatment.pauta_otro_texto || treatment.pauta, visiblePauta);
+        fields.push({ label: 'Inicio de la línea', value: treatment.fecha_inicio || 'No consta' });
         F.renderFields(container, fields);
     }
 
@@ -3548,6 +3549,13 @@
                 line.dosis || line.dosis_texto || 'Dosis sin registrar', line.via || 'Vía sin registrar',
                 label || line.pauta || 'Pauta sin registrar'
             ].join(' · ');
+            const origin = row.querySelector('.seg-source');
+            if (origin) {
+                const catalog = window.FarmaciaCatalog;
+                const snapshot = catalog?.getSnapshot?.({...followupCatalogContext('seguimiento.tratamiento'), linea_id: id});
+                const source = here ? fv('fhSegOrigenCatalogo') : biologicSourceLabel(snapshot ? snapshot.source_type : line.source_type);
+                origin.textContent = 'Origen catálogo · ' + (source || 'No consta');
+            }
             const box = row.querySelector('.seg-metrics');
             box.replaceChildren();
             box.hidden = !on;
@@ -3556,7 +3564,7 @@
             const value = state?.controls?.fhSegTipoRelacionTerapia;
             const disp = isLineDispensed(id) ? 'Sí' : visit.line_recorded?.[id]?.fhSegDispensado ? 'No' : 'No consta';
             const move = Array.from(movement.options).find(o => o.value === value)?.textContent || 'No consta';
-            const answers = Object.keys(state?.morisky || {}).length + ' de 4';
+            const answers = Object.keys(state?.morisky || {}).length + ' de 4 respuestas';
             const summary = createElement('div', 'seg-summary');
             summary.append(createElement('strong', '', name), createElement('small', '', id));
             const metrics = [['Dispensado',disp],['Movimiento',move],['Adherencia',answers]];
@@ -3618,8 +3626,8 @@
                     byId('fhSegDispensado')?.focus({preventScroll:true});
                 });
                 body.appendChild(createElement('span','seg-dose'));
-                const source = biologicSourceLabel(line.source_type, line.fuente, '');
-                if (source) body.appendChild(createElement('span','seg-source',source === 'seguimiento_otro_farmaco' ? 'Otros fármacos' : source));
+                const source = biologicSourceLabel(line.source_type);
+                body.appendChild(createElement('span','seg-source','Origen catálogo · ' + (source || 'No consta')));
                 row.appendChild(card);
                 row.appendChild(createElement('div','seg-metrics'));
                 row.appendChild(open);
@@ -3657,13 +3665,13 @@
         }).join(', ');
     }
 
-    function biologicSourceLabel(sourceType, fuente, fallback) {
+    function biologicSourceLabel(sourceType) {
         var explicit = firstNonEmpty(sourceType);
         var normalized = explicit.toUpperCase();
         if (normalized === 'CIMA') return 'CIMA';
         if (normalized === 'LOCAL') return 'Local Especial';
         if (normalized === 'LOCAL_PENDIENTE_DEMO') return 'Demo/local pendiente';
-        return explicit || firstNonEmpty(fuente) || fallback || '';
+        return explicit || '';
     }
 
     // #876 C1: solo una línea creada EN ESTA VISITA permite editar dosis, vía y
@@ -3785,7 +3793,6 @@
                 optimizedBadge.classList.toggle('hidden', optimizedHidden);
             }
         }
-        var helper = getTreatmentHelper();
         var C = window.FarmaciaCatalog;
         var snap = line && C && C.getSnapshot ? C.getSnapshot(followupCatalogContext('seguimiento.tratamiento')) : null;
         if (line) {
@@ -3798,13 +3805,8 @@
             setSegValue('fhSegVia', mapRouteToSelect(line.via));
             setSegPautaActualNormalized(line.pauta || '', line);
             setSegValue('fhSegEstadoLinea', biologicStateLabel(line.estado_linea));
-            // Renderizar resumen con contrato común
-            if (helper && typeof helper.normalizeTreatmentInput === 'function') {
-                var normalized = helper.normalizeTreatmentInput(line, { fuente: 'seguimiento' });
-                renderSegTreatmentSummary(normalized);
-            } else {
-                renderSegTreatmentSummary(line);
-            }
+            // Visualización de valores registrados, sin los valores por defecto del normalizador.
+            renderSegTreatmentSummary(line);
             syncCurrentTreatmentEditable(line);
         } else {
             // Compatibilidad para integraciones antiguas sin el bloque de tarjetas; la pantalla actual siempre lo incluye.
@@ -3832,7 +3834,7 @@
         setSegValue('fhSegNregistro', snap && snap.nregistro_snapshot || line && line.nregistro || '');
         var tags = snap && Object.prototype.hasOwnProperty.call(snap, 'etiquetas') ? snap.etiquetas : line && line.etiquetas;
         setSegValue('fhSegEtiquetas', formatLineTags(tags));
-        setSegValue('fhSegOrigenCatalogo', biologicSourceLabel(snap && snap.source_type, snap && snap.fuente, snap ? '' : line ? biologicSourceLabel(line.source_type, line.fuente, 'Demo') : ''));
+        setSegValue('fhSegOrigenCatalogo', biologicSourceLabel(line ? (snap ? snap.source_type : line.source_type) : ''));
         refreshLineSummary();
         updateSuspectDrugSelector();
     }
@@ -3913,22 +3915,7 @@
             F.setValue('fhSegEtiquetas', '');
         }
 
-        (function setOrigenCatalogo() {
-            var sourceType = snap ? (snap.source_type || '').toString().toUpperCase() : '';
-            var label;
-            if (!snap) {
-                label = ctx.patient && ctx.patient.__farmaciaRawPatient ? '' : 'Demo';
-            } else if (sourceType === 'CIMA') {
-                label = 'CIMA';
-            } else if (sourceType === 'LOCAL') {
-                label = 'Local Especial';
-            } else if (sourceType === 'LOCAL_PENDIENTE_DEMO') {
-                label = 'Demo/local pendiente';
-            } else {
-                label = 'Demo';
-            }
-            F.setValue('fhSegOrigenCatalogo', label);
-        })();
+        F.setValue('fhSegOrigenCatalogo', biologicSourceLabel(snap && snap.source_type));
         syncBiologicControls(ctx.patient || null);
         paintRenovacionAviso(ctx.cip || (ctx.patient && ctx.patient.cip) || '');
 
@@ -4137,22 +4124,7 @@
             F.setValue('fhSegEtiquetas', '');
         }
 
-        (function setOrigenCatalogo() {
-            var sourceType = snap ? (snap.source_type || '').toString().toUpperCase() : '';
-            var label;
-            if (!snap) {
-                label = 'Demo';
-            } else if (sourceType === 'CIMA') {
-                label = 'CIMA';
-            } else if (sourceType === 'LOCAL') {
-                label = 'Local Especial';
-            } else if (sourceType === 'LOCAL_PENDIENTE_DEMO') {
-                label = 'Demo/local pendiente';
-            } else {
-                label = 'Demo';
-            }
-            F.setValue('fhSegOrigenCatalogo', label);
-        })();
+        F.setValue('fhSegOrigenCatalogo', biologicSourceLabel(snap && snap.source_type));
         syncBiologicControls(patient);
 
         for (var i = 0; i < cipSearchFields.length; i++) {
@@ -4555,15 +4527,7 @@
         setSegValue('fhSegCodigoNacional', reconciled.values.codigo_nacional || '');
         setSegValue('fhSegNregistro', reconciled.values.nregistro || '');
 
-        var sourceType = (drug.source_type || '').toUpperCase();
-        var origenLabel;
-        if (sourceType === 'CIMA') {
-            origenLabel = 'CIMA';
-        } else if (sourceType === 'LOCAL') {
-            origenLabel = 'Local Especial';
-        } else {
-            origenLabel = drug.source_type || 'Demo';
-        }
+        var origenLabel = biologicSourceLabel(drug.source_type);
         setSegValue('fhSegOrigenCatalogo', origenLabel);
 
         var tags = [];

@@ -138,7 +138,10 @@ try {
     await page.press('#fhSegCip','Enter');
     await page.waitForFunction(() => document.getElementById('fhSegFechaInicio').value === '2026-12-24');
     assert.equal(await page.inputValue('#fhSegPatologiaOtro'), 'INDICACION-R29');
-    assert.ok((await page.innerText('#fhSegTratamientoGrid')).includes(literal));
+    // FH-30B.1: el literal conserva su representación en el control de pauta.
+    assert.equal(await page.inputValue('#fhSegPautaActual'), 'OTRO');
+    assert.equal(await page.inputValue('#fhSegPautaActualOtro'), literal);
+    assert.ok(await page.locator('#fhSegPautaActualOtro').isVisible());
     console.log('PASS cambio de fármaco, PROM parcial, literal, fecha, autoría y Seguimiento');
 
     await session('Validación FH');
