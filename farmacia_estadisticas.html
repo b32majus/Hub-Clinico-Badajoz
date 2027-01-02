@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="style.css?v=b3f646493ab9">
     <link rel="stylesheet" href="farmacia_style.css?v=22b4eab9a509">
 <link rel="stylesheet" href="css/farmacia_gestion.css?v=071cc591866d">
-    <link rel="stylesheet" href="css/farmacia_estadisticas.css?v=de7eaee7cee6">
+    <link rel="stylesheet" href="css/farmacia_estadisticas.css?v=21eb7cf2556f">
 </head>
 <body class="nx-pagina">
     <div class="nx-marco">
@@ -172,6 +172,7 @@
                     <h2 class="nx-tarjeta__titulo">Cohorte · <span id="filter-result-count" aria-live="polite"></span></h2>
                 <div class="nx-acciones stats-population-only">
                     <button type="button" class="nx-boton nx-boton--secundario" id="exportReportBtn"><i class="fas fa-download" aria-hidden="true"></i> Exportar cohorte CSV</button>
+                    <button type="button" class="nx-boton nx-boton--principal" id="exportLongitudinalBtn" disabled><i class="fas fa-download" aria-hidden="true"></i> Exportar longitudinal</button>
                     <span role="status" class="nx-boton nx-boton--secundario nx-boton--icono stats-hero-notify" id="notifyBtn" aria-label="Validaciones pendientes" title="Validaciones pendientes"><i class="fas fa-bell" aria-hidden="true"></i> <span class="stats-hero-notify-badge" id="notifyBadge">0</span></span>
                 </div>
                 </div>
@@ -413,7 +414,25 @@
     <script type="module" src="scripts/farmacia_statistics_cohort.js?v=c4c2c116fcce"></script>
     <script type="module" src="scripts/farmacia_patient_read_contract_v2.js?v=051f2a0adc59"></script>
     <script type="module" src="scripts/farmacia_patient_read_facade_v2.js?v=d48b948b8fca"></script>
-    <script type="module" src="scripts/farmacia_estadisticas.js?v=ab8c0f2f4494"></script>
+<dialog id="fhLongitudinalDialog" class="nx-dialogo" aria-labelledby="fhLongitudinalTitle">
+    <header class="nx-tarjeta__cabecera"><div><h2 id="fhLongitudinalTitle" class="nx-dialogo__titulo">Exportación longitudinal</h2><p class="nx-dialogo__texto">Historial de los pacientes de la cohorte filtrada</p></div></header>
+    <div id="fhLongitudinalSummary" aria-live="polite">
+        <p id="fhLongitudinalSource"></p>
+        <p>Se incluyen todos los actos farmacéuticos disponibles de los pacientes seleccionados, también los anteriores o posteriores al periodo filtrado.</p>
+        <div class="nx-cifras" id="fhLongitudinalMetrics"></div>
+        <section class="nx-tarjeta fh-longitudinal-content">
+            <h3 class="nx-tarjeta__titulo">Contenido de la descarga</h3>
+            <p id="fhLongitudinalCollections"></p>
+            <p>Actos y tratamientos, EA, sospechosos, causalidad, PROMs, respuestas, observaciones, diccionario y mapa de origen.</p>
+        </section>
+        <p id="fhLongitudinalCoverage" role="status"></p>
+        <details><summary>Formato y privacidad</summary><p>Una descarga ZIP con CSV relacionados. Los identificadores son referencias locales al paquete; no incluye CIP ni nombres. El texto clínico potencialmente identificable se excluye por defecto. Datos de evaluación; no autorizado para uso clínico real.</p></details>
+    </div>
+    <p id="fhLongitudinalNotice" role="status" aria-live="polite"></p>
+    <div class="nx-dialogo__acciones"><button id="fhLongitudinalCancel" type="button" class="nx-boton nx-boton--secundario">Cancelar</button><button id="fhLongitudinalDownload" type="button" class="nx-boton nx-boton--principal" disabled>Descargar longitudinal (ZIP)</button></div>
+</dialog>
+    <script type="module" src="scripts/farmacia_export_analitica_longitudinal.js?v=da2fdb0294e5"></script>
+    <script type="module" src="scripts/farmacia_estadisticas.js?v=7d59328f705f"></script>
     <script src="modules/cargadorExcel.js?v=decfccb286ff" defer></script>
     <script type="module" src="scripts/farmacia_cosentyx_informe_fixture.js?v=508af8486de9"></script>
     <script type="module" src="scripts/farmacia_cosentyx_informe_model.js?v=d8303598a134"></script>

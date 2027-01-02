@@ -189,6 +189,7 @@ Generado con node tools/nexus_version_check.mjs --write. La verificación falla 
 | scripts/farmacia_estadisticas.js | farmacia_estadisticas.html |
 | scripts/farmacia_estadisticas_informes.js | farmacia_estadisticas.html |
 | scripts/farmacia_excel_row_export.js | farmacia_primera_visita.html, farmacia_seguimiento.html, farmacia_validacion.html |
+| scripts/farmacia_export_analitica_longitudinal.js | farmacia_estadisticas.html |
 | scripts/farmacia_export_v2_context.js | farmacia_primera_visita.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_export_v2_core.js | farmacia_actividad_servicio.html, farmacia_dashboard_longitudinal.html, farmacia_dashboard_paciente.html, farmacia_estadisticas.html, farmacia_index.html, farmacia_primera_visita.html, farmacia_renovaciones.html, farmacia_seguimiento.html, farmacia_validacion.html |
 | scripts/farmacia_export_v2_first_visit_adapter.js | farmacia_primera_visita.html |

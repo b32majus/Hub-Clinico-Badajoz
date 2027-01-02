@@ -18,3 +18,7 @@
 .fh-stats .stats-quick-filters-row {padding:0;border:0;box-shadow:none}
 .fh-stats .stats-kpi-label {font-weight:var(--nx-peso-semi)}
 .fh-stats #executive-summary {max-inline-size:none}
+
+/* Exportación analítica longitudinal. */
+#fhLongitudinalDialog {max-width:60rem;width:calc(100% - 2rem)}
+#fhLongitudinalDialog .fh-longitudinal-content {margin-top:var(--nx-espacio-3)}
