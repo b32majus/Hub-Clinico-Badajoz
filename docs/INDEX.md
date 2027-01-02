@@ -1,5 +1,7 @@
 # Índice documental maestro — Hub Clínico Badajoz / PROMueve Nexus
 
+02/01/2027 · [FH-E08.2](ops/tramos/FH-E08-IMPL.md) · Exportación analítica longitudinal en ZIP de CSV relacionados, validada por Sil. Excel y CSV de cohorte intactos. Estado de publicación en la PR.
+
 01/01/2027 · [FH-30B.1](ops/tramos/FH-30B1.md) · Concordancia visual de tratamientos en Seguimiento, procedencia de catálogo y decisión por línea. F18. Excel intactos.
 
 01/01/2027 · [FH-30A.3](ops/tramos/FH-30A3.md) · Consulta CIMA y BIFIMED en Primera visita y Seguimiento, incluidas las líneas históricas. F18 ya integrado en FH-UX-02 (#1259).

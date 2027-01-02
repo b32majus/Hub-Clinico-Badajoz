@@ -9,6 +9,8 @@
     var ITEMS_PER_PAGE = 50;
     var sourceMode = 'loading';
     var sourceMetadata = {};
+    var longitudinalSource = null;
+    var longitudinalModel = null;
 
     function present(value) {
         return value !== null && value !== undefined && (typeof value !== 'string' || value.trim() !== '');
@@ -707,6 +709,9 @@
         }
         var exportButton = document.getElementById('exportReportBtn');
         if (exportButton) exportButton.disabled = empty;
+        var longButton = document.getElementById('exportLongitudinalBtn');
+        if (longButton) longButton.disabled = empty || !longitudinalSource || !['raw','demo'].includes(sourceMode);
+        invalidateLongitudinal();
     }
 
     function exportCsv() {
@@ -715,6 +720,68 @@
         var content = Cohort.serializeCsv(records);
         var name = 'farmacia_cohorte_filtrada_' + new Date().toISOString().slice(0, 10) + '.csv';
         window.FarmaciaDemo.downloadFile(name, content, 'text/csv;charset=utf-8');
+    }
+
+    function invalidateLongitudinal() {
+        longitudinalModel = null;
+        var dialog = document.getElementById('fhLongitudinalDialog');
+        if (dialog && dialog.open) dialog.close();
+    }
+
+    function longitudinalSourceCurrent() {
+        if (!longitudinalSource || longitudinalSource.mode !== sourceMode) return false;
+        if (sourceMode !== 'raw') return true;
+        return window.FarmaciaDataImports?.getBridgeReadModel?.() === longitudinalSource.readModel;
+    }
+
+    function openLongitudinal() {
+        if (!filteredPatients.length) return;
+        var dialog = document.getElementById('fhLongitudinalDialog');
+        var notice = document.getElementById('fhLongitudinalNotice');
+        var download = document.getElementById('fhLongitudinalDownload');
+        var summary = document.getElementById('fhLongitudinalSummary');
+        longitudinalModel = null;
+        notice.textContent = '';
+        download.disabled = true;
+        summary.hidden = true;
+        dialog.showModal();
+        try {
+            if (!longitudinalSourceCurrent()) throw Error('FUENTE_CAMBIADA');
+            var api = window.FarmaciaExportAnaliticaLongitudinal;
+            longitudinalModel = api.build(Object.assign({}, longitudinalSource, {
+                records: filteredPatients.map(function(item) { return item.record; })
+            }));
+            var c = longitudinalModel.counts;
+            document.getElementById('fhLongitudinalSource').textContent = sourceMode === 'raw' ? 'Fuente: libro de evaluación cargado en Inicio' : 'Fuente: demo sintética';
+            var metrics = document.getElementById('fhLongitudinalMetrics');
+            metrics.replaceChildren();
+            [['Pacientes',c.patients],['Actos',c.acts],['Filas principales',c.rows]].forEach(function(metric) {
+                var card = document.createElement('div'); card.className = 'nx-cifra';
+                var val = document.createElement('div');val.className = 'nx-cifra__valor';val.textContent=String(metric[1]);
+                var label = document.createElement('div');label.className='nx-cifra__etiqueta';label.textContent=metric[0];card.append(val,label);metrics.appendChild(card);
+            });
+            document.getElementById('fhLongitudinalCollections').textContent = c.episodes+' episodios · '+c.observations+' observaciones EA · '+c.legacy+' declaraciones históricas · '+c.evaluations+' evaluaciones · '+c.proms+' PROMs ('+c.partial+' parciales)';
+            document.getElementById('fhLongitudinalCoverage').textContent = 'Cobertura: '+c.warnings+' anotaciones en cobertura.csv. No registrado ≠ negativo. '+(sourceMode==='demo'?'La demo no acredita enlaces de sus registros independientes con los actos.':'Se conservan únicamente los enlaces acreditados por el lector.');
+            summary.hidden=false;download.disabled=false;
+        } catch (error) {
+            longitudinalModel=null;
+            notice.textContent = 'No se puede preparar la exportación longitudinal con la fuente actual. Compruebe el libro y los filtros; no se ha descargado nada.';
+        }
+    }
+
+    function downloadLongitudinal() {
+        if (!longitudinalModel || !longitudinalSourceCurrent()) { invalidateLongitudinal(); return; }
+        var notice=document.getElementById('fhLongitudinalNotice');
+        var button=document.getElementById('fhLongitudinalDownload');
+        button.disabled=true;
+        try {
+            var bytes=window.FarmaciaExportAnaliticaLongitudinal.archive(longitudinalModel);
+            var url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
+            var a=document.createElement('a');a.href=url;a.download='farmacia_longitudinal_'+new Date().toISOString().slice(0,10)+'.zip';
+            document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
+            notice.textContent='Descarga preparada. Revise cobertura.csv y el diccionario.';
+        } catch (error) { notice.textContent='No se ha podido generar el ZIP. No se ha descargado ningún archivo.'; }
+        finally {button.disabled=false;}
     }
 
     function bindEvents() {
@@ -727,6 +794,10 @@
         if (emptyClear) emptyClear.addEventListener('click', clearFilters);
         var exportButton = document.getElementById('exportReportBtn');
         if (exportButton) exportButton.addEventListener('click', exportCsv);
+        document.getElementById('exportLongitudinalBtn')?.addEventListener('click',openLongitudinal);
+        document.getElementById('fhLongitudinalDownload')?.addEventListener('click',downloadLongitudinal);
+        document.getElementById('fhLongitudinalCancel')?.addEventListener('click',invalidateLongitudinal);
+        document.getElementById('fhLongitudinalDialog')?.addEventListener('close',function(){longitudinalModel=null;});
     }
 
     function loadDemo() {
@@ -741,6 +812,7 @@
         return loader
             .then(function (dataset) {
                 var cohort = Cohort.buildDemoCohort(dataset, { fileName: 'farmacia_longitudinal_demo_v0_3.json', importedAt: '' });
+                longitudinalSource = {mode:'demo',dataset:dataset};
                 setCohort('demo', cohort, { source_file_name: 'farmacia_longitudinal_demo_v0_3.json', event_count: cohort.reduce(function (sum, patient) { return sum + patient.valid_event_count; }, 0) });
             })
             .catch(function () {
@@ -763,6 +835,7 @@
                 setErrorState(error);
                 return;
             }
+            longitudinalSource = {mode:'raw',dataPort:state.dataPort,readModel:state.bridgeReadModel || imports.getBridgeReadModel?.()};
             setCohort('raw', cohort, {
                 source_file_name: state.fileName || '',
                 imported_at: state.importedAt || '',
