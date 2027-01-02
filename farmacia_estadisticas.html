@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="style.css?v=b3f646493ab9">
     <link rel="stylesheet" href="farmacia_style.css?v=22b4eab9a509">
 <link rel="stylesheet" href="css/farmacia_gestion.css?v=071cc591866d">
-    <link rel="stylesheet" href="css/farmacia_estadisticas.css?v=de7eaee7cee6">
+    <link rel="stylesheet" href="css/farmacia_estadisticas.css?v=21eb7cf2556f">
 </head>
 <body class="nx-pagina">
     <div class="nx-marco">
@@ -414,13 +414,13 @@
     <script type="module" src="scripts/farmacia_statistics_cohort.js?v=c4c2c116fcce"></script>
     <script type="module" src="scripts/farmacia_patient_read_contract_v2.js?v=051f2a0adc59"></script>
     <script type="module" src="scripts/farmacia_patient_read_facade_v2.js?v=d48b948b8fca"></script>
-<dialog id="fhLongitudinalDialog" class="nx-dialogo" aria-labelledby="fhLongitudinalTitle" style="max-width:60rem;width:calc(100% - 2rem)">
+<dialog id="fhLongitudinalDialog" class="nx-dialogo" aria-labelledby="fhLongitudinalTitle">
     <header class="nx-tarjeta__cabecera"><div><h2 id="fhLongitudinalTitle" class="nx-dialogo__titulo">Exportación longitudinal</h2><p class="nx-dialogo__texto">Historial de los pacientes de la cohorte filtrada</p></div></header>
     <div id="fhLongitudinalSummary" aria-live="polite">
         <p id="fhLongitudinalSource"></p>
         <p>Se incluyen todos los actos farmacéuticos disponibles de los pacientes seleccionados, también los anteriores o posteriores al periodo filtrado.</p>
         <div class="nx-cifras" id="fhLongitudinalMetrics"></div>
-        <section class="nx-tarjeta" style="margin-top:var(--nx-espacio-3)">
+        <section class="nx-tarjeta fh-longitudinal-content">
             <h3 class="nx-tarjeta__titulo">Contenido de la descarga</h3>
             <p id="fhLongitudinalCollections"></p>
             <p>Actos y tratamientos, EA, sospechosos, causalidad, PROMs, respuestas, observaciones, diccionario y mapa de origen.</p>
